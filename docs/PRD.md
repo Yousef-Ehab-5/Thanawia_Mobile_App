@@ -162,7 +162,7 @@ Each **major** screen needs an approved specification before coding (Gate 1) and
 
 ## 11. Technical summary
 
-Flutter (Dart), Android + iOS. Feature-first structure with three layers: presentation, application (Riverpod), data (repositories). go_router navigation. Local demo repositories first; Supabase (PostgreSQL, Auth, Storage) after the discovery flow is validated. Database changes are versioned SQL migrations. Full details: the approved engineering plan and `CLAUDE.md`.
+Flutter (Dart), Android + iOS, one package. Feature-first MVVM (decision A1): Views render and handle interactions; Riverpod ViewModels hold screen state and presentation logic; repository interfaces own all data access, with demo and Supabase implementations so the data source can be switched without UI changes; an independent design system holds the reusable UI. go_router navigation. Local demo repositories first; Supabase (PostgreSQL, Auth, Storage) after the discovery flow is validated. Database changes are versioned SQL migrations. Full details: `docs/decisions/ADR-001-app-architecture.md` and `CLAUDE.md`.
 
 **Core data relationships:** a center has many branches; a teacher teaches at many branches and a branch hosts many teachers, linked through **offerings** (teacher + branch + subject + grade + mode + price). Schedule slots belong to an offering. Favorites belong to one user. Products belong to a seller and a category.
 
@@ -213,6 +213,7 @@ A developer component gallery may exist but never replaces Gates 1 and 2.
 | 13 Nov 2026 | Standard Flutter configuration; no old workarounds unless testing proves them necessary. |
 | 13 Nov 2026 | Application ID provisional until the owner approves the final identity. |
 | 13 Nov 2026 | Basic crash monitoring moved into pre-release testing (Phase 11). |
+| 13 Nov 2026 | Architecture A1: feature-first MVVM with Riverpod, shared repository interfaces (demo/Supabase), independent design system (ADR-001). |
 
 ### Open (owner decision needed)
 | ID | Decision | Recommendation | Needed by |

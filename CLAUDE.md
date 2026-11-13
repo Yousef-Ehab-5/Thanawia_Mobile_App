@@ -9,7 +9,7 @@ Thanawia is a Flutter app (Android + iOS) that helps Egyptian secondary-school s
 
 ## Current status
 - Branch: `v1-rebuild` (new history). Old milestone-1 code is on `origin/main` for reference only. Do not restore it into the working tree.
-- Phase 1 (baseline & PRD) in progress. **Flutter is not initialized yet.** Phase 2 (design system + Milestone 1 screen specs) and Phase 3 (project init) need separate owner approval.
+- Phase 1 complete (commit `034bde9`). **Phase 2 in progress:** Gate 0 (design system) drafts are in `docs/design/` and await owner approval. Gate 1 screen specs start only after Gate 0 is approved. **Flutter is not initialized yet**; Phase 3 needs separate approval.
 
 ## Hard rules
 1. **Approval first.** Present a short plan (what, why, files) before significant changes; wait for approval. One manageable feature per task.
@@ -29,16 +29,41 @@ Thanawia is a Flutter app (Android + iOS) that helps Egyptian secondary-school s
 - Do not push to GitHub without explicit approval. Never push to or alter `origin/main`.
 - Work on short-lived feature branches off `v1-rebuild`. Commit only when asked, with clear messages.
 
-## Architecture (once Flutter is initialized)
-- Feature-first: `lib/features/<feature>/{presentation,application,data}`.
-  - `presentation`: widgets/screens only; read providers, send intents; no business logic, no direct data access.
-  - `application`: Riverpod Notifiers/providers (hand-written, no code generation); expose `AsyncValue`.
-  - `data`: abstract repository + `Demo…Repository` (local fixtures) and later `Supabase…Repository`. Only a provider chooses the implementation.
-- Shared: `lib/app/` (app, router, shell, config), `lib/core/` (design tokens, theme, reusable widgets, errors, utils, l10n), `lib/shared/models/`, `lib/demo/`.
-- Navigation: go_router; bottom tabs Home · Explore · Saved · Profile.
-- Errors: repositories convert exceptions into a sealed `AppFailure`; every data screen handles loading, empty, error (Retry) and offline states.
+## Architecture (decision A1, approved 13 Nov 2026; full record: `docs/decisions/ADR-001-app-architecture.md`)
+Single Flutter package · feature-first MVVM · Riverpod 3 for **both** state and dependency injection (hand-written Notifiers, no code generation; no `get_it`, `package:provider`, service locators, globals or singletons).
+
+**Folders** (each answers "where does this belong?" at a glance)
+```
+lib/
+  main.dart · bootstrap.dart · app.dart   # bootstrap = composition root (see below)
+  core/            # PURE Dart, no Flutter imports: result.dart (Result/Failure), money.dart,
+                   #   schedule_time.dart, clock, formatters. Named files; no utils/ or shared/.
+  data/            # repositories, immutable models, Supabase + demo implementations. No UI imports.
+    models/ · listings/ · catalog/ · favorites/ · auth/ · profile/ · demo/
+  design_system/   # tokens, theme, reusable widgets (Gate 0 components)
+  routing/         # go_router config, route IDs, tab shell, guards
+  l10n/            # English ARB + generated localizations
+  features/<feature>/presentation/   # <x>_screen.dart (View), <x>_notifier.dart (ViewModel), widgets/
+```
+Planned features: `home`, `explore`, `teacher_profile`, `center_profile`, `branch_details`, `saved`, `books`, `auth`, `onboarding`, `account`. A feature gets an `application/` folder **only** when its logic spans several repositories (none planned).
+
+**Responsibilities**
+- **Views** render UI and handle user interactions: layout, `switch` on state, calling ViewModel intent methods, navigation. No business logic, formatting, `try/catch` or data access. **Views never touch Supabase, the database or any service.**
+- **ViewModels** (Riverpod `Notifier` / `AsyncNotifier` / `StreamNotifier`, one per screen) own screen state and presentation logic. State is immutable with value equality, changed only through intent methods (no public setters). They produce **display-ready values** (e.g. "From EGP 200 / session") using `core/` formatters, and talk only to repositories.
+- **Repositories** own data access and data management. Each is an **interface** (`ListingsRepository`, `CatalogRepository`, `FavoritesRepository`, `AuthRepository`, `ProfileRepository`) with a `Demo…` and a `Supabase…` implementation. Only providers/bootstrap choose which one, so switching demo ↔ Supabase never touches UI code. Repositories map JSON/rows to immutable models at the boundary (no `Map` or row type reaches a ViewModel) and return `Result<T>` with a sealed `Failure` instead of throwing across layers.
+- **Design system** is independent of features, business logic and data: it imports only Flutter and `core/`, never `data/` or `features/`. Its widgets take display-ready values and callbacks, never repositories or data models.
+
+**Rules**
+- Imports point **downward only**: `core` ← `data`, `design_system` ← `features` ← app shell (`main`, `bootstrap`, `app`, `routing`). A feature never imports another feature; it navigates by route ID.
+- **Composition root:** `bootstrap.dart` builds infrastructure (Supabase client, preferences, clock, data-source choice) and injects it by overriding placeholder providers that throw if not overridden. Release builds refuse to start with demo data.
+- **Writes persist first, then publish.** No optimistic updates; show a brief pending state instead.
+- **Derive, don't store:** "From" prices, branch counts, filter counts and "last verified" dates are computed from source data, never kept as second copies.
+- Time comes from an injected clock and IDs from an injected generator; no `DateTime.now()` in logic.
+- Infrastructure and repository providers are kept alive; screen state providers auto-dispose.
+- Every data screen handles loading, empty, error (Retry) and offline states.
 - Money as integer piasters; times in Africa/Cairo; all user-facing strings through l10n (English only in V1).
 - Data model: center → branches; teacher ↔ branch via **offerings** (subject, grade, mode, price); schedule slots belong to offerings. Changing the branch must update teachers, schedule, address and prices together.
+- **Tests:** demo repositories double as test fakes; providers are overridden per test with `ProviderContainer`. An automated layer check (`check_architecture.sh` from the Flutter architecture skill) is proposed for CI in Phase 3.
 
 ## Design tokens
 White #FFFFFF · Navy #142B4A · Primary #2563EB · Pale blue #EFF6FF · Neutral #F8FAFC · Secondary text #64748B · Border #E2E8F0 · Font: Inter · 8-pt spacing grid · contrast ≥ 4.5:1 · touch targets ≥ 48 dp. Full system: `docs/design/design-system.md` (Phase 2).
