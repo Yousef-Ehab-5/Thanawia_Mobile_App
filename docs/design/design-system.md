@@ -228,7 +228,7 @@ White, 1-dp `border`, radius 12, padding 12, min height 64. `account_balance_out
 Height 48, white, 1-dp `border`, radius 12. Left segment "Branch" (`labelLarge` navy on `primarySoft`, padding 16, left corners rounded). Right: selected branch name `bodyLarge` navy + `expand_more`. Opens the branch picker sheet. With one branch: shown as static text with no chevron. Announced as "Branch: Shoubra branch, button, double-tap to change".
 
 ### 7.14 Section header
-`titleLarge` navy left; optional "See all" text link right (hit 48). 12 dp to the content below; 24 dp above (between sections).
+`titleLarge` navy left; optional "See all" text link right (hit 48). 12 dp to the content below; 24 dp above (between sections). When the title and "See all" don't fit on one line, "See all" **wraps below** the title (left-aligned) and the title wraps by word (added with Home, H-7).
 
 ### 7.15 Top bars
 - **Brand bar** (Home): min height 56. Brand mark (book icon 28 `primary` + `brand` wordmark navy) left. **Location selector** right: pin 20 `primary` + area `labelLarge` navy + `expand_more` 20, no background, hit 48. When both don't fit on one line (small phones, large text), the location selector **wraps below** the brand mark; the area name is never truncated.
@@ -261,6 +261,7 @@ White, 1-dp top `border`, padding 16 horizontal / 12 vertical + bottom safe area
 | **Loading skeleton** | `neutral` blocks shaped like the final content (cards, lines), radius 8–12; a gentle pulse that is disabled when reduce-motion is on |
 | **Empty state** | Icon 48 `textSecondary` in a 96 `neutral` circle · `titleMedium` · `bodyMedium` explanation · optional action (text or tonal button). Centered, 24 margins |
 | **Error state** | Same layout, error icon in `errorSoft` circle · "Something went wrong" + plain explanation · "Try again" button |
+| **Inline state card** (compact, added with Home, H-7) | For a single section's empty, error or prompt state: white, 1-dp `border`, radius 12, padding 20/16, centered. 64-dp circle (`neutral`, or `errorSoft` for errors) with a 32-dp icon · `titleMedium` · `bodyMedium` `textSecondary` · one text or tonal action |
 | **Offline state** | Same layout, `wifi_off` icon · "You're offline" · "Check your connection and try again." · "Try again" |
 | **Message banner** | Inline, radius 12, soft fill (`errorSoft`/`successSoft`/`warningSoft`), 4-dp left border in the semantic color, colored icon, **navy** text |
 | **Snackbar** | Navy fill, white `bodyMedium` text, radius 12, optional `labelLarge` action in `primaryOnDark` (7.9:1 on navy); 4 s; announced to screen readers |

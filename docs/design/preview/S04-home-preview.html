@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thanawia Home Preview</title>
+<!-- Gate 1 review tool for S04 Home. Not production code. Fictional demo content; neutral image placeholders (D6).
+     Fonts/icons load from Google Fonts (internet needed). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+<style>
+:root{
+  --surface:#FFFFFF;--navy:#142B4A;--primary:#2563EB;--primarySoft:#EFF6FF;--neutral:#F8FAFC;--textSecondary:#64748B;--border:#E2E8F0;
+  --error:#DC2626;--success:#15803D;--warning:#B45309;--primaryPressed:#1D4ED8;--borderStrong:#CBD5E1;--surfaceMuted:#F1F5F9;
+  --textDisabled:#94A3B8;--errorSoft:#FEF2F2;--primaryOnDark:#93C5FD;
+  --w:393px;--h:852px;--ts:1;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#E9EEF5;color:var(--navy);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+p,h1,h2,h3{margin:0}
+.mi{font-family:'Material Icons Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-feature-settings:'liga';user-select:none;flex:none}
+.mi.f{font-family:'Material Icons'}
+.s16{font-size:16px}.s18{font-size:18px}.s20{font-size:20px}.s22{font-size:22px}.s28{font-size:28px}.s32{font-size:32px}.s40{font-size:40px}
+
+/* ---------- review chrome (not app UI) ---------- */
+.top{position:sticky;top:0;z-index:20;background:#0F213A;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.top h1{font-size:15px;font-weight:700}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.ctrl button{font:inherit;font-size:12px;border:1px solid #3B5578;background:#1B3355;color:#fff;border-radius:6px;padding:6px 9px;cursor:pointer;min-height:30px}
+.ctrl button[aria-pressed="true"]{background:#2563EB;border-color:#2563EB}
+.check{font-size:12px;padding:6px 10px;border-radius:6px;background:#1B3355}
+.check.ok{background:#14532D}.check.bad{background:#7F1D1D}
+.stage{display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:28px 16px 48px;flex-wrap:wrap}
+.notes{max-width:340px;font-size:13px;line-height:19px;color:#334155}
+.notes h2{font-size:15px;margin:0 0 8px;color:var(--navy)}
+.notes li{margin-bottom:6px}
+.notes code{font-size:12px}
+
+/* ---------- device ---------- */
+.device{background:#0B1220;border-radius:52px;padding:12px;box-shadow:0 20px 50px rgba(15,33,58,.25)}
+.screen{position:relative;width:var(--w);height:var(--h);background:var(--surface);border-radius:40px;overflow:hidden;display:flex;flex-direction:column}
+body.full .screen{height:auto}
+.statusbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-weight:600;font-size:15px;background:var(--surface);position:relative;z-index:3}
+.statusbar .icons{display:flex;gap:4px;align-items:center}
+.statusbar .icons .mi{font-size:17px}
+.island{position:absolute;left:50%;top:9px;width:112px;height:28px;margin-left:-56px;background:#0B1220;border-radius:20px}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+body.full .scroll{overflow:visible}
+.content{padding:0 16px 24px}
+.homeind{position:absolute;left:0;right:0;bottom:0;height:22px;display:flex;justify-content:center;align-items:center;background:var(--surface);z-index:3}
+.homeind i{width:134px;height:5px;border-radius:3px;background:#0B1220}
+.navwrap{flex:none;position:relative;z-index:2;padding-bottom:22px;background:var(--surface)}
+
+/* ---------- type ---------- */
+.t-display{font-size:calc(28px*var(--ts));line-height:calc(36px*var(--ts));font-weight:800;letter-spacing:-.4px}
+.t-brand{font-size:calc(22px*var(--ts));line-height:calc(28px*var(--ts));font-weight:800;letter-spacing:-.3px}
+.t-titleL{font-size:calc(20px*var(--ts));line-height:calc(28px*var(--ts));font-weight:700;letter-spacing:-.2px}
+.t-titleM{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700;letter-spacing:-.1px}
+.t-bodyL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts))}
+.t-bodyM{font-size:calc(14px*var(--ts));line-height:calc(20px*var(--ts))}
+.t-labelL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:600}
+.t-labelM{font-size:calc(14px*var(--ts));line-height:calc(20px*var(--ts));font-weight:600}
+.t-caption{font-size:calc(12px*var(--ts));line-height:calc(16px*var(--ts));font-weight:500}
+.t-button{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.t-price{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.c-sec{color:var(--textSecondary)}.c-pri{color:var(--primary)}
+
+/* ---------- brand bar ---------- */
+.brandbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:8px;min-height:56px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand .mi{color:var(--primary)}
+.locsel{display:inline-flex;align-items:center;gap:4px;min-height:48px;border:0;background:none;font-family:inherit;color:var(--navy);cursor:pointer;padding:0;max-width:100%;text-align:left}
+.locsel .pin{color:var(--primary)}
+.democap{margin-top:-4px}
+
+/* ---------- search ---------- */
+.search{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0 0;background:var(--surface);border:1px solid var(--borderStrong);border-radius:12px;padding:0 12px;width:100%;font-family:inherit;color:var(--textSecondary);cursor:pointer;text-align:left}
+.search:active{background:#FAFBFD}
+.search:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ---------- subject tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.tile{min-height:80px;background:var(--primarySoft);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border:0;font-family:inherit;color:var(--navy);cursor:pointer}
+.tile:active{background:#E1EAF7}
+.tile .mi,.tile .atom{color:var(--primary)}
+.atom{display:block;flex:none}
+body.compact .tiles,body.largetext .tiles{display:flex;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}
+body.compact .tile,body.largetext .tile{flex:0 0 auto;min-width:84px;padding:8px 12px}
+
+/* ---------- sections ---------- */
+.sec{margin-top:24px}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:8px;margin-bottom:12px}
+.sechead h2{min-width:0;overflow-wrap:break-word}
+.seeall{border:0;background:none;font-family:inherit;color:var(--primary);min-height:48px;padding:0 0 0 8px;cursor:pointer;flex:none}
+
+/* cards */
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;color:inherit;text-align:left;font-family:inherit;display:block;width:100%;padding:0}
+.card:active{background:#FAFBFD}
+.ph{position:relative;background:linear-gradient(160deg,#F1F5F9,#E7ECF3);display:flex;align-items:center;justify-content:center;color:#94A3B8}
+.ph .mi{font-size:44px}
+.ph-43{aspect-ratio:4/3}.ph-31{aspect-ratio:3/1}.ph-34{aspect-ratio:3/4}
+.demo{position:absolute;top:8px;left:8px;min-height:20px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--border);font-size:calc(12px*var(--ts));line-height:calc(18px*var(--ts));font-weight:600;color:var(--navy)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+body.compact .grid2,body.largetext .grid2{grid-template-columns:1fr}
+.gcard{display:flex;flex-direction:column;height:100%}
+.cbody{padding:12px;display:flex;flex-direction:column;gap:4px}
+.gcard .cbody,.bcard .cbody{flex:1}
+.meta{display:flex;align-items:flex-start;gap:6px;color:var(--textSecondary)}
+.meta .mi{font-size:20px}
+.price{color:var(--primary);margin-top:auto;padding-top:8px}
+.stack{display:flex;flex-direction:column;gap:12px}
+
+/* books row */
+.hscroll{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px;align-items:stretch}
+.hscroll::-webkit-scrollbar{display:none}
+.bcard{flex:0 0 auto;width:min(calc(152px*var(--ts)),calc(var(--w) - 80px));display:flex;flex-direction:column}
+.stock{display:flex;align-items:center;gap:4px;margin-top:4px}
+.stock.in{color:var(--success)}
+.stock.out{color:var(--textSecondary)}
+
+/* inline states */
+.istate{border:1px solid var(--border);border-radius:12px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.istate .circ{width:64px;height:64px;border-radius:32px;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary);margin-bottom:6px}
+.istate .circ.err{background:var(--errorSoft);color:var(--error)}
+.btn{font-family:inherit;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;padding:0 20px}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:active{background:var(--primaryPressed)}
+.btn-tonal{background:var(--primarySoft);color:var(--navy);min-height:40px;padding:0 16px;margin-top:6px}
+.btn-text{background:none;color:var(--primary);padding:0 4px}
+.page-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:40px 8px 24px}
+.page-state .circ{width:96px;height:96px;border-radius:48px;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary);margin-bottom:8px}
+.page-state .circ.err{background:var(--errorSoft);color:var(--error)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--neutral);border:1px solid var(--border);margin-top:12px}
+.banner .mi{color:var(--textSecondary)}
+.skel{background:var(--surfaceMuted);border-radius:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+
+/* state switching: elements carry data-show="state list" */
+[hidden]{display:none!important}
+
+/* bottom nav (adaptive, G0-8) */
+.tabbar{display:flex;border-top:1px solid var(--border);background:#fff;padding:6px 0 4px}
+.tabbar button{flex:1;position:relative;border:0;background:none;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;cursor:pointer;color:var(--textSecondary)}
+.tabbar button[aria-selected="true"]{color:var(--primary);font-weight:600}
+.tabbar .ind{display:flex;align-items:center;justify-content:center;border-radius:999px;width:56px;height:32px}
+.tabbar.icon-only .t-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tabbar.icon-only button{justify-content:center;min-height:56px}
+.tabbar.icon-only .mi{font-size:28px}
+.tabbar.icon-only button[aria-selected="true"] .ind{background:var(--primarySoft)}
+
+/* preview toast (annotation, not app UI) */
+.toast{position:absolute;left:16px;right:16px;bottom:100px;background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;line-height:20px;z-index:5;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast b{color:var(--primaryOnDark)}
+</style>
+</head>
+<body data-state="default">
+<header class="top">
+  <h1>S04 Home · Gate 1 preview</h1>
+  <div class="ctrl" role="group" aria-label="Width">Width:
+    <button data-w="393" aria-pressed="true">393</button><button data-w="360" aria-pressed="false">360</button><button data-w="320" aria-pressed="false">320</button></div>
+  <div class="ctrl" role="group" aria-label="Text size">Text:
+    <button data-ts="1" aria-pressed="true">100%</button><button data-ts="1.3" aria-pressed="false">130%</button><button data-ts="2" aria-pressed="false">200%</button></div>
+  <div class="ctrl" role="group" aria-label="State">State:
+    <button data-state="default" aria-pressed="true">Default</button><button data-state="loading" aria-pressed="false">Loading</button><button data-state="empty" aria-pressed="false">Empty area</button><button data-state="error" aria-pressed="false">Section error</button><button data-state="fullerror" aria-pressed="false">Full error</button><button data-state="offcache" aria-pressed="false">Offline (saved)</button><button data-state="offnone" aria-pressed="false">Offline (none)</button><button data-state="noarea" aria-pressed="false">No area</button></div>
+  <div class="ctrl" role="group" aria-label="Options">
+    <button id="tBooks" aria-pressed="true">Books section (Phase 6)</button><button id="tFull" aria-pressed="false">Full length</button></div>
+  <span id="check" class="check" role="status">Overflow check: running...</span>
+</header>
+
+<div class="stage">
+  <div class="device">
+    <div class="screen" id="screen">
+      <div class="statusbar" aria-hidden="true"><span>9:41</span><span class="island"></span><span class="icons"><span class="mi f">signal_cellular_alt</span><span class="mi f">wifi</span><span class="mi f">battery_full</span></span></div>
+
+      <div class="scroll" id="scroll">
+        <main class="content">
+          <!-- Brand bar -->
+          <div class="brandbar">
+            <span class="brand"><span class="mi s28">menu_book</span><span class="t-brand">Thanawia</span></span>
+            <button class="locsel t-labelL" data-toast="Opens the <b>area picker</b> (specified with Onboarding S03b). After a change: “Showing results for {area}”.">
+              <span class="mi s20 pin">location_on</span><span class="arealabel">Shoubra, Cairo</span><span class="mi s20">expand_more</span></button>
+          </div>
+          <p class="t-caption c-sec democap">Demo content</p>
+
+          <!-- Search (entry point) -->
+          <button class="search t-bodyL" aria-label="Search teachers, subjects, or centers" data-toast="Opens <b>Explore → Teachers</b> with search focused and keyboard open.">
+            <span class="mi s22">search</span><span>Teacher, subject, or center</span></button>
+
+          <!-- Offline banner -->
+          <div class="banner t-bodyM" data-show="offcache" role="status"><span class="mi s20">info</span><span>You're offline. Showing results saved on this device.</span></div>
+
+          <!-- Subject tiles -->
+          <div class="tiles" role="list">
+            <button class="tile t-labelM" role="listitem" data-toast="Opens <b>Explore → Teachers</b> filtered by <b>Physics</b> in your area."><svg class="atom" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></g><circle cx="12" cy="12" r="1.9" fill="currentColor"/></svg>Physics</button>
+            <button class="tile t-labelM" role="listitem" data-toast="Opens <b>Explore → Teachers</b> filtered by <b>Chemistry</b>."><span class="mi s28" aria-hidden="true">science</span>Chemistry</button>
+            <button class="tile t-labelM" role="listitem" data-toast="Opens <b>Explore → Teachers</b> filtered by <b>Math</b>."><span class="mi s28" aria-hidden="true">calculate</span>Math</button>
+            <button class="tile t-labelM" role="listitem" data-toast="Opens <b>Explore → Teachers</b> filtered by <b>English</b>."><span class="mi s28" aria-hidden="true">menu_book</span>English</button>
+          </div>
+
+          <!-- Full-page error / offline without data -->
+          <div class="page-state" data-show="fullerror" role="alert">
+            <div class="circ err"><span class="mi s40">error_outline</span></div>
+            <p class="t-titleM">Something went wrong</p><p class="t-bodyM c-sec">We couldn't load your home page. Please try again.</p>
+            <button class="btn btn-primary t-button" style="margin-top:8px">Try again</button></div>
+          <div class="page-state" data-show="offnone" role="alert">
+            <div class="circ"><span class="mi s40">wifi_off</span></div>
+            <p class="t-titleM">You're offline</p><p class="t-bodyM c-sec">Check your connection and try again.</p>
+            <button class="btn btn-primary t-button" style="margin-top:8px">Try again</button></div>
+
+          <!-- No area prompt -->
+          <section class="sec" data-show="noarea">
+            <div class="istate">
+              <div class="circ"><span class="mi s32">location_on</span></div>
+              <p class="t-titleM">Choose your area</p><p class="t-bodyM c-sec">Pick your area to see teachers and centers near you.</p>
+              <button class="btn btn-primary t-button" style="margin-top:8px">Choose area</button></div>
+          </section>
+
+          <!-- Teachers -->
+          <section class="sec" data-show="default loading empty error offcache" aria-labelledby="hT">
+            <div class="sechead"><h2 id="hT" class="t-titleL">Explore teachers</h2>
+              <button class="seeall t-labelL" aria-label="See all teachers" data-show="default loading error offcache" data-toast="Opens <b>Explore → Teachers</b>, area filter: Shoubra.">See all</button></div>
+            <div class="grid2" data-show="default offcache">
+              <button class="card gcard" aria-label="Omar Nabil, Physics, Shoubra, Cairo, 200 Egyptian pounds per session. Demo listing." data-toast="Opens <b>Teacher profile (S07)</b>, Shoubra branch pre-selected.">
+                <div class="ph ph-43"><span class="mi">person</span><span class="demo">Demo</span></div>
+                <div class="cbody"><p class="t-titleM">Omar Nabil</p><p class="t-bodyL c-pri">Physics</p>
+                  <p class="meta t-bodyM"><span class="mi">location_on</span><span>Shoubra, Cairo</span></p>
+                  <p class="price t-price">EGP&nbsp;200 /&nbsp;session</p></div></button>
+              <button class="card gcard" aria-label="Mariam Adel, English, Shoubra, Cairo, from 200 Egyptian pounds per session. Demo listing." data-toast="Opens <b>Teacher profile (S07)</b>, Shoubra branch pre-selected.">
+                <div class="ph ph-43"><span class="mi">person</span><span class="demo">Demo</span></div>
+                <div class="cbody"><p class="t-titleM">Mariam Adel</p><p class="t-bodyL c-pri">English</p>
+                  <p class="meta t-bodyM"><span class="mi">location_on</span><span>Shoubra, Cairo</span></p>
+                  <p class="price t-price">From&nbsp;EGP&nbsp;200 /&nbsp;session</p></div></button>
+            </div>
+            <div class="grid2" data-show="loading" aria-label="Loading teachers" role="status">
+              <div class="card gcard" aria-hidden="true"><div class="skel ph-43" style="border-radius:0"></div><div class="cbody"><div class="skel" style="height:20px;width:75%"></div><div class="skel" style="height:16px;width:45%"></div><div class="skel" style="height:14px;width:65%"></div><div class="skel" style="height:18px;width:80%;margin-top:8px"></div></div></div>
+              <div class="card gcard" aria-hidden="true"><div class="skel ph-43" style="border-radius:0"></div><div class="cbody"><div class="skel" style="height:20px;width:70%"></div><div class="skel" style="height:16px;width:40%"></div><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:18px;width:85%;margin-top:8px"></div></div></div>
+            </div>
+            <div class="istate" data-show="empty">
+              <div class="circ"><span class="mi s32">person_search</span></div>
+              <p class="t-titleM">No teachers listed in Shoubra yet</p><p class="t-bodyM c-sec">We're adding verified teachers. Try another area or explore all teachers.</p>
+              <button class="btn btn-text t-labelL">Explore all teachers</button></div>
+            <div class="istate" data-show="error" role="alert">
+              <div class="circ err"><span class="mi s32">error_outline</span></div>
+              <p class="t-titleM">Couldn't load teachers</p>
+              <button class="btn btn-tonal t-labelL">Try again</button></div>
+          </section>
+
+          <!-- Centers -->
+          <section class="sec" data-show="default loading empty error offcache" aria-labelledby="hC">
+            <div class="sechead"><h2 id="hC" class="t-titleL">Explore centers</h2>
+              <button class="seeall t-labelL" aria-label="See all centers" data-show="default loading error offcache" data-toast="Opens <b>Explore → Centers</b>, area filter: Shoubra.">See all</button></div>
+            <div class="stack" data-show="default error offcache">
+              <button class="card" aria-label="Horizon Learning Center, Shoubra branch, 2 branches. Demo listing." data-toast="Opens <b>Center profile (S08)</b>, Shoubra branch pre-selected.">
+                <div class="ph ph-31"><span class="mi">apartment</span><span class="demo">Demo</span></div>
+                <div class="cbody"><p class="t-titleM">Horizon Learning Center</p>
+                  <p class="meta t-bodyM"><span class="mi">location_on</span><span>Shoubra branch · 2&nbsp;branches</span></p></div></button>
+            </div>
+            <div class="card" data-show="loading" aria-hidden="true"><div class="skel ph-31" style="border-radius:0"></div><div class="cbody"><div class="skel" style="height:20px;width:70%"></div><div class="skel" style="height:14px;width:50%"></div></div></div>
+            <div class="istate" data-show="empty">
+              <div class="circ"><span class="mi s32">apartment</span></div>
+              <p class="t-titleM">No centers listed in Shoubra yet</p><p class="t-bodyM c-sec">Try another area or explore all centers.</p>
+              <button class="btn btn-text t-labelL">Explore all centers</button></div>
+            <button class="btn btn-tonal t-labelL" data-show="empty" style="width:100%;margin-top:12px"><span class="mi s20">location_on</span>Change area</button>
+          </section>
+
+          <!-- Books (Phase 6) -->
+          <section class="sec books" data-show="default loading empty error offcache noarea" aria-labelledby="hB">
+            <div class="sechead"><h2 id="hB" class="t-titleL">Books &amp; materials</h2>
+              <button class="seeall t-labelL" aria-label="See all books and materials" data-toast="Opens <b>Books catalog (S11)</b>. Built in Phase 6.">See all</button></div>
+            <div class="hscroll" data-show="default empty error offcache noarea" role="list">
+              <button class="card bcard" role="listitem" aria-label="Physics Revision Notes, Physics, Secondary 3, 120 Egyptian pounds, in stock. Demo item." data-toast="Opens <b>Book details (S12)</b>. Built in Phase 6.">
+                <div class="ph ph-34"><span class="mi">menu_book</span><span class="demo">Demo</span></div>
+                <div class="cbody"><p class="t-titleM">Physics Revision Notes</p><p class="t-bodyM c-sec">Physics · Secondary&nbsp;3</p>
+                  <p class="price t-price">EGP&nbsp;120</p><p class="stock in t-caption"><span class="mi s16">check_circle</span>In stock</p></div></button>
+              <button class="card bcard" role="listitem" aria-label="Chemistry Practice Workbook, Chemistry, Secondary 3, 95 Egyptian pounds, in stock. Demo item." data-toast="Opens <b>Book details (S12)</b>. Built in Phase 6.">
+                <div class="ph ph-34"><span class="mi">menu_book</span><span class="demo">Demo</span></div>
+                <div class="cbody"><p class="t-titleM">Chemistry Practice Workbook</p><p class="t-bodyM c-sec">Chemistry · Secondary&nbsp;3</p>
+                  <p class="price t-price">EGP&nbsp;95</p><p class="stock in t-caption"><span class="mi s16">check_circle</span>In stock</p></div></button>
+              <button class="card bcard" role="listitem" aria-label="Math Exam Question Bank, Math, Secondary 2, 150 Egyptian pounds, out of stock. Demo item." data-toast="Opens <b>Book details (S12)</b>. Built in Phase 6.">
+                <div class="ph ph-34"><span class="mi">menu_book</span><span class="demo">Demo</span></div>
+                <div class="cbody"><p class="t-titleM">Math Exam Question Bank</p><p class="t-bodyM c-sec">Math · Secondary&nbsp;2</p>
+                  <p class="price t-price">EGP&nbsp;150</p><p class="stock out t-caption">Out of stock</p></div></button>
+            </div>
+            <div class="hscroll" data-show="loading" aria-hidden="true">
+              <div class="card bcard"><div class="skel ph-34" style="border-radius:0"></div><div class="cbody"><div class="skel" style="height:18px;width:85%"></div><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:18px;width:40%;margin-top:8px"></div></div></div>
+              <div class="card bcard"><div class="skel ph-34" style="border-radius:0"></div><div class="cbody"><div class="skel" style="height:18px;width:80%"></div><div class="skel" style="height:14px;width:55%"></div><div class="skel" style="height:18px;width:45%;margin-top:8px"></div></div></div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <div class="navwrap">
+        <nav class="tabbar" role="tablist" aria-label="Main">
+          <button role="tab" aria-selected="true" aria-label="Home, tab, 1 of 4" data-i="home"><span class="ind"><span class="mi f">home</span></span><span class="t-caption">Home</span></button>
+          <button role="tab" aria-selected="false" aria-label="Explore, tab, 2 of 4" data-i="search" data-toast="Opens the <b>Explore</b> tab (S05, next spec)."><span class="ind"><span class="mi">search</span></span><span class="t-caption">Explore</span></button>
+          <button role="tab" aria-selected="false" aria-label="Saved, tab, 3 of 4" data-i="bookmark" data-toast="Opens the <b>Saved</b> tab (sign-in required, later phase)."><span class="ind"><span class="mi">bookmark_border</span></span><span class="t-caption">Saved</span></button>
+          <button role="tab" aria-selected="false" aria-label="Profile, tab, 4 of 4" data-i="person" data-toast="Opens the <b>Profile</b> tab (later phase)."><span class="ind"><span class="mi">person</span></span><span class="t-caption">Profile</span></button>
+        </nav>
+      </div>
+      <div class="homeind" aria-hidden="true"><i></i></div>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <h2>How to review</h2>
+    <ul>
+      <li><b>Tap anything</b>: a dark note shows where it navigates (preview annotation, not app UI).</li>
+      <li><b>Width / Text</b>: all 9 combinations; the badge shows the live overflow check.</li>
+      <li><b>State</b>: loading, empty area, section error, full error, offline with and without saved results, no area.</li>
+      <li><b>Books section</b>: specified now, built in Phase 6 (H-3). Toggle it off to see Milestone 1 Home.</li>
+      <li><b>Full length</b>: removes the phone height so the whole page is visible.</li>
+      <li>All names and books are <b>fictional demo content</b>; images are neutral placeholders (D6).</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, body=document.body, H={393:852,360:780,320:640};
+  function apply(){
+    var st=body.getAttribute('data-state');
+    document.querySelectorAll('[data-show]').forEach(function(el){
+      var on=el.getAttribute('data-show').split(' ').indexOf(st)>=0;
+      if(el.closest('.books')&&!body.classList.contains('books-on'))on=false;
+      el.hidden=!on;
+    });
+    document.querySelectorAll('.arealabel').forEach(function(a){a.textContent=st==='noarea'?'Choose area':'Shoubra, Cairo';});
+    setTimeout(runCheck,60);
+  }
+  function setW(w){root.style.setProperty('--w',w+'px');root.style.setProperty('--h',H[w]+'px');body.classList.toggle('compact',w<360);setTimeout(runCheck,60);}
+  function setTs(t){root.style.setProperty('--ts',t);body.classList.toggle('largetext',t>=1.3);setTimeout(runCheck,60);}
+  function group(sel,fn){document.querySelectorAll(sel).forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll(sel).forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');fn(b);});});}
+  group('[data-w]',function(b){setW(+b.dataset.w)});
+  group('[data-ts]',function(b){setTs(+b.dataset.ts)});
+  group('.top [data-state]',function(b){body.setAttribute('data-state',b.dataset.state);apply();});
+  document.getElementById('tBooks').addEventListener('click',function(){var on=!body.classList.contains('books-on');body.classList.toggle('books-on',on);this.setAttribute('aria-pressed',on);apply();});
+  document.getElementById('tFull').addEventListener('click',function(){var on=!body.classList.contains('full');body.classList.toggle('full',on);this.setAttribute('aria-pressed',on);setTimeout(runCheck,60);});
+  // toasts (review annotations)
+  var toast=document.getElementById('toast'),tt;
+  document.getElementById('screen').addEventListener('click',function(e){var t=e.target.closest('[data-toast]');if(!t)return;
+    toast.innerHTML='Preview: '+t.getAttribute('data-toast');toast.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('show')},2600);});
+  // Home tab: scroll to top
+  document.querySelector('.tabbar [data-i="home"]').addEventListener('click',function(){document.getElementById('scroll').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+  // Adaptive bottom navigation (G0-8)
+  function adaptTabs(){
+    document.querySelectorAll('.tabbar').forEach(function(bar){
+      bar.classList.remove('icon-only'); var fits=true, n=bar.querySelectorAll('button').length, slot=bar.clientWidth/n;
+      bar.querySelectorAll('button').forEach(function(b){var l=b.querySelector('.t-caption');var r=document.createRange();r.selectNodeContents(l);
+        var tw=r.getBoundingClientRect().width, lines=Math.round(l.getBoundingClientRect().height/parseFloat(getComputedStyle(l).lineHeight));
+        if(tw>slot-8||lines>1)fits=false;});
+      if(!fits)bar.classList.add('icon-only'); bar.setAttribute('data-mode',fits?'labelled':'icon-only');
+    });
+  }
+  function d(el){var c=(typeof el.className==='string'&&el.className.trim())?'.'+el.className.trim().split(/\s+/).join('.'):el.tagName.toLowerCase();return c+' "'+(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,30)+'"';}
+  function runCheck(){
+    adaptTabs();
+    var issues=[], scr=document.getElementById('screen'), sr=scr.getBoundingClientRect();
+    scr.querySelectorAll('.content *, .tabbar *').forEach(function(el){
+      if(el.closest('svg')&&el.tagName.toLowerCase()!=='svg')return;
+      if(el.closest('.tabbar.icon-only')&&el.classList.contains('t-caption'))return;
+      var cs=getComputedStyle(el); if(cs.display==='none'||!el.offsetParent&&cs.position!=='fixed')return;
+      var r=el.getBoundingClientRect(); if(!r.width)return;
+      var inScroller=el.closest('.hscroll')||((body.classList.contains('compact')||body.classList.contains('largetext'))&&el.closest('.tiles'));
+      if(!inScroller&&(r.right>sr.right+0.5||r.left<sr.left-0.5))issues.push(d(el)+' extends past screen edge');
+      var bleed=el.querySelector('.hscroll')||((body.classList.contains('compact')||body.classList.contains('largetext'))&&el.querySelector('.tiles')); /* intentional edge-to-edge scrollers */
+      if(!bleed&&el.clientWidth&&el.scrollWidth>el.clientWidth+1&&cs.overflowX!=='auto'&&cs.overflowX!=='scroll')issues.push(d(el)+' overflows horizontally');
+      if(cs.overflowY==='hidden'&&el.clientHeight&&el.scrollHeight>el.clientHeight+1)issues.push(d(el)+' clips text vertically');
+    });
+    document.querySelectorAll('.grid2').forEach(function(g){
+      if(g.closest('[hidden]')||!g.offsetParent||getComputedStyle(g).gridTemplateColumns.split(' ').length<2)return;
+      var c=g.children;for(var i=0;i+1<c.length;i+=2){
+        if(Math.abs(c[i].offsetHeight-c[i+1].offsetHeight)>1)issues.push('teacher row height mismatch');
+        var pa=c[i].querySelector('.price'),pb=c[i+1].querySelector('.price');
+        if(pa&&pb&&Math.abs(pa.getBoundingClientRect().bottom-pb.getBoundingClientRect().bottom)>1)issues.push('teacher prices misaligned');}
+    });
+    document.querySelectorAll('.hscroll').forEach(function(h){
+      if(h.closest('[hidden]')||!h.offsetParent)return; var hs=[].map.call(h.children,function(c){return c.offsetHeight});
+      if(Math.max.apply(null,hs)-Math.min.apply(null,hs)>1)issues.push('book card heights differ');
+    });
+    // (3) Content must scroll fully above the fixed bottom navigation
+    if(!body.classList.contains('full')){
+      var sc=document.getElementById('scroll'),nav=document.querySelector('.navwrap'),prev=sc.scrollTop;
+      sc.scrollTop=sc.scrollHeight;
+      var kids=[].filter.call(document.querySelectorAll('.content > *'),function(k){return !k.closest('[hidden]')&&k.offsetParent;});
+      var lastK=kids[kids.length-1];
+      if(lastK&&lastK.getBoundingClientRect().bottom>nav.getBoundingClientRect().top+0.5)issues.push('last content is hidden behind the bottom navigation');
+      sc.scrollTop=prev;
+    }
+    // (4) No button content may stick out of its button (clipped buttons)
+    scr.querySelectorAll('button').forEach(function(b){
+      if(b.closest('[hidden]')||!b.offsetParent)return; var br=b.getBoundingClientRect();
+      var rg=document.createRange(); rg.selectNodeContents(b); var tr=rg.getBoundingClientRect();
+      if(!b.closest('.tabbar.icon-only')&&tr.width&&(tr.left<br.left-0.5||tr.right>br.right+0.5||tr.top<br.top-0.5||tr.bottom>br.bottom+0.5))issues.push(d(b)+' has text outside the button');
+      b.querySelectorAll('*').forEach(function(c){
+        if(c.closest('.tabbar.icon-only')&&c.classList.contains('t-caption'))return;
+        if(c.closest('svg')&&c.tagName.toLowerCase()!=='svg')return;
+        var cr=c.getBoundingClientRect(); if(!cr.width||!cr.height)return;
+        if(cr.left<br.left-0.5||cr.right>br.right+0.5||cr.top<br.top-0.5||cr.bottom>br.bottom+0.5)issues.push(d(b)+' has content outside the button');
+      });
+    });
+    // (6) Demo-data restrictions: every visible listing card is labelled Demo; no contact/directions actions exist
+    scr.querySelectorAll('.card').forEach(function(c){
+      if(c.closest('[hidden]')||!c.offsetParent||c.closest('[aria-hidden="true"]'))return;
+      if(!c.querySelector('.demo'))issues.push(d(c)+' demo card without a Demo chip');
+      if(!/Demo (listing|item)\./.test(c.getAttribute('aria-label')||''))issues.push(d(c)+' demo card label missing "Demo listing."');
+    });
+    if(scr.querySelector('a[href^="tel:"],a[href*="wa.me"],a[href*="whatsapp"],a[href*="maps"],[data-contact]'))issues.push('a contact or directions action exists on a demo screen');
+    var el=document.getElementById('check'),w=getComputedStyle(root).getPropertyValue('--w').trim(),ts=parseFloat(getComputedStyle(root).getPropertyValue('--ts'));
+    el.textContent='Overflow check ('+w+', text '+Math.round(ts*100)+'%, '+body.getAttribute('data-state')+'): '+(issues.length?issues.length+' issue(s)':'no issues');
+    el.className='check '+(issues.length?'bad':'ok'); body.setAttribute('data-issues',JSON.stringify(issues));
+  }
+  body.classList.add('books-on');
+  try{var q=new URLSearchParams(location.search);
+    if(q.get('w'))document.querySelector('.top [data-w="'+q.get('w')+'"]').click();
+    if(q.get('ts'))document.querySelector('.top [data-ts="'+q.get('ts')+'"]').click();
+    if(q.get('state'))document.querySelector('.top [data-state="'+q.get('state')+'"]').click();
+    if(q.get('books')==='0')document.getElementById('tBooks').click();
+    if(q.get('full'))document.getElementById('tFull').click();}catch(e){}
+  /* ?selftest=1 deliberately breaks 4 rules so reviewers can confirm the checks catch them */
+  try{if(new URLSearchParams(location.search).get('selftest')){var dm=document.querySelector('.card .demo');if(dm)dm.remove();var a=document.createElement('a');a.href='tel:0';a.textContent='call';document.querySelector('.content').appendChild(a);document.querySelector('.navwrap').style.marginTop='-300px';var sa=document.querySelector('.seeall');sa.style.width='12px';sa.style.whiteSpace='nowrap';}}catch(e){}
+  apply();
+  window.addEventListener('resize',function(){setTimeout(runCheck,60)});
+  window.addEventListener('load',function(){setTimeout(runCheck,300)});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){setTimeout(runCheck,100)});
+})();
+</script>
+</body>
+</html>
