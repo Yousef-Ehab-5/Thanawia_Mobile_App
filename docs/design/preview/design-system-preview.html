@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thanawia Design Preview</title>
+<!-- Local design-review tool only. Not production code. Fonts/icons load from Google Fonts (internet needed); falls back to system fonts offline. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+<style>
+:root{
+  /* Approved palette */
+  --surface:#FFFFFF; --navy:#142B4A; --primary:#2563EB; --primarySoft:#EFF6FF; --neutral:#F8FAFC;
+  --textSecondary:#64748B; --border:#E2E8F0; --error:#DC2626; --success:#15803D; --warning:#B45309;
+  /* Derived (proposed G0-2) */
+  --primaryPressed:#1D4ED8; --borderStrong:#CBD5E1; --surfaceMuted:#F1F5F9; --textDisabled:#94A3B8;
+  --errorSoft:#FEF2F2; --successSoft:#F0FDF4; --warningSoft:#FFFBEB; --primaryOnDark:#93C5FD;
+  /* Radii */
+  --r8:8px; --r12:12px; --r16:16px;
+  /* Review controls */
+  --w:393px; --ts:1;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#E9EEF5;color:var(--navy);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.mi{font-family:'Material Icons Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:'liga';font-feature-settings:'liga';user-select:none;vertical-align:middle}
+.mi.filled{font-family:'Material Icons'}
+.mi.s20{font-size:20px}.mi.s22{font-size:22px}.mi.s28{font-size:28px}.mi.s18{font-size:18px}.mi.s48{font-size:48px}
+
+/* ---------- page chrome (review tool, not app design) ---------- */
+.top{position:sticky;top:0;z-index:10;background:#0F213A;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.top h1{font-size:16px;margin:0;font-weight:700}
+.top .note{font-size:12px;color:#BFD0E6}
+.ctrl{display:flex;gap:6px;align-items:center;font-size:12px}
+.ctrl button{font-family:inherit;font-size:12px;border:1px solid #3B5578;background:#1B3355;color:#fff;border-radius:6px;padding:6px 10px;cursor:pointer;min-height:32px}
+.ctrl button[aria-pressed="true"]{background:#2563EB;border-color:#2563EB}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 64px}
+.sec{margin:0 0 40px}
+.sec>h2{font-size:20px;margin:0 0 4px}
+.sec>p.desc{margin:0 0 16px;color:#475569;font-size:14px;max-width:760px;line-height:20px}
+.row{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.label{font-size:11px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+/* "Screen" = phone-width white canvas at chosen width */
+.screen{width:var(--w);background:var(--surface);border-radius:20px;box-shadow:0 1px 3px rgba(15,33,58,.12);padding:16px;overflow:hidden;flex:none}
+.screen.flush{padding:0}
+.screen.auth{padding:24px}
+
+/* ---------- Typography tokens (scaled by --ts) ---------- */
+.t-display{font-size:calc(28px*var(--ts));line-height:calc(36px*var(--ts));font-weight:800;letter-spacing:-.4px}
+.t-brand{font-size:calc(22px*var(--ts));line-height:calc(28px*var(--ts));font-weight:800;letter-spacing:-.3px}
+.t-titleL{font-size:calc(20px*var(--ts));line-height:calc(28px*var(--ts));font-weight:700;letter-spacing:-.2px}
+.t-titleM{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700;letter-spacing:-.1px}
+.t-bodyL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:400}
+.t-bodyM{font-size:calc(14px*var(--ts));line-height:calc(20px*var(--ts));font-weight:400}
+.t-labelL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:600}
+.t-labelM{font-size:calc(14px*var(--ts));line-height:calc(20px*var(--ts));font-weight:600}
+.t-caption{font-size:calc(12px*var(--ts));line-height:calc(16px*var(--ts));font-weight:500;letter-spacing:.1px}
+.t-button{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.t-price{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.t-priceL{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.c-sec{color:var(--textSecondary)}.c-pri{color:var(--primary)}.c-navy{color:var(--navy)}
+p{margin:0}
+
+/* ---------- Colors section ---------- */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.sw{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(15,33,58,.08)}
+.sw .chip{height:64px;border-bottom:1px solid var(--border)}
+.sw .swm{padding:10px 12px;font-size:13px;line-height:18px;color:var(--navy)}
+.sw .swm b{display:block;font-size:13px}
+.sw .swm code{font-size:12px;color:#334155}
+.sw .swm small{display:block;color:#475569;font-size:12px}
+.sw .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;background:#E2E8F0;color:#334155;margin-top:4px}
+.sw .tag.new{background:#FEF3C7;color:#92400E}
+
+/* ---------- Spacing / radii ---------- */
+.spacing div{display:flex;align-items:center;gap:12px;font-size:13px;margin-bottom:6px}
+.spacing i{display:block;height:16px;background:var(--primary);border-radius:2px}
+.radii{display:flex;gap:16px;flex-wrap:wrap}
+.radii div{width:88px;height:64px;background:var(--primarySoft);border:1px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;text-align:center}
+
+/* ---------- Buttons ---------- */
+.btn{font-family:inherit;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:var(--r12);padding:0 20px;-webkit-tap-highlight-color:transparent}
+.btn:focus-visible,.focus-demo{outline:2px solid var(--primary);outline-offset:2px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:active,.btn-primary.is-pressed{background:var(--primaryPressed)}
+.btn-primary[disabled]{background:var(--surfaceMuted);color:var(--textDisabled);cursor:not-allowed}
+.btn-outline{background:#fff;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.btn-outline:active{background:var(--primarySoft)}
+.btn-tonal{background:var(--primarySoft);color:var(--navy);min-height:40px;padding:0 14px}
+.btn-tonal:active{background:#DCE7F7}
+.hit48{position:relative}
+.hit48::after{content:"";position:absolute;inset:-4px 0}
+.btn-text{background:none;color:var(--primary);min-height:48px;padding:0 4px}
+.btn-icon{background:none;width:48px;height:48px;padding:0;border-radius:24px;color:var(--navy)}
+.btn-icon:active{background:rgba(20,43,74,.06)}
+.full{width:100%}
+.spinner{width:22px;height:22px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation-duration:2.4s}.skel{animation:none!important}}
+.stack{display:flex;flex-direction:column;gap:12px}
+
+/* ---------- Inputs ---------- */
+.field-label{display:block;margin-bottom:8px}
+.field{display:flex;align-items:center;gap:10px;min-height:48px;border:1px solid var(--borderStrong);border-radius:var(--r12);padding:0 4px 0 14px;background:#fff}
+.field input{flex:1;border:0;outline:0;font-family:inherit;color:var(--navy);background:transparent;min-width:0;padding:12px 0}
+.field input::placeholder{color:var(--textSecondary)}
+.field .mi{color:var(--textSecondary)}
+.field:focus-within,.field.is-focus{border:2px solid var(--primary);padding-left:13px}
+.field.is-error{border:2px solid var(--error);padding-left:13px}
+.field.is-disabled{background:var(--surfaceMuted)}
+.err{display:flex;gap:6px;align-items:flex-start;color:var(--error);margin-top:4px}
+.helper{margin-top:4px}
+
+/* ---------- Search ---------- */
+.search{display:flex;align-items:center;gap:10px;min-height:44px;margin:2px 0;background:var(--surface);border:1px solid var(--borderStrong);border-radius:var(--r12);padding:0 4px 0 12px}
+.search input{flex:1;border:0;outline:0;background:transparent;font-family:inherit;color:var(--navy);min-width:0;padding:10px 0}
+.search input::placeholder{color:var(--textSecondary)}
+.search .mi{color:var(--textSecondary)}
+.search:focus-within,.search.is-focus{border:2px solid var(--primary);padding:0 3px 0 11px}
+.search .clear{width:40px;height:40px}
+
+/* ---------- Segmented / filter row / chips ---------- */
+.seg{display:flex;flex-wrap:wrap;background:var(--primarySoft);border-radius:var(--r12);padding:2px;min-height:40px}
+.seg button{flex:1 1 auto;padding:4px 12px;border:0;background:transparent;font-family:inherit;color:var(--navy);border-radius:10px;min-height:36px;cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--primary);color:#fff}
+.frow{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center}
+.sort{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 10px 0 14px;border:1px solid var(--border);border-radius:var(--r12);background:#fff;color:var(--navy);font-family:inherit;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip-choice{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:var(--r12);border:1px solid var(--border);background:#fff;color:var(--navy);font-family:inherit;cursor:pointer}
+.chip-choice[aria-pressed="true"]{background:var(--primarySoft);border-color:var(--primary);color:var(--primary)}
+.chip-active{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px 0 12px;border-radius:999px;background:var(--primarySoft);color:var(--navy)}
+.chip-active button{border:0;background:none;width:28px;height:28px;border-radius:14px;cursor:pointer;color:var(--navy);display:flex;align-items:center;justify-content:center}
+
+/* ---------- Subject tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{min-height:80px;background:var(--primarySoft);border-radius:var(--r12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border:0;font-family:inherit;color:var(--navy);cursor:pointer}
+.tile .mi,.tile .atom{color:var(--primary)}
+.atom{display:block;flex:none}
+.tile:active{background:#E1EAF7}
+body.compact .tiles,body.largetext .tiles{display:flex;overflow-x:auto;scrollbar-width:none}
+body.compact .tile,body.largetext .tile{flex:0 0 auto;min-width:84px;padding:8px 12px}
+
+/* ---------- Cards ---------- */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r12);overflow:hidden;cursor:pointer;color:inherit;text-align:left;font-family:inherit;display:block;width:100%;padding:0}
+.card:active{background:#FAFBFD}
+.ph{position:relative;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary)}
+.ph .mi{font-size:40px;opacity:.7}
+.ph-43{aspect-ratio:4/3}.ph-21{aspect-ratio:2/1;border-radius:var(--r12)}.ph-31{aspect-ratio:3/1}
+.ph-sq{width:112px;height:112px;border-radius:var(--r12);flex:none}
+.ph-row{width:88px;height:64px;border-radius:var(--r8);flex:none}
+.ph-row .mi{font-size:28px}
+.demo{position:absolute;top:8px;left:8px;min-height:20px;padding:0 8px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid var(--border);font-size:calc(12px*var(--ts));line-height:calc(18px*var(--ts));font-weight:600;color:var(--navy)}
+.demo.inline{position:static;display:inline-flex;align-items:center;vertical-align:middle;margin-left:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+.gcard{display:flex;flex-direction:column;height:100%}
+.gcard .cbody{flex:1}
+.gcard .pricetag{margin-top:auto;padding-top:8px}
+.gcard .meta{align-items:flex-start}
+body.largetext .grid2,body.compact .grid2{grid-template-columns:1fr}
+.cbody{padding:12px;display:flex;flex-direction:column;gap:4px}
+.meta{display:flex;align-items:center;gap:6px;color:var(--textSecondary)}
+.meta .mi{font-size:20px}
+.pricetag{display:flex;align-items:center;gap:6px;color:var(--primary);margin-top:4px}
+.pricetag .mi{font-size:20px}
+.lcard{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+body.largetext .lcard .ph-sq{width:88px;height:88px}
+.lcard .col{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 calc(160px*var(--ts))}
+.rcard{display:flex;flex-wrap:wrap;gap:12px;padding:8px;align-items:center}
+.rcard .col{flex:1 1 calc(160px*var(--ts));display:flex;flex-direction:column;gap:0;min-width:0}
+.chev{color:var(--navy);margin-left:auto;flex:none}
+.name{overflow-wrap:break-word}
+
+/* ---------- Profile pieces ---------- */
+.loc{display:flex;align-items:center;gap:12px;padding:12px;min-height:64px}
+.loc .col{flex:1;display:flex;flex-direction:column;gap:2px}
+.sched{border:1px solid var(--border);border-radius:var(--r12);overflow:hidden}
+.sched div{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px}
+.sched div+div{border-top:1px solid var(--border)}
+.stile{display:flex;align-items:center;gap:12px;padding:12px;min-height:64px;border:1px solid var(--border);border-radius:var(--r12)}
+.ibox{width:40px;height:40px;border-radius:var(--r8);background:var(--primarySoft);display:flex;align-items:center;justify-content:center;flex:none}
+.pbanner{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;background:var(--primarySoft);border-radius:var(--r12);color:var(--primary)}
+.branch{display:flex;flex-wrap:wrap;min-height:48px;border:1px solid var(--border);border-radius:var(--r12);overflow:hidden;cursor:pointer;background:#fff;font-family:inherit;color:var(--navy);width:100%;padding:0;text-align:left}
+.branch .lab{background:var(--primarySoft);display:flex;align-items:center;padding:0 16px;flex:0 0 auto}
+.branch .val{flex:1 1 160px;min-width:0;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px}
+.sechead{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}
+
+/* ---------- Bars ---------- */
+.brandbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:8px;min-height:56px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand .mi{color:var(--primary)}
+.locsel{display:inline-flex;align-items:center;gap:4px;min-height:48px;border:0;background:none;font-family:inherit;color:var(--navy);cursor:pointer;padding:0;max-width:100%;text-align:left}
+.locsel .pin{color:var(--primary)}
+.democap{margin-top:-4px}
+.detailbar{display:flex;justify-content:space-between;align-items:center;min-height:56px;margin:-8px -8px 0}
+.detailbar.titled{justify-content:flex-start;gap:4px}
+.t-appbar{font-size:calc(22px*var(--ts));line-height:calc(28px*var(--ts));font-weight:800;letter-spacing:-.3px;margin:0;flex:1;min-width:0;padding:8px 0}
+.tabbar{display:flex;border-top:1px solid var(--border);background:#fff;padding:6px 0 10px}
+.tabbar button{flex:1;border:0;background:none;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;cursor:pointer;color:var(--textSecondary)}
+.tabbar button[aria-selected="true"]{color:var(--primary);font-weight:600}
+.tabbar .ind{display:flex;align-items:center;justify-content:center;border-radius:999px;width:56px;height:32px}
+.tabbar.icon-only .t-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tabbar.icon-only button{justify-content:center;min-height:56px}
+.tabbar.icon-only .mi{font-size:28px}
+.tabbar.icon-only button[aria-selected="true"] .ind{background:var(--primarySoft)}
+.tabbar button{position:relative}
+.actionbar{display:flex;gap:12px;border-top:1px solid var(--border);padding:12px 16px 16px;background:#fff}
+.actionbar.split .btn,.actionbar .btnrow .btn{padding:0 12px}
+.actionbar.split .grow3,.actionbar .btnrow .grow3{flex:1 1 auto}
+.actionbar.split .grow2,.actionbar .btnrow .grow2{flex:0 0 auto}
+.actionbar.demolisting{flex-direction:column;gap:12px}
+.actionbar .btnrow{display:flex;gap:12px}
+body.narrow .actionbar.split,body.narrow .actionbar .btnrow{flex-direction:column}
+body.narrow .actionbar.split .btn,body.narrow .actionbar .btnrow .btn{flex:none;width:100%}
+.demonote{display:flex;gap:8px;align-items:flex-start;color:var(--navy)}
+.demonote .mi{color:var(--textSecondary)}
+.btn-outline[disabled]{background:var(--surfaceMuted);color:var(--textDisabled);box-shadow:inset 0 0 0 1.5px var(--border);cursor:not-allowed}
+body.largetext .actionbar.split,body.largetext .actionbar .btnrow{flex-direction:column}
+body.largetext .actionbar.split .btn,body.largetext .actionbar .btnrow .btn{flex:none;width:100%}
+
+/* ---------- States ---------- */
+.state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:24px}
+.state .circle{width:96px;height:96px;border-radius:48px;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary);margin-bottom:8px}
+.state .circle.err{background:var(--errorSoft);color:var(--error)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:var(--r12);border-left:4px solid}
+.banner.e{background:var(--errorSoft);border-color:var(--error)}.banner.e .mi{color:var(--error)}
+.banner.s{background:var(--successSoft);border-color:var(--success)}.banner.s .mi{color:var(--success)}
+.banner.w{background:var(--warningSoft);border-color:var(--warning)}.banner.w .mi{color:var(--warning)}
+.snack{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--navy);color:#fff;border-radius:var(--r12);padding:6px 6px 6px 16px;min-height:48px}
+.snack button{border:0;background:none;color:var(--primaryOnDark);font-family:inherit;font-weight:600;min-height:40px;padding:0 10px;cursor:pointer}
+.skel{background:var(--neutral);border-radius:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.check{font-size:12px;padding:6px 10px;border-radius:6px;background:#1B3355}
+.check.ok{background:#14532D}.check.bad{background:#7F1D1D}
+body.focus .sec:not(.refine){display:none}
+.annot{font-size:11px;color:#64748B;margin-top:6px;font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Thanawia · Design system preview (Gate 0 draft)</h1>
+  <span class="note">Local review tool, not production code. All names are fictional demo content.</span>
+  <div class="ctrl" role="group" aria-label="Screen width">Width:
+    <button data-w="393" aria-pressed="true">393 dp</button><button data-w="360" aria-pressed="false">360 dp</button><button data-w="320" aria-pressed="false">320 dp</button>
+  </div>
+  <div class="ctrl" role="group" aria-label="Text size">Text size:
+    <button data-ts="1" aria-pressed="true">100%</button><button data-ts="1.3" aria-pressed="false">130%</button><button data-ts="2" aria-pressed="false">200%</button>
+  </div>
+  <span id="check" class="check" role="status">Overflow check: running...</span>
+</header>
+
+<main>
+
+<!-- 1. COLORS -->
+<section class="sec" id="colors">
+  <h2>1 · Colors</h2>
+  <p class="desc">Approved palette, approved semantic colors (D10), and proposed derived tones (G0-2, marked "proposed"). Contrast is shown against white unless noted.</p>
+  <div class="swatches">
+    <div class="sw"><div class="chip" style="background:#FFFFFF"></div><div class="swm"><b>surface</b><code>#FFFFFF</code><small>Backgrounds, cards, fields</small><span class="tag">approved</span></div></div>
+    <div class="sw"><div class="chip" style="background:#142B4A"></div><div class="swm"><b>navy</b><code>#142B4A</code><small>Headings, body, icons · 14.25:1</small><span class="tag">approved</span></div></div>
+    <div class="sw"><div class="chip" style="background:#2563EB"></div><div class="swm"><b>primary</b><code>#2563EB</code><small>Actions, links, prices · 5.17:1</small><span class="tag">approved</span></div></div>
+    <div class="sw"><div class="chip" style="background:#EFF6FF"></div><div class="swm"><b>primarySoft</b><code>#EFF6FF</code><small>Tiles, Filter, price banner, icon boxes</small><span class="tag">approved</span></div></div>
+    <div class="sw"><div class="chip" style="background:#F8FAFC"></div><div class="swm"><b>neutral</b><code>#F8FAFC</code><small>Photo placeholders, skeletons, subtle backgrounds</small><span class="tag">approved</span></div></div>
+    <div class="sw"><div class="chip" style="background:#64748B"></div><div class="swm"><b>textSecondary</b><code>#64748B</code><small>Meta, placeholders · 4.76:1 (never on primarySoft)</small><span class="tag">approved</span></div></div>
+    <div class="sw"><div class="chip" style="background:#E2E8F0"></div><div class="swm"><b>border</b><code>#E2E8F0</code><small>Card borders, dividers · decorative</small><span class="tag">approved</span></div></div>
+    <div class="sw"><div class="chip" style="background:#DC2626"></div><div class="swm"><b>error</b><code>#DC2626</code><small>Errors · 4.83:1</small><span class="tag">approved D10</span></div></div>
+    <div class="sw"><div class="chip" style="background:#15803D"></div><div class="swm"><b>success</b><code>#15803D</code><small>Success · 5.02:1</small><span class="tag">approved D10</span></div></div>
+    <div class="sw"><div class="chip" style="background:#B45309"></div><div class="swm"><b>warning</b><code>#B45309</code><small>Warnings · 5.02:1</small><span class="tag">approved D10</span></div></div>
+    <div class="sw"><div class="chip" style="background:#1D4ED8"></div><div class="swm"><b>primaryPressed</b><code>#1D4ED8</code><small>Pressed primary · white on it 6.70:1</small><span class="tag new">proposed</span></div></div>
+    <div class="sw"><div class="chip" style="background:#CBD5E1"></div><div class="swm"><b>borderStrong</b><code>#CBD5E1</code><small>Text-field borders (G0-1)</small><span class="tag new">proposed</span></div></div>
+    <div class="sw"><div class="chip" style="background:#F1F5F9"></div><div class="swm"><b>surfaceMuted</b><code>#F1F5F9</code><small>Disabled fills</small><span class="tag new">proposed</span></div></div>
+    <div class="sw"><div class="chip" style="background:#94A3B8"></div><div class="swm"><b>textDisabled</b><code>#94A3B8</code><small>Disabled labels</small><span class="tag new">proposed</span></div></div>
+    <div class="sw"><div class="chip" style="background:linear-gradient(90deg,#FEF2F2 33%,#F0FDF4 33% 66%,#FFFBEB 66%)"></div><div class="swm"><b>error/success/warningSoft</b><code>#FEF2F2 · #F0FDF4 · #FFFBEB</code><small>Banner backgrounds (navy text)</small><span class="tag new">proposed</span></div></div>
+    <div class="sw"><div class="chip" style="background:#142B4A;display:flex;align-items:center;justify-content:center;color:#93C5FD;font-weight:600">Undo</div><div class="swm"><b>primaryOnDark</b><code>#93C5FD</code><small>Action on navy · 7.9:1</small><span class="tag new">proposed</span></div></div>
+  </div>
+</section>
+
+<!-- 2. TYPOGRAPHY -->
+<section class="sec" id="type">
+  <h2>2 · Typography: Inter</h2>
+  <p class="desc">Use the text-size switch above to check 130% and 200%.</p>
+  <div class="screen stack">
+    <div><p class="t-display">Explore</p><p class="annot">display · 28/36 · 800</p></div>
+    <div><p class="t-brand">Thanawia</p><p class="annot">brand · 22/28 · 800</p></div>
+    <div><p class="t-titleL">Explore teachers</p><p class="annot">titleLarge · 20/28 · 700</p></div>
+    <div><p class="t-titleM">Omar Nabil</p><p class="annot">titleMedium · 18/24 · 700</p></div>
+    <div><p class="t-bodyL">Subject specialists and small-group classes for secondary-school students.</p><p class="annot">bodyLarge · 16/24 · 400</p></div>
+    <div><p class="t-bodyM c-sec">Shoubra, Cairo</p><p class="annot">bodyMedium · 14/20 · 400 · textSecondary</p></div>
+    <div><p class="t-labelL">Sort: Most relevant</p><p class="annot">labelLarge · 16/24 · 600</p></div>
+    <div><p class="t-labelM">Chemistry</p><p class="annot">labelMedium · 14/20 · 600</p></div>
+    <div><p class="t-caption c-sec">Last verified 13 Nov 2026</p><p class="annot">caption · 12/16 · 500</p></div>
+    <div><p class="t-button">Contact teacher</p><p class="annot">button · 18/24 · 700</p></div>
+    <div><p class="t-price c-pri">EGP 200 / session</p><p class="annot">price · 16/24 · 700 · primary</p></div>
+  </div>
+</section>
+
+<!-- 3. SPACING & RADII -->
+<section class="sec" id="space">
+  <h2>3 · Spacing (8-point grid) and corner radii</h2>
+  <div class="row">
+    <div class="screen spacing">
+      <p class="label">Spacing tokens</p>
+      <div><i style="width:4px"></i>4 · tight icon gaps</div>
+      <div><i style="width:8px"></i>8 · tile gap, icon-to-text</div>
+      <div><i style="width:12px"></i>12 · card padding, title→content</div>
+      <div><i style="width:16px"></i>16 · page margin, grid gap</div>
+      <div><i style="width:24px"></i>24 · between sections, auth margin</div>
+      <div><i style="width:32px"></i>32 · large blocks</div>
+      <div><i style="width:40px"></i>40</div>
+      <div><i style="width:48px"></i>48 · min tap target</div>
+    </div>
+    <div class="screen">
+      <p class="label">Radii</p>
+      <div class="radii">
+        <div style="border-radius:8px">8<br>small</div>
+        <div style="border-radius:12px">12<br>default</div>
+        <div style="border-radius:16px">16<br>sheets</div>
+        <div style="border-radius:999px">full<br>pills</div>
+      </div>
+      <p class="t-bodyM c-sec" style="margin-top:12px">Measured reference radii: 10–13 dp → standardized to 12.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. BUTTONS -->
+<section class="sec" id="buttons">
+  <h2>4 · Buttons</h2>
+  <p class="desc">Press and hold to see pressed states. Tab key shows the focus ring.</p>
+  <div class="row">
+    <div class="screen stack">
+      <p class="label">Primary · 48 · radius 12</p>
+      <button class="btn btn-primary t-button full">Log in</button>
+      <button class="btn btn-primary t-button full"><span class="mi s22">sms</span>Contact teacher</button>
+      <button class="btn btn-primary t-button full is-pressed">Pressed</button>
+      <button class="btn btn-primary t-button full" disabled>Disabled</button>
+      <button class="btn btn-primary t-button full" aria-label="Logging in"><span class="spinner"></span></button>
+    </div>
+    <div class="screen stack">
+      <p class="label">Secondary · tonal · text · icon</p>
+      <button class="btn btn-outline t-button full"><span class="mi s22">near_me</span>Directions</button>
+      <div><button class="btn btn-tonal t-labelL hit48"><span class="mi s22">tune</span>Filter</button> <button class="btn btn-tonal t-labelL hit48"><span class="mi s22">tune</span>Filter · 2</button></div>
+      <div style="display:flex;justify-content:space-between"><button class="btn btn-text t-labelL">See all</button><button class="btn btn-text t-labelL">Forgot password?</button></div>
+      <div><button class="btn btn-icon" aria-label="Back"><span class="mi">arrow_back</span></button><button class="btn btn-icon bm" aria-label="Save teacher" aria-pressed="false"><span class="mi">bookmark_border</span></button><span class="t-bodyM c-sec">← tap bookmark</span></div>
+      <button class="btn btn-primary t-button full focus-demo">Focused (keyboard)</button>
+    </div>
+  </div>
+</section>
+
+<!-- 5. INPUTS -->
+<section class="sec" id="inputs">
+  <h2>5 · Input fields</h2>
+  <p class="desc">Visible labels + stronger border (#CBD5E1) + 2-dp focus border (decision G0-1). Click into a field to see focus.</p>
+  <div class="row">
+    <div class="screen auth stack">
+      <div><label class="field-label t-labelL" for="em">Email</label>
+        <div class="field t-bodyL"><span class="mi s20">mail</span><input id="em" type="email" placeholder="Enter your email" autocomplete="off"></div></div>
+      <div><label class="field-label t-labelL" for="pw">Password</label>
+        <div class="field t-bodyL"><span class="mi s20">lock</span><input id="pw" type="password" placeholder="Enter your password" value="secret123"><button class="btn btn-icon pwt" aria-label="Show password"><span class="mi s22">visibility</span></button></div></div>
+    </div>
+    <div class="screen auth stack">
+      <div><label class="field-label t-labelL">Focused</label>
+        <div class="field is-focus t-bodyL"><span class="mi s20">mail</span><input value="student@example.com" aria-label="Focused example"></div></div>
+      <div><label class="field-label t-labelL">Error</label>
+        <div class="field is-error t-bodyL"><span class="mi s20">mail</span><input value="student@example" aria-label="Error example" aria-invalid="true"></div>
+        <p class="err t-bodyM"><span class="mi s18">error</span>Enter a valid email address.</p></div>
+      <div><label class="field-label t-labelL">Disabled</label>
+        <div class="field is-disabled t-bodyL"><span class="mi s20">mail</span><input value="Not editable" disabled aria-label="Disabled example"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. SEARCH -->
+<section class="sec refine" id="search">
+  <h2>6 · Search bars</h2>
+  <div class="row">
+    <div class="screen stack">
+      <p class="label">Default · white · subtle border · 44 visible / 48 hit</p>
+      <div class="search t-bodyL"><span class="mi s22">search</span><input placeholder="Teacher, subject, or center" aria-label="Search teachers, subjects, or centers"></div>
+      <p class="label">With text · clear button</p>
+      <div class="search t-bodyL"><span class="mi s22">search</span><input value="Physics" aria-label="Search"><button class="btn btn-icon clear" aria-label="Clear search"><span class="mi s20">close</span></button></div>
+      <p class="label">Focused · 2-dp primary border</p>
+      <div class="search is-focus t-bodyL"><span class="mi s22">search</span><input placeholder="Teacher, subject, or center" aria-label="Focused search example"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. TOGGLE / FILTER / CHIPS -->
+<section class="sec" id="filters">
+  <h2>7 · Toggle, Filter &amp; Sort, filter chips</h2>
+  <div class="row">
+    <div class="screen stack">
+      <p class="label">Segmented toggle (click)</p>
+      <div class="seg" role="tablist" aria-label="Explore type">
+        <button role="tab" aria-selected="true" class="t-labelL">Teachers</button><button role="tab" aria-selected="false" class="t-labelL">Centers</button>
+      </div>
+      <p class="label">Filter + Sort row</p>
+      <div class="frow"><button class="btn btn-tonal t-labelL hit48"><span class="mi s22">tune</span>Filter</button><button class="sort t-bodyM">Sort: Most relevant<span class="mi s20">expand_more</span></button></div>
+      <p class="label">Active filters (removable) + reset</p>
+      <div class="chips">
+        <span class="chip-active t-labelM">Physics<button aria-label="Remove filter: Physics"><span class="mi s18">close</span></button></span>
+        <span class="chip-active t-labelM">Shoubra<button aria-label="Remove filter: Shoubra"><span class="mi s18">close</span></button></span>
+        <button class="btn btn-text t-labelM" style="min-height:32px">Reset</button>
+      </div>
+    </div>
+    <div class="screen stack">
+      <p class="label">Choice chips (filter sheet, click to toggle)</p>
+      <p class="t-labelL">Subject</p>
+      <div class="chips choice">
+        <button class="chip-choice t-labelM" aria-pressed="true"><span class="mi s18">check</span>Physics</button>
+        <button class="chip-choice t-labelM" aria-pressed="false">Chemistry</button>
+        <button class="chip-choice t-labelM" aria-pressed="false">Math</button>
+        <button class="chip-choice t-labelM" aria-pressed="false">English</button>
+      </div>
+      <p class="t-labelL">Teaching mode</p>
+      <div class="chips choice">
+        <button class="chip-choice t-labelM" aria-pressed="false">In-person</button>
+        <button class="chip-choice t-labelM" aria-pressed="false">Online</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. SUBJECT TILES -->
+<section class="sec refine" id="tiles">
+  <h2>8 · Subject tiles</h2>
+  <p class="desc">On small screens (&lt; 360 dp) or at large text sizes (&ge; 130%) the row scrolls horizontally; tiles are at least 84 dp and grow to fit their label. Physics uses a custom outlined atom drawn to match the built-in icons (no external package; G0-6).</p>
+  <div class="screen">
+    <div class="tiles">
+      <button class="tile t-labelM"><svg class="atom" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></g><circle cx="12" cy="12" r="1.9" fill="currentColor"/></svg>Physics</button>
+      <button class="tile t-labelM"><span class="mi s28">science</span>Chemistry</button>
+      <button class="tile t-labelM"><span class="mi s28">calculate</span>Math</button>
+      <button class="tile t-labelM"><span class="mi s28">menu_book</span>English</button>
+    </div>
+  </div>
+</section>
+
+<!-- 9. TEACHER CARDS -->
+<section class="sec refine" id="teachers">
+  <h2>9 · Teacher cards</h2>
+  <p class="desc">Neutral photo placeholders (D6). "Demo" chip on every fictional listing (D5). Blue price everywhere; coin icon on list/row cards and profiles, not on narrow grid cards (G0-4 #1).</p>
+  <div class="row">
+    <div class="screen">
+      <p class="label">Grid card (Home) · photo 4:3 · equal heights · price anchored to bottom</p>
+      <div class="grid2">
+        <button class="card gcard" aria-label="Omar Nabil, Physics, Shoubra, Cairo, EGP 200 per session. Demo listing.">
+          <div class="ph ph-43"><span class="mi">person</span><span class="demo">Demo</span></div>
+          <div class="cbody"><p class="t-titleM">Omar Nabil</p><p class="t-bodyL c-pri">Physics</p>
+            <p class="meta t-bodyM"><span class="mi">location_on</span><span>Shoubra, Cairo</span></p>
+            <p class="pricetag t-price">EGP&nbsp;200 /&nbsp;session</p></div>
+        </button>
+        <button class="card gcard" aria-label="Mariam Adel, English, Shoubra, Cairo, from EGP 200 per session. Demo listing.">
+          <div class="ph ph-43"><span class="mi">person</span><span class="demo">Demo</span></div>
+          <div class="cbody"><p class="t-titleM">Mariam Adel</p><p class="t-bodyL c-pri">English</p>
+            <p class="meta t-bodyM"><span class="mi">location_on</span><span>Shoubra, Cairo</span></p>
+            <p class="pricetag t-price">From&nbsp;EGP&nbsp;200 /&nbsp;session</p></div>
+        </button>
+      </div>
+      <p class="label" style="margin-top:16px">Stress test · long price and long area</p>
+      <div class="grid2">
+        <button class="card gcard" aria-label="Ahmed Hossam, Math, Ain Shams, Cairo and 2 more areas, from EGP 1,250 per month. Demo listing.">
+          <div class="ph ph-43"><span class="mi">person</span><span class="demo">Demo</span></div>
+          <div class="cbody"><p class="t-titleM">Ahmed Hossam</p><p class="t-bodyL c-pri">Math</p>
+            <p class="meta t-bodyM"><span class="mi">location_on</span><span>Ain Shams, Cairo · +2&nbsp;more</span></p>
+            <p class="pricetag t-price">From&nbsp;EGP&nbsp;1,250 /&nbsp;month</p></div>
+        </button>
+        <button class="card gcard" aria-label="Omar Nabil, Physics, Shoubra, Cairo, EGP 200 per session. Demo listing.">
+          <div class="ph ph-43"><span class="mi">person</span><span class="demo">Demo</span></div>
+          <div class="cbody"><p class="t-titleM">Omar Nabil</p><p class="t-bodyL c-pri">Physics</p>
+            <p class="meta t-bodyM"><span class="mi">location_on</span><span>Shoubra, Cairo</span></p>
+            <p class="pricetag t-price">EGP&nbsp;200 /&nbsp;session</p></div>
+        </button>
+      </div>
+    </div>
+    <div class="screen stack">
+      <p class="label">List card (Explore) · photo 112</p>
+      <button class="card lcard" aria-label="Ahmed Hossam, Math, Ain Shams, Cairo, in-person and online, EGP 250 per session. Demo listing.">
+        <div class="ph ph-sq"><span class="mi">person</span></div>
+        <div class="col"><p class="t-titleM name">Ahmed Hossam <span class="demo inline">Demo</span></p><p class="t-bodyL c-pri">Math</p>
+          <p class="meta t-bodyM"><span class="mi">location_on</span>Ain Shams, Cairo</p>
+          <p class="meta t-bodyM"><span class="mi">laptop</span>In-person &amp; Online</p>
+          <p class="pricetag t-price"><span class="mi">toll</span>EGP&nbsp;250 /&nbsp;session</p></div>
+      </button>
+      <p class="label">Row card (Center profile) · photo 88×64</p>
+      <button class="card rcard" aria-label="Omar Nabil, Physics, EGP 200 per session. Demo listing.">
+        <div class="ph ph-row"><span class="mi">person</span></div>
+        <div class="col"><p class="t-titleM name">Omar Nabil <span class="demo inline">Demo</span></p><p class="t-bodyL c-pri">Physics</p>
+          <p class="pricetag t-price" style="margin-top:0"><span class="mi">toll</span>EGP&nbsp;200 /&nbsp;session</p></div>
+        <span class="mi chev">chevron_right</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- 10. CENTER CARDS & PROFILE PIECES -->
+<section class="sec" id="centers">
+  <h2>10 · Center cards and profile components</h2>
+  <div class="row">
+    <div class="screen stack">
+      <p class="label">Center cover card (Home) · cover 3:1</p>
+      <button class="card" aria-label="Horizon Learning Center, Shoubra branch. Demo listing.">
+        <div class="ph ph-31"><span class="mi">apartment</span><span class="demo">Demo</span></div>
+        <div class="cbody"><p class="t-titleM name">Horizon Learning Center</p><p class="meta t-bodyM"><span class="mi">location_on</span>Shoubra branch</p></div>
+      </button>
+      <p class="label">Center list card (Explore → Centers)</p>
+      <button class="card lcard" aria-label="Horizon Learning Center, Shoubra, Cairo, 2 branches. Demo listing.">
+        <div class="ph ph-sq"><span class="mi">apartment</span></div>
+        <div class="col"><p class="t-titleM name">Horizon Learning Center <span class="demo inline">Demo</span></p>
+          <p class="meta t-bodyM"><span class="mi">location_on</span>Shoubra, Cairo</p>
+          <p class="meta t-bodyM"><span class="mi">account_balance</span>2 branches</p>
+          <p class="t-bodyM c-sec">Physics · English · Math</p></div>
+      </button>
+      <p class="label">Teaching location card</p>
+      <button class="card loc" aria-label="Horizon Learning Center, Shoubra branch. Opens center profile.">
+        <span class="mi s28">account_balance</span>
+        <span class="col"><span class="t-titleM">Horizon Learning Center</span><span class="meta t-bodyM"><span class="mi">location_on</span>Shoubra branch</span></span>
+        <span class="mi chev">chevron_right</span>
+      </button>
+    </div>
+    <div class="screen stack">
+      <p class="label">Branch selector</p>
+      <button class="branch" aria-label="Branch: Shoubra branch. Double-tap to change."><span class="lab t-labelL">Branch</span><span class="val t-bodyL">Shoubra branch<span class="mi">expand_more</span></span></button>
+      <p class="label">Schedule · compact (teacher profile)</p>
+      <div class="sched t-bodyL">
+        <div><span class="mi s20">calendar_today</span>Sunday · 6:00–8:00 PM</div>
+        <div><span class="mi s20">calendar_today</span>Tuesday · 5:00–7:00 PM</div>
+      </div>
+      <p class="label">Schedule · detailed (center profile)</p>
+      <div class="stile"><span class="ibox"><span class="mi s22">calendar_today</span></span><span><p class="t-titleM">Sunday · 6:00–8:00 PM</p><p class="t-bodyM c-sec">Physics · Omar Nabil</p></span></div>
+      <div class="stile"><span class="ibox"><span class="mi s22">calendar_today</span></span><span><p class="t-titleM">Monday · 5:00–7:00 PM</p><p class="t-bodyM c-sec">English · Mariam Adel</p></span></div>
+      <p class="label">Price banner</p>
+      <div class="pbanner t-priceL"><span class="mi">toll</span>EGP&nbsp;200 /&nbsp;session</div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. NAVIGATION & BARS -->
+<section class="sec refine" id="nav">
+  <h2>11 · Top bars, bottom navigation, sticky actions</h2>
+  <div class="row">
+    <div class="screen flush">
+      <div style="padding:0 16px">
+        <p class="label" style="margin-top:12px">Brand bar + location selector</p>
+        <div class="brandbar"><span class="brand"><span class="mi s28">menu_book</span><span class="t-brand">Thanawia</span></span>
+          <button class="locsel t-labelL" aria-label="Area: Shoubra, Cairo. Change area."><span class="mi s20 pin">location_on</span>Shoubra, Cairo<span class="mi s20">expand_more</span></button></div>
+        <p class="t-caption c-sec democap">Demo content</p>
+        <p class="label" style="margin-top:20px">Detail bar · Teacher profile (no title, as reference)</p>
+        <div class="detailbar"><button class="btn btn-icon" aria-label="Back"><span class="mi">arrow_back</span></button><button class="btn btn-icon bm" aria-label="Save teacher" aria-pressed="false"><span class="mi">bookmark_border</span></button></div>
+        <p class="label" style="margin-top:12px">Detail bar · Center profile (title kept, as reference)</p>
+        <div class="detailbar titled"><button class="btn btn-icon" aria-label="Back"><span class="mi">arrow_back</span></button><h2 class="t-appbar">Center profile</h2><button class="btn btn-icon bm" aria-label="Save center" aria-pressed="false"><span class="mi">bookmark_border</span></button></div>
+      </div>
+      <p class="label" style="padding:12px 16px 0">Bottom navigation (click) · adaptive: icon-only when labels don't fit</p>
+      <nav class="tabbar" role="tablist" aria-label="Main">
+        <button role="tab" aria-selected="true" data-i="home"><span class="ind"><span class="mi filled">home</span></span><span class="t-caption">Home</span></button>
+        <button role="tab" aria-selected="false" data-i="search"><span class="ind"><span class="mi">search</span></span><span class="t-caption">Explore</span></button>
+        <button role="tab" aria-selected="false" data-i="bookmark"><span class="ind"><span class="mi">bookmark_border</span></span><span class="t-caption">Saved</span></button>
+        <button role="tab" aria-selected="false" data-i="person"><span class="ind"><span class="mi">person</span></span><span class="t-caption">Profile</span></button>
+      </nav>
+    </div>
+    <div class="screen flush">
+      <p class="label" style="padding:12px 16px 0">Sticky action bar · single</p>
+      <div class="actionbar"><button class="btn btn-primary t-button full"><span class="mi s22">sms</span>Contact teacher</button></div>
+      <p class="label" style="padding:12px 16px 0">Sticky action bar · split (stacks when narrow or at large text)</p>
+      <div class="actionbar split"><button class="btn btn-primary t-button grow3"><span class="mi s22">sms</span>Contact center</button><button class="btn btn-outline t-button grow2"><span class="mi s22">near_me</span>Directions</button></div>
+      <p class="label" style="padding:12px 16px 0">Sticky action bar · DEMO listing (contact + directions disabled)</p>
+      <div class="actionbar demolisting"><p class="demonote t-bodyM"><span class="mi s20">info</span><span>Demo listing: contact and directions are disabled.</span></p>
+        <div class="btnrow"><button class="btn btn-primary t-button grow3" disabled><span class="mi s22">sms</span>Contact center</button><button class="btn btn-outline t-button grow2" disabled><span class="mi s22">near_me</span>Directions</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. STATES -->
+<section class="sec" id="states">
+  <h2>12 · Feedback and states</h2>
+  <div class="row">
+    <div class="screen stack">
+      <p class="label">Loading skeleton</p>
+      <div style="display:flex;gap:12px"><div class="skel" style="width:112px;height:112px;border-radius:12px"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="skel" style="height:20px;width:70%"></div><div class="skel" style="height:16px;width:40%"></div><div class="skel" style="height:14px;width:60%"></div><div class="skel" style="height:14px;width:50%"></div></div></div>
+      <p class="label">Message banners (navy text)</p>
+      <div class="banner w t-bodyM"><span class="mi s20">warning</span><span>This schedule hasn't been verified in over 30 days.</span></div>
+      <div class="banner e t-bodyM"><span class="mi s20">error</span><span>We couldn't save your changes. Try again.</span></div>
+      <div class="banner s t-bodyM"><span class="mi s20">check_circle</span><span>Your profile was updated.</span></div>
+      <p class="label">Snackbar</p>
+      <div class="snack t-bodyM" role="status"><span>Saved to your list</span><button>Undo</button></div>
+    </div>
+    <div class="screen">
+      <div class="state"><div class="circle"><span class="mi s48">search_off</span></div><p class="t-titleM">No teachers found</p><p class="t-bodyM c-sec">Try a different subject or area, or clear your filters.</p><button class="btn btn-tonal t-labelL hit48">Clear filters</button></div>
+    </div>
+    <div class="screen">
+      <div class="state"><div class="circle"><span class="mi s48">wifi_off</span></div><p class="t-titleM">You're offline</p><p class="t-bodyM c-sec">Check your connection and try again.</p><button class="btn btn-primary t-button">Try again</button></div>
+    </div>
+    <div class="screen">
+      <div class="state"><div class="circle err"><span class="mi s48">error_outline</span></div><p class="t-titleM">Something went wrong</p><p class="t-bodyM c-sec">We couldn't load teachers. Please try again.</p><button class="btn btn-primary t-button">Try again</button></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement, body=document.body;
+  function setW(w){root.style.setProperty('--w',w+'px');body.classList.toggle('compact',w<360);body.classList.toggle('narrow',w<380);setTimeout(runCheck,50);}
+  function setTs(t){root.style.setProperty('--ts',t);body.classList.toggle('largetext',t>=1.3);setTimeout(runCheck,50);}
+  function d(el){var c=(typeof el.className==='string'&&el.className.trim())?'.'+el.className.trim().split(/\s+/).join('.'):el.tagName.toLowerCase();return c+' "'+(el.textContent||'').trim().slice(0,30)+'"';}
+
+  function adaptTabs(){
+    document.querySelectorAll('.tabbar').forEach(function(bar){
+      bar.classList.remove('icon-only');
+      var fits=true;
+      bar.querySelectorAll('button').forEach(function(b){
+        var l=b.querySelector('.t-caption'); var r=document.createRange(); r.selectNodeContents(l);
+        var textW=r.getBoundingClientRect().width, lines=Math.round(l.getBoundingClientRect().height/parseFloat(getComputedStyle(l).lineHeight));
+        var slot=bar.clientWidth/bar.querySelectorAll("button").length;
+        if(textW>slot-8||lines>1)fits=false;
+      });
+      if(!fits)bar.classList.add('icon-only');
+      bar.setAttribute('data-mode',fits?'labelled':'icon-only');
+    });
+  }
+  function runCheck(){
+    adaptTabs();
+    var issues=[];
+    document.querySelectorAll('main .screen').forEach(function(scr){
+      if(!scr.offsetParent)return; var sr=scr.getBoundingClientRect();
+      scr.querySelectorAll('*').forEach(function(el){
+        if(el.closest('svg')&&el.tagName.toLowerCase()!=='svg')return;
+        if(el.closest('.tabbar.icon-only')&&el.classList.contains('t-caption'))return; /* screen-reader-only label */
+        var scrollTiles=(body.classList.contains('compact')||body.classList.contains('largetext'))&&el.closest('.tiles');
+        var r=el.getBoundingClientRect(); if(!r.width)return;
+        if(!scrollTiles&&(r.right>sr.right+0.5||r.left<sr.left-0.5))issues.push(d(el)+' extends past screen edge');
+        var cs=getComputedStyle(el);
+        if(el.tagName!=='INPUT'&&el.clientWidth&&el.scrollWidth>el.clientWidth+1&&cs.overflowX!=='auto'&&cs.overflowX!=='scroll')issues.push(d(el)+' overflows horizontally');
+        if(!el.classList.contains('screen')&&cs.overflowY==='hidden'&&el.clientHeight&&el.scrollHeight>el.clientHeight+1)issues.push(d(el)+' clips text vertically');
+      });
+    });
+    document.querySelectorAll('.grid2').forEach(function(g){
+      if(!g.offsetParent||getComputedStyle(g).gridTemplateColumns.split(' ').length<2)return;
+      var c=g.children; for(var i=0;i+1<c.length;i+=2){
+        if(Math.abs(c[i].offsetHeight-c[i+1].offsetHeight)>1)issues.push('grid row height mismatch');
+        var a=c[i].querySelector('.pricetag').getBoundingClientRect().bottom,b=c[i+1].querySelector('.pricetag').getBoundingClientRect().bottom;
+        if(Math.abs(a-b)>1)issues.push('price sections misaligned in a row');}
+    });
+    var el=document.getElementById('check'); var w=getComputedStyle(root).getPropertyValue('--w').trim(), ts=parseFloat(getComputedStyle(root).getPropertyValue('--ts'));
+    el.textContent='Overflow check ('+w+', text '+Math.round(ts*100)+'%): '+(issues.length?issues.length+' issue(s)':'no issues');
+    el.className='check '+(issues.length?'bad':'ok'); body.setAttribute('data-issues',JSON.stringify(issues));
+  }
+  window.addEventListener('load',function(){setTimeout(runCheck,300);});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){setTimeout(runCheck,100);});
+  document.querySelectorAll('[data-w]').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('[data-w]').forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');setW(+b.dataset.w);});});
+  document.querySelectorAll('[data-ts]').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('[data-ts]').forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');setTs(+b.dataset.ts);});});
+  try{var q=new URLSearchParams(location.search);if(q.get('focus'))body.classList.add('focus');if(q.get('w'))document.querySelector('[data-w="'+q.get('w')+'"]').click();if(q.get('ts'))document.querySelector('[data-ts="'+q.get('ts')+'"]').click();}catch(e){}
+  // Segmented toggle
+  document.querySelectorAll('.seg').forEach(function(seg){seg.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){
+    seg.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-selected','false')});b.setAttribute('aria-selected','true');});});});
+  // Choice chips
+  document.querySelectorAll('.chips.choice .chip-choice').forEach(function(c){c.addEventListener('click',function(){
+    var on=c.getAttribute('aria-pressed')!=='true';c.setAttribute('aria-pressed',on);
+    var ic=c.querySelector('.mi');if(on&&!ic){c.insertAdjacentHTML('afterbegin','<span class="mi s18">check</span>');}else if(!on&&ic){ic.remove();}});});
+  // Bookmark toggle
+  document.querySelectorAll('.bm').forEach(function(b){b.addEventListener('click',function(){
+    var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);var i=b.querySelector('.mi');
+    i.textContent=on?'bookmark':'bookmark_border';i.classList.toggle('filled',on);i.style.color=on?'var(--primary)':'';});});
+  // Tabs
+  var icons={home:'home',search:'search',bookmark:'bookmark',person:'person'};
+  document.querySelectorAll('.tabbar button').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('.tabbar button').forEach(function(x){x.setAttribute('aria-selected','false');var i=x.querySelector('.mi');i.classList.remove('filled');if(x.dataset.i==='bookmark')i.textContent='bookmark_border';});
+    b.setAttribute('aria-selected','true');var i=b.querySelector('.mi');i.classList.add('filled');i.textContent=icons[b.dataset.i];});});
+  // Password toggle
+  document.querySelectorAll('.pwt').forEach(function(b){b.addEventListener('click',function(){
+    var inp=b.parentElement.querySelector('input');var show=inp.type==='password';inp.type=show?'text':'password';
+    b.setAttribute('aria-label',show?'Hide password':'Show password');b.querySelector('.mi').textContent=show?'visibility_off':'visibility';});});
+})();
+</script>
+</body>
+</html>

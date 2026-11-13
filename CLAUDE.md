@@ -9,7 +9,7 @@ Thanawia is a Flutter app (Android + iOS) that helps Egyptian secondary-school s
 
 ## Current status
 - Branch: `v1-rebuild` (new history). Old milestone-1 code is on `origin/main` for reference only. Do not restore it into the working tree.
-- Phase 1 complete (commit `034bde9`). **Phase 2 in progress:** Gate 0 (design system) drafts are in `docs/design/` and await owner approval. Gate 1 screen specs start only after Gate 0 is approved. **Flutter is not initialized yet**; Phase 3 needs separate approval.
+- Phase 1 complete (commit `034bde9`). Architecture A1 recorded (`a2b3835`). **Phase 2: Gate 0 (design system) approved**; `docs/design/design-system.md` is binding. **Gate 1 in progress, one screen at a time**, starting with Home; each screen spec needs owner approval before the next. **Flutter is not initialized yet**; Phase 3 needs separate approval.
 
 ## Hard rules
 1. **Approval first.** Present a short plan (what, why, files) before significant changes; wait for approval. One manageable feature per task.
