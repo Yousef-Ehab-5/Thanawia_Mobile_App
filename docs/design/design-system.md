@@ -225,7 +225,7 @@ White, 1-dp `border`, radius 12, padding 12, min height 64. `account_balance_out
 - **Price banner** (teacher profile): height 48, `primarySoft`, radius 12, padding 12, coin icon 24 + `priceLarge` `primary`.
 
 ### 7.13 Branch selector
-Height 48, white, 1-dp `border`, radius 12. Left segment "Branch" (`labelLarge` navy on `primarySoft`, padding 16, left corners rounded). Right: selected branch name `bodyLarge` navy + `expand_more`. Opens the branch picker sheet. With one branch: shown as static text with no chevron. Announced as "Branch: Shoubra branch, button, double-tap to change".
+Height 48, white, 1-dp `border`, radius 12. Left segment "Branch" (`labelLarge` navy on `primarySoft`, padding 16, left corners rounded). Right: selected branch name `bodyLarge` navy + `expand_more`. Opens the branch picker sheet. With one branch: shown as static text with no chevron. The value wraps and is never truncated; when it needs more room than is left beside the label (threshold **160 dp × text scale**), it moves below the label. The same component is used on the Teacher profile with the label "Location" (added with Teacher profile, T-2). Announced as "Branch: Shoubra branch, button, double-tap to change".
 
 ### 7.14 Section header
 `titleLarge` navy left; optional "See all" text link right (hit 48). 12 dp to the content below; 24 dp above (between sections). When the title and "See all" don't fit on one line, "See all" **wraps below** the title (left-aligned) and the title wraps by word (added with Home, H-7).
@@ -254,6 +254,7 @@ Height 64 + bottom safe area, white, 1-dp top `border`. Four equal items: icon 2
 White, 1-dp top `border`, padding 16 horizontal / 12 vertical + bottom safe area. One full-width primary button, or a primary + outlined pair.
 - **Pair layout:** side by side, sized to their labels (primary takes the remaining width), 12 gap, 12-dp button side padding, **only on screens ≥ 380 dp and text < 130%**. Otherwise the two buttons **stack** full width (primary on top), so labels never wrap inside a button.
 - **Demo variant:** see §9. A note line sits above the (disabled) buttons.
+- **Placement (added with Teacher profile, T-3):** the bar is sticky at the bottom. If it would take **more than 35% of the screen height** (e.g. a note plus stacked buttons at 200% text on small phones), it moves to the **end of the scrolling content** instead, so the screen stays readable.
 
 ### 7.18 Feedback and state views
 | Component | Spec |

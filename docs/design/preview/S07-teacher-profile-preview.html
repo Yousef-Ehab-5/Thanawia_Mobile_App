@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thanawia Teacher Profile Preview</title>
+<!-- Gate 1 review tool for S07 Teacher profile. Not production code. Fictional demo content; neutral image
+     placeholders (D6); fictional "Demo address" lines only. Fonts/icons load from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+<style>
+:root{
+  --surface:#FFFFFF;--navy:#142B4A;--primary:#2563EB;--primarySoft:#EFF6FF;--neutral:#F8FAFC;--textSecondary:#64748B;--border:#E2E8F0;
+  --error:#DC2626;--primaryPressed:#1D4ED8;--borderStrong:#CBD5E1;--surfaceMuted:#F1F5F9;--textDisabled:#94A3B8;--errorSoft:#FEF2F2;--primaryOnDark:#93C5FD;
+  --w:393px;--h:852px;--ts:1;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#E9EEF5;color:var(--navy);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+p,h1,h2,h3{margin:0}
+[hidden]{display:none!important}
+.mi{font-family:'Material Icons Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-feature-settings:'liga';user-select:none;flex:none}
+.mi.f{font-family:'Material Icons'}
+.s18{font-size:18px}.s20{font-size:20px}.s22{font-size:22px}.s28{font-size:28px}.s32{font-size:32px}.s40{font-size:40px}
+button:focus{outline:none}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* review chrome */
+.top{position:sticky;top:0;z-index:20;background:#0F213A;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.top h1{font-size:15px;font-weight:700}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.ctrl button{font:inherit;font-size:12px;border:1px solid #3B5578;background:#1B3355;color:#fff;border-radius:6px;padding:6px 9px;cursor:pointer;min-height:30px}
+.ctrl button[aria-pressed="true"]{background:#2563EB;border-color:#2563EB}
+.check{font-size:12px;padding:6px 10px;border-radius:6px;background:#1B3355}
+.check.ok{background:#14532D}.check.bad{background:#7F1D1D}
+.stage{display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:28px 16px 48px;flex-wrap:wrap}
+.notes{max-width:340px;font-size:13px;line-height:19px;color:#334155}
+.notes h2{font-size:15px;margin:0 0 8px;color:var(--navy)}
+.notes li{margin-bottom:6px}
+
+/* device */
+.device{background:#0B1220;border-radius:52px;padding:12px;box-shadow:0 20px 50px rgba(15,33,58,.25)}
+.screen{position:relative;width:var(--w);height:var(--h);background:var(--surface);border-radius:40px;overflow:hidden;display:flex;flex-direction:column}
+body.full .screen{height:auto}
+.statusbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-weight:600;font-size:15px;background:var(--surface);position:relative;z-index:3}
+.statusbar .icons{display:flex;gap:4px;align-items:center}
+.statusbar .icons .mi{font-size:17px}
+.island{position:absolute;left:50%;top:9px;width:112px;height:28px;margin-left:-56px;background:#0B1220;border-radius:20px}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+body.full .scroll{overflow:visible}
+.content{padding:0 16px 24px}
+.homeind{position:absolute;left:0;right:0;bottom:0;height:22px;display:flex;justify-content:center;align-items:center;background:var(--surface);z-index:3}
+.homeind i{width:134px;height:5px;border-radius:3px;background:#0B1220}
+.navwrap{flex:none;position:relative;z-index:2;padding-bottom:22px;background:var(--surface)}
+.navwrap.inline{margin:24px -16px -24px;padding-bottom:22px}
+
+/* type */
+.t-display{font-size:calc(28px*var(--ts));line-height:calc(36px*var(--ts));font-weight:800;letter-spacing:-.4px}
+.t-titleL{font-size:calc(20px*var(--ts));line-height:calc(28px*var(--ts));font-weight:700;letter-spacing:-.2px}
+.t-titleM{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700;letter-spacing:-.1px}
+.t-bodyL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts))}
+.t-bodyM{font-size:calc(14px*var(--ts));line-height:calc(20px*var(--ts))}
+.t-labelL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:600}
+.t-caption{font-size:calc(12px*var(--ts));line-height:calc(16px*var(--ts));font-weight:500}
+.t-button{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.t-priceL{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.c-sec{color:var(--textSecondary)}.c-pri{color:var(--primary)}
+
+/* detail bar */
+.detailbar{display:flex;justify-content:space-between;align-items:center;min-height:56px;margin:0 -8px}
+.iconbtn{border:0;background:none;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;color:var(--navy);cursor:pointer;flex:none}
+.iconbtn:active{background:rgba(20,43,74,.06)}
+
+/* hero + identity */
+.ph{position:relative;background:linear-gradient(160deg,#F1F5F9,#E7ECF3);display:flex;align-items:center;justify-content:center;color:#94A3B8}
+.hero{aspect-ratio:2/1;border-radius:12px}
+.hero .mi{font-size:64px}
+.namerow{margin-top:16px}
+.demo{display:inline-flex;align-items:center;vertical-align:middle;margin-left:8px;min-height:20px;padding:0 8px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:calc(12px*var(--ts));line-height:calc(18px*var(--ts));font-weight:600;color:var(--navy);letter-spacing:0}
+.subtitle{margin-top:4px}
+.sec{margin-top:24px}
+.sec h2{margin-bottom:8px}
+.sec h2.gap12{margin-bottom:12px}
+
+/* location selector + card */
+.branch{display:flex;flex-wrap:wrap;min-height:48px;border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;font-family:inherit;color:var(--navy);width:100%;padding:0;text-align:left;margin-bottom:12px}
+.branch .lab{background:var(--primarySoft);display:flex;align-items:center;padding:0 16px;flex:0 0 auto}
+.branch .val{flex:1 1 calc(160px*var(--ts));min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 16px}
+.loccard{display:flex;align-items:flex-start;gap:12px;padding:12px 4px 12px 12px;border:1px solid var(--border);border-radius:12px;min-height:64px}
+.loccard .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.loccard .lead{margin-top:2px}
+.meta{display:flex;align-items:flex-start;gap:6px;color:var(--textSecondary)}
+.meta .mi{font-size:20px;margin-top:calc(1px*var(--ts))}
+.chevbtn{border:0;background:none;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;color:var(--navy);cursor:pointer;flex:none;align-self:center}
+
+/* schedule + price */
+.offer+.offer{margin-top:20px}
+.offer h3{margin-bottom:8px}
+.sched{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.sched div{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px}
+.sched div+div{border-top:1px solid var(--border)}
+.sched .mi{font-size:20px}
+.pbanner{display:flex;align-items:center;gap:10px;min-height:48px;padding:12px;background:var(--primarySoft);border-radius:12px;color:var(--primary);margin-top:12px}
+.noprice{margin-top:12px;padding:12px;border:1px dashed var(--borderStrong);border-radius:12px}
+.verified{display:flex;align-items:flex-start;gap:6px;margin-top:12px}
+.verified .mi{font-size:16px;margin-top:calc(0px*var(--ts))}
+
+/* states */
+.istate{border:1px solid var(--border);border-radius:12px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.istate .circ{width:64px;height:64px;border-radius:32px;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary);margin-bottom:6px}
+.page-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:48px 8px 24px}
+.page-state .circ{width:96px;height:96px;border-radius:48px;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary);margin-bottom:8px}
+.page-state .circ.err{background:var(--errorSoft);color:var(--error)}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--neutral);border:1px solid var(--border);margin-bottom:12px}
+.banner .mi{color:var(--textSecondary)}
+.skel{background:var(--surfaceMuted);border-radius:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+
+/* buttons + sticky action bar */
+.btn{font-family:inherit;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;padding:0 20px}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:active{background:var(--primaryPressed)}
+.btn-primary[disabled]{background:var(--surfaceMuted);color:var(--textDisabled);cursor:not-allowed}
+.btn-outline{background:#fff;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.btn-outline[disabled]{background:var(--surfaceMuted);color:var(--textDisabled);box-shadow:inset 0 0 0 1.5px var(--border);cursor:not-allowed}
+.actionbar{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--border);padding:12px 16px 16px;background:#fff}
+.btnrow{display:flex;gap:12px}
+.btnrow .btn{padding:0 12px}
+.btnrow .grow3{flex:1 1 auto}.btnrow .grow2{flex:0 0 auto}
+.btnrow .full{flex:1 1 auto}
+body.narrow .btnrow,body.largetext .btnrow{flex-direction:column}
+body.narrow .btnrow .btn,body.largetext .btnrow .btn{flex:none;width:100%}
+.demonote{display:flex;gap:8px;align-items:flex-start}
+.demonote .mi{color:var(--textSecondary)}
+
+/* location sheet */
+.scrim{position:absolute;inset:0;background:rgba(20,43,74,.4);z-index:6}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 56px);background:#fff;border-radius:16px 16px 0 0;z-index:7;display:flex;flex-direction:column;box-shadow:0 -8px 24px rgba(15,33,58,.18)}
+body.largetext .sheet{max-height:calc(100% - 44px)}
+body.full .sheet{position:relative;max-height:none;border-radius:16px;margin:16px}
+body.full .scrim{display:none}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--borderStrong);margin:8px auto 0;flex:none}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 4px 16px;flex:none}
+.sheetbody{overflow-y:auto;padding:0 16px 16px;flex:1 1 auto}
+.locopt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;border:0;border-bottom:1px solid var(--border);background:none;font-family:inherit;color:var(--navy);cursor:pointer;text-align:left;padding:8px 4px}
+.locopt:last-child{border-bottom:0}
+.locopt .col{flex:1;min-width:0;display:flex;flex-direction:column}
+.locopt .chk{color:var(--primary)}
+
+/* preview toast */
+.toast{position:absolute;left:16px;right:16px;bottom:150px;background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;line-height:20px;z-index:9;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast b{color:var(--primaryOnDark)}
+</style>
+</head>
+<body data-state="default">
+<header class="top">
+  <h1>S07 Teacher profile · Gate 1 preview</h1>
+  <div class="ctrl" role="group" aria-label="Width">Width:
+    <button data-w="393" aria-pressed="true">393</button><button data-w="360" aria-pressed="false">360</button><button data-w="320" aria-pressed="false">320</button></div>
+  <div class="ctrl" role="group" aria-label="Text size">Text:
+    <button data-ts="1" aria-pressed="true">100%</button><button data-ts="1.3" aria-pressed="false">130%</button><button data-ts="2" aria-pressed="false">200%</button></div>
+  <div class="ctrl" role="group" aria-label="Teacher">Teacher:
+    <button data-t="omar" aria-pressed="true">Omar (2 locations)</button><button data-t="mariam" aria-pressed="false">Mariam (2 groups, 1 location)</button><button data-t="ahmed" aria-pressed="false">Ahmed (3 locations)</button></div>
+  <div class="ctrl" role="group" aria-label="State">State:
+    <button data-state="default" aria-pressed="true">Default</button><button data-state="loading" aria-pressed="false">Loading</button><button data-state="missing" aria-pressed="false">Missing info</button><button data-state="emptyschedule" aria-pressed="false">Empty schedule</button><button data-state="noprice" aria-pressed="false">Price not verified</button><button data-state="centercontact" aria-pressed="false">Center handles inquiries</button><button data-state="error" aria-pressed="false">Error</button><button data-state="offcache" aria-pressed="false">Offline (saved)</button><button data-state="offnone" aria-pressed="false">Offline (none)</button><button data-state="notfound" aria-pressed="false">Not listed</button></div>
+  <div class="ctrl" role="group" aria-label="Options"><button id="openL" aria-pressed="false">Location sheet</button><button id="tBook" aria-pressed="true">Bookmark (Phase 8)</button><button id="tFull" aria-pressed="false">Full length</button></div>
+  <span id="check" class="check" role="status">Check: running...</span>
+</header>
+
+<div class="stage">
+  <div class="device">
+    <div class="screen" id="screen">
+      <div class="statusbar" aria-hidden="true"><span>9:41</span><span class="island"></span><span class="icons"><span class="mi f">signal_cellular_alt</span><span class="mi f">wifi</span><span class="mi f">battery_full</span></span></div>
+      <div class="scroll" id="scroll"><main class="content" id="content"></main></div>
+      <div class="navwrap" id="bar"></div>
+      <div class="homeind" aria-hidden="true"><i></i></div>
+      <div class="scrim" id="scrim" hidden></div>
+      <section class="sheet" id="lSheet" role="dialog" aria-modal="true" aria-labelledby="lTitle" hidden>
+        <div class="handle" aria-hidden="true"></div>
+        <div class="sheethead"><h2 class="t-titleL" id="lTitle">Choose a location</h2><button class="iconbtn" id="lClose" aria-label="Close location options"><span class="mi">close</span></button></div>
+        <div class="sheetbody" id="lBody" role="radiogroup" aria-labelledby="lTitle"></div>
+      </section>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h2>How to review</h2>
+    <ul>
+      <li><b>Change the location</b> (selector or "Location sheet"): schedule, price, address, teaching mode, verification date and Directions all update together.</li>
+      <li><b>Teacher</b>: Omar (branch + online), Mariam (two groups at one branch, different prices), Ahmed (two branches + online monthly).</li>
+      <li><b>State</b>: loading, missing information, empty schedule, error, offline with and without saved details, no longer listed.</li>
+      <li>Contact and Directions are <b>disabled</b> because these are fictional demo listings (DS-1 to DS-9). Addresses are labelled "Demo address".</li>
+      <li>The badge runs the automated check, including "every section shows the selected location".</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, body=document.body, H={393:852,360:780,320:640}, NB=' ';
+  /* ---------- fictional demo data ---------- */
+  function br(center,branch,area,address,verified,offers){return {kind:'branch',center:center,branch:branch,area:area,address:address,directions:!!address,verified:verified,offers:offers,centerInquiries:true};}
+  function on(verified,offers){return {kind:'online',verified:verified,offers:offers};}
+  function off(label,grades,price,slots){return {label:label,grades:grades,price:price,slots:slots,priceVerified:true};}
+  var HZ='Horizon Learning Center';
+  var D={
+    omar:{name:'Omar Nabil',subject:'Physics',grades:'Secondary 2 & 3',about:'A physics teacher for secondary school students, focused on simplifying concepts and building strong problem-solving skills.',
+      locs:[br(HZ,'Shoubra branch','Shoubra, Cairo','Demo address · Shoubra, Cairo','10 Nov 2026',[off(null,'Secondary 2 & 3','EGP 200 / session',['Sunday · 6:00–8:00 PM','Tuesday · 5:00–7:00 PM'])]),
+            on('10 Nov 2026',[off(null,'Secondary 3','EGP 200 / session',['Thursday · 7:00–9:00 PM'])])]},
+    mariam:{name:'Mariam Adel',subject:'English',grades:'Secondary 1–3',about:'An English teacher who helps secondary-school students build grammar, reading and exam-writing confidence.',
+      locs:[br(HZ,'Shoubra branch','Shoubra, Cairo','Demo address · Shoubra, Cairo','8 Nov 2026',[off('Regular group','Secondary 1–3','EGP 200 / session',['Monday · 5:00–7:00 PM']),off('Revision group','Secondary 3','EGP 250 / session',['Wednesday · 6:00–8:00 PM'])])]},
+    ahmed:{name:'Ahmed Hossam',subject:'Math',grades:'Secondary 3',about:'A math teacher preparing Secondary 3 students with structured practice and past-exam problem sets.',
+      locs:[br(HZ,'Shoubra branch','Shoubra, Cairo','Demo address · Shoubra, Cairo','5 Nov 2026',[off(null,'Secondary 3','EGP 250 / session',['Tuesday · 4:00–6:00 PM'])]),
+            br(HZ,'Ain Shams branch','Ain Shams, Cairo','Demo address · Ain Shams, Cairo','5 Nov 2026',[off(null,'Secondary 3','EGP 250 / session',['Saturday · 2:00–4:00 PM'])]),
+            on('5 Nov 2026',[off(null,'Secondary 3','EGP 900 / month',['Saturday · 8:00–9:30 PM'])])]}
+  };
+  var S={t:'omar',loc:0,book:true,saved:false};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function nbPrice(p){return esc(p).replace(/EGP (\S+)/,'EGP'+NB+'$1').replace(' / ',' /'+NB);}
+  function spokenPrice(p){var m=p.match(/EGP ([\d,]+) \/ (\w+)/);return m?m[1].replace(',','')+' Egyptian pounds per '+m[2]:p;}
+  function locTitle(l){return l.kind==='online'?'Online':l.center;}
+  function locSub(l){return l.kind==='online'?'Classes held online':l.branch;}
+  function model(){ // apply state variations to a copy of the data
+    var t=JSON.parse(JSON.stringify(D[S.t])),st=body.getAttribute('data-state');
+    if(st==='missing'){t.about=null;t.grades=null;t.teacherContact=false;t.locs.forEach(function(l){l.address=null;l.directions=false;l.verified=null;l.centerInquiries=false;});}
+    if(st==='noprice'){t.locs[S.loc].offers.forEach(function(o){o.priceVerified=false;});}
+    if(st==='centercontact'){t.teacherContact=false;}
+    if(st==='emptyschedule'){t.locs[S.loc].offers.forEach(function(o){o.slots=[];});}
+    if(S.loc>=t.locs.length)S.loc=0;
+    return t;}
+  /* ---------- render ---------- */
+  function render(){
+    var _b=document.getElementById('bar'),_s=document.getElementById('screen');if(_b.parentNode!==_s)_s.insertBefore(_b,_s.querySelector('.homeind'));
+    var st=body.getAttribute('data-state'),t=model(),l=t.locs[S.loc],c=document.getElementById('content'),h='';
+    var bookBtn=S.book?'<button class="iconbtn" id="bookBtn" aria-label="'+(S.saved?'Remove '+esc(t.name)+' from saved':'Save '+esc(t.name))+'" aria-pressed="'+S.saved+'"><span class="mi'+(S.saved?' f':'')+'" style="'+(S.saved?'color:var(--primary)':'')+'">'+(S.saved?'bookmark':'bookmark_border')+'</span></button>':'<span></span>';
+    h+='<div class="detailbar"><button class="iconbtn" aria-label="Back" data-toast="Returns to the previous screen (<b>Explore</b> or <b>Home</b>) at the same scroll position."><span class="mi">arrow_back</span></button>'+(st==='loading'||st==='error'||st==='offnone'||st==='notfound'?'<span></span>':bookBtn)+'</div>';
+    if(st==='loading'){
+      h+='<div class="skel hero" aria-hidden="true"></div><div aria-hidden="true"><div class="skel" style="height:30px;width:60%;margin-top:16px"></div><div class="skel" style="height:18px;width:45%;margin-top:8px"></div>'+
+        '<div class="skel" style="height:22px;width:30%;margin-top:28px"></div><div class="skel" style="height:16px;width:95%;margin-top:10px"></div><div class="skel" style="height:16px;width:85%;margin-top:6px"></div>'+
+        '<div class="skel" style="height:22px;width:50%;margin-top:28px"></div><div class="skel" style="height:72px;margin-top:10px;border-radius:12px"></div><div class="skel" style="height:88px;margin-top:24px;border-radius:12px"></div></div>'+
+        '';
+      h=h.replace('<div class="skel hero"','<p class="srOnly" role="status">Loading teacher profile</p><div class="skel hero"');
+      c.innerHTML=h;renderBar(t,l,st);return done();}
+    if(st==='error'||st==='offnone'||st==='notfound'){
+      var cfg={error:['error_outline','Something went wrong','We couldn\'t load this profile. Please try again.','Try again',true],
+               offnone:['wifi_off','You\'re offline','Check your connection and try again.','Try again',false],
+               notfound:['person_off','This teacher is no longer listed','The listing may have been removed or is being updated.','Back to Explore',false]}[st];
+      h+='<div class="page-state" role="alert"><div class="circ'+(cfg[4]?' err':'')+'"><span class="mi s40">'+cfg[0]+'</span></div><p class="t-titleM">'+cfg[1]+'</p><p class="t-bodyM c-sec">'+cfg[2]+'</p><button class="btn btn-primary t-button" style="margin-top:8px" data-act="'+st+'">'+cfg[3]+'</button></div>';
+      c.innerHTML=h;renderBar(t,l,st);return done();}
+    if(st==='offcache')h+='<div class="banner t-bodyM" role="status"><span class="mi s20">info</span><span>You\'re offline. Showing details saved on this device.</span></div>';
+    h+='<div class="ph hero" role="img" aria-label="Photo of '+esc(t.name)+' (placeholder)"><span class="mi">person</span></div>';
+    h+='<h1 class="t-display namerow">'+esc(t.name)+'<span class="demo">Demo</span></h1>';
+    h+='<p class="t-bodyL subtitle"><span class="c-pri">'+esc(t.subject)+'</span>'+(t.grades?' • '+esc(t.grades).replace(/ (\d)/g,NB+'$1'):'')+'</p>';
+    if(t.about)h+='<section class="sec" aria-labelledby="hAbout"><h2 class="t-titleL" id="hAbout">About</h2><p class="t-bodyL">'+esc(t.about)+'</p></section>';
+    // Teaching locations
+    h+='<section class="sec" aria-labelledby="hLoc"><h2 class="t-titleL gap12" id="hLoc">Teaching locations'+(t.locs.length>1?' ('+t.locs.length+')':'')+'</h2>';
+    if(t.locs.length>1)h+='<button class="branch" id="locSel" aria-haspopup="dialog" aria-label="Location: '+esc(locTitle(l)+', '+locSub(l))+'. Double-tap to change."><span class="lab t-labelL">Location</span><span class="val t-bodyL"><span data-loc="'+S.loc+'">'+esc(l.kind==='online'?'Online':l.branch+' · '+l.center)+'</span><span class="mi" aria-hidden="true">expand_more</span></span></button>';
+    h+='<div class="loccard" data-loc="'+S.loc+'"><span class="mi s28 lead" aria-hidden="true">'+(l.kind==='online'?'laptop':'account_balance')+'</span><div class="col">'+
+       '<p class="t-titleM">'+esc(locTitle(l))+'</p>'+
+       (l.kind==='online'?'':'<p class="meta t-bodyM"><span class="mi">location_on</span><span>'+esc(l.branch)+'</span></p>')+
+       (l.kind!=='online'&&l.address?'<p class="meta t-bodyM"><span class="mi">map</span><span>'+esc(l.address)+'</span></p>':'')+
+       '<p class="meta t-bodyM"><span class="mi">'+(l.kind==='online'?'wifi':'groups')+'</span><span>'+(l.kind==='online'?'Online classes':'In-person classes')+'</span></p>'+
+       '</div>'+(l.kind==='online'?'':'<button class="chevbtn" aria-label="Open '+esc(l.center)+', '+esc(l.branch)+'" data-toast="Opens <b>Center profile (S08)</b> with the <b>'+esc(l.branch)+'</b> selected."><span class="mi">chevron_right</span></button>')+'</div></section>';
+    // Schedule + price per offering (T-4 as modified by the owner; T-5)
+    h+='<section class="sec" aria-labelledby="hSch"><h2 class="t-titleL" id="hSch">Schedule</h2>';
+    var anySlots=l.offers.some(function(o){return o.slots.length}), allPrices=l.offers.every(function(o){return o.priceVerified!==false});
+    function priceHtml(o){return o.priceVerified===false
+      ?'<p class="noprice t-bodyM c-sec" data-loc="'+S.loc+'" data-price="none">Price not available</p>'
+      :'<div class="pbanner t-priceL" data-loc="'+S.loc+'" data-price="'+esc(o.price)+'" aria-label="Price: '+spokenPrice(o.price)+'"><span class="mi" aria-hidden="true">toll</span><span>'+nbPrice(o.price)+'</span></div>';}
+    if(!anySlots){
+      h+='<div class="istate" data-loc="'+S.loc+'" data-schedule="none"><div class="circ"><span class="mi s32">event_busy</span></div><p class="t-titleM">Schedule not available</p><p class="t-bodyM c-sec">The schedule for this location hasn\'t been confirmed yet.</p></div>';
+      l.offers.forEach(function(o){if(o.priceVerified!==false)h+='<div class="offer" data-loc="'+S.loc+'">'+(l.offers.length>1?'<h3 class="t-labelL" style="margin-top:16px">'+esc(o.label)+' · '+esc(o.grades)+'</h3>':'')+priceHtml(o)+'</div>';});
+    } else l.offers.forEach(function(o,i){
+      h+='<div class="offer" data-loc="'+S.loc+'">'+(l.offers.length>1?'<h3 class="t-labelL">'+esc(o.label)+' · '+esc(o.grades)+'</h3>':'')+
+        '<div class="sched t-bodyL" role="list" data-slots="'+esc(o.slots.join(' | '))+'">'+o.slots.map(function(s){return '<div role="listitem"><span class="mi" aria-hidden="true">calendar_today</span><span>'+esc(s).replace(/ (\d)/,NB+'$1')+'</span></div>'}).join('')+'</div>'+
+        priceHtml(o)+'</div>';});
+    if(l.verified)h+='<p class="verified t-caption c-sec" data-loc="'+S.loc+'"><span class="mi" aria-hidden="true">update</span><span>'+(anySlots&&allPrices?'Schedule and price last verified ':'Last verified ')+esc(l.verified)+'</span></p>';
+    h+='</section>';
+    c.innerHTML=h;renderBar(t,l,st);done();
+  }
+  /* Contact (T-6 as clarified): teacher's verified channels; otherwise the CENTER, only if it is authorized
+     to handle inquiries, labelled "Contact center"; otherwise a note. Online locations have no center fallback. */
+  function contactTarget(t,l){if(t.teacherContact!==false)return 'teacher';if(l.kind!=='online'&&l.centerInquiries)return 'center';return 'none';}
+  function renderBar(t,l,st){
+    var b=document.getElementById('bar');
+    if(st==='loading'||st==='error'||st==='offnone'||st==='notfound'){b.innerHTML='';b.hidden=true;return;}
+    b.hidden=false;var dir=l.kind!=='online'&&!!l.address, tgt=contactTarget(t,l), parts=[];
+    if(tgt==='none')parts.push('<p class="demonote t-bodyM" data-loc="'+S.loc+'" data-contact-target="none"><span class="mi s20">info</span><span>Contact details for this teacher aren\'t available yet.</span></p>');
+    if(tgt==='center')parts.push('<p class="demonote t-bodyM" data-loc="'+S.loc+'"><span class="mi s20">apartment</span><span>Inquiries for this location are handled by '+esc(l.center)+'. You won\'t be contacting the teacher directly.</span></p>');
+    if(tgt!=='none'||dir)parts.push('<p class="demonote t-bodyM"><span class="mi s20">info</span><span>Demo listing: '+(tgt!=='none'&&dir?'contact and directions are':tgt!=='none'?'contact is':'directions are')+' disabled.</span></p>');
+    var btns='';
+    if(tgt==='teacher')btns+='<button class="btn btn-primary t-button '+(dir?'grow3':'full')+'" disabled data-action="contact" data-contact-target="teacher" data-loc="'+S.loc+'" aria-label="Contact teacher, dimmed. Demo listing: contact is disabled."><span class="mi s22" aria-hidden="true">sms</span>Contact teacher</button>';
+    if(tgt==='center')btns+='<button class="btn btn-primary t-button '+(dir?'grow3':'full')+'" disabled data-action="contact" data-contact-target="center" data-loc="'+S.loc+'" aria-label="Contact center: '+esc(l.center)+', dimmed. Demo listing: contact is disabled."><span class="mi s22" aria-hidden="true">sms</span>Contact center</button>';
+    if(dir)btns+='<button class="btn btn-outline t-button '+(tgt==='none'?'full':'grow2')+'" disabled data-action="directions" data-loc="'+S.loc+'" aria-label="Directions to '+esc(l.branch)+', dimmed. Demo listing: directions are disabled."><span class="mi s22" aria-hidden="true">near_me</span>Directions</button>';
+    b.innerHTML='<div class="actionbar">'+parts.join('')+(btns?'<div class="btnrow">'+btns+'</div>':'')+'</div>';
+  }
+  /* ?switchtest=1 : select every location of every teacher and verify that branch, schedule, price, teaching mode,
+     address and Directions availability all match the selected location's data (FR-1). */
+  function switchTest(){var res={checked:0,failures:[]},prevT=S.t,prevL=S.loc;
+    Object.keys(D).forEach(function(tk){S.t=tk;D[tk].locs.forEach(function(l,i){S.loc=i;render();res.checked++;
+      var c=document.getElementById('content'),card=c.querySelector('.loccard'),f=function(m){res.failures.push(tk+' location '+(i+1)+': '+m);};
+      var title=card.querySelector('.t-titleM').textContent;
+      if(title!==(l.kind==='online'?'Online':l.center))f('location title "'+title+'"');
+      var txt=card.textContent;
+      if(l.kind!=='online'&&txt.indexOf(l.branch)<0)f('branch not shown');
+      if(l.kind!=='online'&&(l.address?txt.indexOf(l.address)<0:txt.indexOf('Demo address')>=0))f('address mismatch');
+      if(txt.indexOf(l.kind==='online'?'Online classes':'In-person classes')<0)f('teaching mode mismatch');
+      var rows=[].map.call(c.querySelectorAll('.sched'),function(s){return s.getAttribute('data-slots')});
+      var want=l.offers.filter(function(o){return o.slots.length}).map(function(o){return o.slots.join(' | ')});
+      if(rows.join(' || ')!==want.join(' || '))f('schedule mismatch: '+rows.join(' || '));
+      var prices=[].map.call(c.querySelectorAll('[data-price]'),function(p){return p.getAttribute('data-price')});
+      var wantP=l.offers.map(function(o){return o.price});
+      if(prices.join(',')!==wantP.join(','))f('price mismatch: '+prices.join(','));
+      var hasDir=!!document.querySelector('[data-action="directions"]');
+      if(hasDir!==(l.kind!=='online'&&!!l.address))f('directions availability mismatch');
+      document.querySelectorAll('[data-action]').forEach(function(btn){if(!btn.disabled)f(btn.textContent+' is enabled on a demo listing');});
+      var sel=document.getElementById('locSel');
+      if(D[tk].locs.length>1&&(!sel||sel.textContent.indexOf(l.kind==='online'?'Online':l.branch)<0))f('location selector does not show the selected location');
+    });});
+    S.t=prevT;S.loc=prevL;render();body.setAttribute('data-switch',JSON.stringify(res));return res;}
+  function placeBar(){var bar=document.getElementById('bar'),scrn=document.getElementById('screen'),home=scrn.querySelector('.homeind');
+    if(bar.parentNode!==scrn)scrn.insertBefore(bar,home); bar.classList.remove('inline');
+    if(!bar.hidden&&!body.classList.contains('full')&&bar.offsetHeight>0.35*scrn.clientHeight){document.getElementById('content').appendChild(bar);bar.classList.add('inline');}
+    bar.setAttribute('data-placement',bar.classList.contains('inline')?'end of content':'sticky');}
+  function done(){setTimeout(function(){placeBar();runCheck();},60);}
+  /* ---------- location sheet ---------- */
+  function openSheet(){var t=model();if(t.locs.length<2){toast('This teacher has one location, so there is nothing to choose.');return;}
+    document.getElementById('lBody').innerHTML=t.locs.map(function(l,i){var on=i===S.loc;
+      return '<button class="locopt" role="radio" aria-checked="'+on+'" data-i="'+i+'"><span class="mi s28" aria-hidden="true">'+(l.kind==='online'?'laptop':'account_balance')+'</span><span class="col"><span class="t-labelL">'+esc(locTitle(l))+'</span><span class="t-bodyM c-sec">'+esc(locSub(l))+'</span></span>'+(on?'<span class="mi chk" aria-hidden="true">check</span>':'')+'</button>';}).join('');
+    document.getElementById('scrim').hidden=false;document.getElementById('lSheet').hidden=false;document.getElementById('openL').setAttribute('aria-pressed','true');
+    setTimeout(function(){document.getElementById('lClose').focus({preventScroll:true});runCheck();},30);}
+  function closeSheet(){document.getElementById('scrim').hidden=true;document.getElementById('lSheet').hidden=true;document.getElementById('openL').setAttribute('aria-pressed','false');var s=document.getElementById('locSel');if(s)s.focus({preventScroll:true});}
+  document.getElementById('lBody').addEventListener('click',function(e){var b=e.target.closest('.locopt');if(!b)return;S.loc=+b.dataset.i;closeSheet();render();toast('Showing schedule and price for <b>'+esc(locTitle(model().locs[S.loc]))+'</b>.');});
+  document.getElementById('lClose').onclick=closeSheet;document.getElementById('scrim').onclick=closeSheet;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();});
+  /* ---------- events ---------- */
+  var scr=document.getElementById('screen');
+  scr.addEventListener('click',function(e){
+    if(e.target.closest('#locSel')){openSheet();return;}
+    if(e.target.closest('#bookBtn')){toast('Saving needs an account (built in <b>Phase 8</b>). Guests will see a "Sign in to save" prompt.');return;}
+    var a=e.target.closest('[data-act]');if(a){var act=a.dataset.act;if(act==='notfound'){toast('Returns to <b>Explore</b>.');return;}body.setAttribute('data-state','default');sync();render();return;}
+    var t=e.target.closest('[data-toast]');if(t)toast(t.getAttribute('data-toast'));});
+  var toastEl=document.getElementById('toast'),tt;
+  function toast(m){toastEl.innerHTML='Preview: '+m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){toastEl.classList.remove('show')},2800);}
+  /* ---------- review controls ---------- */
+  function setW(w){root.style.setProperty('--w',w+'px');root.style.setProperty('--h',H[w]+'px');body.classList.toggle('compact',w<360);body.classList.toggle('narrow',w<380);done();}
+  function setTs(t){root.style.setProperty('--ts',t);body.classList.toggle('largetext',t>=1.3);done();}
+  function grp(sel,fn){document.querySelectorAll(sel).forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll(sel).forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');fn(b);});});}
+  function sync(){var st=body.getAttribute('data-state');document.querySelectorAll('.top [data-state]').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.state===st)});}
+  grp('[data-w]',function(b){setW(+b.dataset.w)});
+  grp('[data-ts]',function(b){setTs(+b.dataset.ts)});
+  grp('.top [data-t]',function(b){S.t=b.dataset.t;S.loc=0;render();});
+  grp('.top [data-state]',function(b){body.setAttribute('data-state',b.dataset.state);render();});
+  document.getElementById('openL').onclick=openSheet;
+  document.getElementById('tBook').onclick=function(){S.book=!S.book;this.setAttribute('aria-pressed',S.book);render();};
+  document.getElementById('tFull').onclick=function(){var on=!body.classList.contains('full');body.classList.toggle('full',on);this.setAttribute('aria-pressed',on);done();};
+  /* ---------- automated checks ---------- */
+  function d(el){var c=(typeof el.className==='string'&&el.className.trim())?'.'+el.className.trim().split(/\s+/).join('.'):el.tagName.toLowerCase();return c+' "'+(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,30)+'"';}
+  function runCheck(){
+    var issues=[],sr=scr.getBoundingClientRect(),st=body.getAttribute('data-state');
+    scr.querySelectorAll('.content *, .navwrap *, .sheet:not([hidden]) *').forEach(function(el){
+      if(el.closest('svg')&&el.tagName.toLowerCase()!=='svg')return; if(el.closest('[hidden]'))return;
+      var cs=getComputedStyle(el); if(cs.display==='none'||!el.offsetParent||el.classList.contains('srOnly'))return;
+      var r=el.getBoundingClientRect(); if(!r.width)return;
+      if(r.right>sr.right+0.5||r.left<sr.left-0.5)issues.push(d(el)+' extends past screen edge');
+      if(el.clientWidth&&el.scrollWidth>el.clientWidth+1&&cs.overflowX!=='auto'&&cs.overflowX!=='scroll')issues.push(d(el)+' overflows horizontally');
+      if(cs.overflowY==='hidden'&&el.clientHeight&&el.scrollHeight>el.clientHeight+1)issues.push(d(el)+' clips text vertically');
+    });
+    var sh=document.getElementById('lSheet'); if(!sh.hidden&&!body.classList.contains('full')&&sh.getBoundingClientRect().top<sr.top-0.5)issues.push('location sheet taller than screen');
+    // Branch switching: every location-dependent element must show the selected location
+    scr.querySelectorAll('[data-loc]').forEach(function(el){if(!el.closest('[hidden]')&&+el.getAttribute('data-loc')!==S.loc)issues.push(d(el)+' shows a different location than the one selected');});
+    // Demo safety on profiles (DS-1..DS-7): Demo chip next to the name; contact and directions disabled; note present
+    if(st!=='loading'&&st!=='error'&&st!=='offnone'&&st!=='notfound'){
+      if(!scr.querySelector('.namerow .demo'))issues.push('demo profile without a Demo chip next to the name');
+      scr.querySelectorAll('[data-action]').forEach(function(b){if(!b.disabled)issues.push(d(b)+' is enabled on a demo listing');});
+      if(scr.querySelector('[data-action]')&&![].some.call(scr.querySelectorAll('.demonote'),function(n){return /Demo listing: (contact|directions)/.test(n.textContent)}))issues.push('demo note missing above contact actions');
+      var cc=scr.querySelector('[data-contact-target="center"][data-action]');if(cc&&!/Contact center/.test(cc.textContent))issues.push('center contact not labelled "Contact center"');}
+    // (3) Content must scroll fully above the fixed bottom navigation
+    if(!body.classList.contains('full')){
+      var sc=document.getElementById('scroll'),nav=document.querySelector('.navwrap'),prev=sc.scrollTop;
+      sc.scrollTop=sc.scrollHeight;
+      var kids=[].filter.call(document.querySelectorAll('.content > *'),function(k){return !k.closest('[hidden]')&&k.offsetParent;});
+      var lastK=kids[kids.length-1];
+      var navTop=(nav.hidden||nav.closest('.content'))?sc.getBoundingClientRect().bottom:nav.getBoundingClientRect().top;
+      if(lastK&&lastK.getBoundingClientRect().bottom>navTop+0.5)issues.push('last content is hidden behind the bottom bar');
+      sc.scrollTop=prev;
+    }
+    // (4) No button content may stick out of its button (clipped buttons)
+    scr.querySelectorAll('button').forEach(function(b){
+      if(b.closest('[hidden]')||!b.offsetParent)return; var br=b.getBoundingClientRect();
+      var rg=document.createRange(); rg.selectNodeContents(b); var tr=rg.getBoundingClientRect();
+      if(!b.closest('.tabbar.icon-only')&&tr.width&&(tr.left<br.left-0.5||tr.right>br.right+0.5||tr.top<br.top-0.5||tr.bottom>br.bottom+0.5))issues.push(d(b)+' has text outside the button');
+      b.querySelectorAll('*').forEach(function(c){
+        if(c.closest('.tabbar.icon-only')&&c.classList.contains('t-caption'))return;
+        if(c.closest('svg')&&c.tagName.toLowerCase()!=='svg')return;
+        var cr=c.getBoundingClientRect(); if(!cr.width||!cr.height)return;
+        if(cr.left<br.left-0.5||cr.right>br.right+0.5||cr.top<br.top-0.5||cr.bottom>br.bottom+0.5)issues.push(d(b)+' has content outside the button');
+      });
+    });
+    // (6) Demo-data restrictions: every visible listing card is labelled Demo; no contact/directions actions exist
+    scr.querySelectorAll('.card').forEach(function(c){
+      if(c.closest('[hidden]')||!c.offsetParent||c.closest('[aria-hidden="true"]'))return;
+      if(!c.querySelector('.demo'))issues.push(d(c)+' demo card without a Demo chip');
+      if(!/Demo (listing|item)\./.test(c.getAttribute('aria-label')||''))issues.push(d(c)+' demo card label missing "Demo listing."');
+    });
+    if(scr.querySelector('a[href^="tel:"],a[href*="wa.me"],a[href*="whatsapp"],a[href*="maps"],[data-contact]'))issues.push('a contact or directions action exists on a demo screen');
+    var el=document.getElementById('check'),w=getComputedStyle(root).getPropertyValue('--w').trim(),ts=parseFloat(getComputedStyle(root).getPropertyValue('--ts'));
+    el.textContent='Check ('+w+', text '+Math.round(ts*100)+'%, '+S.t+', location '+(S.loc+1)+', '+st+(sh.hidden?'':', sheet')+', bar '+(document.getElementById('bar').getAttribute('data-placement')||'')+'): '+(issues.length?issues.length+' issue(s)':'no issues');
+    el.className='check '+(issues.length?'bad':'ok'); body.setAttribute('data-issues',JSON.stringify(issues));
+  }
+  /* ---------- URL params ---------- */
+  try{var q=new URLSearchParams(location.search);
+    if(q.get('w'))document.querySelector('.top [data-w="'+q.get('w')+'"]').click();
+    if(q.get('ts'))document.querySelector('.top [data-ts="'+q.get('ts')+'"]').click();
+    if(q.get('t'))document.querySelector('.top [data-t="'+q.get('t')+'"]').click();
+    if(q.get('loc'))S.loc=+q.get('loc');
+    if(q.get('state')){body.setAttribute('data-state',q.get('state'));sync();}
+    if(q.get('book')==='0'){S.book=false;document.getElementById('tBook').setAttribute('aria-pressed','false');}
+    if(q.get('full'))document.getElementById('tFull').click();
+    render();
+    if(q.get('sheet'))openSheet();
+    if(q.get('switchtest'))switchTest();
+    if(q.get('selftest')){document.querySelector('.namerow .demo').remove();var b=document.querySelector('[data-action="contact"]');b.disabled=false;
+      var a=document.createElement('a');a.href='tel:0';a.textContent='call';document.getElementById('content').appendChild(a);
+      document.querySelector('.offer').setAttribute('data-loc','9');document.getElementById('bar').style.marginTop='-300px';}
+  }catch(e){render();}
+  window.addEventListener('resize',done);window.addEventListener('load',function(){setTimeout(runCheck,300)});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){setTimeout(runCheck,100)});
+})();
+</script>
+</body>
+</html>
