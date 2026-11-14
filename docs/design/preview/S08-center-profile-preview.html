@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thanawia Center Profile Preview</title>
+<!-- Gate 1 review tool for S08 Center profile. Not production code. Fictional demo content; neutral image
+     placeholders (D6); fictional "Demo address" lines only. Fonts/icons load from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+<style>
+:root{
+  --surface:#FFFFFF;--navy:#142B4A;--primary:#2563EB;--primarySoft:#EFF6FF;--neutral:#F8FAFC;--textSecondary:#64748B;--border:#E2E8F0;
+  --error:#DC2626;--primaryPressed:#1D4ED8;--borderStrong:#CBD5E1;--surfaceMuted:#F1F5F9;--textDisabled:#94A3B8;--errorSoft:#FEF2F2;--primaryOnDark:#93C5FD;
+  --w:393px;--h:852px;--ts:1;
+}
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#E9EEF5;color:var(--navy);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+p,h1,h2,h3{margin:0}
+[hidden]{display:none!important}
+.mi{font-family:'Material Icons Outlined';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-feature-settings:'liga';user-select:none;flex:none}
+.mi.f{font-family:'Material Icons'}
+.s20{font-size:20px}.s22{font-size:22px}.s28{font-size:28px}.s32{font-size:32px}.s40{font-size:40px}
+button:focus{outline:none}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* review chrome */
+.top{position:sticky;top:0;z-index:20;background:#0F213A;color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.top h1{font-size:15px;font-weight:700}
+.ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.ctrl button{font:inherit;font-size:12px;border:1px solid #3B5578;background:#1B3355;color:#fff;border-radius:6px;padding:6px 9px;cursor:pointer;min-height:30px}
+.ctrl button[aria-pressed="true"]{background:#2563EB;border-color:#2563EB}
+.check{font-size:12px;padding:6px 10px;border-radius:6px;background:#1B3355}
+.check.ok{background:#14532D}.check.bad{background:#7F1D1D}
+.stage{display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:28px 16px 48px;flex-wrap:wrap}
+.notes{max-width:340px;font-size:13px;line-height:19px;color:#334155}
+.notes h2{font-size:15px;margin:0 0 8px;color:var(--navy)}
+.notes li{margin-bottom:6px}
+
+/* device */
+.device{background:#0B1220;border-radius:52px;padding:12px;box-shadow:0 20px 50px rgba(15,33,58,.25)}
+.screen{position:relative;width:var(--w);height:var(--h);background:var(--surface);border-radius:40px;overflow:hidden;display:flex;flex-direction:column}
+body.full .screen{height:auto}
+.statusbar{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font-weight:600;font-size:15px;background:var(--surface);position:relative;z-index:3}
+.statusbar .icons{display:flex;gap:4px;align-items:center}
+.statusbar .icons .mi{font-size:17px}
+.island{position:absolute;left:50%;top:9px;width:112px;height:28px;margin-left:-56px;background:#0B1220;border-radius:20px}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+body.full .scroll{overflow:visible}
+.content{padding:0 16px 24px}
+.homeind{position:absolute;left:0;right:0;bottom:0;height:22px;display:flex;justify-content:center;align-items:center;background:var(--surface);z-index:3}
+.homeind i{width:134px;height:5px;border-radius:3px;background:#0B1220}
+.navwrap{flex:none;position:relative;z-index:2;padding-bottom:22px;background:var(--surface)}
+.navwrap.inline{margin:24px -16px -24px;padding-bottom:22px}
+
+/* type */
+.t-display{font-size:calc(28px*var(--ts));line-height:calc(36px*var(--ts));font-weight:800;letter-spacing:-.4px}
+.t-appbar{font-size:calc(22px*var(--ts));line-height:calc(28px*var(--ts));font-weight:800;letter-spacing:-.3px}
+.t-titleL{font-size:calc(20px*var(--ts));line-height:calc(28px*var(--ts));font-weight:700;letter-spacing:-.2px}
+.t-titleM{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700;letter-spacing:-.1px}
+.t-bodyL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts))}
+.t-bodyM{font-size:calc(14px*var(--ts));line-height:calc(20px*var(--ts))}
+.t-labelL{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:600}
+.t-caption{font-size:calc(12px*var(--ts));line-height:calc(16px*var(--ts));font-weight:500}
+.t-button{font-size:calc(18px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.t-price{font-size:calc(16px*var(--ts));line-height:calc(24px*var(--ts));font-weight:700}
+.c-sec{color:var(--textSecondary)}.c-pri{color:var(--primary)}
+
+/* detail bar with title (Gate 0 §7.15) */
+.detailbar{display:flex;align-items:center;gap:4px;min-height:56px;margin:0 -8px}
+.detailbar .ttl{flex:1;min-width:0;padding:8px 0}
+.iconbtn{border:0;background:none;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;color:var(--navy);cursor:pointer;flex:none}
+.iconbtn:active{background:rgba(20,43,74,.06)}
+
+/* cover + identity */
+.ph{position:relative;background:linear-gradient(160deg,#F1F5F9,#E7ECF3);display:flex;align-items:center;justify-content:center;color:#94A3B8}
+.cover{aspect-ratio:3/1;border-radius:12px}
+.cover .mi{font-size:48px}
+.namerow{margin-top:16px}
+.demo{display:inline-flex;align-items:center;vertical-align:middle;margin-left:8px;min-height:20px;padding:0 8px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:calc(12px*var(--ts));line-height:calc(18px*var(--ts));font-weight:600;color:var(--navy);letter-spacing:0}
+.meta{display:flex;align-items:flex-start;gap:6px;color:var(--textSecondary)}
+.meta .mi{font-size:20px;margin-top:calc(1px*var(--ts))}
+.meta.navy{color:var(--navy)}
+.desc{margin-top:8px}
+.sec{margin-top:24px}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:8px;margin-bottom:12px}
+.sechead h2{min-width:0;overflow-wrap:break-word}
+.seeall{border:0;background:none;font-family:inherit;color:var(--primary);min-height:48px;padding:0 0 0 8px;cursor:pointer;flex:none}
+
+/* branch selector (Gate 0 §7.13, T-2) */
+.branch{display:flex;flex-wrap:wrap;min-height:48px;border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;font-family:inherit;color:var(--navy);width:100%;padding:0;text-align:left;margin-top:16px}
+.branch .lab{background:var(--primarySoft);display:flex;align-items:center;padding:0 16px;flex:0 0 auto}
+.branch .val{flex:1 1 calc(160px*var(--ts));min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 8px 16px}
+.branchstatic{display:flex;gap:8px;align-items:center;margin-top:16px;padding:12px 16px;border:1px solid var(--border);border-radius:12px}
+.branchinfo{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+
+/* teacher row cards (Gate 0 §7.8) */
+.rows{display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;color:inherit;text-align:left;font-family:inherit;display:block;width:100%;padding:0}
+.card:active{background:#FAFBFD}
+.rcard{display:flex;flex-wrap:wrap;gap:12px;padding:8px;align-items:center}
+.rcard .col{flex:1 1 calc(160px*var(--ts));display:flex;flex-direction:column;min-width:0}
+.ph-row{width:88px;height:64px;border-radius:8px;flex:none}
+.ph-row .mi{font-size:28px}
+.chev{color:var(--navy);flex:none}
+.pricetag{display:flex;align-items:flex-start;gap:6px;color:var(--primary)}
+.pricetag .mi{font-size:20px;margin-top:calc(2px*var(--ts))}
+
+/* weekly schedule tiles (Gate 0 §7.11, detailed) */
+.tiles{display:flex;flex-direction:column;gap:12px}
+.stile{display:flex;align-items:center;gap:12px;padding:12px;min-height:64px;border:1px solid var(--border);border-radius:12px}
+.ibox{width:40px;height:40px;border-radius:8px;background:var(--primarySoft);display:flex;align-items:center;justify-content:center;flex:none}
+.stile .col{flex:1;min-width:0}
+.verified{display:flex;align-items:flex-start;gap:6px;margin-top:16px}
+.verified .mi{font-size:16px}
+
+/* states */
+.istate{border:1px solid var(--border);border-radius:12px;padding:20px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.istate .circ{width:64px;height:64px;border-radius:32px;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary);margin-bottom:6px}
+.page-state{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:48px 8px 24px}
+.page-state .circ{width:96px;height:96px;border-radius:48px;background:var(--neutral);display:flex;align-items:center;justify-content:center;color:var(--textSecondary);margin-bottom:8px}
+.page-state .circ.err{background:var(--errorSoft);color:var(--error)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--neutral);border:1px solid var(--border);margin-bottom:12px}
+.banner .mi{color:var(--textSecondary)}
+.skel{background:var(--surfaceMuted);border-radius:8px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+
+/* buttons + action bar */
+.btn{font-family:inherit;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;padding:0 20px}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:active{background:var(--primaryPressed)}
+.btn-primary[disabled]{background:var(--surfaceMuted);color:var(--textDisabled);cursor:not-allowed}
+.btn-outline{background:#fff;color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.btn-outline[disabled]{background:var(--surfaceMuted);color:var(--textDisabled);box-shadow:inset 0 0 0 1.5px var(--border);cursor:not-allowed}
+.btn-text{background:none;color:var(--primary);padding:0 4px}
+.actionbar{display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--border);padding:12px 16px 16px;background:#fff}
+.btnrow{display:flex;gap:12px}
+.btnrow .btn{padding:0 12px}
+.btnrow .grow3{flex:1 1 auto}.btnrow .grow2{flex:0 0 auto}.btnrow .full{flex:1 1 auto}
+body.narrow .btnrow,body.largetext .btnrow{flex-direction:column}
+body.narrow .btnrow .btn,body.largetext .btnrow .btn{flex:none;width:100%}
+.demonote{display:flex;gap:8px;align-items:flex-start}
+.demonote .mi{color:var(--textSecondary)}
+
+/* branch sheet */
+.scrim{position:absolute;inset:0;background:rgba(20,43,74,.4);z-index:6}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 56px);background:#fff;border-radius:16px 16px 0 0;z-index:7;display:flex;flex-direction:column;box-shadow:0 -8px 24px rgba(15,33,58,.18)}
+body.largetext .sheet{max-height:calc(100% - 44px)}
+body.full .sheet{position:relative;max-height:none;border-radius:16px;margin:16px}
+body.full .scrim{display:none}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--borderStrong);margin:8px auto 0;flex:none}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px 4px 16px;flex:none}
+.sheetbody{overflow-y:auto;padding:0 16px 16px;flex:1 1 auto}
+.bopt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;border:0;border-bottom:1px solid var(--border);background:none;font-family:inherit;color:var(--navy);cursor:pointer;text-align:left;padding:8px 4px}
+.bopt:last-child{border-bottom:0}
+.bopt .col{flex:1;min-width:0;display:flex;flex-direction:column}
+.bopt .chk{color:var(--primary)}
+
+.toast{position:absolute;left:16px;right:16px;bottom:150px;background:var(--navy);color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;line-height:20px;z-index:9;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast b{color:var(--primaryOnDark)}
+</style>
+</head>
+<body data-state="default">
+<header class="top">
+  <h1>S08 Center profile · Gate 1 preview</h1>
+  <div class="ctrl" role="group" aria-label="Width">Width:
+    <button data-w="393" aria-pressed="true">393</button><button data-w="360" aria-pressed="false">360</button><button data-w="320" aria-pressed="false">320</button></div>
+  <div class="ctrl" role="group" aria-label="Text size">Text:
+    <button data-ts="1" aria-pressed="true">100%</button><button data-ts="1.3" aria-pressed="false">130%</button><button data-ts="2" aria-pressed="false">200%</button></div>
+  <div class="ctrl" role="group" aria-label="Branch">Branch:
+    <button data-b="0" aria-pressed="true">Shoubra (3 teachers)</button><button data-b="1" aria-pressed="false">Ain Shams (1 teacher)</button></div>
+  <div class="ctrl" role="group" aria-label="State">State:
+    <button data-state="default" aria-pressed="true">Default</button><button data-state="loading" aria-pressed="false">Loading</button><button data-state="noteachers" aria-pressed="false">No teachers</button><button data-state="emptyschedule" aria-pressed="false">Empty schedule</button><button data-state="missing" aria-pressed="false">Missing info</button><button data-state="noprice" aria-pressed="false">Price not verified</button><button data-state="branchgone" aria-pressed="false">Branch unavailable</button><button data-state="error" aria-pressed="false">Error</button><button data-state="offcache" aria-pressed="false">Offline (saved)</button><button data-state="offnone" aria-pressed="false">Offline (none)</button><button data-state="notlisted" aria-pressed="false">Center not listed</button></div>
+  <div class="ctrl" role="group" aria-label="Options"><button id="openB" aria-pressed="false">Branch sheet</button><button id="tBook" aria-pressed="true">Bookmark (Phase 8)</button><button id="tFull" aria-pressed="false">Full length</button></div>
+  <span id="check" class="check" role="status">Check: running...</span>
+</header>
+
+<div class="stage">
+  <div class="device">
+    <div class="screen" id="screen">
+      <div class="statusbar" aria-hidden="true"><span>9:41</span><span class="island"></span><span class="icons"><span class="mi f">signal_cellular_alt</span><span class="mi f">wifi</span><span class="mi f">battery_full</span></span></div>
+      <div class="scroll" id="scroll"><main class="content" id="content"></main></div>
+      <div class="navwrap" id="bar"></div>
+      <div class="homeind" aria-hidden="true"><i></i></div>
+      <div class="scrim" id="scrim" hidden></div>
+      <section class="sheet" id="bSheet" role="dialog" aria-modal="true" aria-labelledby="bTitle" hidden>
+        <div class="handle" aria-hidden="true"></div>
+        <div class="sheethead"><h2 class="t-titleL" id="bTitle">Choose a branch</h2><button class="iconbtn" id="bClose" aria-label="Close branch options"><span class="mi">close</span></button></div>
+        <div class="sheetbody" id="bBody" role="radiogroup" aria-labelledby="bTitle"></div>
+      </section>
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <h2>How to review</h2>
+    <ul>
+      <li><b>Switch branch</b> with the "Branch" selector (or the controls above): area, address, teachers, prices, weekly schedule, verification date, contact and Directions all change together.</li>
+      <li>Shoubra has 3 teachers; "See all (3)" expands the list. Ain Shams has 1.</li>
+      <li><b>State</b>: loading, no teachers, empty schedule, missing information, price not verified, branch unavailable, error, offline ×2, center not listed.</li>
+      <li>Contact and Directions are <b>disabled</b> (fictional demo listing). Addresses read "Demo address".</li>
+      <li>Add <code>?switchtest=1</code> to run the branch-switching test; the badge runs the automated layout and demo-safety check.</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, body=document.body, H={393:852,360:780,320:640}, NB=' ';
+  /* ---------- fictional demo data (consistent with Home, Explore and Teacher profile) ---------- */
+  function tch(name,subject,price,priceVerified){return {name:name,subject:subject,price:price,priceVerified:priceVerified!==false};}
+  function sl(day,time,subject,teacher,group){return {day:day,time:time,subject:subject,teacher:teacher,group:group||null};}
+  var CENTER={name:'Horizon Learning Center',description:'Subject specialists and small-group classes for secondary-school students.',
+    branches:[
+      {name:'Shoubra branch',area:'Shoubra, Cairo',address:'Demo address · Shoubra, Cairo',verified:'9 Nov 2026',contact:true,
+        teachers:[tch('Omar Nabil','Physics','EGP 200 / session'),tch('Mariam Adel','English','From EGP 200 / session'),tch('Ahmed Hossam','Math','EGP 250 / session')],
+        slots:[sl('Sunday','6:00–8:00 PM','Physics','Omar Nabil'),sl('Monday','5:00–7:00 PM','English','Mariam Adel','Regular group'),sl('Tuesday','4:00–6:00 PM','Math','Ahmed Hossam'),
+               sl('Tuesday','5:00–7:00 PM','Physics','Omar Nabil'),sl('Wednesday','6:00–8:00 PM','English','Mariam Adel','Revision group')]},
+      {name:'Ain Shams branch',area:'Ain Shams, Cairo',address:'Demo address · Ain Shams, Cairo',verified:'5 Nov 2026',contact:true,
+        teachers:[tch('Ahmed Hossam','Math','EGP 250 / session')],
+        slots:[sl('Saturday','2:00–4:00 PM','Math','Ahmed Hossam')]}]};
+  var DAYS=['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'];
+  function mins(t){var m=t.match(/(\d+):(\d+)\s*(AM|PM)/);var h=+m[1]%12+(m[3]==='PM'?12:0);return h*60+(+m[2]);}
+  var S={b:0,book:true,expanded:false,pending:false};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function nbPrice(p){return esc(p).replace(/^From /,'From'+NB).replace(/EGP (\S+)/,'EGP'+NB+'$1').replace(' / ',' /'+NB);}
+  function spoken(p){var m=p.match(/(From )?EGP ([\d,]+) \/ (\w+)/);return m?(m[1]?'from ':'')+m[2].replace(',','')+' Egyptian pounds per '+m[3]:p;}
+  function model(){var c=JSON.parse(JSON.stringify(CENTER)),st=body.getAttribute('data-state');
+    if(st==='branchgone'){c.gone=c.branches[1].name;c.branches=[c.branches[0]];}
+    if(S.b>=c.branches.length)S.b=0;
+    var b=c.branches[S.b];
+    if(st==='noteachers'){b.teachers=[];b.slots=[];}
+    if(st==='emptyschedule'){b.slots=[];}
+    if(st==='missing'){c.description=null;c.branches.forEach(function(x){x.address=null;x.verified=null;x.contact=false;});}
+    if(st==='noprice'){b.teachers.forEach(function(t){t.priceVerified=false;});}
+    return c;}
+  function sortSlots(s){return s.slice().sort(function(a,b){return DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||mins(a.time)-mins(b.time);});}
+  /* ---------- render ---------- */
+  function render(){
+    var _b=document.getElementById('bar'),_s=document.getElementById('screen');if(_b.parentNode!==_s)_s.insertBefore(_b,_s.querySelector('.homeind'));
+    var st=body.getAttribute('data-state'),c=model(),b=c.branches[S.b],el=document.getElementById('content'),h='';
+    var full=!(st==='loading'||st==='error'||st==='offnone'||st==='notlisted');
+    h+='<div class="detailbar"><button class="iconbtn" aria-label="Back" data-toast="Returns to the previous screen at the same scroll position."><span class="mi">arrow_back</span></button>'+
+       '<p class="t-appbar ttl">Center profile</p>'+(full&&S.book?'<button class="iconbtn" id="bookBtn" aria-label="Save '+esc(c.name)+'" aria-pressed="false"><span class="mi">bookmark_border</span></button>':'')+'</div>';
+    if(st==='loading'){
+      h+='<p class="srOnly" role="status">Loading center profile</p><div class="skel cover" aria-hidden="true"></div><div aria-hidden="true"><div class="skel" style="height:30px;width:75%;margin-top:16px"></div><div class="skel" style="height:18px;width:40%;margin-top:8px"></div><div class="skel" style="height:16px;width:90%;margin-top:12px"></div>'+
+        '<div class="skel" style="height:48px;margin-top:16px;border-radius:12px"></div><div class="skel" style="height:22px;width:55%;margin-top:28px"></div><div class="skel" style="height:80px;margin-top:12px;border-radius:12px"></div><div class="skel" style="height:80px;margin-top:12px;border-radius:12px"></div></div>';
+      el.innerHTML=h;renderBar(c,b,st);return done();}
+    if(!full){
+      var cfg={error:['error_outline','Something went wrong','We couldn\'t load this center. Please try again.','Try again',true],
+               offnone:['wifi_off','You\'re offline','Check your connection and try again.','Try again',false],
+               notlisted:['domain_disabled','This center is no longer listed','The listing may have been removed or is being updated.','Back to Explore',false]}[st];
+      h+='<div class="page-state" role="alert"><div class="circ'+(cfg[4]?' err':'')+'"><span class="mi s40">'+cfg[0]+'</span></div><p class="t-titleM">'+cfg[1]+'</p><p class="t-bodyM c-sec">'+cfg[2]+'</p><button class="btn btn-primary t-button" style="margin-top:8px" data-act="'+st+'">'+cfg[3]+'</button></div>';
+      el.innerHTML=h;renderBar(c,b,st);return done();}
+    if(st==='offcache')h+='<div class="banner t-bodyM" role="status"><span class="mi s20">info</span><span>You\'re offline. Showing details saved on this device.</span></div>';
+    if(c.gone&&S.pending){
+      h+='<div class="ph cover" role="img" aria-label="Photo of '+esc(c.name)+' (placeholder)"><span class="mi">apartment</span></div>';
+      h+='<h1 class="t-display namerow">'+esc(c.name)+'<span class="demo">Demo</span></h1>';
+      if(c.description)h+='<p class="t-bodyL desc">'+esc(c.description)+'</p>';
+      h+='<button class="branch" id="brSel" aria-haspopup="dialog" aria-label="Branch: none selected. Double-tap to choose a branch."><span class="lab t-labelL">Branch</span><span class="val t-bodyL"><span class="c-sec">Choose a branch</span><span class="mi" aria-hidden="true">expand_more</span></span></button>';
+      h+='<div class="istate" role="alert" style="margin-top:16px"><div class="circ"><span class="mi s32">location_off</span></div><p class="t-titleM">'+esc(c.gone)+' is no longer listed</p>'+
+         '<p class="t-bodyM c-sec">Choose another branch to see its teachers, schedule and contact details.</p><button class="btn btn-primary t-button" style="margin-top:8px" data-act="choose">Choose a branch</button></div>';
+      el.innerHTML=h;renderBar(c,b,st);return done();}
+    h+='<div class="ph cover" role="img" aria-label="Photo of '+esc(c.name)+' (placeholder)"><span class="mi">apartment</span></div>';
+    h+='<h1 class="t-display namerow">'+esc(c.name)+'<span class="demo">Demo</span></h1>';
+    h+='<p class="meta t-bodyL navy" style="margin-top:4px" data-b="'+S.b+'" data-area="'+esc(b.area)+'"><span class="mi">location_on</span><span>'+esc(b.area)+'</span></p>';
+    if(c.description)h+='<p class="t-bodyL desc">'+esc(c.description)+'</p>';
+    // branch selection
+    if(c.branches.length>1)h+='<button class="branch" id="brSel" aria-haspopup="dialog" aria-label="Branch: '+esc(b.name)+'. Double-tap to change."><span class="lab t-labelL">Branch</span><span class="val t-bodyL"><span data-b="'+S.b+'" data-branch="'+esc(b.name)+'">'+esc(b.name)+'</span><span class="mi" aria-hidden="true">expand_more</span></span></button>';
+    else h+='<div class="branchstatic t-bodyL" data-b="'+S.b+'" data-branch="'+esc(b.name)+'"><span class="mi s20" aria-hidden="true">account_balance</span><span>'+esc(b.name)+'</span></div>';
+    h+='<div class="branchinfo">'+(b.address?'<p class="meta t-bodyM" data-b="'+S.b+'" data-address="'+esc(b.address)+'"><span class="mi">map</span><span>'+esc(b.address)+'</span></p>':'')+'</div>';
+    // teachers at this branch
+    var LIMIT=2,list=b.teachers,shown=S.expanded?list:list.slice(0,LIMIT);
+    h+='<section class="sec" aria-labelledby="hT"><div class="sechead"><h2 class="t-titleL" id="hT">Teachers at this branch</h2>'+
+       (list.length>LIMIT?'<button class="seeall t-labelL" id="seeAll" aria-expanded="'+S.expanded+'" aria-label="'+(S.expanded?'Show fewer teachers':'See all '+list.length+' teachers at this branch')+'">'+(S.expanded?'Show fewer':'See all ('+list.length+')')+'</button>':'')+'</div>';
+    if(!list.length)h+='<div class="istate" data-b="'+S.b+'" data-teachers=""><div class="circ"><span class="mi s32">person_search</span></div><p class="t-titleM">No teachers listed at this branch yet</p><p class="t-bodyM c-sec">We\'re adding verified teachers for this branch.</p></div>';
+    else h+='<div class="rows" role="list" data-b="'+S.b+'" data-teachers="'+esc(shown.map(function(t){return t.name+'|'+(t.priceVerified?t.price:'')}).join(' ; '))+'">'+shown.map(function(t){
+      return '<button class="card rcard" role="listitem" aria-label="'+esc(t.name+', '+t.subject+(t.priceVerified?', '+spoken(t.price):'')+'. Demo listing.')+'" data-toast="Opens <b>Teacher profile (S07)</b> with <b>'+esc(b.name)+'</b> selected.">'+
+        '<div class="ph ph-row"><span class="mi">person</span></div><div class="col"><p class="t-titleM">'+esc(t.name)+'<span class="demo">Demo</span></p><p class="t-bodyL c-pri">'+esc(t.subject)+'</p>'+
+        (t.priceVerified?'<p class="pricetag t-price"><span class="mi">toll</span><span>'+nbPrice(t.price)+'</span></p>':'')+'</div><span class="mi chev" aria-hidden="true">chevron_right</span></button>';}).join('')+'</div>';
+    h+='</section>';
+    // weekly schedule
+    var slots=sortSlots(b.slots);
+    h+='<section class="sec" aria-labelledby="hS"><h2 class="t-titleL" id="hS" style="margin-bottom:12px">Weekly schedule</h2>';
+    if(!slots.length)h+='<div class="istate" data-b="'+S.b+'" data-slots=""><div class="circ"><span class="mi s32">event_busy</span></div><p class="t-titleM">Schedule not available</p><p class="t-bodyM c-sec">The schedule for this branch hasn\'t been confirmed yet.</p></div>';
+    else h+='<div class="tiles" role="list" data-b="'+S.b+'" data-slots="'+esc(slots.map(function(s){return s.day+' '+s.time+' '+s.teacher}).join(' ; '))+'">'+slots.map(function(s){
+      return '<div class="stile" role="listitem"><span class="ibox" aria-hidden="true"><span class="mi s22">calendar_today</span></span><div class="col"><p class="t-titleM">'+esc(s.day)+' · '+esc(s.time).replace(/ (AM|PM)/,NB+'$1')+'</p>'+
+        '<p class="t-bodyM c-sec">'+esc(s.subject)+' · '+esc(s.teacher)+(s.group?' · '+esc(s.group):'')+'</p></div></div>';}).join('')+'</div>';
+    if(b.verified)h+='<p class="verified t-caption c-sec" data-b="'+S.b+'" data-verified="'+esc(b.verified)+'"><span class="mi" aria-hidden="true">update</span><span>Branch information last verified '+esc(b.verified)+'</span></p>';
+    h+='</section>';
+    el.innerHTML=h;renderBar(c,b,st);done();
+  }
+  function renderBar(c,b,st){
+    var bar=document.getElementById('bar');
+    if(st==='loading'||st==='error'||st==='offnone'||st==='notlisted'||(c.gone&&S.pending)){bar.innerHTML='';bar.hidden=true;return;}
+    bar.hidden=false;var dir=!!b.address,ct=!!b.contact,parts=[],btns='';
+    if(!ct)parts.push('<p class="demonote t-bodyM" data-b="'+S.b+'"><span class="mi s20">info</span><span>Contact details for this branch aren\'t available yet.</span></p>');
+    if(ct||dir)parts.push('<p class="demonote t-bodyM"><span class="mi s20">info</span><span>Demo listing: '+(ct&&dir?'contact and directions are':ct?'contact is':'directions are')+' disabled.</span></p>');
+    if(ct)btns+='<button class="btn btn-primary t-button '+(dir?'grow3':'full')+'" disabled data-action="contact" data-b="'+S.b+'" aria-label="Contact center, '+esc(b.name)+', dimmed. Demo listing: contact is disabled."><span class="mi s22" aria-hidden="true">sms</span>Contact center</button>';
+    if(dir)btns+='<button class="btn btn-outline t-button '+(ct?'grow2':'full')+'" disabled data-action="directions" data-b="'+S.b+'" aria-label="Directions to '+esc(b.name)+', dimmed. Demo listing: directions are disabled."><span class="mi s22" aria-hidden="true">near_me</span>Directions</button>';
+    bar.innerHTML='<div class="actionbar">'+parts.join('')+(btns?'<div class="btnrow">'+btns+'</div>':'')+'</div>';
+  }
+  function placeBar(){var bar=document.getElementById('bar'),scrn=document.getElementById('screen'),home=scrn.querySelector('.homeind');
+    if(bar.parentNode!==scrn)scrn.insertBefore(bar,home); bar.classList.remove('inline');
+    if(!bar.hidden&&!body.classList.contains('full')&&bar.offsetHeight>0.35*scrn.clientHeight){document.getElementById('content').appendChild(bar);bar.classList.add('inline');}
+    bar.setAttribute('data-placement',bar.classList.contains('inline')?'end of content':'sticky');}
+  function done(){setTimeout(function(){placeBar();runCheck();},60);}
+  /* ---------- branch sheet ---------- */
+  function openSheet(){var c=model();if(c.branches.length<2&&!S.pending){toast('This center has one branch, so there is nothing to choose.');return;}
+    document.getElementById('bBody').innerHTML=c.branches.map(function(x,i){var on=!S.pending&&i===S.b;
+      return '<button class="bopt" role="radio" aria-checked="'+on+'" data-i="'+i+'"><span class="mi s28" aria-hidden="true">account_balance</span><span class="col"><span class="t-labelL">'+esc(x.name)+'</span><span class="t-bodyM c-sec">'+esc(x.area)+'</span></span>'+(on?'<span class="mi chk" aria-hidden="true">check</span>':'')+'</button>';}).join('');
+    document.getElementById('scrim').hidden=false;document.getElementById('bSheet').hidden=false;document.getElementById('openB').setAttribute('aria-pressed','true');
+    setTimeout(function(){document.getElementById('bClose').focus({preventScroll:true});runCheck();},30);}
+  function closeSheet(){document.getElementById('scrim').hidden=true;document.getElementById('bSheet').hidden=true;document.getElementById('openB').setAttribute('aria-pressed','false');var s=document.getElementById('brSel');if(s)s.focus({preventScroll:true});}
+  function selectBranch(i){S.b=i;S.pending=false;S.expanded=false;syncB();render();}
+  document.getElementById('bBody').addEventListener('click',function(e){var o=e.target.closest('.bopt');if(!o)return;closeSheet();selectBranch(+o.dataset.i);toast('Showing teachers and schedule for <b>'+esc(model().branches[S.b].name)+'</b>.');});
+  document.getElementById('bClose').onclick=closeSheet;document.getElementById('scrim').onclick=closeSheet;
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet();});
+  /* ---------- events ---------- */
+  var scr=document.getElementById('screen');
+  scr.addEventListener('click',function(e){
+    if(e.target.closest('#brSel')){openSheet();return;}
+    if(e.target.closest('#seeAll')){S.expanded=!S.expanded;render();return;}
+    if(e.target.closest('#bookBtn')){toast('Saving needs an account (built in <b>Phase 8</b>). Guests will see a "Sign in to save" prompt.');return;}
+    var a=e.target.closest('[data-act]');if(a){if(a.dataset.act==='choose'){openSheet();return;}if(a.dataset.act==='notlisted'){toast('Returns to <b>Explore</b>.');return;}body.setAttribute('data-state','default');syncS();render();return;}
+    var t=e.target.closest('[data-toast]');if(t)toast(t.getAttribute('data-toast'));});
+  var toastEl=document.getElementById('toast'),tt;
+  function toast(m){toastEl.innerHTML='Preview: '+m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){toastEl.classList.remove('show')},2800);}
+  /* ---------- review controls ---------- */
+  function setW(w){root.style.setProperty('--w',w+'px');root.style.setProperty('--h',H[w]+'px');body.classList.toggle('compact',w<360);body.classList.toggle('narrow',w<380);done();}
+  function setTs(t){root.style.setProperty('--ts',t);body.classList.toggle('largetext',t>=1.3);done();}
+  function grp(sel,fn){document.querySelectorAll(sel).forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll(sel).forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');fn(b);});});}
+  function syncS(){var st=body.getAttribute('data-state');document.querySelectorAll('.top [data-state]').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.state===st)});}
+  function syncB(){document.querySelectorAll('.top [data-b]').forEach(function(x){x.setAttribute('aria-pressed',+x.dataset.b===S.b)});}
+  grp('[data-w]',function(b){setW(+b.dataset.w)});
+  grp('[data-ts]',function(b){setTs(+b.dataset.ts)});
+  grp('.top [data-b]',function(b){selectBranch(+b.dataset.b);});
+  grp('.top [data-state]',function(b){body.setAttribute('data-state',b.dataset.state);S.pending=b.dataset.state==='branchgone';render();});
+  document.getElementById('openB').onclick=openSheet;
+  document.getElementById('tBook').onclick=function(){S.book=!S.book;this.setAttribute('aria-pressed',S.book);render();};
+  document.getElementById('tFull').onclick=function(){var on=!body.classList.contains('full');body.classList.toggle('full',on);this.setAttribute('aria-pressed',on);done();};
+  /* ---------- branch-switch test (?switchtest=1) ---------- */
+  function switchTest(){var res={checked:0,failures:[]},prev=S.b;
+    CENTER.branches.forEach(function(br,i){[false,true].forEach(function(exp){S.b=i;S.expanded=exp;render();res.checked++;
+      var c=document.getElementById('content'),f=function(m){res.failures.push(br.name+(exp?' (expanded)':'')+': '+m);};
+      var g=function(sel,attr){var e=c.querySelector(sel);return e?e.getAttribute(attr):null;};
+      if(g('[data-area]','data-area')!==br.area)f('area under the name');
+      if(g('[data-branch]','data-branch')!==br.name)f('selected branch not displayed');
+      if(g('[data-address]','data-address')!==br.address)f('address');
+      var want=(exp?br.teachers:br.teachers.slice(0,2)).map(function(t){return t.name+'|'+t.price}).join(' ; ');
+      if(g('[data-teachers]','data-teachers')!==want)f('teachers/prices: '+g('[data-teachers]','data-teachers'));
+      var ws=sortSlots(br.slots).map(function(s){return s.day+' '+s.time+' '+s.teacher}).join(' ; ');
+      if(g('[data-slots]','data-slots')!==ws)f('schedule');
+      if(g('[data-verified]','data-verified')!==br.verified)f('last verified date');
+      var dirB=document.querySelector('[data-action="directions"]'),conB=document.querySelector('[data-action="contact"]');
+      if(!!dirB!==!!br.address)f('directions availability');
+      if(!!conB!==!!br.contact)f('contact availability');
+      [dirB,conB].forEach(function(x){if(x&&(!x.disabled||+x.getAttribute('data-b')!==i))f('action enabled or tied to another branch');});
+      if(conB&&conB.getAttribute('aria-label').indexOf(br.name)<0)f('contact not tied to the selected branch');
+    });});
+    S.b=prev;S.expanded=false;render();body.setAttribute('data-switch',JSON.stringify(res));}
+  /* ---------- automated checks ---------- */
+  function d(el){var c=(typeof el.className==='string'&&el.className.trim())?'.'+el.className.trim().split(/\s+/).join('.'):el.tagName.toLowerCase();return c+' "'+(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,30)+'"';}
+  function runCheck(){
+    var issues=[],sr=scr.getBoundingClientRect(),st=body.getAttribute('data-state');
+    scr.querySelectorAll('.content *, .navwrap *, .sheet:not([hidden]) *').forEach(function(el){
+      if(el.closest('svg')&&el.tagName.toLowerCase()!=='svg')return; if(el.closest('[hidden]'))return;
+      var cs=getComputedStyle(el); if(cs.display==='none'||!el.offsetParent||el.classList.contains('srOnly'))return;
+      var r=el.getBoundingClientRect(); if(!r.width)return;
+      if(r.right>sr.right+0.5||r.left<sr.left-0.5)issues.push(d(el)+' extends past screen edge');
+      if(el.clientWidth&&el.scrollWidth>el.clientWidth+1&&cs.overflowX!=='auto'&&cs.overflowX!=='scroll')issues.push(d(el)+' overflows horizontally');
+      if(cs.overflowY==='hidden'&&el.clientHeight&&el.scrollHeight>el.clientHeight+1)issues.push(d(el)+' clips text vertically');
+    });
+    var sh=document.getElementById('bSheet'); if(!sh.hidden&&!body.classList.contains('full')&&sh.getBoundingClientRect().top<sr.top-0.5)issues.push('branch sheet taller than screen');
+    if(S.pending&&scr.querySelector('.content [data-slots],.content [data-teachers],.content [data-address],.content [data-area],.content [data-verified],[data-action]'))issues.push('branch details are shown although no branch is selected');
+    // every branch-dependent element must describe the selected branch
+    scr.querySelectorAll('[data-b]').forEach(function(el){if(!el.closest('[hidden]')&&+el.getAttribute('data-b')!==S.b)issues.push(d(el)+' shows a different branch than the one selected');});
+    if(st!=='loading'&&st!=='error'&&st!=='offnone'&&st!=='notlisted'){
+      if(!scr.querySelector('.namerow .demo'))issues.push('demo center without a Demo chip next to the name');
+      scr.querySelectorAll('[data-action]').forEach(function(b){if(!b.disabled)issues.push(d(b)+' is enabled on a demo listing');});
+      if(scr.querySelector('[data-action]')&&![].some.call(scr.querySelectorAll('.demonote'),function(n){return /Demo listing: (contact|directions)/.test(n.textContent)}))issues.push('demo note missing above contact actions');}
+    // (3) Content must scroll fully above the fixed bottom navigation
+    if(!body.classList.contains('full')){
+      var sc=document.getElementById('scroll'),nav=document.querySelector('.navwrap'),prev=sc.scrollTop;
+      sc.scrollTop=sc.scrollHeight;
+      var kids=[].filter.call(document.querySelectorAll('.content > *'),function(k){return !k.closest('[hidden]')&&k.offsetParent;});
+      var lastK=kids[kids.length-1];
+      var navTop=(nav.hidden||nav.closest('.content'))?sc.getBoundingClientRect().bottom:nav.getBoundingClientRect().top;
+      if(lastK&&lastK.getBoundingClientRect().bottom>navTop+0.5)issues.push('last content is hidden behind the bottom bar');
+      sc.scrollTop=prev;
+    }
+    // (4) No button content may stick out of its button (clipped buttons)
+    scr.querySelectorAll('button').forEach(function(b){
+      if(b.closest('[hidden]')||!b.offsetParent)return; var br=b.getBoundingClientRect();
+      var rg=document.createRange(); rg.selectNodeContents(b); var tr=rg.getBoundingClientRect();
+      if(!b.closest('.tabbar.icon-only')&&tr.width&&(tr.left<br.left-0.5||tr.right>br.right+0.5||tr.top<br.top-0.5||tr.bottom>br.bottom+0.5))issues.push(d(b)+' has text outside the button');
+      b.querySelectorAll('*').forEach(function(c){
+        if(c.closest('.tabbar.icon-only')&&c.classList.contains('t-caption'))return;
+        if(c.closest('svg')&&c.tagName.toLowerCase()!=='svg')return;
+        var cr=c.getBoundingClientRect(); if(!cr.width||!cr.height)return;
+        if(cr.left<br.left-0.5||cr.right>br.right+0.5||cr.top<br.top-0.5||cr.bottom>br.bottom+0.5)issues.push(d(b)+' has content outside the button');
+      });
+    });
+    // (6) Demo-data restrictions: every visible listing card is labelled Demo; no contact/directions actions exist
+    scr.querySelectorAll('.card').forEach(function(c){
+      if(c.closest('[hidden]')||!c.offsetParent||c.closest('[aria-hidden="true"]'))return;
+      if(!c.querySelector('.demo'))issues.push(d(c)+' demo card without a Demo chip');
+      if(!/Demo (listing|item)\./.test(c.getAttribute('aria-label')||''))issues.push(d(c)+' demo card label missing "Demo listing."');
+    });
+    if(scr.querySelector('a[href^="tel:"],a[href*="wa.me"],a[href*="whatsapp"],a[href*="maps"],[data-contact]'))issues.push('a contact or directions action exists on a demo screen');
+    var el=document.getElementById('check'),w=getComputedStyle(root).getPropertyValue('--w').trim(),ts=parseFloat(getComputedStyle(root).getPropertyValue('--ts'));
+    el.textContent='Check ('+w+', text '+Math.round(ts*100)+'%, '+(S.pending?'no branch selected':'branch '+(S.b+1))+', '+st+(sh.hidden?'':', sheet')+', bar '+(document.getElementById('bar').getAttribute('data-placement')||'')+'): '+(issues.length?issues.length+' issue(s)':'no issues');
+    el.className='check '+(issues.length?'bad':'ok'); body.setAttribute('data-issues',JSON.stringify(issues));
+  }
+  /* ---------- URL params ---------- */
+  try{var q=new URLSearchParams(location.search);
+    if(q.get('w'))document.querySelector('.top [data-w="'+q.get('w')+'"]').click();
+    if(q.get('ts'))document.querySelector('.top [data-ts="'+q.get('ts')+'"]').click();
+    if(q.get('b')){S.b=+q.get('b');syncB();}
+    if(q.get('state')){body.setAttribute('data-state',q.get('state'));S.pending=q.get('state')==='branchgone'&&!q.get('chosen');syncS();}
+    if(q.get('expanded'))S.expanded=true;
+    if(q.get('book')==='0'){S.book=false;document.getElementById('tBook').setAttribute('aria-pressed','false');}
+    if(q.get('full'))document.getElementById('tFull').click();
+    render();
+    if(q.get('sheet'))openSheet();
+    if(q.get('switchtest'))switchTest();
+    if(q.get('selftest')==='branch'){var fk=document.createElement('p');fk.setAttribute('data-slots','x');fk.textContent='Saturday';document.getElementById('content').appendChild(fk);}
+    if(q.get('selftest')==='1'){document.querySelector('.namerow .demo').remove();var cb=document.querySelector('[data-action="contact"]');cb.disabled=false;
+      var a=document.createElement('a');a.href='tel:0';a.textContent='call';document.getElementById('content').appendChild(a);
+      document.querySelector('.tiles').setAttribute('data-b','9');var rc=document.querySelector('.rcard .demo');if(rc)rc.remove();document.getElementById('bar').style.marginTop='-300px';}
+  }catch(e){render();}
+  window.addEventListener('resize',done);window.addEventListener('load',function(){setTimeout(runCheck,300)});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){setTimeout(runCheck,100)});
+})();
+</script>
+</body>
+</html>

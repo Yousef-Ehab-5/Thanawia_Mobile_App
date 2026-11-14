@@ -4,7 +4,7 @@
 |---|---|
 | Version | 0.1 (draft for approval) |
 | Date | 13 Nov 2026 |
-| Owner | Project owner (founder) |
+| Owner | Yousef Ehab ++ |
 | Status | **Draft.** Becomes the frozen V1 scope once approved. |
 | Supersedes | Nothing. This is the first PRD of the V1 rebuild (branch `v1-rebuild`). |
 
