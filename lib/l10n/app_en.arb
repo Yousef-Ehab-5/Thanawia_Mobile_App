@@ -7,5 +7,55 @@
   "openSourceLicenses": "Open-source licenses",
   "@openSourceLicenses": {
     "description": "Link that opens the list of open-source licenses (fonts and packages). Later shown in Profile > About."
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom navigation tab label: Home."
+  },
+  "navExplore": "Explore",
+  "@navExplore": {
+    "description": "Bottom navigation tab label: Explore (search teachers and centers)."
+  },
+  "navSaved": "Saved",
+  "@navSaved": {
+    "description": "Bottom navigation tab label: Saved (favorites)."
+  },
+  "navProfile": "Profile",
+  "@navProfile": {
+    "description": "Bottom navigation tab label: Profile (account and settings)."
+  },
+  "navTabA11y": "{label}, tab, {position} of {count}",
+  "@navTabA11y": {
+    "description": "Screen-reader label of a bottom navigation tab, e.g. 'Explore, tab, 2 of 4'. The screen reader adds 'selected' for the current tab.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Explore"
+      },
+      "position": {
+        "type": "int",
+        "example": "2"
+      },
+      "count": {
+        "type": "int",
+        "example": "4"
+      }
+    }
+  },
+  "placeholderMessage": "This screen will be built in the next phase.",
+  "@placeholderMessage": {
+    "description": "Temporary text on the Home, Explore, Saved and Profile placeholder pages during Phase 3. Removed in Phase 4."
+  },
+  "pageNotFoundTitle": "Page not found",
+  "@pageNotFoundTitle": {
+    "description": "Title shown when a link points to a page that does not exist."
+  },
+  "pageNotFoundBody": "This page doesn't exist or is no longer available.",
+  "@pageNotFoundBody": {
+    "description": "Explanation shown when a link points to a page that does not exist."
+  },
+  "goToHome": "Go to Home",
+  "@goToHome": {
+    "description": "Button that returns to the Home tab from the page-not-found screen."
   }
 }

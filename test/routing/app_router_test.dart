@@ -1,0 +1,203 @@
+import 'dart:ui' show Tristate;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:thanawia/app.dart';
+import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
+import 'package:thanawia/routing/app_router.dart';
+
+import '../helpers/app_fonts.dart';
+import '../helpers/screen_size.dart';
+
+Future<ProviderContainer> _startApp(WidgetTester tester) async {
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const ThanawiaApp()),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+Finder _tab(String label, int position) =>
+    find.bySemanticsLabel('$label, tab, $position of 4');
+
+bool _isSelected(WidgetTester tester, Finder tab) =>
+    tester.getSemantics(tab).flagsCollection.isSelected == Tristate.isTrue;
+
+/// The page title is the only header in each placeholder page.
+Finder _pageTitle(String title) => find.descendant(
+  of: find.byType(Scaffold).first,
+  matching: find.text(title),
+);
+
+void main() {
+  setUpAll(loadInterFont);
+
+  testWidgets('starts on Home with Home selected', (tester) async {
+    setPhoneScreen(tester, widthDp: 393);
+    final container = await _startApp(tester);
+
+    expect(container.read(appRouterProvider).state.matchedLocation, '/home');
+    expect(_isSelected(tester, _tab('Home', 1)), isTrue);
+    expect(_pageTitle('Home'), findsWidgets);
+  });
+
+  testWidgets('switches between all four tabs', (tester) async {
+    setPhoneScreen(tester, widthDp: 393);
+    final container = await _startApp(tester);
+    final router = container.read(appRouterProvider);
+
+    const tabs = [
+      ('Explore', 2, '/explore'),
+      ('Saved', 3, '/saved'),
+      ('Profile', 4, '/profile'),
+      ('Home', 1, '/home'),
+    ];
+    for (final (label, position, path) in tabs) {
+      await tester.tap(_tab(label, position));
+      await tester.pumpAndSettle();
+      expect(router.state.matchedLocation, path);
+      expect(_isSelected(tester, _tab(label, position)), isTrue);
+    }
+  });
+
+  testWidgets('keeps each tab\'s scroll position when switching tabs', (
+    tester,
+  ) async {
+    setPhoneScreen(tester, widthDp: 393);
+    await _startApp(tester);
+
+    await tester.tap(_tab('Explore', 2));
+    await tester.pumpAndSettle();
+    final exploreList = find.byType(Scrollable).hitTestable();
+    await tester.drag(exploreList.first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final scrolled = tester
+        .state<ScrollableState>(exploreList.first)
+        .position
+        .pixels;
+    expect(scrolled, greaterThan(0));
+
+    await tester.tap(_tab('Saved', 3));
+    await tester.pumpAndSettle();
+    await tester.tap(_tab('Explore', 2));
+    await tester.pumpAndSettle();
+
+    final restored = tester
+        .state<ScrollableState>(find.byType(Scrollable).hitTestable().first)
+        .position
+        .pixels;
+    expect(restored, scrolled);
+  });
+
+  group('Android back button', () {
+    testWidgets('on another tab goes back to Home', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final container = await _startApp(tester);
+
+      await tester.tap(_tab('Saved', 3));
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(container.read(appRouterProvider).state.matchedLocation, '/home');
+      expect(_isSelected(tester, _tab('Home', 1)), isTrue);
+    });
+
+    testWidgets('on Home leaves the app', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final systemCalls = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          systemCalls.add(call.method);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await _startApp(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(systemCalls, contains('SystemNavigator.pop'));
+    });
+  });
+
+  testWidgets('content scrolls fully above the bottom navigation', (
+    tester,
+  ) async {
+    setPhoneScreen(tester, widthDp: 360, heightDp: 640);
+    await _startApp(tester);
+
+    final list = find.byType(Scrollable).hitTestable().first;
+    await tester.fling(list, const Offset(0, -3000), 3000);
+    await tester.pumpAndSettle();
+
+    final listBottom = tester.getRect(list).bottom;
+    final barTop = tester.getRect(find.byType(AppBottomNavigation)).top;
+    expect(listBottom, lessThanOrEqualTo(barTop));
+  });
+
+  for (final (width, scale) in const [
+    (393.0, 1.0),
+    (393.0, 2.0),
+    (360.0, 1.3),
+    (360.0, 2.0),
+    (320.0, 1.0),
+    (320.0, 2.0),
+  ]) {
+    testWidgets('renders without overflow at $width dp, '
+        '${(scale * 100).round()}% text', (tester) async {
+      setPhoneScreen(tester, widthDp: width, heightDp: 640, textScale: scale);
+      await _startApp(tester);
+
+      for (final (label, position) in const [
+        ('Explore', 2),
+        ('Saved', 3),
+        ('Profile', 4),
+        ('Home', 1),
+      ]) {
+        await tester.tap(_tab(label, position));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
+  testWidgets('unknown links show "Page not found" with a way home', (
+    tester,
+  ) async {
+    setPhoneScreen(tester, widthDp: 393);
+    final container = await _startApp(tester);
+
+    container.read(appRouterProvider).go('/does-not-exist');
+    await tester.pumpAndSettle();
+    expect(find.text('Page not found'), findsOneWidget);
+
+    await tester.tap(find.text('Go to Home'));
+    await tester.pumpAndSettle();
+    expect(container.read(appRouterProvider).state.matchedLocation, '/home');
+  });
+
+  testWidgets('Profile links to the open-source licenses page', (tester) async {
+    setPhoneScreen(tester, widthDp: 393);
+    await _startApp(tester);
+
+    await tester.tap(_tab('Profile', 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open-source licenses'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+}

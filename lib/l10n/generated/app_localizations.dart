@@ -105,6 +105,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open-source licenses'**
   String get openSourceLicenses;
+
+  /// Bottom navigation tab label: Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// Bottom navigation tab label: Explore (search teachers and centers).
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get navExplore;
+
+  /// Bottom navigation tab label: Saved (favorites).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get navSaved;
+
+  /// Bottom navigation tab label: Profile (account and settings).
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// Screen-reader label of a bottom navigation tab, e.g. 'Explore, tab, 2 of 4'. The screen reader adds 'selected' for the current tab.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, tab, {position} of {count}'**
+  String navTabA11y(String label, int position, int count);
+
+  /// Temporary text on the Home, Explore, Saved and Profile placeholder pages during Phase 3. Removed in Phase 4.
+  ///
+  /// In en, this message translates to:
+  /// **'This screen will be built in the next phase.'**
+  String get placeholderMessage;
+
+  /// Title shown when a link points to a page that does not exist.
+  ///
+  /// In en, this message translates to:
+  /// **'Page not found'**
+  String get pageNotFoundTitle;
+
+  /// Explanation shown when a link points to a page that does not exist.
+  ///
+  /// In en, this message translates to:
+  /// **'This page doesn\'t exist or is no longer available.'**
+  String get pageNotFoundBody;
+
+  /// Button that returns to the Home tab from the page-not-found screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Home'**
+  String get goToHome;
 }
 
 class _AppLocalizationsDelegate

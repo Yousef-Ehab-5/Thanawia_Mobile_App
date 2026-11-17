@@ -13,4 +13,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openSourceLicenses => 'Open-source licenses';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navExplore => 'Explore';
+
+  @override
+  String get navSaved => 'Saved';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String navTabA11y(String label, int position, int count) {
+    return '$label, tab, $position of $count';
+  }
+
+  @override
+  String get placeholderMessage =>
+      'This screen will be built in the next phase.';
+
+  @override
+  String get pageNotFoundTitle => 'Page not found';
+
+  @override
+  String get pageNotFoundBody =>
+      'This page doesn\'t exist or is no longer available.';
+
+  @override
+  String get goToHome => 'Go to Home';
 }
