@@ -26,6 +26,14 @@ Not chosen directly; they come with the packages above and are locked in `pubspe
 
 `flutter_web_plugins` is an SDK library that `go_router` always imports; it does **not** add the web platform (the project has only `android/` and `ios/`).
 
+## Bundled assets
+
+| Asset | Version | Why | Source | License | Files |
+|---|---|---|---|---|---|
+| **Inter** typeface | 4.1 | Approved typeface (Gate 0, design system §2); bundled so it works offline with no runtime download | Official release `Inter-4.1.zip` from github.com/rsms/inter (33,707,794 bytes, SHA-256 `9883FDD4A49D4FB66BD8177BA6625EF9A64AA45899767DDE3D36AA425756B11E`) | SIL Open Font License 1.1 (`assets/fonts/inter/LICENSE.txt`, shipped with the app) | Static TTFs from `extras/ttf/`: Regular 400, Medium 500, SemiBold 600, Bold 700, ExtraBold 800 (≈ 2 MB total) |
+
+Only these five weights are bundled, matching the design system's type scale. The variable font and italics are not included.
+
 ## Dev dependencies
 
 | Package | Version | Why | Source |

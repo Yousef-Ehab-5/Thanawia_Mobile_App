@@ -24,3 +24,22 @@ flutter:
   uses-material-design: true
   # Generates AppLocalizations from lib/l10n/*.arb (see l10n.yaml). English only in V1.
   generate: true
+
+  # Inter v4.1 (official release, SIL Open Font License 1.1). The license ships with the
+  # app as an asset and is registered with Flutter's license page in Step 4.
+  assets:
+    - assets/fonts/inter/LICENSE.txt
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/inter/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/inter/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/inter/Inter-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/inter/Inter-ExtraBold.ttf
+          weight: 800
