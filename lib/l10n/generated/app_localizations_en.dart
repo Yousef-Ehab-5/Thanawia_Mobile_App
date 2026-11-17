@@ -10,4 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appTitle => 'Thanawia';
+
+  @override
+  String get openSourceLicenses => 'Open-source licenses';
 }

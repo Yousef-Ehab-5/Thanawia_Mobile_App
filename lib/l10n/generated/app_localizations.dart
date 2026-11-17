@@ -99,6 +99,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thanawia'**
   String get appTitle;
+
+  /// Link that opens the list of open-source licenses (fonts and packages). Later shown in Profile > About.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get openSourceLicenses;
 }
 
 class _AppLocalizationsDelegate

@@ -3,5 +3,9 @@
   "appTitle": "Thanawia",
   "@appTitle": {
     "description": "App name shown by the operating system and in the app."
+  },
+  "openSourceLicenses": "Open-source licenses",
+  "@openSourceLicenses": {
+    "description": "Link that opens the list of open-source licenses (fonts and packages). Later shown in Profile > About."
   }
 }
