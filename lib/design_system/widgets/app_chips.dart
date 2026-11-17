@@ -138,6 +138,70 @@ class AppActiveFilterChip extends StatelessWidget {
   }
 }
 
+/// The Filter button (design system §7.5, amendment G0-12: **pill-shaped**,
+/// matching the Sort control next to it): `primarySoft` fill, `tune` icon and
+/// a navy `labelLarge` label such as "Filter" or "Filter · 2", 40 dp visible
+/// (48-dp tap area). Opens the filter sheet.
+class AppFilterButton extends StatelessWidget {
+  const AppFilterButton({
+    required this.label,
+    required this.onTap,
+    this.semanticLabel,
+    super.key,
+  });
+
+  /// "Filter" or "Filter · {n}".
+  final String label;
+
+  /// e.g. "Filter, 2 active" when the label shows a count.
+  final String? semanticLabel;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final enabled = onTap != null;
+    final color = enabled ? colors.navy : colors.textDisabled;
+    return AppPressable(
+      onTap: onTap,
+      semanticLabel: semanticLabel,
+      radius: AppRadii.full,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: enabled ? colors.primarySoft : colors.surfaceMuted,
+          borderRadius: AppRadii.fullAll,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.s12,
+              right: AppSpacing.s16,
+              top: AppSpacing.s8,
+              bottom: AppSpacing.s8,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: Icon(Icons.tune, size: 20, color: color),
+                ),
+                const SizedBox(width: AppSpacing.s8),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: context.appText.labelLarge.copyWith(color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The Sort control (design system §7.5, amendment G0-10: **pill-shaped**):
 /// white, 1-dp `border`, "Sort: Most relevant" + chevron, 40 dp visible
 /// (48-dp tap area). Opens the sort sheet.

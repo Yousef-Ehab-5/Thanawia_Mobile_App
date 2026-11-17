@@ -185,7 +185,7 @@ Height 48 (the visible bar is the 48-dp target) · **pill-shaped, radius full (G
 Height 40 (hit 48 per segment) · track `primarySoft`, **pill (radius full, G0-10)**, 2-dp inner padding · selected segment `primary` fill, **pill**, label `labelLarge` white · unselected label `labelLarge` navy. When a label wraps at large text, all segments take the tallest height. Screen readers announce it as a tab: "Teachers, selected, 1 of 2".
 
 ### 7.5 Filter button and Sort control
-- **Filter:** tonal button (§7.1) with `Icons.tune` + "Filter". When filters are active it reads "Filter · 2" (the count is also announced).
+- **Filter:** **pill** (radius full, G0-12), matching the Sort control beside it: `primarySoft` fill, `Icons.tune` 20 + "Filter" (`labelLarge` navy), height 40 (hit 48). When filters are active it reads "Filter · 2" (the count is also announced). The tonal button (§7.1) stays for other light actions such as "Try again".
 - **Sort:** height 40 (hit 48), white, 1-dp `border`, **pill (radius full, G0-10)**, "Sort: Most relevant" + `expand_more`. Opens a sheet of options.
 
 ### 7.6 Filter chips
@@ -337,6 +337,7 @@ For every listing marked as demo (`isDemo = true`), on every screen:
 - **Wrap safety nets** (no visual change at normal sizes): the Teachers/Centers toggle, the Filter + Sort row, the branch selector and the brand bar **wrap onto a second line** instead of overflowing when space runs out.
 - **Verified in the preview** at 393 / 360 / 320 dp × 100 / 130 / 200% text (9 combinations). An automated check in the preview reports no horizontal overflow, no clipped text, equal grid-row heights and aligned grid prices in all 9.
 - **Screen readers:** TalkBack (Android) and VoiceOver (iOS) both tested before Gate 2.
+- **Keyboard and switch access:** every control is focusable, shows the focus ring (§8) and activates with Enter or Space; Tab moves through a page's content and then on to the bottom navigation. A page must contain at least one focusable element for keyboard focus to start there; Phase 3's placeholder pages do not, and Phase 4 screens must (checked at Gate 2).
 
 ## 12. Android and iOS adaptation
 
@@ -372,6 +373,16 @@ For every listing marked as demo (`isDemo = true`), on every screen:
 | **G0-8** | **Final (owner, 13 Nov 2026):** adaptive bottom navigation: full labels whenever they fit; otherwise accessible icon-only mode with a clear selected state, full screen-reader labels, ≥ 48-dp targets and no clipping. Text scaling is not restricted. | ✅ Approved |
 | **G0-7** | No card shadows (flat + 1-dp borders) | ✅ Approved; **amended by G0-9** (17 Nov 2026) |
 
+### Confirmed at the end of Phase 3 (owner, 17 Nov 2026, Step 8)
+
+- The selected tab keeps the **lighter gray pill** (`surfaceMuted`), because the darker gray in the references would drop the blue label below 4.5:1 contrast.
+- The search bar stays **48 dp** tall, so the visible bar is the tap target.
+- Navigation icons stay **outlined**, with the **compass** for Explore.
+- Search bars stay **white**, and selected choice chips stay **blue** (`primarySoft` + `primary` + check icon), not the references' gray and black variants.
+- The Filter button is a pill (G0-12).
+- An alternative segmented-selector style from the references (white segment on a gray track) is **deferred to Phase 4**.
+- **No unsupported content** from the references is used: no years of experience, operational status, phone numbers or verification claims without backing data (PRD FR-4, §9).
+
 ### Amendments (approved by the owner, 17 Nov 2026, Phase 3 Step 7)
 
 Visual source: the owner's references in `docs/design/references/`. Only the changes below were adopted from them; everything else in this document is unchanged.
@@ -380,4 +391,5 @@ Visual source: the owner's references in `docs/design/references/`. Only the cha
 |---|---|---|
 | **G0-9** | **One shared subtle shadow** (`AppShadows.subtle`: navy 6%, 1 dp down, 3 dp blur) on cards, **keeping the 1-dp card border** (§4). Also used by the floating navigation | ✅ Approved |
 | **G0-10** | **Pill shapes** for choice chips, segmented controls, the Sort control and the **Home and Explore search bars** (§7.3–§7.6). Standard text fields and cards keep their radii | ✅ Approved |
+| **G0-12** | **Filter button as a pill** (§7.5), matching the Sort control (approved 17 Nov 2026, Phase 3 Step 8) | ✅ Approved |
 | **G0-11** | **Floating bottom navigation over content** (§7.16): rounded white container, subtle border and shadow, dark outlined inactive icons, blue active icon and label, light-gray pill behind the selected tab; content padded so the last item scrolls above the bar. 48-dp targets, safe areas and large text (G0-8) are preserved | ✅ Approved |

@@ -386,6 +386,47 @@ void main() {
       expect(removed, isTrue);
     });
 
+    testWidgets('filter button is a labelled pill matching the Sort control '
+        '(G0-12)', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        _app(
+          Row(
+            children: [
+              AppFilterButton(
+                label: 'Filter · 2',
+                semanticLabel: 'Filter, 2 active',
+                onTap: () => taps++,
+              ),
+              AppSortButton(
+                label: 'Sort: Most relevant',
+                semanticLabel: 'Sort: Most relevant. Change sort order',
+                onTap: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel('Filter, 2 active'));
+      expect(taps, 1);
+      final inks = tester.widgetList<Ink>(find.byType(Ink)).toList();
+      for (final ink in inks) {
+        expect(
+          (ink.decoration! as BoxDecoration).borderRadius,
+          AppRadii.fullAll,
+        );
+      }
+      expect(
+        (inks.first.decoration! as BoxDecoration).color,
+        AppColors.primarySoft,
+      );
+      expect(
+        tester.getSize(find.byType(Ink).first).height,
+        tester.getSize(find.byType(Ink).last).height,
+        reason: 'Filter and Sort are the same height',
+      );
+    });
+
     testWidgets('sort control is a labelled pill', (tester) async {
       var taps = 0;
       await tester.pumpWidget(

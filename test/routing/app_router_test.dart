@@ -180,6 +180,51 @@ void main() {
     });
   }
 
+  testWidgets('tabs work with a keyboard (Tab to move, Enter to select)', (
+    tester,
+  ) async {
+    setPhoneScreen(tester, widthDp: 393);
+    final container = await _startApp(tester);
+    // Start on a page with focusable content (Profile's licenses link). The
+    // Home/Explore/Saved placeholders have nothing focusable, so keyboard
+    // focus has nowhere to start there; real screens (Phase 4) do.
+    await tester.tap(_tab('Profile', 4));
+    await tester.pumpAndSettle();
+
+    // Move focus forward until the Saved tab has it, then press Enter.
+    var reached = false;
+    for (var i = 0; i < 20 && !reached; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus?.context;
+      reached =
+          focused != null &&
+          find
+              .descendant(
+                of: _tab('Saved', 3),
+                matching: find.byElementPredicate((e) => e == focused),
+              )
+              .evaluate()
+              .isNotEmpty;
+    }
+    expect(reached, isTrue, reason: 'the Saved tab is reachable by keyboard');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(container.read(appRouterProvider).state.matchedLocation, '/saved');
+  });
+
+  for (final (width, scale) in const [(393.0, 1.0), (320.0, 2.0)]) {
+    testWidgets('the app shell meets the accessibility guidelines at '
+        '${width.round()} dp, ${(scale * 100).round()}% text', (tester) async {
+      setPhoneScreen(tester, widthDp: width, textScale: scale);
+      await _startApp(tester);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+  }
+
   testWidgets('unknown links show "Page not found" with a way home', (
     tester,
   ) async {

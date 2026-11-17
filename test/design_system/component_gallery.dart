@@ -86,10 +86,14 @@ class _ComponentGalleryState extends State<ComponentGallery> {
             runSpacing: AppSpacing.s8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              AppTonalButton(
+              AppFilterButton(
                 label: 'Filter · 2',
-                icon: Icons.tune,
                 semanticLabel: 'Filter, 2 active',
+                onTap: _noop,
+              ),
+              AppTonalButton(
+                label: 'Try again',
+                icon: Icons.refresh,
                 onPressed: _noop,
               ),
               AppSortButton(
