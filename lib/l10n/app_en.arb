@@ -1,0 +1,7 @@
+{
+  "@@locale": "en",
+  "appTitle": "Thanawia",
+  "@appTitle": {
+    "description": "App name shown by the operating system and in the app."
+  }
+}

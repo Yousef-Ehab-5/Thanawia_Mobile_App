@@ -1,0 +1,9 @@
+# Flutter localization (gen-l10n). All user-facing strings live in lib/l10n/app_en.arb.
+# English only in V1; the setup keeps Arabic possible later without code changes.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n/generated
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+required-resource-attributes: true
