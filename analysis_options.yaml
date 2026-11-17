@@ -1,1 +1,55 @@
+# Static analysis for Thanawia.
+# Base: Flutter's recommended lints. On top: strict type checking and rules that catch real bugs
+# (dropped Futures, unclosed streams, dynamic calls, prints) or keep the codebase consistent.
+# `flutter analyze` must report 0 issues (CLAUDE.md, definition of done).
 include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # Treat these as errors, not warnings.
+    missing_required_param: error
+    missing_return: error
+    unawaited_futures: error
+    discarded_futures: error
+    use_build_context_synchronously: error
+
+linter:
+  rules:
+    # Correctness
+    - always_declare_return_types
+    - avoid_dynamic_calls
+    - avoid_print
+    - avoid_slow_async_io
+    - avoid_type_to_string
+    - avoid_void_async
+    - cancel_subscriptions
+    - close_sinks
+    - discarded_futures
+    - literal_only_boolean_expressions
+    - no_adjacent_strings_in_list
+    - only_throw_errors
+    - test_types_in_equals
+    - throw_in_finally
+    - unawaited_futures
+    - unnecessary_statements
+    - use_build_context_synchronously
+
+    # Consistency and readability
+    - always_use_package_imports
+    - directives_ordering
+    - prefer_const_constructors
+    - prefer_const_constructors_in_immutables
+    - prefer_const_declarations
+    - prefer_const_literals_to_create_immutables
+    - prefer_final_fields
+    - prefer_final_in_for_each
+    - prefer_final_locals
+    - prefer_single_quotes
+    - sort_constructors_first
+    - unnecessary_lambdas
+    - unnecessary_parenthesis
+    - use_super_parameters
