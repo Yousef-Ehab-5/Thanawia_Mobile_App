@@ -43,3 +43,32 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# ---------------------------------------------------------------------------
+# Thanawia: secrets and signing material (CLAUDE.md, hard rule 6). Never commit.
+# ---------------------------------------------------------------------------
+# Environment and app configuration (only env/example.json, which holds no real values, is tracked)
+.env
+.env.*
+*.env
+/env/*.json
+!/env/example.json
+# Android release signing
+key.properties
+**/android/key.properties
+*.jks
+*.keystore
+# iOS / Apple signing
+*.p12
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+# Supabase local tooling (Phase 7): local secrets and temporary files
+supabase/.env
+supabase/.temp/
+supabase/.branches/
+
+# Generated or local-only files
+*.tmp
+.vscode/settings.local.json
