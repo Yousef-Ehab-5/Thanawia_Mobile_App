@@ -11,8 +11,10 @@ import 'package:thanawia/data/models/teacher.dart';
 ///
 /// The constructor checks the demo-safety rules and every relationship, so an
 /// inconsistent data set can't be loaded:
-/// - every teacher, center and branch is marked `isDemo` (and so carries no
-///   phone numbers, enforced by the models);
+/// - every teacher, center and branch is marked `isDemo` (and so has no
+///   contact channels, enforced by the models);
+/// - no offering authorizes a center to handle inquiries (no contact
+///   metadata in demo data);
 /// - images, if any, are bundled demo assets, never web links;
 /// - IDs are unique, and every reference (center, area, subject, grade,
 ///   teacher, branch) points to an existing record.
@@ -91,6 +93,11 @@ final class DemoDataSet {
       _requireReference(subjectIds, teacher.mainSubjectId, teacher);
     }
     for (final offering in offerings) {
+      if (offering.centerHandlesInquiries) {
+        throw ArgumentError(
+          '$offering: demo data must not contain contact authorizations',
+        );
+      }
       _requireReference(teacherIds, offering.teacherId, offering);
       _requireReference(subjectIds, offering.subjectId, offering);
       for (final gradeId in offering.gradeIds) {

@@ -31,7 +31,9 @@ void main() {
   test('the demo repository is injected with the injected clock', () async {
     final container = ProviderContainer(
       overrides: [
-        clockProvider.overrideWithValue(FixedClock(DateTime(2026, 11, 17, 12))),
+        clockProvider.overrideWithValue(
+          FixedClock(DateTime.utc(2026, 11, 17, 12)),
+        ),
         // The same wiring as bootstrap.dart uses in debug builds.
         listingsRepositoryProvider.overrideWith(
           (ref) => DemoListingsRepository(clock: ref.watch(clockProvider)),

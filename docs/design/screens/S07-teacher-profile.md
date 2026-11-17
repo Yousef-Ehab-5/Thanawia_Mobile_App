@@ -140,10 +140,11 @@ A **teaching location** is either a center **branch** where the teacher has curr
   - its own rows;
   - its own price banner.
 - **Teaching mode** comes from the location card line ("In-person classes" / "Online classes"). Every offering at a location shares that mode.
-- **Empty schedule** (no current slots at this location; T-4 as modified by the owner):
+- **Empty schedule** (no current slots at this location; T-4 as modified by the owner, clarified 17 Nov 2026):
   - inline state card (H-7): `event_busy` · **"Schedule not available"** · "The schedule for this location hasn't been confirmed yet.";
-  - the **"Last verified {date}" line stays** when a verification date exists. Valid verification information is never hidden;
-  - a **price is shown only if that price is independently verified** (§4.7); otherwise nothing about price is shown for that offering;
+  - the offering **stays listed**, but **no price and no "last verified" line** are shown for it (owner decision, Step 6 review, 17 Nov 2026). Its price is also left out of cards, rows, price filters and price sorting everywhere;
+  - when a location has several offerings, the "last verified" line uses only the offerings that still have a current schedule;
+  - a price is shown only when it is independently verified **and** its offering has a current schedule (§4.7);
   - no schedule or price is ever invented or estimated.
 
 ### 4.7 Price
@@ -182,7 +183,9 @@ A **teaching location** is either a center **branch** where the teacher has curr
 - **Placement (T-3):** the bar is **sticky** at the bottom. If it would take **more than 35% of the screen height**, it moves to the **end of the content** instead, so the profile stays readable. In the preview this happens only at 200% text on 320 dp, and on 360 dp for branch locations.
 
 ### 4.10 Trust and verification
-- **"Schedule and price last verified {d MMM yyyy}"** (`caption` `textSecondary`, `update` icon), after the price, when the schedule and every price shown are verified. Otherwise it reads **"Last verified {d MMM yyyy}"**, e.g. when the schedule is not available or a price is not verified. It is never hidden just because something else is missing.
+- **"Schedule and price last verified {d MMM yyyy}"** (`caption` `textSecondary`, `update` icon), after the price, when the schedule and every price shown are verified. Otherwise it reads **"Last verified {d MMM yyyy}"**, e.g. when a price is not verified.
+  - The date is the **oldest** verification among the location's offerings that have a current schedule, so nothing looks fresher than it is (owner decision, Step 6 review).
+  - The line is **hidden when the location has no current schedule** (T-4, clarified 17 Nov 2026).
   - It is per location: it changes with the selected location.
   - The date comes from verification records (derived, ADR-001).
 - **Missing date:** the line is hidden.
@@ -225,7 +228,7 @@ The preview's automated check verifies that **every location-dependent element s
 | **Loading** | Detail bar (back only) + skeleton photo, name, subtitle, About lines, location card and schedule. Screen reader: "Loading teacher profile". No action bar |
 | **Loaded** | §3 |
 | **Missing information** | Missing photo → placeholder; missing grades → subject only; missing About → section hidden; missing address → address line and Directions hidden; missing verification date → line hidden; missing contact → note "Contact details for this teacher aren't available yet." Nothing is filled with invented text |
-| **Empty schedule** | §4.6: "Schedule not available"; verified prices still shown; "Last verified {date}" kept; other locations unaffected |
+| **Empty schedule** | §4.6: "Schedule not available"; no price and no "last verified" line for that offering (clarified 17 Nov 2026); other locations unaffected |
 | **Price not verified** | Schedule shown; "Price not available" in place of the price banner; verification line reads "Last verified {date}" |
 | **Center handles inquiries** | Teacher has no direct contact and the center is authorized: "Contact center" + note "Inquiries for this location are handled by {center}. You won't be contacting the teacher directly." (online location: "Contact details for this teacher aren't available yet.") |
 | **Error** | Full-page error state (Gate 0): **"Something went wrong"** · "We couldn't load this profile. Please try again." · **"Try again"**; back still works |
@@ -390,7 +393,7 @@ Intents: load(id, preselectedLocationId?), selectLocation(id), toggleSaved(), co
 | **T-1** | **Bookmark hidden in Milestone 1**, shown from Phase 8 when accounts and favorites exist (guest → sign-in prompt) | ✅ Approved |
 | **T-2** | Location choice via the approved **branch selector** ("Location") + sheet, reused from the center profile, so both profiles behave the same; the value wraps below the label using a 160 dp × text-scale threshold (design-system clarification for §7.13) | ✅ Approved |
 | **T-3** | Sticky action bar **moves to the end of the content when taller than 35% of the screen** (design-system addition for §7.17) | ✅ Approved |
-| **T-4** | Empty schedule: show **"Schedule not available"**; keep the last verified date when available; show a price **only when independently verified**; never invent schedule or price | ✅ Approved **with owner modification** (applied) |
+| **T-4** | Empty schedule: show **"Schedule not available"**; show a price **only when independently verified**; never invent schedule or price | ✅ Approved **with owner modification** (applied). **Clarified 17 Nov 2026 (Step 6 review):** with no current schedule, the offering stays listed but its price and "last verified" line are hidden |
 | **T-5** | Several groups at one location are shown as **separate blocks**, each with its own schedule and exact price | ✅ Approved |
 | **T-6** | "Contact teacher" offers the teacher's **verified** methods; if unavailable, the center's verified contact **only when the center is authorized to handle inquiries**, labelled **"Contact center"**, never implying direct teacher contact | ✅ Approved **with owner clarification** (applied) |
 | **T-7** | Online is shown as its **own location** ("Online", "Classes held online"), with no Directions | ✅ Approved |

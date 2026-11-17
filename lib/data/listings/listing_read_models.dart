@@ -58,10 +58,17 @@ final class OfferingInfo {
   TeachingMode get mode => offering.mode;
   bool get isOnline => branch == null;
 
-  /// `null` → "Price not available" (T-4).
-  Price? get price => offering.price;
+  /// Whether at least one slot applies today.
+  bool get hasCurrentSchedule => currentSlots.isNotEmpty;
 
-  /// Date of the offering's latest verification, if any.
+  /// The price to show and to filter or sort by. `null` → "Price not
+  /// available" (T-4): either the price is not verified, or there is **no
+  /// current schedule**, in which case no price is shown anywhere (owner
+  /// decision, Step 6 review). The stored price stays on [offering].
+  Price? get price => hasCurrentSchedule ? offering.price : null;
+
+  /// Date of the offering's latest verification, if any. Used for "most
+  /// recently verified" ordering.
   CalendarDate? get verifiedOn => offering.verification?.verifiedOn;
 }
 
@@ -150,10 +157,15 @@ final class TeachingLocationDetails {
 
   TeachingMode get mode => location.mode;
 
-  /// The **oldest** verification among the offerings here, so a "last
-  /// verified" line never makes any shown offering look fresher than it is.
-  CalendarDate? get verifiedOn =>
-      earliestDate(offerings.map((o) => o.verifiedOn));
+  /// The date for this location's "last verified" line: the **oldest**
+  /// verification among the offerings here that have a current schedule, so
+  /// the line never makes a shown schedule look fresher than it is. `null` when
+  /// no offering here has a current schedule: the line is hidden together with
+  /// the price (T-4, owner decision, Step 6 review).
+  CalendarDate? get verifiedOn => earliestDate([
+    for (final offering in offerings)
+      if (offering.hasCurrentSchedule) offering.verifiedOn,
+  ]);
 }
 
 /// Everything the teacher profile shows (S07).
@@ -252,29 +264,24 @@ final class BranchProfile {
   }
 }
 
-/// A branch that is no longer listed. Only its name is exposed, for the
-/// "{branch} is no longer listed" notice (C-5); none of its details are.
-final class BranchStub {
-  const BranchStub({required this.id, required this.name});
-
-  final BranchId id;
-  final String name;
-}
-
 /// Everything the center profile shows (S08).
+///
+/// Only published branches are included; nothing about unlisted branches is
+/// exposed, not even their names. When the branch a screen asked for is not in
+/// [branches], the screen shows the generic notice "This branch is no longer
+/// available. Please choose another branch." (C-5, owner decision, Step 6
+/// review).
 final class CenterProfile {
   CenterProfile({
     required this.center,
     required Iterable<BranchProfile> branches,
-    required Iterable<BranchStub> unlistedBranches,
-  }) : branches = List.unmodifiable(branches),
-       unlistedBranches = List.unmodifiable(unlistedBranches);
+  }) : branches = List.unmodifiable(branches);
 
   final EducationCenter center;
 
   /// Published branches in the center's order. Empty → "center not listed".
   final List<BranchProfile> branches;
 
-  /// The center's branches that are no longer listed (C-5).
-  final List<BranchStub> unlistedBranches;
+  /// Whether [id] is one of the published branches.
+  bool hasBranch(BranchId id) => branches.any((b) => b.info.branch.id == id);
 }

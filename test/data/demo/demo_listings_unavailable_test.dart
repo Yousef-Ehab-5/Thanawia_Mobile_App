@@ -20,7 +20,7 @@ import '../../helpers/results.dart';
 // unverified prices and missing details. Nothing may be invented to fill a
 // gap, and nothing unlisted may leak into a screen (S07 §7, S08 §4.4/§7).
 
-final _today = DateTime(2026, 11, 17, 12);
+final _today = DateTime.utc(2026, 11, 17, 12);
 final _approved = approvedDemoData();
 
 DemoListingsRepository _repository(DemoDataSet data, {DateTime? now}) =>
@@ -92,16 +92,21 @@ void main() {
       ),
     );
 
-    test('the center profile names it but shows none of its details', () async {
-      final profile = unwrap(
-        await _repository(data).centerProfile(DemoIds.horizon),
-      );
-      expect(profile.branches.map((b) => b.info.branch.name), [
-        'Shoubra branch',
-      ]);
-      expect(profile.unlistedBranches.single.id, DemoIds.horizonAinShams);
-      expect(profile.unlistedBranches.single.name, 'Ain Shams branch');
-    });
+    test(
+      'the center profile exposes nothing about it, not even its name',
+      () async {
+        final profile = unwrap(
+          await _repository(data).centerProfile(DemoIds.horizon),
+        );
+        expect(profile.branches.map((b) => b.info.branch.name), [
+          'Shoubra branch',
+        ]);
+        // The screen only learns that the requested branch is not available
+        // and shows the generic notice.
+        expect(profile.hasBranch(DemoIds.horizonAinShams), isFalse);
+        expect(profile.hasBranch(DemoIds.horizonShoubra), isTrue);
+      },
+    );
 
     test("is removed from teachers' locations and from search", () async {
       final repository = _repository(data);
@@ -230,11 +235,11 @@ void main() {
       ).locations.first.offerings.single.currentSlots.length;
 
       expect(await slotCount(_today), 1);
-      expect(await slotCount(DateTime(2026, 12, 1, 9)), 2);
+      expect(await slotCount(DateTime.utc(2026, 12, 1, 9)), 2);
     });
 
-    test('with no current slots the offering stays listed, keeping its '
-        'verified price and date (T-4)', () async {
+    test('with no current slots the offering stays listed, without price or '
+        'last-verified date (T-4)', () async {
       final repository = _repository(
         withOmarShoubraSlots([tuesday(until: CalendarDate(2026, 11, 1))]),
       );
@@ -243,8 +248,103 @@ void main() {
       ).locations.first;
       final offering = location.offerings.single;
       expect(offering.currentSlots, isEmpty, reason: 'Schedule not available');
-      expect(offering.price!.amount, Money.pounds(200));
-      expect(location.verifiedOn.toString(), '2026-11-10');
+      expect(offering.price, isNull, reason: 'price hidden');
+      expect(location.verifiedOn, isNull, reason: 'last-verified line hidden');
+      expect(
+        offering.offering.price!.amount,
+        Money.pounds(200),
+        reason: 'the stored, verified price is kept, not deleted',
+      );
+
+      // The same price is hidden on the center profile and on cards too.
+      final row = unwrap(await repository.centerProfile(DemoIds.horizon))
+          .branches
+          .first
+          .teachers
+          .singleWhere((t) => t.teacher.id == DemoIds.omar);
+      expect(row.price, isNull);
+      final card = unwrap(
+        await repository.searchTeachers(TeacherSearch(filters: _shoubra3)),
+      ).items.singleWhere((t) => t.teacher.id == DemoIds.omar);
+      expect(
+        card.matchingPrice!.lowest,
+        Money.pounds(200),
+        reason: 'from his online class, which still has a schedule',
+      );
+      expect(
+        card.matchingOfferings
+            .firstWhere((o) => o.id == DemoIds.omarShoubra)
+            .price,
+        isNull,
+      );
+    });
+
+    test('a location with one scheduled and one unscheduled class shows the '
+        'date of the scheduled one only', () async {
+      final data = _approved.copyWith(
+        offerings: replaceWhere(
+          _approved.offerings,
+          (o) => o.id == DemoIds.mariamShoubraRevision,
+          (o) => offeringWith(
+            o,
+            slots: [
+              ScheduleSlot(
+                day: Weekday.wednesday,
+                start: ClockTime(18),
+                end: ClockTime(20),
+                validUntil: CalendarDate(2026, 11, 1),
+              ),
+            ],
+          ),
+        ),
+      );
+      final location = unwrap(
+        await _repository(data).teacherProfile(DemoIds.mariam),
+      ).locations.single;
+      expect(location.offerings.map((o) => o.price?.amount), [
+        Money.pounds(200),
+        null,
+      ]);
+      expect(location.verifiedOn.toString(), '2026-11-08');
+    });
+  });
+
+  group('centers without classes (owner decision 3)', () {
+    final data = _approved.copyWith(
+      offerings: _approved.offerings.where(
+        (o) => o.location != const BranchLocation(DemoIds.horizonAinShams),
+      ),
+    );
+
+    test('appear in general discovery', () async {
+      final center = unwrap(
+        await _repository(data).searchCenters(
+          CenterSearch(filters: ListingFilters(areaId: DemoIds.ainShams)),
+        ),
+      ).items.single;
+      expect(center.matchingBranches.single.branch.name, 'Ain Shams branch');
+      expect(center.matchingOfferings, isEmpty);
+    });
+
+    test('do not match filters that need classes', () async {
+      for (final filters in [
+        ListingFilters(areaId: DemoIds.ainShams, gradeId: DemoIds.secondary3),
+        ListingFilters(areaId: DemoIds.ainShams, subjectIds: {DemoIds.math}),
+        ListingFilters(areaId: DemoIds.ainShams, days: {Weekday.saturday}),
+        ListingFilters(areaId: DemoIds.ainShams, query: 'math'),
+      ]) {
+        expect(
+          unwrap(
+            await _repository(
+              data,
+            ).searchCenters(CenterSearch(filters: filters)),
+          ).items,
+          isEmpty,
+          reason:
+              'filters: subjects ${filters.subjectIds}, grade '
+              '${filters.gradeId}, days ${filters.days}, "${filters.query}"',
+        );
+      }
     });
   });
 

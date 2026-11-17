@@ -72,3 +72,7 @@ supabase/.branches/
 # Generated or local-only files
 *.tmp
 .vscode/settings.local.json
+# Flutter DevTools writes this file on first use. It holds no shared settings
+# (owner decision, 17 Nov 2026). Remove this line if shared DevTools settings
+# are ever configured on purpose.
+devtools_options.yaml

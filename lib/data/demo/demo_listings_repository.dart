@@ -165,19 +165,12 @@ final class DemoListingsRepository implements ListingsRepository {
       return const Err(NotFoundFailure());
     }
     final today = _clock.today();
-    final branches = _branchesOf(center);
     return Ok(
       CenterProfile(
         center: center,
         branches: [
-          for (final branch in branches)
-            if (branch.isPublished)
-              _branchProfile(_branchInfo(branch, center), today),
-        ],
-        unlistedBranches: [
-          for (final branch in branches)
-            if (!branch.isPublished)
-              BranchStub(id: branch.id, name: branch.name),
+          for (final branch in _publishedBranchesOf(center))
+            _branchProfile(branch, today),
         ],
       ),
     );

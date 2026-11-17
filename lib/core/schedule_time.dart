@@ -51,7 +51,8 @@ final class CalendarDate implements Comparable<CalendarDate> {
     }
   }
 
-  /// The calendar date of [dateTime] as given (its own time zone).
+  /// The calendar date of [dateTime] in its own time zone (local or UTC).
+  /// For "today" in Cairo use `Clock.today()`, never this on a device time.
   factory CalendarDate.fromDateTime(DateTime dateTime) =>
       CalendarDate(dateTime.year, dateTime.month, dateTime.day);
 

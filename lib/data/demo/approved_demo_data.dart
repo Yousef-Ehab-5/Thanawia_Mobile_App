@@ -3,7 +3,6 @@ import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/demo/demo_data_set.dart';
 import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/branch.dart';
-import 'package:thanawia/data/models/contact_channel.dart';
 import 'package:thanawia/data/models/education_center.dart';
 import 'package:thanawia/data/models/grade.dart';
 import 'package:thanawia/data/models/ids.dart';
@@ -23,8 +22,10 @@ import 'package:thanawia/data/models/verification.dart';
 // here is fictional and labelled "Demo" in the app (D5).
 //
 // Demo safety (design system §9): no phone numbers, WhatsApp numbers, links,
-// map coordinates or photos. Contact channels record only that a channel kind
-// exists, so demo screens lay out like production with the actions disabled.
+// map coordinates or photos, and no contact metadata of any kind (no contact
+// channels, no "center handles inquiries" authorizations), so nothing suggests
+// a real, verified contact exists. Demo screens show the contact and
+// directions buttons disabled, based on `isDemo` alone (DS-1…DS-8).
 // Areas and governorates are real place names used only as the pilot
 // districts (PRD §3; final list: decision D8).
 
@@ -70,11 +71,6 @@ DemoDataSet approvedDemoData() {
   final verified9Nov = Verification(CalendarDate(2026, 11, 9));
   final verified8Nov = Verification(CalendarDate(2026, 11, 8));
   final verified5Nov = Verification(CalendarDate(2026, 11, 5));
-
-  const demoChannels = [
-    ContactChannel.demo(ContactChannelKind.call),
-    ContactChannel.demo(ContactChannelKind.whatsApp),
-  ];
 
   Price perSession(int pounds, Verification verification) => Price(
     amount: Money.pounds(pounds),
@@ -134,7 +130,6 @@ DemoDataSet approvedDemoData() {
         name: 'Shoubra branch',
         areaId: DemoIds.shoubra,
         address: 'Demo address · Shoubra, Cairo',
-        contactChannels: demoChannels,
         verification: verified9Nov,
         sortOrder: 1,
         isDemo: true,
@@ -145,7 +140,6 @@ DemoDataSet approvedDemoData() {
         name: 'Ain Shams branch',
         areaId: DemoIds.ainShams,
         address: 'Demo address · Ain Shams, Cairo',
-        contactChannels: demoChannels,
         verification: verified5Nov,
         sortOrder: 2,
         isDemo: true,
@@ -159,7 +153,6 @@ DemoDataSet approvedDemoData() {
         about:
             'A physics teacher for secondary school students, focused on '
             'simplifying concepts and building strong problem-solving skills.',
-        contactChannels: demoChannels,
         isDemo: true,
       ),
       Teacher(
@@ -169,7 +162,6 @@ DemoDataSet approvedDemoData() {
         about:
             'An English teacher who helps secondary-school students build '
             'grammar, reading and exam-writing confidence.',
-        contactChannels: demoChannels,
         isDemo: true,
       ),
       Teacher(
@@ -179,7 +171,6 @@ DemoDataSet approvedDemoData() {
         about:
             'A math teacher preparing Secondary 3 students with structured '
             'practice and past-exam problem sets.',
-        contactChannels: demoChannels,
         isDemo: true,
       ),
     ],
@@ -197,7 +188,6 @@ DemoDataSet approvedDemoData() {
           slot(Weekday.tuesday, ClockTime(17), ClockTime(19)),
         ],
         verification: verified10Nov,
-        centerHandlesInquiries: true,
       ),
       Offering(
         id: DemoIds.omarOnline,
@@ -224,7 +214,6 @@ DemoDataSet approvedDemoData() {
         price: perSession(200, verified8Nov),
         slots: [slot(Weekday.monday, ClockTime(17), ClockTime(19))],
         verification: verified8Nov,
-        centerHandlesInquiries: true,
       ),
       Offering(
         id: DemoIds.mariamShoubraRevision,
@@ -236,7 +225,6 @@ DemoDataSet approvedDemoData() {
         price: perSession(250, verified8Nov),
         slots: [slot(Weekday.wednesday, ClockTime(18), ClockTime(20))],
         verification: verified8Nov,
-        centerHandlesInquiries: true,
       ),
       // Ahmed Hossam: Shoubra branch, Ain Shams branch and Online (monthly).
       Offering(
@@ -248,7 +236,6 @@ DemoDataSet approvedDemoData() {
         price: perSession(250, verified5Nov),
         slots: [slot(Weekday.tuesday, ClockTime(16), ClockTime(18))],
         verification: verified5Nov,
-        centerHandlesInquiries: true,
       ),
       Offering(
         id: DemoIds.ahmedAinShams,
@@ -259,7 +246,6 @@ DemoDataSet approvedDemoData() {
         price: perSession(250, verified5Nov),
         slots: [slot(Weekday.saturday, ClockTime(14), ClockTime(16))],
         verification: verified5Nov,
-        centerHandlesInquiries: true,
       ),
       Offering(
         id: DemoIds.ahmedOnline,

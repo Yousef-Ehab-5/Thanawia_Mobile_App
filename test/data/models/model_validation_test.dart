@@ -88,20 +88,12 @@ void main() {
         phoneNumber: _testNumber,
         verification: _verified,
       );
-      expect(channel.isDemo, isFalse);
+      expect(channel.verification, _verified);
     });
 
-    test('demo channels carry no number', () {
-      const channel = ContactChannel.demo(ContactChannelKind.whatsApp);
-      expect(channel.isDemo, isTrue);
-      expect(channel.phoneNumber, isNull);
-      expect(channel.verification, isNull);
-    });
-
-    test('demo listings reject real numbers, real listings reject demo '
-        'channels', () {
-      final real = ContactChannel(
-        kind: ContactChannelKind.call,
+    test('demo listings have no contact channels at all', () {
+      final channel = ContactChannel(
+        kind: ContactChannelKind.whatsApp,
         phoneNumber: _testNumber,
         verification: _verified,
       );
@@ -111,7 +103,7 @@ void main() {
           name: 'Test Teacher',
           mainSubjectId: const SubjectId('physics'),
           isDemo: true,
-          contactChannels: [real],
+          contactChannels: [channel],
         ),
         throwsArgumentError,
       );
@@ -121,24 +113,39 @@ void main() {
           centerId: const CenterId('c'),
           name: 'Test branch',
           areaId: const AreaId('a'),
-          isDemo: false,
+          isDemo: true,
           sortOrder: 1,
-          contactChannels: const [ContactChannel.demo(ContactChannelKind.call)],
+          contactChannels: [channel],
         ),
         throwsArgumentError,
+      );
+      expect(
+        Branch(
+          id: const BranchId('b'),
+          centerId: const CenterId('c'),
+          name: 'Test branch',
+          areaId: const AreaId('a'),
+          isDemo: false,
+          sortOrder: 1,
+          contactChannels: [channel],
+        ).contactChannels,
+        [channel],
+        reason: 'real listings keep their verified channels',
       );
     });
 
     test('one channel per kind', () {
+      final call = ContactChannel(
+        kind: ContactChannelKind.call,
+        phoneNumber: _testNumber,
+        verification: _verified,
+      );
       expect(
         () => EducationCenter(
           id: const CenterId('c'),
           name: 'Test Center',
-          isDemo: true,
-          contactChannels: const [
-            ContactChannel.demo(ContactChannelKind.call),
-            ContactChannel.demo(ContactChannelKind.call),
-          ],
+          isDemo: false,
+          contactChannels: [call, call],
         ),
         throwsArgumentError,
       );
@@ -198,7 +205,11 @@ void main() {
       );
       expect(
         () => teacher.contactChannels.add(
-          const ContactChannel.demo(ContactChannelKind.call),
+          ContactChannel(
+            kind: ContactChannelKind.call,
+            phoneNumber: _testNumber,
+            verification: _verified,
+          ),
         ),
         throwsUnsupportedError,
       );

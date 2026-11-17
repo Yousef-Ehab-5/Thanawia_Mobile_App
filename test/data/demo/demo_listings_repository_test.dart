@@ -18,7 +18,7 @@ import '../../helpers/results.dart';
 // Expected values come from the approved specs: S04 Home, S05 Explore
 // (§4.6, §4.10, §13), S07 Teacher profile and S08 Center profile (§5).
 
-final _clock = FixedClock(DateTime(2026, 11, 17, 12));
+final _clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
 
 /// The student's default scope in the specs: Shoubra · Secondary 3.
 ListingFilters _scope({
@@ -628,7 +628,7 @@ void main() {
     test('branch switch example (S08 §5)', () async {
       final profile = unwrap(await repository.centerProfile(DemoIds.horizon));
       expect(profile.center.description, startsWith('Subject specialists'));
-      expect(profile.unlistedBranches, isEmpty);
+      expect(profile.hasBranch(DemoIds.horizonAinShams), isTrue);
 
       final [shoubra, ainShams] = profile.branches;
 

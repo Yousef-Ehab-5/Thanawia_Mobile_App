@@ -96,16 +96,34 @@ void main() {
       expect(data.branches.map((b) => b.isDemo), everyElement(isTrue));
     });
 
-    test('no phone numbers, WhatsApp numbers, links or photos', () {
+    test('no contact metadata, links or photos', () {
       final channels = [
         for (final t in data.teachers) ...t.contactChannels,
         for (final c in data.centers) ...c.contactChannels,
         for (final b in data.branches) ...b.contactChannels,
       ];
-      expect(channels, isNotEmpty);
-      expect(channels.map((c) => c.phoneNumber), everyElement(isNull));
+      expect(channels, isEmpty, reason: 'nothing implies a verified contact');
+      expect(
+        data.offerings.map((o) => o.centerHandlesInquiries),
+        everyElement(isFalse),
+      );
       expect(data.teachers.map((t) => t.photoUrl), everyElement(isNull));
       expect(data.centers.map((c) => c.coverUrl), everyElement(isNull));
+    });
+
+    test('the data set rejects contact authorizations', () {
+      final authorizing = Offering(
+        id: const OfferingId('demo-offering-test'),
+        teacherId: DemoIds.omar,
+        location: const BranchLocation(DemoIds.horizonShoubra),
+        subjectId: DemoIds.physics,
+        gradeIds: const [DemoIds.secondary3],
+        centerHandlesInquiries: true,
+      );
+      expect(
+        () => data.copyWith(offerings: [...data.offerings, authorizing]),
+        throwsArgumentError,
+      );
     });
 
     test('addresses are visibly fictional', () {

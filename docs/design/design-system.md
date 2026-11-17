@@ -288,7 +288,7 @@ White, 1-dp top `border`, padding 16 horizontal / 12 vertical + bottom safe area
   - On grid and cover cards: overlaid on the photo's top-left corner, 8 dp inset. On list and row cards: inline after the name (§7.8).
   - On profiles: next to the name.
 - **"Demo content" label:** subtle `caption` `textSecondary` line under the Home brand bar (and in Profile → About) in demo builds only.
-- Fictional names: **Omar Nabil, Mariam Adel, Ahmed Hossam, Horizon Learning Center**. Demo records contain **no phone numbers, WhatsApp numbers, links or map coordinates**.
+- Fictional names: **Omar Nabil, Mariam Adel, Ahmed Hossam, Horizon Learning Center**. Demo records contain **no phone numbers, WhatsApp numbers, links or map coordinates**, and **no contact metadata** of any kind (no contact channels, no "center handles inquiries" flags), so nothing implies that a verified contact exists. Demo screens show the disabled contact and directions buttons based on the listing's demo flag alone (owner decision, Step 6 review, 17 Nov 2026).
 
 ### 9.1 Demo safety requirements (mandatory)
 For every listing marked as demo (`isDemo = true`), on every screen:

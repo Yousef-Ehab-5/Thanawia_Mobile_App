@@ -70,9 +70,20 @@ void main() {
   });
 
   group('Clock', () {
-    test('a fixed clock gives a fixed date', () {
-      final clock = FixedClock(DateTime(2026, 11, 17, 23, 59));
-      expect(clock.today(), CalendarDate(2026, 11, 17));
+    test('today is the Cairo date of the instant, not the UTC date', () {
+      expect(
+        FixedClock(DateTime.utc(2026, 11, 17, 21, 59)).today(),
+        CalendarDate(2026, 11, 17),
+      );
+      expect(
+        FixedClock(DateTime.utc(2026, 11, 17, 23, 59)).today(),
+        CalendarDate(2026, 11, 18),
+        reason: '23:59 UTC is 01:59 the next day in Cairo',
+      );
+    });
+
+    test('the system clock returns UTC', () {
+      expect(const SystemClock().now().isUtc, isTrue);
     });
   });
 

@@ -109,7 +109,8 @@ Opens above the tab bar (no bottom navigation). Margin 16; section rhythm per Ga
   3. otherwise the first branch.
 - **Requested branch no longer available (C-5 as modified by the owner):** if the branch passed in (from a link, a saved item or a teacher's location) is not published any more, **no branch is selected and none is chosen automatically**.
   - The selector reads **"Choose a branch"**.
-  - A notice card shows **"{branch} is no longer listed"** · "Choose another branch to see its teachers, schedule and contact details." · button **"Choose a branch"**, which opens the branch sheet with the remaining published branches (none pre-checked).
+  - A notice card shows the generic text **"This branch is no longer available. Please choose another branch."** · button **"Choose a branch"**, which opens the branch sheet with the remaining published branches (none pre-checked).
+  - The notice **never names the unavailable branch**: the backend does not expose anything about unlisted branches, not even their names (owner decision 5, Step 6 review, 17 Nov 2026).
   - Until the student chooses, the screen shows **no area, address, teachers, prices, schedule, verification date, contact or directions**, so nothing from another branch can be mistaken for the requested one.
   - After the student chooses, the screen shows that branch normally and announces "Showing teachers and schedule for {branch}".
   - If the center has no published branches left, the "center not listed" state is shown (§7).
@@ -210,7 +211,7 @@ Opens above the tab bar (no bottom navigation). Margin 16; section rhythm per Ga
 | **Empty teacher list** | §4.5 inline state; schedule shows "Schedule not available" (a branch without teachers has no slots); contact and directions stay available |
 | **Empty schedule** | §4.6 inline state; teachers, verification line, contact and directions stay |
 | **Missing information** | Missing cover → placeholder; description → hidden; address → address line and Directions hidden; verification date → hidden; no verified contact → note "Contact details for this branch aren't available yet."; price not verified → price line omitted on that row. Nothing is invented |
-| **Unpublished / unavailable branch** | §4.4: cover, name and description stay; selector reads "Choose a branch"; notice card **"{branch} is no longer listed"** with **"Choose a branch"**; **no branch-specific information and no action bar** until the student picks a branch. The app never switches branches by itself |
+| **Unpublished / unavailable branch** | §4.4: cover, name and description stay; selector reads "Choose a branch"; generic notice card **"This branch is no longer available. Please choose another branch."** with **"Choose a branch"**; **no branch-specific information and no action bar** until the student picks a branch. The app never switches branches by itself |
 | **Center not listed** | Full-page state: `domain_disabled` · **"This center is no longer listed"** · "The listing may have been removed or is being updated." · **"Back to Explore"** |
 | **Error** | Full-page error: **"Something went wrong"** · "We couldn't load this center. Please try again." · **"Try again"** |
 | **Offline, saved details** | Banner **"You're offline. Showing details saved on this device."**; branch switching works on saved data |
@@ -262,7 +263,7 @@ CenterProfileState
   name, description?, coverUrl?, coverA11y
   bookmark: hidden | notSaved | saving | saved                // hidden in M1
   branches: List<BranchOption {id, name, areaLabel}>
-  unavailableBranchName?: String                              // requested branch that is no longer listed (C-5)
+  requestedBranchUnavailable: bool                            // the requested branch is not among the published ones (C-5); never named
   selectedBranchId?                                           // null until the student chooses when the requested branch is unavailable
   selected: SelectedBranchData?                               // null when no branch is selected; otherwise everything that changes together (FR-1)
     areaLabel, address?
@@ -300,7 +301,7 @@ Intents: load(id, preselectedBranchId?), selectBranch(id), toggleTeachers(), ope
 | `branchContactUnavailable` | Contact details for this branch aren't available yet. |
 | `contactCenterDisabledA11y` | Contact center, {branch}, dimmed. Demo listing: contact is disabled. |
 | `directionsDisabledA11y` | Directions to {branch}, dimmed. Demo listing: directions are disabled. |
-| `branchUnavailableTitle` / `branchUnavailableBody` | {branch} is no longer listed / Choose another branch to see its teachers, schedule and contact details. |
+| `branchUnavailableNotice` | This branch is no longer available. Please choose another branch. |
 | `chooseBranchAction` / `chooseBranchPlaceholder` | Choose a branch / Choose a branch |
 | `branchNoneSelectedA11y` | Branch: none selected. Double-tap to choose a branch. |
 | `loadingCenterA11y` | Loading center profile |
@@ -365,6 +366,6 @@ Result at 393 dp / 100% and 320 dp / 200%: **4 of 4 checks, 0 failures**.
 | **C-2** | Teachers ordered **most recently verified first**; the profile shows all grades taught at the branch (no grade filter here) | ✅ Approved |
 | **C-3** | The area under the name follows the **selected branch** | ✅ Approved |
 | **C-4** | "Contact center" uses the **selected branch's verified channels**, falling back to the center's main verified channel, clearly labelled; otherwise a note | ✅ Approved |
-| **C-5** | **Unavailable branch:** clear notice; the student is **asked to choose** another available branch; **no silent switch**; no contact, directions, schedule or prices of another branch are shown until the student chooses | ✅ Approved **with owner modification** (applied) |
+| **C-5** | **Unavailable branch:** clear notice; the student is **asked to choose** another available branch; **no silent switch**; no contact, directions, schedule or prices of another branch are shown until the student chooses | ✅ Approved **with owner modification** (applied). **Updated 17 Nov 2026 (Step 6 review):** the notice is generic ("This branch is no longer available. Please choose another branch.") and never names the branch, so no backend endpoint exposes unlisted branches |
 | **C-6** | The weekly schedule shows **every current slot** at the branch (Saturday first), with the group label when a teacher has several groups | ✅ Approved |
 | **C-7** | Empty teacher list and empty schedule use inline states, worded consistently with T-4 ("Schedule not available") | ✅ Approved |
