@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | Approved with Gate 0 (13 Nov 2026) |
-| Sources | `docs/Thanawia teacher discovery mobile screens (1).png` (Sign in, Home, Explore, Teacher profile) · `docs/Horizon Learning Center Profile.png` (Center profile) |
+| Sources | `docs/documents/Thanawia teacher discovery mobile screens (1).png` (Sign in, Home, Explore, Teacher profile) · `docs/documents/Horizon Learning Center Profile.png` (Center profile) |
 | Purpose | Break the references down into measurable decisions, so the design system (`design-system.md`) reproduces them closely and consistently. |
 
 ## 1. Method

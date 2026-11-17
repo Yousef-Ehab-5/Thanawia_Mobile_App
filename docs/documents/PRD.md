@@ -233,7 +233,7 @@ Also needed before launch: business identity, support contact, privacy policy, u
 
 ## 16. Source documents
 
-These are stored in `docs/` and committed unchanged in commit `1091017`. SHA-256 hashes were recorded on 13 Nov 2026.
+These are stored in `docs/documents/`. They were first committed unchanged in `docs/` in commit `1091017` and moved to `docs/documents/` by the owner on 14 Nov 2026 (commit `1cda60c`); the move did not change their contents. SHA-256 hashes were recorded on 13 Nov 2026 and re-verified after the move.
 
 | File | Role | SHA-256 |
 |---|---|---|
