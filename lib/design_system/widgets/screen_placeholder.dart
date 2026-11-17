@@ -29,7 +29,14 @@ class ScreenPlaceholder extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.pageMargin),
+          // The bottom padding includes the floating navigation bar's height
+          // (provided by the Scaffold), so the last block scrolls above it.
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.pageMargin,
+            AppSpacing.pageMargin,
+            AppSpacing.pageMargin,
+            AppSpacing.pageMargin + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             Semantics(
               header: true,

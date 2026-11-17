@@ -10,9 +10,10 @@ import 'package:thanawia/design_system/tokens/app_typography.dart';
 
 /// Builds the app's only theme: light (decision G0-5), from the Gate 0 design system.
 ///
-/// Component themes follow design system §7–§8: flat surfaces with 1-dp borders,
-/// 12-dp radius, 48-dp tap targets, a 6% navy pressed overlay instead of a heavy
-/// ripple, and a 2-dp `primary` focus indication.
+/// Component themes follow design system §7–§8: surfaces with 1-dp borders,
+/// 12-dp radius (pills for chips, selectors and search bars, G0-10), 48-dp tap
+/// targets, a 6% navy pressed overlay instead of a heavy ripple, and a 2-dp
+/// `primary` focus indication.
 abstract final class AppTheme {
   static ThemeData light() {
     const colorScheme = ColorScheme(
@@ -262,7 +263,8 @@ abstract final class AppTheme {
         selectionColor: AppColors.primary.withValues(alpha: 0.24),
         selectionHandleColor: AppColors.primary,
       ),
-      // Cards (§4, §7.8): flat, white, 1-dp border, radius 12, no shadow (G0-7).
+      // Material `Card` fallback: white, 1-dp border, radius 12. Design-system
+      // cards use `AppCard`, which adds the shared subtle shadow (G0-9).
       cardTheme: const CardThemeData(
         color: AppColors.surface,
         elevation: 0,
@@ -287,31 +289,32 @@ abstract final class AppTheme {
         checkmarkColor: AppColors.primary,
         labelStyle: textStyles.labelMedium,
         side: const BorderSide(color: AppColors.border),
-        shape: roundedMedium,
+        // Choice chips are pills (G0-10).
+        shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s4),
       ),
-      // Bottom navigation (§7.16). The adaptive labelled / icon-only behavior (G0-8)
-      // is a design-system widget added with navigation in Step 5.
+      // Material `NavigationBar` fallback. The app uses the design-system
+      // `AppBottomNavigation` (floating, G0-8 and G0-11).
       navigationBarTheme: NavigationBarThemeData(
         height: 64,
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: AppColors.primarySoft,
+        indicatorColor: AppColors.surfaceMuted,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppTypography.caption.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w600,
                 )
-              : AppTypography.caption.copyWith(color: AppColors.textSecondary),
+              : AppTypography.caption.copyWith(color: AppColors.navy),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             size: 24,
             color: states.contains(WidgetState.selected)
                 ? AppColors.primary
-                : AppColors.textSecondary,
+                : AppColors.navy,
           ),
         ),
       ),
