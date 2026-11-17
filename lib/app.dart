@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
+import 'package:thanawia/routing/app_keyboard_traversal.dart';
 import 'package:thanawia/routing/app_router.dart';
 
 /// The root widget: theme, localization and the router.
@@ -20,6 +21,10 @@ class ThanawiaApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
+      // Around every page, so the bottom navigation stays reachable by
+      // keyboard even from pages with nothing focusable.
+      builder: (context, child) =>
+          AppKeyboardTraversal(child: child ?? const SizedBox.shrink()),
     );
   }
 }

@@ -337,7 +337,7 @@ For every listing marked as demo (`isDemo = true`), on every screen:
 - **Wrap safety nets** (no visual change at normal sizes): the Teachers/Centers toggle, the Filter + Sort row, the branch selector and the brand bar **wrap onto a second line** instead of overflowing when space runs out.
 - **Verified in the preview** at 393 / 360 / 320 dp × 100 / 130 / 200% text (9 combinations). An automated check in the preview reports no horizontal overflow, no clipped text, equal grid-row heights and aligned grid prices in all 9.
 - **Screen readers:** TalkBack (Android) and VoiceOver (iOS) both tested before Gate 2.
-- **Keyboard and switch access:** every control is focusable, shows the focus ring (§8) and activates with Enter or Space; Tab moves through a page's content and then on to the bottom navigation. A page must contain at least one focusable element for keyboard focus to start there; Phase 3's placeholder pages do not, and Phase 4 screens must (checked at Gate 2).
+- **Keyboard and switch access:** every control is focusable, shows the focus ring (§8) and activates with Enter or Space; Tab moves through a page's content and then on to the bottom navigation; Shift+Tab goes the other way. The app shell keeps the navigation reachable even from a page with nothing focusable: Tab then enters at the first tab, Shift+Tab at the last (`AppKeyboardTraversal`, Phase 3 Step 8 follow-up). Dialogs and sheets above the tabs keep focus to themselves.
 
 ## 12. Android and iOS adaptation
 

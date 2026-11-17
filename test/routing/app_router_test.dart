@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
@@ -180,37 +181,223 @@ void main() {
     });
   }
 
-  testWidgets('tabs work with a keyboard (Tab to move, Enter to select)', (
-    tester,
-  ) async {
-    setPhoneScreen(tester, widthDp: 393);
-    final container = await _startApp(tester);
-    // Start on a page with focusable content (Profile's licenses link). The
-    // Home/Explore/Saved placeholders have nothing focusable, so keyboard
-    // focus has nowhere to start there; real screens (Phase 4) do.
-    await tester.tap(_tab('Profile', 4));
-    await tester.pumpAndSettle();
+  group('keyboard access to the navigation', () {
+    const tabs = [
+      ('Home', 1, '/home'),
+      ('Explore', 2, '/explore'),
+      ('Saved', 3, '/saved'),
+      ('Profile', 4, '/profile'),
+    ];
 
-    // Move focus forward until the Saved tab has it, then press Enter.
-    var reached = false;
-    for (var i = 0; i < 20 && !reached; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
+    /// The tab that has keyboard focus, or `null`.
+    String? focusedTab(WidgetTester tester) {
       final focused = FocusManager.instance.primaryFocus?.context;
-      reached =
-          focused != null &&
-          find
-              .descendant(
-                of: _tab('Saved', 3),
-                matching: find.byElementPredicate((e) => e == focused),
-              )
-              .evaluate()
-              .isNotEmpty;
+      if (focused == null) return null;
+      for (final (label, position, _) in tabs) {
+        final inTab = find.descendant(
+          of: _tab(label, position),
+          matching: find.byElementPredicate((e) => e == focused),
+        );
+        if (inTab.evaluate().isNotEmpty) return label;
+      }
+      return null;
     }
-    expect(reached, isTrue, reason: 'the Saved tab is reachable by keyboard');
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pumpAndSettle();
-    expect(container.read(appRouterProvider).state.matchedLocation, '/saved');
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+
+    Future<void> shiftTab(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+    }
+
+    /// Presses Tab until a navigation tab has focus; returns the presses used.
+    Future<int> tabIntoNavigation(WidgetTester tester) async {
+      for (var presses = 1; presses <= 6; presses++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        if (focusedTab(tester) != null) return presses;
+      }
+      return -1;
+    }
+
+    // Home, Explore and Saved are pages with nothing focusable; Profile has a
+    // link. The navigation must be reachable from all of them.
+    for (final (label, position, path) in tabs) {
+      testWidgets('Tab reaches the navigation from $label', (tester) async {
+        setPhoneScreen(tester, widthDp: 393);
+        final container = await _startApp(tester);
+        await tester.tap(_tab(label, position));
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump();
+
+        final presses = await tabIntoNavigation(tester);
+        expect(presses, greaterThan(0), reason: 'navigation reachable');
+        expect(
+          presses,
+          label == 'Profile' ? 2 : 1,
+          reason: 'page content first (Profile: its link), then the tabs',
+        );
+        expect(
+          focusedTab(tester),
+          'Home',
+          reason: 'Tab enters at the first tab',
+        );
+        expect(container.read(appRouterProvider).state.matchedLocation, path);
+      });
+
+      testWidgets('Shift+Tab reaches the navigation from $label', (
+        tester,
+      ) async {
+        setPhoneScreen(tester, widthDp: 393);
+        await _startApp(tester);
+        await tester.tap(_tab(label, position));
+        await tester.pumpAndSettle();
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pump();
+
+        String? reached;
+        for (var i = 0; i < 6 && reached == null; i++) {
+          await shiftTab(tester);
+          reached = focusedTab(tester);
+        }
+        expect(reached, 'Profile', reason: 'Shift+Tab enters at the last tab');
+      });
+    }
+
+    testWidgets('Tab and Shift+Tab move through the tabs in order', (
+      tester,
+    ) async {
+      setPhoneScreen(tester, widthDp: 393);
+      await _startApp(tester);
+      await tabIntoNavigation(tester);
+      final forward = <String?>[focusedTab(tester)];
+      for (var i = 0; i < 3; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        forward.add(focusedTab(tester));
+      }
+      expect(forward, ['Home', 'Explore', 'Saved', 'Profile']);
+
+      final backward = <String?>[];
+      for (var i = 0; i < 3; i++) {
+        await shiftTab(tester);
+        backward.add(focusedTab(tester));
+      }
+      expect(backward, ['Saved', 'Explore', 'Home']);
+    });
+
+    for (final (keyName, key) in [
+      ('Enter', LogicalKeyboardKey.enter),
+      ('Space', LogicalKeyboardKey.space),
+    ]) {
+      testWidgets('$keyName activates the focused tab, from an empty page', (
+        tester,
+      ) async {
+        setPhoneScreen(tester, widthDp: 393);
+        final container = await _startApp(tester);
+        await tabIntoNavigation(tester); // Home tab
+        await press(tester, LogicalKeyboardKey.tab); // Explore
+        await press(tester, LogicalKeyboardKey.tab); // Saved
+        expect(focusedTab(tester), 'Saved');
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(appRouterProvider).state.matchedLocation,
+          '/saved',
+        );
+        expect(_isSelected(tester, _tab('Saved', 3)), isTrue);
+      });
+    }
+
+    testWidgets('screen readers are told which tab has keyboard focus', (
+      tester,
+    ) async {
+      setPhoneScreen(tester, widthDp: 393);
+      await _startApp(tester);
+      await tabIntoNavigation(tester); // Home
+      await press(tester, LogicalKeyboardKey.tab); // Explore
+      final explore = tester.getSemantics(_tab('Explore', 2)).flagsCollection;
+      expect(explore.isFocused, Tristate.isTrue);
+      expect(
+        tester.getSemantics(_tab('Home', 1)).flagsCollection.isFocused,
+        Tristate.isFalse,
+      );
+    });
+
+    testWidgets('the focused tab shows the focus ring', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      await _startApp(tester);
+      await tabIntoNavigation(tester);
+      await tester.pump();
+      final ring = find.descendant(
+        of: _tab('Home', 1),
+        matching: find.byKey(const ValueKey('app-focus-ring')),
+      );
+      expect(ring, findsOneWidget);
+      // The ring stays inside the floating bar, so nothing clips it.
+      final bar = tester.getRect(
+        find.descendant(
+          of: find.byType(AppBottomNavigation),
+          matching: find.byType(Material),
+        ),
+      );
+      final ringRect = tester.getRect(ring);
+      expect(bar.contains(ringRect.topLeft), isTrue);
+      expect(bar.contains(ringRect.bottomRight), isTrue);
+    });
+
+    testWidgets('dialogs and sheets above the tabs keep focus to themselves', (
+      tester,
+    ) async {
+      setPhoneScreen(tester, widthDp: 393);
+      await _startApp(tester);
+      // A dialog on the root navigator covers the tab bar (as profiles and
+      // sheets will in Phase 4).
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(Scaffold).last),
+          builder: (context) => AlertDialog(
+            content: const Text('Dialog'),
+            actions: [
+              TextButton(onPressed: () {}, child: const Text('One')),
+              TextButton(onPressed: () {}, child: const Text('Two')),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dialog'), findsOneWidget);
+
+      for (var i = 0; i < 8; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        expect(
+          focusedTab(tester),
+          isNull,
+          reason: 'focus never jumps to the hidden tab bar',
+        );
+      }
+    });
+
+    testWidgets('Android back still works after keyboard use', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final container = await _startApp(tester);
+      await tabIntoNavigation(tester);
+      await press(tester, LogicalKeyboardKey.tab); // Explore
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(appRouterProvider).state.matchedLocation,
+        '/explore',
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(container.read(appRouterProvider).state.matchedLocation, '/home');
+    });
   });
 
   for (final (width, scale) in const [(393.0, 1.0), (320.0, 2.0)]) {

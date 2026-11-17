@@ -57,13 +57,19 @@ class AppCard extends StatelessWidget {
       ),
     );
     if (onTap == null) return surface;
-    return Semantics(
-      container: true,
-      button: true,
-      label: semanticLabel,
-      onTap: onTap,
-      excludeSemantics: semanticLabel != null,
-      child: AppFocusRing(child: surface),
+    return AppFocusSemantics(
+      builder: (context, hasFocus) => Semantics(
+        container: true,
+        button: true,
+        // Reported here only when the content is hidden behind the label;
+        // otherwise the InkWell's own focus state merges into this node.
+        focusable: semanticLabel != null ? true : null,
+        focused: semanticLabel != null ? hasFocus : null,
+        label: semanticLabel,
+        onTap: onTap,
+        excludeSemantics: semanticLabel != null,
+        child: AppFocusRing(child: surface),
+      ),
     );
   }
 }

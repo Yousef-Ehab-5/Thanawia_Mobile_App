@@ -76,6 +76,31 @@ class _AppFocusRingState extends State<AppFocusRing> {
   }
 }
 
+/// Builds a control's screen-reader node with its keyboard-focus state.
+///
+/// Controls that merge their content into one labelled node (and hide the
+/// inner widgets from screen readers) would otherwise never report "focused".
+/// This listens to focus anywhere inside [builder]'s subtree and passes it in,
+/// so the control can set `Semantics(focusable: true, focused: hasFocus)` on
+/// its own node.
+class AppFocusSemantics extends StatelessWidget {
+  const AppFocusSemantics({required this.builder, super.key});
+
+  final Widget Function(BuildContext context, bool hasFocus) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      child: Builder(
+        builder: (context) => builder(context, Focus.of(context).hasFocus),
+      ),
+    );
+  }
+}
+
 /// A tappable area for compact design-system controls (chips, segments, sort
 /// control, tiles). It gives every control the same behavior:
 ///
@@ -150,46 +175,53 @@ class AppPressable extends StatelessWidget {
         ),
       ),
     );
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: onTap != null,
-      selected: selected,
-      checked: checked,
-      inMutuallyExclusiveGroup: inMutuallyExclusiveGroup,
-      label: semanticLabel,
-      onTap: onTap,
-      excludeSemantics: semanticLabel != null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
+    return AppFocusSemantics(
+      builder: (context, hasFocus) => Semantics(
+        container: true,
+        button: true,
+        enabled: onTap != null,
+        selected: selected,
+        checked: checked,
+        inMutuallyExclusiveGroup: inMutuallyExclusiveGroup,
+        // When the content is hidden behind [semanticLabel], this node reports
+        // keyboard focus itself; otherwise the inner InkWell's focus state
+        // merges into it (setting both would split the node).
+        focusable: semanticLabel != null && onTap != null ? true : null,
+        focused: semanticLabel != null ? hasFocus : null,
+        label: semanticLabel,
         onTap: onTap,
-        excludeFromSemantics: true,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: AppSpacing.minTouchTarget,
-            minHeight: AppSpacing.minTouchTarget,
+        excludeSemantics: semanticLabel != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: onTap,
+          excludeFromSemantics: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: AppSpacing.minTouchTarget,
+              minHeight: AppSpacing.minTouchTarget,
+            ),
+            child: switch ((fillInset, expand)) {
+              (final EdgeInsets inset, _) => Padding(
+                padding: inset,
+                child: visible,
+              ),
+              // Fills a bounded width; sizes to the content in a horizontal
+              // scroll view (unbounded width), instead of failing.
+              (null, true) => LayoutBuilder(
+                builder: (context, constraints) => constraints.hasBoundedWidth
+                    ? Align(
+                        heightFactor: 1,
+                        child: SizedBox(width: double.infinity, child: visible),
+                      )
+                    : Align(widthFactor: 1, heightFactor: 1, child: visible),
+              ),
+              (null, false) => Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: visible,
+              ),
+            },
           ),
-          child: switch ((fillInset, expand)) {
-            (final EdgeInsets inset, _) => Padding(
-              padding: inset,
-              child: visible,
-            ),
-            // Fills a bounded width; sizes to the content in a horizontal
-            // scroll view (unbounded width), instead of failing.
-            (null, true) => LayoutBuilder(
-              builder: (context, constraints) => constraints.hasBoundedWidth
-                  ? Align(
-                      heightFactor: 1,
-                      child: SizedBox(width: double.infinity, child: visible),
-                    )
-                  : Align(widthFactor: 1, heightFactor: 1, child: visible),
-            ),
-            (null, false) => Align(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: visible,
-            ),
-          },
         ),
       ),
     );

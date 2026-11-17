@@ -202,13 +202,29 @@ class _AppBottomNavigationTab extends StatelessWidget {
         ? Theme.of(context).colorScheme.primary
         : colors.navy;
     final iconOnly = mode == AppBottomNavigationMode.iconOnly;
+
+    // The tab's screen-reader node also reports keyboard focus.
+    return AppFocusSemantics(
+      builder: (context, hasFocus) =>
+          _semantics(context, hasFocus, color, iconOnly),
+    );
+  }
+
+  Widget _semantics(
+    BuildContext context,
+    bool hasFocus,
+    Color color,
+    bool iconOnly,
+  ) {
+    final colors = context.appColors;
     const minTabHeight =
         AppBottomNavigation.barHeight - 2 * AppBottomNavigation.innerPadding;
-
     return Semantics(
       container: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
+      focusable: true,
+      focused: hasFocus,
       label: semanticLabel,
       onTap: onTap,
       excludeSemantics: true,
