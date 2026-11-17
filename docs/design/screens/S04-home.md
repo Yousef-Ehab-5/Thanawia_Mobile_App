@@ -171,7 +171,7 @@ Dark icons on white on both platforms. Content starts below the status bar and a
 | Math Exam Question Bank | Math · Secondary 2 | EGP 150 | Out of stock |
 
 ### 4.8 Bottom navigation
-- Per design system §7.16: Home (selected) · Explore · Saved · Profile, fixed at the bottom, 64 dp + safe area, 1-dp top border, **adaptive** (labelled, or icon-only with a pill indicator when labels don't fit; G0-8).
+- Per design system §7.16: Home (selected) · Explore · Saved · Profile, a **floating** rounded bar over the content (amendment G0-11, 17 Nov 2026; the page's bottom padding lets the last item scroll above it), **adaptive** (labelled, or icon-only when labels don't fit; G0-8).
 - Tapping **Home** while on Home scrolls to the top (animated; instant with reduced motion).
 
 ## 5. Navigation and interactions

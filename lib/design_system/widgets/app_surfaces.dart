@@ -50,6 +50,8 @@ class AppCard extends StatelessWidget {
             ? Padding(padding: padding, child: child)
             : InkWell(
                 onTap: onTap,
+                // The card's own Semantics node (below) owns the tap.
+                excludeFromSemantics: true,
                 child: Padding(padding: padding, child: child),
               ),
       ),

@@ -3,6 +3,8 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
+import 'package:thanawia/design_system/tokens/app_colors.dart';
+import 'package:thanawia/design_system/tokens/app_shadows.dart';
 import 'package:thanawia/design_system/tokens/app_typography.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 
@@ -123,6 +125,66 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profile, tab, 4 of 4'));
     expect(taps, [3]);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('floating style: inset rounded white bar with border and '
+      'shadow, gray pill behind the selected tab only (G0-11)', (tester) async {
+    setPhoneScreen(tester, widthDp: 393);
+    await tester.pumpWidget(_bar(selected: 1, onSelected: (_) {}));
+
+    final barRect = tester.getRect(
+      find.descendant(
+        of: find.byType(AppBottomNavigation),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(barRect.left, AppBottomNavigation.sideMargin);
+    expect(barRect.right, 393 - AppBottomNavigation.sideMargin);
+    expect(barRect.height, greaterThanOrEqualTo(AppBottomNavigation.barHeight));
+
+    final material = tester.widget<Material>(
+      find.descendant(
+        of: find.byType(AppBottomNavigation),
+        matching: find.byType(Material),
+      ),
+    );
+    expect(material.color, AppColors.surface);
+    expect((material.shape! as StadiumBorder).side.color, AppColors.border);
+    final shadow = tester.widget<DecoratedBox>(
+      find
+          .descendant(
+            of: find.byType(AppBottomNavigation),
+            matching: find.byType(DecoratedBox),
+          )
+          .first,
+    );
+    expect((shadow.decoration as BoxDecoration).boxShadow, AppShadows.subtle);
+
+    // Exactly one pill, behind the selected tab (Explore).
+    final pills = tester
+        .widgetList<Ink>(find.byType(Ink))
+        .where((ink) => ink.decoration != null)
+        .toList();
+    expect(pills, hasLength(1));
+    expect(
+      (pills.single.decoration! as BoxDecoration).color,
+      AppColors.surfaceMuted,
+    );
+    expect(
+      tester.getRect(find.byWidget(pills.single)).center.dx,
+      closeTo(tester.getCenter(find.text('Explore')).dx, 1),
+    );
+
+    // Selected: primary icon and label; others: navy (dark) outlined icons.
+    Color iconColor(IconData icon) =>
+        tester.widget<Icon>(find.byIcon(icon)).color!;
+    expect(iconColor(Icons.search), AppColors.primary);
+    expect(iconColor(Icons.home_outlined), AppColors.navy);
+    expect(
+      tester.widget<Text>(find.text('Explore')).style!.color,
+      AppColors.primary,
+    );
+    expect(tester.widget<Text>(find.text('Home')).style!.color, AppColors.navy);
   });
 
   for (final (width, scale) in const [(393.0, 1.0), (320.0, 2.0)]) {

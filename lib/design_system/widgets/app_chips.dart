@@ -53,12 +53,13 @@ class AppChoiceChip extends StatelessWidget {
           borderRadius: AppRadii.fullAll,
           border: Border.all(color: edge),
         ),
+        // `Ink` adds the 1-dp border on each side: 34 + 2 = 36 dp visible.
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
+          constraints: const BoxConstraints(minHeight: 34),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.s12,
-              vertical: AppSpacing.s8,
+              vertical: 7,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -172,14 +173,15 @@ class AppSortButton extends StatelessWidget {
           borderRadius: AppRadii.fullAll,
           border: Border.all(color: colors.border),
         ),
+        // `Ink` adds the 1-dp border on each side: 38 + 2 = 40 dp visible.
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 40),
+          constraints: const BoxConstraints(minHeight: 38),
           child: Padding(
             padding: const EdgeInsets.only(
               left: AppSpacing.s16,
               right: AppSpacing.s12,
-              top: AppSpacing.s8,
-              bottom: AppSpacing.s8,
+              top: 7,
+              bottom: 7,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -216,7 +218,11 @@ final class AppSegment<T> {
 /// A `primarySoft` pill track (40 dp visible, 2-dp inner padding); the selected
 /// segment is a `primary` pill with a white label, the others have navy labels.
 /// Each segment has a 48-dp tap area and is announced like a tab, e.g.
-/// "Teachers, tab, 1 of 2, selected". Labels wrap instead of overflowing.
+/// "Teachers, tab, 1 of 2, selected".
+///
+/// **Wrap safety net (§11):** when any label would not fit on one line in its
+/// segment at the current text size, the segments stack vertically (one per
+/// line, full width) instead of breaking words.
 class AppSegmentedControl<T> extends StatelessWidget {
   const AppSegmentedControl({
     required this.segments,
@@ -235,13 +241,71 @@ class AppSegmentedControl<T> extends StatelessWidget {
   final String Function(String label, int position, int count)
   semanticLabelBuilder;
 
+  /// Space inside a segment on each side of its label.
+  static const double _labelPadding = AppSpacing.s12;
+
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _labelsFitSideBySide(context, constraints.maxWidth)
+          ? _sideBySide(context)
+          : _stacked(context),
+    );
+  }
+
+  bool _labelsFitSideBySide(BuildContext context, double maxWidth) {
+    if (!maxWidth.isFinite) return true;
+    final available = (maxWidth - 4) / segments.length - 2 * _labelPadding;
+    for (final segment in segments) {
+      final painter = TextPainter(
+        text: TextSpan(text: segment.label, style: context.appText.labelLarge),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      if (width > available) return false;
+    }
+    return true;
+  }
+
+  /// One segment per line: a rounded track with full-width segment pills.
+  Widget _stacked(BuildContext context) {
     final colors = context.appColors;
     final primary = Theme.of(context).colorScheme.primary;
-    // All segments take the tallest segment's height (labels may wrap at large
-    // text). The track is drawn 4 dp inside the 48-dp tap row (40 dp visible),
-    // and each segment pill 2 dp inside the track.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.primarySoft,
+        borderRadius: const BorderRadius.all(Radius.circular(AppSpacing.s24)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < segments.length; i++)
+              _segment(
+                context,
+                segments[i],
+                i,
+                primary: primary,
+                navy: colors.navy,
+                inset: const EdgeInsets.symmetric(vertical: 2),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sideBySide(BuildContext context) {
+    final colors = context.appColors;
+    final primary = Theme.of(context).colorScheme.primary;
+    // All segments take the tallest segment's height. The track is drawn 4 dp
+    // inside the 48-dp tap row (40 dp visible), and each segment pill 2 dp
+    // inside the track.
     return IntrinsicHeight(
       child: Stack(
         children: [
@@ -266,6 +330,12 @@ class AppSegmentedControl<T> extends StatelessWidget {
                     i,
                     primary: primary,
                     navy: colors.navy,
+                    inset: EdgeInsets.only(
+                      left: i == 0 ? 2 : 0,
+                      right: i == segments.length - 1 ? 2 : 0,
+                      top: 6,
+                      bottom: 6,
+                    ),
                   ),
                 ),
             ],
@@ -281,6 +351,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
     int index, {
     required Color primary,
     required Color navy,
+    required EdgeInsets inset,
   }) {
     final isSelected = segment.value == selected;
     return AppPressable(
@@ -293,12 +364,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
         segments.length,
       ),
       radius: AppRadii.full,
-      fillInset: EdgeInsets.only(
-        left: index == 0 ? 2 : 0,
-        right: index == segments.length - 1 ? 2 : 0,
-        top: 6,
-        bottom: 6,
-      ),
+      fillInset: inset,
       child: Ink(
         decoration: BoxDecoration(
           color: isSelected ? primary : Colors.transparent,
@@ -308,7 +374,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 36),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s12,
+              horizontal: _labelPadding,
               vertical: 6,
             ),
             child: Center(

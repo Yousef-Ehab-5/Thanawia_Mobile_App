@@ -142,57 +142,55 @@ class AppSheetOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final subtitle = this.subtitle;
-    return Semantics(
+    return AppPressable(
+      onTap: onTap,
       checked: selected,
       inMutuallyExclusiveGroup: true,
-      child: AppPressable(
-        onTap: onTap,
-        expand: true,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: subtitle == null ? 52 : 64),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s8,
-              vertical: AppSpacing.s8,
-            ),
-            child: Row(
-              children: [
-                if (icon != null) ...[
-                  ExcludeSemantics(
-                    child: Icon(icon, size: 24, color: colors.navy),
-                  ),
-                  const SizedBox(width: AppSpacing.s12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+      expand: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: subtitle == null ? 52 : 64),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s8,
+            vertical: AppSpacing.s8,
+          ),
+          child: Row(
+            children: [
+              if (icon != null) ...[
+                ExcludeSemantics(
+                  child: Icon(icon, size: 24, color: colors.navy),
+                ),
+                const SizedBox(width: AppSpacing.s12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: selected
+                          ? context.appText.labelLarge
+                          : context.appText.bodyLarge,
+                    ),
+                    if (subtitle != null)
                       Text(
-                        label,
-                        style: selected
-                            ? context.appText.labelLarge
-                            : context.appText.bodyLarge,
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle,
-                          style: context.appText.bodyMedium.copyWith(
-                            color: colors.textSecondary,
-                          ),
+                        subtitle,
+                        style: context.appText.bodyMedium.copyWith(
+                          color: colors.textSecondary,
                         ),
-                    ],
+                      ),
+                  ],
+                ),
+              ),
+              if (selected)
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
-                if (selected)
-                  ExcludeSemantics(
-                    child: Icon(
-                      Icons.check,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       ),

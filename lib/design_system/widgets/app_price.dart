@@ -6,10 +6,16 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 
 /// Joins a price's amount and unit so the line can break **only between
 /// them**: "From EGP 1,250" and "/ session" each stay together (design system
-/// §7.12). Spaces inside each part become non-breaking spaces.
+/// §7.12).
+///
+/// Spaces inside each part become non-breaking spaces. Unicode line breaking
+/// never breaks before "/", even after a space, so a zero-width space marks
+/// the one allowed break point.
 String priceLineText(String amount, String unit) {
-  const nbsp = ' ';
-  return '${amount.replaceAll(' ', nbsp)} ${unit.replaceAll(' ', nbsp)}';
+  const nbsp = '\u00A0';
+  const breakHere = '\u200B';
+  return '${amount.replaceAll(' ', nbsp)}$breakHere '
+      '${unit.replaceAll(' ', nbsp)}';
 }
 
 /// A price in `primary` (design system §7.12), e.g. "EGP 200 / session" or

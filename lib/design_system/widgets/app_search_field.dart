@@ -130,8 +130,12 @@ class _AppSearchFieldState extends State<AppSearchField> {
           borderRadius: AppRadii.fullAll,
           border: Border.all(color: colors.borderStrong),
         ),
+        // `Ink` adds the 1-dp border on each side, so the bar is exactly
+        // [AppSearchField.height] tall at normal text sizes.
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: AppSearchField.height),
+          constraints: const BoxConstraints(
+            minHeight: AppSearchField.height - 2,
+          ),
           child: Row(
             children: [
               const SizedBox(width: AppSpacing.s16),
@@ -139,7 +143,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
               const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s12),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
                   child: Text(
                     hint,
                     style: context.appText.bodyLarge.copyWith(

@@ -109,6 +109,8 @@ class _AppTextFieldState extends State<AppTextField> {
       ),
       decoration: InputDecoration(
         hintText: widget.hintText,
+        // At large text sizes the hint wraps instead of being cut off.
+        hintMaxLines: 3,
         prefixIcon: widget.icon == null ? null : Icon(widget.icon, size: 20),
         suffixIcon: widget.obscurable
             ? AppIconButton(

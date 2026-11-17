@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Approved: Gate 0** (13 Nov 2026). Decisions G0-1 to G0-8 recorded in §14. Changes from here on need owner approval. |
+| Status | **Approved: Gate 0** (13 Nov 2026). Decisions G0-1 to G0-8 recorded in §14. **Amended 17 Nov 2026** (Phase 3 Step 7, owner-approved): G0-9 shared subtle shadow on cards, G0-10 pill-shaped chips, selectors and search bars, G0-11 floating bottom navigation. Changes from here on need owner approval. |
+| Visual references | The original two images in `docs/documents/`, plus the owner's later screens in `docs/design/references/` (17 Nov 2026), which are the visual source for the G0-9 to G0-11 amendments. |
 | Based on | `docs/design/reference-analysis.md` (measurements of the two reference images) and the approved palette, Inter and the 8-point grid |
 | Preview | `docs/design/preview/design-system-preview.html`, a local review tool only (open it in a browser) |
 | Scope | Light theme, English, phones (Android + iOS). Tablet/desktop layouts are out of V1. |
@@ -103,10 +104,11 @@ The approved palette matches the Tailwind slate/blue scales (#2563EB = blue-600,
 | `radiusSmall` | 8 | Photos inside row cards, icon boxes, chips inside fields |
 | `radiusMedium` | **12** | **Default**: cards, buttons, text fields, search bar, tiles, toggles, banners, hero and cover photos |
 | `radiusLarge` | 16 | Bottom sheets (top corners), dialogs |
-| `radiusFull` | 999 | Pills: "Demo" chip, active-filter chips, badges |
+| `radiusFull` | 999 | Pills: "Demo" chip, active-filter chips, badges; choice chips, segmented control, Sort control, search bar and floating navigation (G0-10, G0-11) |
 
 - **Borders:** 1 dp `border` on cards and outlined controls; 1 dp `borderStrong` on text fields; 2 dp `primary` when focused; 2 dp `error` on invalid fields; 1.5 dp `primary` on outlined buttons.
-- **Elevation (G0-7):** flat. **No shadows on cards.** A single 1-dp top divider separates sticky bottom bars and the tab bar from content. Bottom sheets and dialogs use a soft shadow + `scrim`.
+- **Elevation (G0-7, amended by G0-9):** cards keep their **1-dp `border`** and get **one shared subtle shadow**, token `AppShadows.subtle`: navy at 6% opacity, 1 dp down, 3 dp blur. No other card shadows exist. The same token is used on the floating bottom navigation (§7.16). A single 1-dp top divider separates sticky action bars from content. Bottom sheets and dialogs keep their soft shadow + `scrim`.
+- **Pills (G0-10):** choice chips, the segmented control, the Sort control and the Home/Explore search bar are fully rounded (`radiusFull`). Buttons, cards, standard text fields, tiles and banners keep `radiusMedium` (12).
 
 ---
 
@@ -133,7 +135,7 @@ Size 24 dp by default (20 in meta rows, 28 in subject tiles), color `navy` unles
 | Filter | Sliders | `Icons.tune` | ✅ |
 | Open / dropdown | Chevrons | `Icons.chevron_right` / `Icons.expand_more` | ✅ |
 | Back | Arrow | `Icons.arrow_back` (platform-adaptive in app) | ✅ |
-| Tabs | Home / search / bookmark / person | `home` (filled when active) · `search` · `bookmark` · `person` (outlined ↔ filled) | ✅ |
+| Tabs (G0-11) | Home / compass / bookmark / person, outlined | `Icons.home_outlined` · `Icons.explore_outlined` · `Icons.bookmark_border` · `Icons.person_outline`. **Outlined in both states**, as in the 17 Nov references; the selected tab is shown by the gray pill, blue color and SemiBold label | ✅ |
 | Email / password / show | Envelope / lock / eye | `Icons.mail_outline` · `Icons.lock_outline` · `Icons.visibility_outlined` | ✅ |
 
 Subject icons are resolved by one design-system widget (`SubjectIcon(subject)`), so built-in icons and the custom atom are used the same way everywhere and are hidden from screen readers when a text label is next to them. If more custom glyphs are needed later, I'll propose a verified icon package instead (separate approval).
@@ -177,17 +179,17 @@ Label above (`labelLarge` navy, 8 below) · field height 48 · radius 12 · fill
 - Password variant: trailing show/hide button (48 hit, label "Show password" / "Hide password").
 
 ### 7.3 Search bar
-Visual height 44 (hit 48) · radius 12 · **fill `surface` (white) · 1-dp `borderStrong`** (owner decision, matches the references) · focused: **2-dp `primary` border** · leading search icon 22 `textSecondary` · placeholder "Teacher, subject, or center" (`textSecondary`, 4.76:1) · clear (×) button when text is present. Accessible name: "Search teachers, subjects, or centers". On Home it opens Explore with the keyboard up; on Explore it filters in place (Gate 1 detail).
+Height 48 (the visible bar is the 48-dp target) · **pill-shaped, radius full (G0-10)** · **fill `surface` (white) · 1-dp `borderStrong`** (owner decision, matches the references) · focused: **2-dp `primary` border** · leading search icon 22 `textSecondary` · placeholder "Teacher, subject, or center" (`textSecondary`, 4.76:1) · clear (×) button when text is present. Accessible name: "Search teachers, subjects, or centers". On Home it opens Explore with the keyboard up; on Explore it filters in place (Gate 1 detail).
 
 ### 7.4 Segmented toggle (Teachers / Centers)
-Height 40 (hit 48 per segment) · track `primarySoft`, radius 12, 2-dp inner padding · selected segment `primary` fill, radius 10, label `labelLarge` white · unselected label `labelLarge` navy. Screen readers announce it as a tab: "Teachers, selected, 1 of 2".
+Height 40 (hit 48 per segment) · track `primarySoft`, **pill (radius full, G0-10)**, 2-dp inner padding · selected segment `primary` fill, **pill**, label `labelLarge` white · unselected label `labelLarge` navy. When a label wraps at large text, all segments take the tallest height. Screen readers announce it as a tab: "Teachers, selected, 1 of 2".
 
 ### 7.5 Filter button and Sort control
 - **Filter:** tonal button (§7.1) with `Icons.tune` + "Filter". When filters are active it reads "Filter · 2" (the count is also announced).
-- **Sort:** height 40 (hit 48), white, 1-dp `border`, radius 12, "Sort: Most relevant" + `expand_more`. Opens a sheet of options.
+- **Sort:** height 40 (hit 48), white, 1-dp `border`, **pill (radius full, G0-10)**, "Sort: Most relevant" + `expand_more`. Opens a sheet of options.
 
 ### 7.6 Filter chips
-- **Choice chip** (inside the filter sheet): height 36 visual (hit 48), radius 12. Unselected: white, 1-dp `border`, `labelMedium` navy. Selected: `primarySoft` fill, 1-dp `primary` border, `primary` label + leading check icon 18.
+- **Choice chip** (inside the filter sheet): height 36 visual (hit 48), **pill (radius full, G0-10)**. Unselected: white, 1-dp `border`, `labelMedium` navy. Selected: `primarySoft` fill, 1-dp `primary` border, `primary` label + leading check icon 18.
 - **Active-filter chip** (above results): height 32 visual (hit 48), radius full, `primarySoft` fill, `labelMedium` navy label, trailing × (accessible name "Remove filter: Physics").
 - A "Reset" text link clears all filters.
 
@@ -237,15 +239,17 @@ Height 48, white, 1-dp `border`, radius 12. Left segment "Branch" (`labelLarge` 
 - **Detail bar, Center profile** (as reference): back button · **title "Center profile"** (22/28 ExtraBold navy, same metrics as `brand`), left-aligned after the back button · bookmark. At large text the title wraps and the bar grows; it is never truncated.
 - Bookmark becomes filled `primary` when saved, with a short "Saved" confirmation message.
 
-### 7.16 Bottom navigation
-Height 64 + bottom safe area, white, 1-dp top `border`. Four equal items: icon 24 above `caption` label.
-- Active: filled icon `primary` + `primary` label, SemiBold.
-- Inactive: outlined icon + label in `textSecondary` (4.76:1 on white).
+### 7.16 Bottom navigation (floating, amendment G0-11)
+A **rounded white floating container** (pill, radius full) with a **1-dp `border`** and the shared subtle shadow (`AppShadows.subtle`), **inset 16 dp from the screen sides and 8 dp above the bottom safe area**. Minimum height 64; 6-dp inner padding. Four equal items: icon 24 above `caption` label.
+- **Floats over content:** the page scrolls behind the bar. Every tab page adds the bar's full height (provided by the Scaffold as the bottom padding) to the end of its scrolling content, so **the last item can always scroll fully above the bar**.
+- Active: a **light-gray pill** (`surfaceMuted`, radius full) fills the tab behind the icon and label; icon and label in `primary`, label SemiBold. `primary` on `surfaceMuted` is 4.73:1.
+- Inactive: **dark (navy) outlined icons** and navy labels, no pill.
+- Icons are outlined in both states (§5); the selected tab is shown by the pill (shape), the color and the label weight, never color alone.
 - Labels: Home · Explore · Saved · Profile. Announced as tabs.
 - **Adaptive layout (final G0-8, owner decision 13 Nov 2026).** Text scaling is **never limited**.
   - **Labelled mode (default):** used whenever every label fits on one line inside its tab slot (slot width − 8 dp) at the current text size.
   - **Icon-only mode:** used when any label would not fit (e.g. 320 dp at 200%). All four tabs switch together; modes are never mixed.
-  - **Selected state in icon-only mode:** filled icon in `primary` + a `primarySoft` pill indicator (56 × 32, radius full) behind the icon; unselected tabs use outlined `textSecondary` icons. The cue is shape and fill, not color alone.
+  - **Selected state in icon-only mode:** the same light-gray pill and `primary` icon as in labelled mode; unselected tabs use navy outlined icons. The cue is shape and fill, not color alone (updated by G0-11).
   - **Icons:** 24 dp in labelled mode, 28 dp in icon-only mode.
   - **Accessibility in both modes:** each tab keeps its full semantic label ("Explore, tab, 2 of 4"; selected tabs add "selected"); a long-press shows the label in a tooltip; each touch target is at least 48 × 48 dp; nothing clips or overlaps.
   - **In Flutter:** a `LayoutBuilder` measures each label with the current `TextScaler` and picks the mode.
@@ -366,4 +370,14 @@ For every listing marked as demo (`isDemo = true`), on every screen:
 | **G0-5** | Light theme only for V1 | ✅ Approved |
 | **G0-6** | Icons: Physics = **custom outlined atom drawn in code** (no package); price = `toll` (coins); provisional brand mark = book icon + Inter wordmark | ✅ Approved |
 | **G0-8** | **Final (owner, 13 Nov 2026):** adaptive bottom navigation: full labels whenever they fit; otherwise accessible icon-only mode with a clear selected state, full screen-reader labels, ≥ 48-dp targets and no clipping. Text scaling is not restricted. | ✅ Approved |
-| **G0-7** | No card shadows (flat + 1-dp borders) | ✅ Approved |
+| **G0-7** | No card shadows (flat + 1-dp borders) | ✅ Approved; **amended by G0-9** (17 Nov 2026) |
+
+### Amendments (approved by the owner, 17 Nov 2026, Phase 3 Step 7)
+
+Visual source: the owner's references in `docs/design/references/`. Only the changes below were adopted from them; everything else in this document is unchanged.
+
+| ID | Amendment | Status |
+|---|---|---|
+| **G0-9** | **One shared subtle shadow** (`AppShadows.subtle`: navy 6%, 1 dp down, 3 dp blur) on cards, **keeping the 1-dp card border** (§4). Also used by the floating navigation | ✅ Approved |
+| **G0-10** | **Pill shapes** for choice chips, segmented controls, the Sort control and the **Home and Explore search bars** (§7.3–§7.6). Standard text fields and cards keep their radii | ✅ Approved |
+| **G0-11** | **Floating bottom navigation over content** (§7.16): rounded white container, subtle border and shadow, dark outlined inactive icons, blue active icon and label, light-gray pill behind the selected tab; content padded so the last item scrolls above the bar. 48-dp targets, safe areas and large text (G0-8) are preserved | ✅ Approved |

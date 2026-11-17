@@ -41,7 +41,11 @@ class _AppFocusRingState extends State<AppFocusRing> {
       canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: (focused) => setState(() => _focused = focused),
+      // `passthrough` gives the child exactly the constraints the ring gets,
+      // so wrapping a control never changes its size (e.g. a tab or card that
+      // must fill its slot).
       child: Stack(
+        fit: StackFit.passthrough,
         clipBehavior: Clip.none,
         children: [
           widget.child,
@@ -88,6 +92,7 @@ class AppPressable extends StatelessWidget {
     required this.onTap,
     this.semanticLabel,
     this.selected,
+    this.checked,
     this.inMutuallyExclusiveGroup = false,
     this.radius = AppRadii.medium,
     this.expand = false,
@@ -105,6 +110,10 @@ class AppPressable extends StatelessWidget {
 
   /// `null` when the control has no selected state.
   final bool? selected;
+
+  /// For radio-like options in sheets ("checked" / "not checked"); `null` when
+  /// the control has no checked state.
+  final bool? checked;
 
   /// True for single-choice groups (segments, radio-like options).
   final bool inMutuallyExclusiveGroup;
@@ -131,7 +140,14 @@ class AppPressable extends StatelessWidget {
         type: MaterialType.transparency,
         shape: shape,
         clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, customBorder: shape, child: child),
+        // The outer Semantics node owns the tap action, so the visible text
+        // merges into one labelled, 48-dp node for screen readers.
+        child: InkWell(
+          onTap: onTap,
+          customBorder: shape,
+          excludeFromSemantics: true,
+          child: child,
+        ),
       ),
     );
     return Semantics(
@@ -139,6 +155,7 @@ class AppPressable extends StatelessWidget {
       button: true,
       enabled: onTap != null,
       selected: selected,
+      checked: checked,
       inMutuallyExclusiveGroup: inMutuallyExclusiveGroup,
       label: semanticLabel,
       onTap: onTap,
@@ -157,9 +174,15 @@ class AppPressable extends StatelessWidget {
               padding: inset,
               child: visible,
             ),
-            (null, true) => Align(
-              heightFactor: 1,
-              child: SizedBox(width: double.infinity, child: visible),
+            // Fills a bounded width; sizes to the content in a horizontal
+            // scroll view (unbounded width), instead of failing.
+            (null, true) => LayoutBuilder(
+              builder: (context, constraints) => constraints.hasBoundedWidth
+                  ? Align(
+                      heightFactor: 1,
+                      child: SizedBox(width: double.infinity, child: visible),
+                    )
+                  : Align(widthFactor: 1, heightFactor: 1, child: visible),
             ),
             (null, false) => Align(
               widthFactor: 1,

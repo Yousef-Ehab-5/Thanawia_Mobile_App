@@ -133,20 +133,26 @@ void main() {
     });
   });
 
-  testWidgets('content scrolls fully above the bottom navigation', (
-    tester,
-  ) async {
-    setPhoneScreen(tester, widthDp: 360, heightDp: 640);
-    await _startApp(tester);
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('the last item scrolls fully above the floating navigation '
+        '(${(scale * 100).round()}% text)', (tester) async {
+      setPhoneScreen(tester, widthDp: 360, heightDp: 640, textScale: scale);
+      await _startApp(tester);
 
-    final list = find.byType(Scrollable).hitTestable().first;
-    await tester.fling(list, const Offset(0, -3000), 3000);
-    await tester.pumpAndSettle();
+      final list = find.byType(Scrollable).hitTestable().first;
+      // The bar floats over the content (G0-11): the list runs behind it...
+      final barTop = tester.getRect(find.byType(AppBottomNavigation)).top;
+      expect(tester.getRect(list).bottom, greaterThan(barTop));
 
-    final listBottom = tester.getRect(list).bottom;
-    final barTop = tester.getRect(find.byType(AppBottomNavigation)).top;
-    expect(listBottom, lessThanOrEqualTo(barTop));
-  });
+      // ...and its bottom padding lets the last item scroll clear of it.
+      await tester.fling(list, const Offset(0, -5000), 5000);
+      await tester.pumpAndSettle();
+      final lastItem = find
+          .descendant(of: list, matching: find.byType(ExcludeSemantics))
+          .last;
+      expect(tester.getRect(lastItem).bottom, lessThanOrEqualTo(barTop));
+    });
+  }
 
   for (final (width, scale) in const [
     (393.0, 1.0),
