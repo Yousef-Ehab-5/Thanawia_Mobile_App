@@ -41,6 +41,12 @@ Only these five weights are bundled, matching the design system's type scale. Th
 | `flutter_test` | SDK | Unit and widget tests | Flutter SDK |
 | `flutter_lints` | ^6.0.0 | Base lint set (stricter rules in `analysis_options.yaml`) | flutter.dev (Flutter template) |
 
+## Considered and not added
+
+| Package | Decision | Date |
+|---|---|---|
+| `clock` (Dart team) | Not added. ADR-001 named it as a candidate for the injected clock. A two-method interface in `lib/core/clock.dart` (`SystemClock`, `FixedClock`) covers the need without a dependency. | Phase 3 Step 6, 17 Nov 2026 |
+
 ## Verification log
 
 - **14 Nov 2026 approval / 17 Nov 2026 install:** `flutter pub add … --dry-run` resolved all planned packages against Flutter 3.44.6 / Dart 3.12.2 with exit code 0 before anything was installed.

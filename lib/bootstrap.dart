@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'package:thanawia/app.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/demo/demo_listings_repository.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
@@ -12,17 +16,47 @@ import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 /// 1. Bind Flutter, so plugins and assets are available.
 /// 2. Install error handlers before anything else can fail.
 /// 3. Register bundled licenses.
-/// 4. Run the app inside the root [ProviderScope].
+/// 4. Create infrastructure (clock, data source) and inject it by overriding
+///    the placeholder providers.
+/// 5. Run the app inside the root [ProviderScope].
 ///
-/// Infrastructure (clock, data-source choice, and later the Supabase client) is
-/// created here and injected by overriding placeholder providers in [overrides].
-/// Phase 3 adds the first of these with the demo repositories (Step 6).
+/// [overrides] are applied after the defaults (e.g. for manual testing).
 Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
   registerInterFontLicense();
 
-  runApp(ProviderScope(overrides: overrides, child: const ThanawiaApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        clockProvider.overrideWithValue(const SystemClock()),
+        ..._dataSourceOverrides(),
+        ...overrides,
+      ],
+      child: const ThanawiaApp(),
+    ),
+  );
+}
+
+/// Chooses the repositories. Screens never know which data source is used.
+///
+/// - **Debug and profile builds:** the fictional demo data (labelled "Demo").
+/// - **Release builds:** demo data is never allowed (DS-9, PRD FR-13). The
+///   production (Supabase) repositories arrive in Phase 7; until then a release
+///   build refuses to start. Because [kReleaseMode] is a compile-time
+///   constant, the demo branch below is left out of release builds entirely.
+List<Override> _dataSourceOverrides() {
+  if (kReleaseMode) {
+    throw StateError(
+      'No production data source yet (Phase 7). Release builds never use '
+      'demo data (DS-9).',
+    );
+  }
+  return [
+    listingsRepositoryProvider.overrideWith(
+      (ref) => DemoListingsRepository(clock: ref.watch(clockProvider)),
+    ),
+  ];
 }
 
 /// Catches errors from the framework and from asynchronous code.

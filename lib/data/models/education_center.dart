@@ -1,0 +1,70 @@
+import 'package:thanawia/core/collection_equality.dart';
+import 'package:thanawia/data/models/contact_channel.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/listing_status.dart';
+import 'package:thanawia/data/models/model_validation.dart';
+
+/// An educational center. Classes take place at its branches (`Branch`); a
+/// center-wide schedule never exists (PRD FR-1).
+final class EducationCenter {
+  EducationCenter({
+    required this.id,
+    required String name,
+    required this.isDemo,
+    String? description,
+    this.coverUrl,
+    Iterable<ContactChannel> contactChannels = const [],
+    this.status = ListingStatus.published,
+  }) : name = requireText(name, 'name'),
+       description = requireTextOrNull(description, 'description'),
+       contactChannels = requireContactChannels(
+         contactChannels,
+         isDemo: isDemo,
+       );
+
+  final CenterId id;
+
+  /// e.g. "Horizon Learning Center".
+  final String name;
+
+  /// `null` hides the description.
+  final String? description;
+
+  /// Cover photo; `null` shows the neutral placeholder.
+  final String? coverUrl;
+
+  /// The center's main verified channels, offered only when a branch has none
+  /// and clearly labelled with the center name (C-4).
+  final List<ContactChannel> contactChannels;
+
+  final bool isDemo;
+
+  final ListingStatus status;
+
+  bool get isPublished => status == ListingStatus.published;
+
+  @override
+  bool operator ==(Object other) =>
+      other is EducationCenter &&
+      other.id == id &&
+      other.name == name &&
+      other.description == description &&
+      other.coverUrl == coverUrl &&
+      listsEqual(other.contactChannels, contactChannels) &&
+      other.isDemo == isDemo &&
+      other.status == status;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    coverUrl,
+    Object.hashAll(contactChannels),
+    isDemo,
+    status,
+  );
+
+  @override
+  String toString() => 'EducationCenter($id, $name)';
+}
