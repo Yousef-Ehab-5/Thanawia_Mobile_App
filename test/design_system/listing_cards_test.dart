@@ -99,7 +99,7 @@ void main() {
         tester.getSize(cards.first).height,
         tester.getSize(cards.last).height,
       );
-      final prices = find.text('EGP 200​ / session');
+      final prices = find.text(priceAmountText('EGP 200'));
       expect(prices, findsNWidgets(2));
       expect(
         tester.getRect(prices.first).bottom,

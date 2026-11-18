@@ -576,11 +576,10 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('prices break only between amount and unit', (tester) async {
-      expect(
-        priceLineText('From EGP 1,250', '/ session'),
-        'From\u00A0EGP\u00A01,250\u200B /\u00A0session',
-      );
+    testWidgets('prices keep the number with its currency', (tester) async {
+      expect(priceAmountText('From EGP 1,250'), 'From EGP\u00A01,250');
+      expect(priceAmountText('EGP 200'), 'EGP\u00A0200');
+      expect(priceUnitText('/ session'), '/\u00A0session');
       await tester.pumpWidget(
         _app(
           const Column(

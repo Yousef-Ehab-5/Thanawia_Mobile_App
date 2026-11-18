@@ -10,7 +10,7 @@ Thanawia is a Flutter app (Android + iOS) that helps Egyptian secondary-school s
 ## Current status
 - Branch: `v1-rebuild` (new history). Old milestone-1 code is on `origin/main` for reference only. Do not restore it into the working tree.
 - Phase 1 complete (commit `034bde9`). Architecture A1 recorded (`a2b3835`). **Phase 2 complete:** Gate 0 design system (`e0bdea2`) and Gate 1 specs for Home, Explore, Teacher profile and Center profile (`77bae7d`, `aac6390`, `364a4f5`, `1cda60c`) are approved and binding (`docs/design/`).
-- **Phase 3 (Flutter initialization) in progress** on branch `phase-3-init`, created from `v1-rebuild`. Do not merge or fast-forward `v1-rebuild` without owner approval. Real screens are Phase 4.
+- **Phase 3 (Flutter initialization) complete**, approved by the owner (final commit `7d4d899` on `phase-3-init`). **Phase 4, Milestone 1 (Home → Explore → Teacher profile → Center profile) in progress** on branch `phase-4-milestone-1`, created from `7d4d899`. Do not merge or fast-forward `v1-rebuild` without owner approval.
 - Source documents live in `docs/documents/` (moved by the owner on 14 Nov 2026).
 
 ## Hard rules
@@ -39,11 +39,15 @@ Single Flutter package · feature-first MVVM · Riverpod 3 for **both** state an
 lib/
   main.dart · bootstrap.dart · app.dart   # bootstrap = composition root (see below)
   core/            # PURE Dart, no Flutter imports: result.dart (Result/Failure), money.dart,
-                   #   schedule_time.dart, clock, formatters. Named files; no utils/ or shared/.
+                   #   schedule_time.dart, clock, number_format, grade_span, section_state,
+                   #   route_paths.dart (paths of pages above the tabs, shared by features).
+                   #   Named files; no utils/ or shared/.
   data/            # repositories, immutable models, Supabase + demo implementations. No UI imports.
     models/ · listings/ · catalog/ · favorites/ · auth/ · profile/ · demo/
+  display/         # display-ready values: formatters over the English strings, card values and their
+                   #   build rules, which-location/branch-opens rules (ADR-001 amendment A1.1)
   design_system/   # tokens, theme, reusable widgets (Gate 0 components)
-  routing/         # go_router config, route IDs, tab shell, guards
+  routing/         # go_router config, tab route paths, tab shell, guards
   l10n/            # English ARB + generated localizations
   features/<feature>/presentation/   # <x>_screen.dart (View), <x>_notifier.dart (ViewModel), widgets/
 ```
@@ -51,12 +55,12 @@ Planned features: `home`, `explore`, `teacher_profile`, `center_profile`, `branc
 
 **Responsibilities**
 - **Views** render UI and handle user interactions: layout, `switch` on state, calling ViewModel intent methods, navigation. No business logic, formatting, `try/catch` or data access. **Views never touch Supabase, the database or any service.**
-- **ViewModels** (Riverpod `Notifier` / `AsyncNotifier` / `StreamNotifier`, one per screen) own screen state and presentation logic. State is immutable with value equality, changed only through intent methods (no public setters). They produce **display-ready values** (e.g. "From EGP 200 / session") using `core/` formatters, and talk only to repositories.
+- **ViewModels** (Riverpod `Notifier` / `AsyncNotifier` / `StreamNotifier`, one per screen) own screen state and presentation logic. State is immutable with value equality, changed only through intent methods (no public setters). They produce **display-ready values** (e.g. "From EGP 200 / session") using the `display/` formatters (and `core/` helpers), and talk only to repositories.
 - **Repositories** own data access and data management. Each is an **interface** (`ListingsRepository`, `CatalogRepository`, `FavoritesRepository`, `AuthRepository`, `ProfileRepository`) with a `Demo…` and a `Supabase…` implementation. Only providers/bootstrap choose which one, so switching demo ↔ Supabase never touches UI code. Repositories map JSON/rows to immutable models at the boundary (no `Map` or row type reaches a ViewModel) and return `Result<T>` with a sealed `Failure` instead of throwing across layers.
 - **Design system** is independent of features, business logic and data: it imports only Flutter and `core/`, never `data/` or `features/`. Its widgets take display-ready values and callbacks, never repositories or data models.
 
 **Rules**
-- Imports point **downward only**: `core` ← `data`, `design_system` ← `features` ← app shell (`main`, `bootstrap`, `app`, `routing`). A feature never imports another feature; it navigates by route ID.
+- Imports point **downward only**: `core` ← `data` ← `display`, `core` ← `design_system`, then `features` ← app shell (`main`, `bootstrap`, `app`, `routing`). `display` imports `core`, `data` and `l10n` only; features import `display`. A feature never imports another feature or `routing/`; it navigates by route ID using the paths in `core/route_paths.dart`.
 - **Composition root:** `bootstrap.dart` builds infrastructure (Supabase client, preferences, clock, data-source choice) and injects it by overriding placeholder providers that throw if not overridden. Release builds refuse to start with demo data.
 - **Writes persist first, then publish.** No optimistic updates; show a brief pending state instead.
 - **Derive, don't store:** "From" prices, branch counts, filter counts and "last verified" dates are computed from source data, never kept as second copies.
