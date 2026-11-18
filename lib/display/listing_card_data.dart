@@ -49,6 +49,36 @@ final class TeacherCardData {
 
   /// The teacher profile to open, with the matching location pre-selected.
   final String route;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TeacherCardData &&
+      other.id == id &&
+      other.name == name &&
+      other.subject == subject &&
+      other.areaLabel == areaLabel &&
+      other.modeLabel == modeLabel &&
+      other.onlineOnly == onlineOnly &&
+      other.price == price &&
+      other.isDemo == isDemo &&
+      other.photoUrl == photoUrl &&
+      other.semanticLabel == semanticLabel &&
+      other.route == route;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    subject,
+    areaLabel,
+    modeLabel,
+    onlineOnly,
+    price,
+    isDemo,
+    photoUrl,
+    semanticLabel,
+    route,
+  );
 }
 
 /// Everything a center card shows, already formatted (S04 §4.6, S05 §4.6).
@@ -92,6 +122,36 @@ final class CenterCardData {
 
   /// The center profile to open, with the matching branch pre-selected.
   final String route;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CenterCardData &&
+      other.id == id &&
+      other.name == name &&
+      other.areaLabel == areaLabel &&
+      other.branchName == branchName &&
+      other.branchLine == branchLine &&
+      other.branchCountLabel == branchCountLabel &&
+      other.subjectsLine == subjectsLine &&
+      other.isDemo == isDemo &&
+      other.coverUrl == coverUrl &&
+      other.semanticLabel == semanticLabel &&
+      other.route == route;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    areaLabel,
+    branchName,
+    branchLine,
+    branchCountLabel,
+    subjectsLine,
+    isDemo,
+    coverUrl,
+    semanticLabel,
+    route,
+  );
 }
 
 /// Builds a teacher card from a search result.

@@ -551,5 +551,153 @@
   "monthDec": "Dec",
   "@monthDec": {
     "description": "Abbreviated month name: Dec."
+  },
+  "demoContentCaption": "Demo content",
+  "@demoContentCaption": {
+    "description": "Caption under the Home brand bar in demo builds, saying the listings are fictional."
+  },
+  "homeAreaChoose": "Choose area",
+  "@homeAreaChoose": {
+    "description": "Location selector text when no area is chosen yet."
+  },
+  "homeAreaA11y": "Area: {area}. Change area",
+  "@homeAreaA11y": {
+    "description": "Spoken label of the Home location selector.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra, Cairo"
+      }
+    }
+  },
+  "homeAreaChanged": "Showing results for {area}",
+  "@homeAreaChanged": {
+    "description": "Message after the student changes the area on Home.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra, Cairo"
+      }
+    }
+  },
+  "chooseAreaTitle": "Choose area",
+  "@chooseAreaTitle": {
+    "description": "Title of the area picker sheet."
+  },
+  "closeAreaOptions": "Close area options",
+  "@closeAreaOptions": {
+    "description": "Label of the close button of the area picker sheet."
+  },
+  "searchPlaceholder": "Teacher, subject, or center",
+  "@searchPlaceholder": {
+    "description": "Hint of the search bar on Home and Explore."
+  },
+  "searchPlaceholderShort": "Search",
+  "@searchPlaceholderShort": {
+    "description": "Shorter hint used when the full hint does not fit."
+  },
+  "searchA11y": "Search teachers, subjects, or centers",
+  "@searchA11y": {
+    "description": "Spoken label of the Home search bar."
+  },
+  "homeTeachersTitle": "Explore teachers",
+  "@homeTeachersTitle": {
+    "description": "Title of the teachers section on Home."
+  },
+  "homeCentersTitle": "Explore centers",
+  "@homeCentersTitle": {
+    "description": "Title of the centers section on Home."
+  },
+  "seeAll": "See all",
+  "@seeAll": {
+    "description": "Link to the full list of a Home section."
+  },
+  "seeAllTeachersA11y": "See all teachers",
+  "@seeAllTeachersA11y": {
+    "description": "Spoken label of the See all link of the teachers section."
+  },
+  "seeAllCentersA11y": "See all centers",
+  "@seeAllCentersA11y": {
+    "description": "Spoken label of the See all link of the centers section."
+  },
+  "homeEmptyTeachersTitle": "No teachers listed in {area} yet",
+  "@homeEmptyTeachersTitle": {
+    "description": "Title when no teachers are listed in the area.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra"
+      }
+    }
+  },
+  "homeEmptyTeachersBody": "We're adding verified teachers. Try another area or explore all teachers.",
+  "@homeEmptyTeachersBody": {
+    "description": "Explanation when no teachers are listed in the area."
+  },
+  "homeEmptyTeachersAction": "Explore all teachers",
+  "@homeEmptyTeachersAction": {
+    "description": "Action that opens Explore without an area filter."
+  },
+  "homeEmptyCentersTitle": "No centers listed in {area} yet",
+  "@homeEmptyCentersTitle": {
+    "description": "Title when no centers are listed in the area.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra"
+      }
+    }
+  },
+  "homeEmptyCentersBody": "Try another area or explore all centers.",
+  "@homeEmptyCentersBody": {
+    "description": "Explanation when no centers are listed in the area."
+  },
+  "homeEmptyCentersAction": "Explore all centers",
+  "@homeEmptyCentersAction": {
+    "description": "Action that opens Explore Centers without an area filter."
+  },
+  "homeChangeArea": "Change area",
+  "@homeChangeArea": {
+    "description": "Button that opens the area picker."
+  },
+  "homeNoAreaTitle": "Choose your area",
+  "@homeNoAreaTitle": {
+    "description": "Title of the prompt shown when no area is chosen."
+  },
+  "homeNoAreaBody": "Pick your area to see teachers and centers near you.",
+  "@homeNoAreaBody": {
+    "description": "Text of the prompt shown when no area is chosen."
+  },
+  "homeErrorTeachers": "Couldn't load teachers",
+  "@homeErrorTeachers": {
+    "description": "Title of the error card of the teachers section."
+  },
+  "homeErrorCenters": "Couldn't load centers",
+  "@homeErrorCenters": {
+    "description": "Title of the error card of the centers section."
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Button that repeats a failed request."
+  },
+  "errorTitle": "Something went wrong",
+  "@errorTitle": {
+    "description": "Title of a full-page error."
+  },
+  "homeErrorBody": "We couldn't load your home page. Please try again.",
+  "@homeErrorBody": {
+    "description": "Text of the Home full-page error."
+  },
+  "offlineTitle": "You're offline",
+  "@offlineTitle": {
+    "description": "Title of the offline state."
+  },
+  "offlineBody": "Check your connection and try again.",
+  "@offlineBody": {
+    "description": "Text of the offline state."
+  },
+  "refreshFailed": "Couldn't refresh. Showing earlier results.",
+  "@refreshFailed": {
+    "description": "Message when pull-to-refresh fails and earlier results stay."
   }
 }

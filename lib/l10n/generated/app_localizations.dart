@@ -584,6 +584,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dec'**
   String get monthDec;
+
+  /// Caption under the Home brand bar in demo builds, saying the listings are fictional.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo content'**
+  String get demoContentCaption;
+
+  /// Location selector text when no area is chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose area'**
+  String get homeAreaChoose;
+
+  /// Spoken label of the Home location selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Area: {area}. Change area'**
+  String homeAreaA11y(String area);
+
+  /// Message after the student changes the area on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing results for {area}'**
+  String homeAreaChanged(String area);
+
+  /// Title of the area picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose area'**
+  String get chooseAreaTitle;
+
+  /// Label of the close button of the area picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close area options'**
+  String get closeAreaOptions;
+
+  /// Hint of the search bar on Home and Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher, subject, or center'**
+  String get searchPlaceholder;
+
+  /// Shorter hint used when the full hint does not fit.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchPlaceholderShort;
+
+  /// Spoken label of the Home search bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Search teachers, subjects, or centers'**
+  String get searchA11y;
+
+  /// Title of the teachers section on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore teachers'**
+  String get homeTeachersTitle;
+
+  /// Title of the centers section on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore centers'**
+  String get homeCentersTitle;
+
+  /// Link to the full list of a Home section.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get seeAll;
+
+  /// Spoken label of the See all link of the teachers section.
+  ///
+  /// In en, this message translates to:
+  /// **'See all teachers'**
+  String get seeAllTeachersA11y;
+
+  /// Spoken label of the See all link of the centers section.
+  ///
+  /// In en, this message translates to:
+  /// **'See all centers'**
+  String get seeAllCentersA11y;
+
+  /// Title when no teachers are listed in the area.
+  ///
+  /// In en, this message translates to:
+  /// **'No teachers listed in {area} yet'**
+  String homeEmptyTeachersTitle(String area);
+
+  /// Explanation when no teachers are listed in the area.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re adding verified teachers. Try another area or explore all teachers.'**
+  String get homeEmptyTeachersBody;
+
+  /// Action that opens Explore without an area filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore all teachers'**
+  String get homeEmptyTeachersAction;
+
+  /// Title when no centers are listed in the area.
+  ///
+  /// In en, this message translates to:
+  /// **'No centers listed in {area} yet'**
+  String homeEmptyCentersTitle(String area);
+
+  /// Explanation when no centers are listed in the area.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another area or explore all centers.'**
+  String get homeEmptyCentersBody;
+
+  /// Action that opens Explore Centers without an area filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore all centers'**
+  String get homeEmptyCentersAction;
+
+  /// Button that opens the area picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Change area'**
+  String get homeChangeArea;
+
+  /// Title of the prompt shown when no area is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your area'**
+  String get homeNoAreaTitle;
+
+  /// Text of the prompt shown when no area is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your area to see teachers and centers near you.'**
+  String get homeNoAreaBody;
+
+  /// Title of the error card of the teachers section.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load teachers'**
+  String get homeErrorTeachers;
+
+  /// Title of the error card of the centers section.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load centers'**
+  String get homeErrorCenters;
+
+  /// Button that repeats a failed request.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// Title of a full-page error.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorTitle;
+
+  /// Text of the Home full-page error.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your home page. Please try again.'**
+  String get homeErrorBody;
+
+  /// Title of the offline state.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get offlineTitle;
+
+  /// Text of the offline state.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get offlineBody;
+
+  /// Message when pull-to-refresh fails and earlier results stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t refresh. Showing earlier results.'**
+  String get refreshFailed;
 }
 
 class _AppLocalizationsDelegate

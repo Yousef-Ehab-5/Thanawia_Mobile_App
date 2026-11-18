@@ -19,6 +19,40 @@ abstract final class RoutePaths {
   /// The [locationQuery] value for online classes.
   static const String onlineLocation = 'online';
 
+  /// The Explore tab path.
+  static const String explorePath = '/explore';
+
+  /// Query parameters of an Explore link (S04 §5). Explore reads them when it
+  /// opens; the student's own area and grade are its defaults.
+  static const String exploreTabQuery = 'tab';
+  static const String exploreSubjectQuery = 'subject';
+  static const String exploreFocusQuery = 'focus';
+  static const String exploreAreaQuery = 'area';
+
+  /// Values of the Explore link parameters.
+  static const String centersTab = 'centers';
+  static const String focusSearch = 'search';
+  static const String allAreas = 'all';
+
+  /// A link into Explore: the Teachers tab by default, or [centers]; filtered
+  /// by [subject] (a subject ID); with the search field focused
+  /// ([focusSearchField]); or without the area filter ([allAreas]).
+  static String explore({
+    bool centers = false,
+    String? subject,
+    bool focusSearchField = false,
+    bool allAreas = false,
+  }) {
+    final query = <String, String>{
+      if (centers) exploreTabQuery: centersTab,
+      exploreSubjectQuery: ?subject,
+      if (focusSearchField) exploreFocusQuery: focusSearch,
+      if (allAreas) exploreAreaQuery: RoutePaths.allAreas,
+    };
+    if (query.isEmpty) return explorePath;
+    return '$explorePath?${Uri(queryParameters: query).query}';
+  }
+
   /// A teacher profile, optionally with a location pre-selected.
   static String teacher(String teacherId, {String? location}) => _path(
     'teachers',

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:thanawia/app.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
@@ -15,17 +14,11 @@ import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_s
 import 'package:thanawia/routing/app_router.dart';
 
 import '../helpers/app_fonts.dart';
+import '../helpers/app_harness.dart';
 import '../helpers/screen_size.dart';
 
-Future<ProviderContainer> _startApp(WidgetTester tester) async {
-  final container = ProviderContainer();
-  addTearDown(container.dispose);
-  await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const ThanawiaApp()),
-  );
-  await tester.pumpAndSettle();
-  return container;
-}
+Future<ProviderContainer> _startApp(WidgetTester tester) =>
+    startThanawia(tester);
 
 Finder _tab(String label, int position) =>
     find.bySemanticsLabel('$label, tab, $position of 4');
@@ -213,6 +206,14 @@ void main() {
       await tester.pump();
     }
 
+    /// Opens Explore, a page with nothing focusable, with no focus anywhere.
+    Future<void> startOnEmptyPage(WidgetTester tester) async {
+      await tester.tap(_tab('Explore', 2));
+      await tester.pumpAndSettle();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+    }
+
     Future<void> shiftTab(WidgetTester tester) async {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -222,7 +223,7 @@ void main() {
 
     /// Presses Tab until a navigation tab has focus; returns the presses used.
     Future<int> tabIntoNavigation(WidgetTester tester) async {
-      for (var presses = 1; presses <= 6; presses++) {
+      for (var presses = 1; presses <= 40; presses++) {
         await press(tester, LogicalKeyboardKey.tab);
         if (focusedTab(tester) != null) return presses;
       }
@@ -242,11 +243,19 @@ void main() {
 
         final presses = await tabIntoNavigation(tester);
         expect(presses, greaterThan(0), reason: 'navigation reachable');
-        expect(
-          presses,
-          label == 'Profile' ? 2 : 1,
-          reason: 'page content first (Profile: its link), then the tabs',
-        );
+        if (label == 'Home') {
+          expect(
+            presses,
+            greaterThan(1),
+            reason: "Home's own controls come first, then the tabs",
+          );
+        } else {
+          expect(
+            presses,
+            label == 'Profile' ? 2 : 1,
+            reason: 'page content first (Profile: its link), then the tabs',
+          );
+        }
         expect(
           focusedTab(tester),
           'Home',
@@ -279,6 +288,7 @@ void main() {
     ) async {
       setPhoneScreen(tester, widthDp: 393);
       await _startApp(tester);
+      await startOnEmptyPage(tester);
       await tabIntoNavigation(tester);
       final forward = <String?>[focusedTab(tester)];
       for (var i = 0; i < 3; i++) {
@@ -304,6 +314,7 @@ void main() {
       ) async {
         setPhoneScreen(tester, widthDp: 393);
         final container = await _startApp(tester);
+        await startOnEmptyPage(tester);
         await tabIntoNavigation(tester); // Home tab
         await press(tester, LogicalKeyboardKey.tab); // Explore
         await press(tester, LogicalKeyboardKey.tab); // Saved
@@ -323,6 +334,7 @@ void main() {
     ) async {
       setPhoneScreen(tester, widthDp: 393);
       await _startApp(tester);
+      await startOnEmptyPage(tester);
       await tabIntoNavigation(tester); // Home
       await press(tester, LogicalKeyboardKey.tab); // Explore
       final explore = tester.getSemantics(_tab('Explore', 2)).flagsCollection;
@@ -336,6 +348,7 @@ void main() {
     testWidgets('the focused tab shows the focus ring', (tester) async {
       setPhoneScreen(tester, widthDp: 393);
       await _startApp(tester);
+      await startOnEmptyPage(tester);
       await tabIntoNavigation(tester);
       await tester.pump();
       final ring = find.descendant(
@@ -390,6 +403,7 @@ void main() {
     testWidgets('Android back still works after keyboard use', (tester) async {
       setPhoneScreen(tester, widthDp: 393);
       final container = await _startApp(tester);
+      await startOnEmptyPage(tester);
       await tabIntoNavigation(tester);
       await press(tester, LogicalKeyboardKey.tab); // Explore
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);

@@ -24,6 +24,9 @@ Future<T?> showAppModalSheet<T>({
   final largeText = media.textScaler.scale(1) >= 1.3;
   return showModalBottomSheet<T>(
     context: context,
+    // Above the tab shell, so the floating bottom navigation (G0-11) never
+    // covers the sheet's last rows or takes their taps.
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     constraints: BoxConstraints(

@@ -117,6 +117,10 @@ class AppSubjectTile extends StatelessWidget {
     super.key,
   });
 
+  /// Side padding: small so that a word such as "Chemistry" fits one line in
+  /// the narrowest equal tile (84 dp) instead of breaking mid-word.
+  static const double sidePadding = AppSpacing.s4;
+
   final AppSubjectGlyph glyph;
   final String label;
   final VoidCallback? onTap;
@@ -136,7 +140,7 @@ class AppSubjectTile extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 80, minWidth: 84),
           child: Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.s8,
+              horizontal: sidePadding,
               vertical: AppSpacing.s12,
             ),
             child: Column(

@@ -59,6 +59,7 @@ List<Override> _dataSourceOverrides() {
       (ref) => DemoListingsRepository(clock: ref.watch(clockProvider)),
     ),
     profileRepositoryProvider.overrideWith((ref) => DemoProfileRepository()),
+    demoDataActiveProvider.overrideWithValue(true),
   ];
 }
 

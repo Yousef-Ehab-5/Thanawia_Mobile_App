@@ -316,4 +316,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthDec => 'Dec';
+
+  @override
+  String get demoContentCaption => 'Demo content';
+
+  @override
+  String get homeAreaChoose => 'Choose area';
+
+  @override
+  String homeAreaA11y(String area) {
+    return 'Area: $area. Change area';
+  }
+
+  @override
+  String homeAreaChanged(String area) {
+    return 'Showing results for $area';
+  }
+
+  @override
+  String get chooseAreaTitle => 'Choose area';
+
+  @override
+  String get closeAreaOptions => 'Close area options';
+
+  @override
+  String get searchPlaceholder => 'Teacher, subject, or center';
+
+  @override
+  String get searchPlaceholderShort => 'Search';
+
+  @override
+  String get searchA11y => 'Search teachers, subjects, or centers';
+
+  @override
+  String get homeTeachersTitle => 'Explore teachers';
+
+  @override
+  String get homeCentersTitle => 'Explore centers';
+
+  @override
+  String get seeAll => 'See all';
+
+  @override
+  String get seeAllTeachersA11y => 'See all teachers';
+
+  @override
+  String get seeAllCentersA11y => 'See all centers';
+
+  @override
+  String homeEmptyTeachersTitle(String area) {
+    return 'No teachers listed in $area yet';
+  }
+
+  @override
+  String get homeEmptyTeachersBody =>
+      'We\'re adding verified teachers. Try another area or explore all teachers.';
+
+  @override
+  String get homeEmptyTeachersAction => 'Explore all teachers';
+
+  @override
+  String homeEmptyCentersTitle(String area) {
+    return 'No centers listed in $area yet';
+  }
+
+  @override
+  String get homeEmptyCentersBody => 'Try another area or explore all centers.';
+
+  @override
+  String get homeEmptyCentersAction => 'Explore all centers';
+
+  @override
+  String get homeChangeArea => 'Change area';
+
+  @override
+  String get homeNoAreaTitle => 'Choose your area';
+
+  @override
+  String get homeNoAreaBody =>
+      'Pick your area to see teachers and centers near you.';
+
+  @override
+  String get homeErrorTeachers => 'Couldn\'t load teachers';
+
+  @override
+  String get homeErrorCenters => 'Couldn\'t load centers';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get errorTitle => 'Something went wrong';
+
+  @override
+  String get homeErrorBody =>
+      'We couldn\'t load your home page. Please try again.';
+
+  @override
+  String get offlineTitle => 'You\'re offline';
+
+  @override
+  String get offlineBody => 'Check your connection and try again.';
+
+  @override
+  String get refreshFailed => 'Couldn\'t refresh. Showing earlier results.';
 }

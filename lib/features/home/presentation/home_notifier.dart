@@ -1,0 +1,419 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:thanawia/core/collection_equality.dart';
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/core/section_state.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/listings/listing_query.dart';
+import 'package:thanawia/data/listings/listings_repository.dart';
+import 'package:thanawia/data/models/area.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/offering.dart';
+import 'package:thanawia/data/models/subject.dart';
+import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/display/display_formatters.dart';
+import 'package:thanawia/display/display_providers.dart';
+import 'package:thanawia/display/listing_card_data.dart';
+
+/// How many teachers and centers Home shows (S04 H-1, H-5).
+const int homeTeacherCount = 2;
+const int homeCenterCount = 2;
+
+/// A subject shortcut tile.
+@immutable
+final class SubjectTileData {
+  const SubjectTileData({required this.id, required this.name});
+
+  final SubjectId id;
+  final String name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SubjectTileData && other.id == id && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(id, name);
+}
+
+/// A row of the area picker.
+@immutable
+final class AreaOption {
+  const AreaOption({required this.id, required this.label});
+
+  final AreaId id;
+
+  /// "Shoubra, Cairo".
+  final String label;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AreaOption && other.id == id && other.label == label;
+
+  @override
+  int get hashCode => Object.hash(id, label);
+}
+
+/// Everything Home shows, display-ready (S04 §9). The View only renders it.
+@immutable
+final class HomeState {
+  const HomeState({
+    required this.showDemoCaption,
+    required this.needsArea,
+    required this.subjects,
+    required this.teachers,
+    required this.centers,
+    this.areaId,
+    this.areaLabel,
+    this.areaName,
+    this.areas = const [],
+  });
+
+  /// Demo builds show "Demo content" under the brand bar.
+  final bool showDemoCaption;
+
+  /// No area is chosen: teachers and centers are replaced by a prompt.
+  final bool needsArea;
+
+  final AreaId? areaId;
+
+  /// "Shoubra, Cairo", or `null` while unknown ("Choose area").
+  final String? areaLabel;
+
+  /// "Shoubra": used in the empty-state titles.
+  final String? areaName;
+
+  /// The area picker's rows.
+  final List<AreaOption> areas;
+
+  final SectionState<List<SubjectTileData>> subjects;
+  final SectionState<List<TeacherCardData>> teachers;
+  final SectionState<List<CenterCardData>> centers;
+
+  /// There is nothing to refresh against: the next request is a first one.
+  bool get isLoading =>
+      subjects is SectionLoading ||
+      teachers is SectionLoading ||
+      centers is SectionLoading;
+
+  /// Teachers and centers both failed (the page-level error cases, S04 §6.6).
+  bool get contentFailed =>
+      !needsArea && teachers is SectionError && centers is SectionError;
+
+  /// Teachers and centers both failed because there is no connection. Nothing
+  /// is saved on the device, so this is always the "nothing saved" case.
+  bool get contentOffline =>
+      contentFailed &&
+      (teachers as SectionError).isOffline &&
+      (centers as SectionError).isOffline;
+
+  /// Teachers and centers are both empty in the area (S04 §6.3).
+  bool get contentEmpty =>
+      !needsArea && teachers is SectionEmpty && centers is SectionEmpty;
+
+  HomeState copyWith({
+    bool? needsArea,
+    SectionState<List<SubjectTileData>>? subjects,
+    SectionState<List<TeacherCardData>>? teachers,
+    SectionState<List<CenterCardData>>? centers,
+    AreaId? areaId,
+    String? areaLabel,
+    String? areaName,
+    List<AreaOption>? areas,
+  }) => HomeState(
+    showDemoCaption: showDemoCaption,
+    needsArea: needsArea ?? this.needsArea,
+    subjects: subjects ?? this.subjects,
+    teachers: teachers ?? this.teachers,
+    centers: centers ?? this.centers,
+    areaId: areaId ?? this.areaId,
+    areaLabel: areaLabel ?? this.areaLabel,
+    areaName: areaName ?? this.areaName,
+    areas: areas ?? this.areas,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is HomeState &&
+      other.showDemoCaption == showDemoCaption &&
+      other.needsArea == needsArea &&
+      other.areaId == areaId &&
+      other.areaLabel == areaLabel &&
+      other.areaName == areaName &&
+      listsEqual(other.areas, areas) &&
+      other.subjects == subjects &&
+      other.teachers == teachers &&
+      other.centers == centers;
+
+  @override
+  int get hashCode => Object.hash(
+    showDemoCaption,
+    needsArea,
+    areaId,
+    areaLabel,
+    areaName,
+    Object.hashAll(areas),
+    subjects,
+    teachers,
+    centers,
+  );
+}
+
+/// Home's ViewModel (ADR-001): owns the state above and talks only to
+/// repositories. Each section loads on its own, so one failure never blanks the
+/// page (S04 §6).
+///
+/// **Selection (S04 H-2):**
+/// - *Teachers:* in-person offerings at a branch in the student's area, for the
+///   student's grade, most recently verified first then by name, the first two.
+///   Online-only teachers are not shown on Home. The price is the lowest
+///   per-session price in that area ("From …" only if prices differ).
+/// - *Centers:* centers with a published branch in the area, most recently
+///   verified first then by name, the first two.
+/// - *Subjects:* all subjects in curriculum order (filtering by grade needs
+///   the real grade/subject list, decision D8).
+final homeNotifierProvider =
+    NotifierProvider.autoDispose<HomeNotifier, HomeState>(HomeNotifier.new);
+
+class HomeNotifier extends Notifier<HomeState> {
+  int _generation = 0;
+  StudentPreferences _preferences = const StudentPreferences();
+
+  @override
+  HomeState build() {
+    final demo = ref.watch(demoDataActiveProvider);
+    final preferences = ref.watch(studentPreferencesProvider);
+    final generation = ++_generation;
+    final initial = HomeState(
+      showDemoCaption: demo,
+      needsArea: false,
+      subjects: const SectionLoading(),
+      teachers: const SectionLoading(),
+      centers: const SectionLoading(),
+    );
+    switch (preferences) {
+      case AsyncData(:final value):
+        _preferences = value;
+        scheduleMicrotask(() => _load(value, generation));
+        final noArea = value.areaId == null;
+        return initial.copyWith(
+          needsArea: noArea,
+          areaId: value.areaId,
+          teachers: noArea ? const SectionEmpty() : null,
+          centers: noArea ? const SectionEmpty() : null,
+        );
+      case AsyncError(:final error):
+        final failure = UnexpectedFailure(error);
+        return initial.copyWith(
+          subjects: SectionError(failure),
+          teachers: SectionError(failure),
+          centers: SectionError(failure),
+        );
+      case AsyncLoading():
+        return initial;
+    }
+  }
+
+  bool _current(int generation) => ref.mounted && generation == _generation;
+
+  // --- loading -------------------------------------------------------------
+
+  void _load(StudentPreferences preferences, int generation) {
+    final listings = ref.read(listingsRepositoryProvider);
+    final formatters = ref.read(displayFormattersProvider);
+    unawaited(
+      _fetchReference(listings, formatters).then((result) {
+        if (_current(generation)) _applyReference(result);
+      }),
+    );
+    if (preferences.areaId == null) return;
+    unawaited(
+      _fetchTeachers(listings, formatters, preferences).then((result) {
+        if (_current(generation)) _applyTeachers(result);
+      }),
+    );
+    unawaited(
+      _fetchCenters(listings, formatters, preferences).then((result) {
+        if (_current(generation)) _applyCenters(result);
+      }),
+    );
+  }
+
+  Future<Result<(List<Area>, List<Subject>)>> _fetchReference(
+    ListingsRepository listings,
+    DisplayFormatters formatters,
+  ) async {
+    final areas = await listings.areas();
+    final subjects = await listings.subjects();
+    return switch ((areas, subjects)) {
+      (Ok(value: final a), Ok(value: final s)) => Ok((a, s)),
+      (Err(:final failure), _) => Err(failure),
+      (_, Err(:final failure)) => Err(failure),
+    };
+  }
+
+  Future<Result<List<TeacherCardData>>> _fetchTeachers(
+    ListingsRepository listings,
+    DisplayFormatters formatters,
+    StudentPreferences preferences,
+  ) async {
+    final result = await listings.searchTeachers(
+      TeacherSearch(
+        filters: ListingFilters(
+          areaId: preferences.areaId,
+          gradeId: preferences.gradeId,
+        ),
+        modes: {TeachingMode.inPerson},
+        sort: TeacherSort.recentlyVerified,
+        page: PageRequest(limit: homeTeacherCount),
+      ),
+    );
+    return switch (result) {
+      Ok(:final value) => Ok([
+        for (final teacher in value.items)
+          buildTeacherCard(
+            teacher,
+            formatters,
+            activeAreaId: preferences.areaId,
+            compact: true,
+          ),
+      ]),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  Future<Result<List<CenterCardData>>> _fetchCenters(
+    ListingsRepository listings,
+    DisplayFormatters formatters,
+    StudentPreferences preferences,
+  ) async {
+    final result = await listings.searchCenters(
+      CenterSearch(
+        filters: ListingFilters(areaId: preferences.areaId),
+        sort: CenterSort.recentlyVerified,
+        page: PageRequest(limit: homeCenterCount),
+      ),
+    );
+    return switch (result) {
+      Ok(:final value) => Ok([
+        for (final center in value.items)
+          buildCenterCard(center, formatters, compact: true),
+      ]),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  // --- applying results ----------------------------------------------------
+
+  void _applyReference(Result<(List<Area>, List<Subject>)> result) {
+    switch (result) {
+      case Ok(value: (final areas, final subjects)):
+        final formatters = ref.read(displayFormattersProvider);
+        final options = [
+          for (final area in areas)
+            AreaOption(id: area.id, label: formatters.areaLabel(area)),
+        ];
+        final chosen = areas.where((a) => a.id == _preferences.areaId);
+        state = state.copyWith(
+          areas: options,
+          areaLabel: chosen.isEmpty ? null : formatters.areaLabel(chosen.first),
+          areaName: chosen.isEmpty ? null : chosen.first.name,
+          // A saved area that no longer exists counts as "not chosen".
+          needsArea: _preferences.areaId == null || chosen.isEmpty,
+          subjects: SectionState.fromResult(
+            Ok([
+              for (final subject in subjects)
+                SubjectTileData(id: subject.id, name: subject.name),
+            ]),
+          ),
+        );
+      case Err(:final failure):
+        state = state.copyWith(subjects: SectionError(failure));
+    }
+  }
+
+  void _applyTeachers(Result<List<TeacherCardData>> result) {
+    state = state.copyWith(teachers: SectionState.fromResult(result));
+  }
+
+  void _applyCenters(Result<List<CenterCardData>> result) {
+    state = state.copyWith(centers: SectionState.fromResult(result));
+  }
+
+  // --- intents -------------------------------------------------------------
+
+  /// Repeats everything (the full-page "Try again").
+  void retryAll() => ref.invalidateSelf();
+
+  /// Repeats the teachers section only.
+  Future<void> retryTeachers() async {
+    final generation = _generation;
+    state = state.copyWith(teachers: const SectionLoading());
+    final result = await _fetchTeachers(
+      ref.read(listingsRepositoryProvider),
+      ref.read(displayFormattersProvider),
+      _preferences,
+    );
+    if (_current(generation)) _applyTeachers(result);
+  }
+
+  /// Repeats the centers section only.
+  Future<void> retryCenters() async {
+    final generation = _generation;
+    state = state.copyWith(centers: const SectionLoading());
+    final result = await _fetchCenters(
+      ref.read(listingsRepositoryProvider),
+      ref.read(displayFormattersProvider),
+      _preferences,
+    );
+    if (_current(generation)) _applyCenters(result);
+  }
+
+  /// Pull to refresh (S04 §6.2). The page keeps showing what it has while the
+  /// requests run. A section that fails keeps its earlier content. Returns
+  /// `false` if anything failed, so the View can say "Couldn't refresh.
+  /// Showing earlier results."
+  Future<bool> refresh() async {
+    final generation = _generation;
+    final preferences = _preferences;
+    final listings = ref.read(listingsRepositoryProvider);
+    final formatters = ref.read(displayFormattersProvider);
+    final hasArea = preferences.areaId != null;
+    final reference = await _fetchReference(listings, formatters);
+    final teachers = hasArea
+        ? await _fetchTeachers(listings, formatters, preferences)
+        : null;
+    final centers = hasArea
+        ? await _fetchCenters(listings, formatters, preferences)
+        : null;
+    if (!_current(generation)) return true;
+
+    var succeeded = true;
+    if (reference is Ok) {
+      _applyReference(reference);
+    } else {
+      succeeded = false;
+      if (state.subjects is! SectionData) _applyReference(reference);
+    }
+    if (teachers != null) {
+      if (teachers is Ok || state.teachers is! SectionData) {
+        _applyTeachers(teachers);
+      }
+      succeeded = succeeded && teachers is Ok;
+    }
+    if (centers != null) {
+      if (centers is Ok || state.centers is! SectionData) {
+        _applyCenters(centers);
+      }
+      succeeded = succeeded && centers is Ok;
+    }
+    return succeeded;
+  }
+
+  /// Changes the student's area; Home reloads for it. Returns the failure if it
+  /// could not be saved (the area then stays as it was).
+  Future<Failure?> changeArea(AreaId areaId) =>
+      ref.read(studentPreferencesProvider.notifier).changeArea(areaId);
+}

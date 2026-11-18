@@ -27,7 +27,7 @@ class AppStateView extends StatelessWidget {
   const AppStateView({
     required this.icon,
     required this.title,
-    required this.message,
+    this.message,
     this.tone = AppStateTone.neutral,
     this.actionLabel,
     this.onAction,
@@ -41,7 +41,10 @@ class AppStateView extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String message;
+
+  /// The explanation under the title; `null` for title-only cards (the Home
+  /// section error card).
+  final String? message;
   final AppStateTone tone;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -83,14 +86,16 @@ class AppStateView extends StatelessWidget {
             style: context.appText.titleMedium,
           ),
         ),
-        const SizedBox(height: AppSpacing.s8),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: context.appText.bodyMedium.copyWith(
-            color: colors.textSecondary,
+        if (message != null) ...[
+          const SizedBox(height: AppSpacing.s8),
+          Text(
+            message!,
+            textAlign: TextAlign.center,
+            style: context.appText.bodyMedium.copyWith(
+              color: colors.textSecondary,
+            ),
           ),
-        ),
+        ],
         if (actionLabel != null) ...[
           const SizedBox(height: AppSpacing.s16),
           _action(),

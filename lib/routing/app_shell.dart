@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
+import 'package:thanawia/display/tab_reselect.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
 import 'package:thanawia/routing/app_keyboard_traversal.dart';
 
 /// The tab shell: the current tab's page under the floating bottom navigation.
 ///
 /// - Each tab keeps its own page stack and state ([StatefulShellRoute.indexedStack]).
-/// - Tapping the current tab returns that tab to its first page.
+/// - Tapping the current tab returns that tab to its first page, and tells the
+///   page ([tabReselectProvider]) so Home and Explore can scroll to the top.
 /// - **Android back:** inside a tab, back pops that tab's pages first (go_router).
 ///   On the first page of Explore, Saved or Profile, back switches to Home. On
 ///   Home, back leaves the app.
@@ -62,7 +65,15 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _selectTab(int index) {
-    _shell.goBranch(index, initialLocation: index == _shell.currentIndex);
+    final reselected = index == _shell.currentIndex;
+    _shell.goBranch(index, initialLocation: reselected);
+    if (reselected) {
+      // Home and Explore scroll to the top when their tab is tapped again.
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(tabReselectProvider.notifier).reselected(index);
+    }
   }
 
   @override

@@ -1,0 +1,122 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:thanawia/app.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/demo/demo_listings_repository.dart';
+import 'package:thanawia/data/demo/demo_profile_repository.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/listings/listing_query.dart';
+import 'package:thanawia/data/listings/listing_read_models.dart';
+import 'package:thanawia/data/listings/listings_repository.dart';
+import 'package:thanawia/data/models/area.dart';
+import 'package:thanawia/data/models/grade.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/subject.dart';
+import 'package:thanawia/data/profile/profile_repository.dart';
+
+/// The same wiring `bootstrap.dart` uses in debug builds: the demo repositories
+/// and a fixed clock (17 Nov 2026, noon UTC), so results are deterministic.
+List<Override> demoOverrides({
+  ListingsRepository? listings,
+  ProfileRepository? profile,
+  bool demoContent = true,
+}) {
+  final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
+  return [
+    clockProvider.overrideWithValue(clock),
+    listingsRepositoryProvider.overrideWithValue(
+      listings ?? DemoListingsRepository(clock: clock),
+    ),
+    profileRepositoryProvider.overrideWithValue(
+      profile ?? DemoProfileRepository(),
+    ),
+    demoDataActiveProvider.overrideWithValue(demoContent),
+  ];
+}
+
+/// Starts the whole app on the demo data (or the given overrides) and settles.
+Future<ProviderContainer> startThanawia(
+  WidgetTester tester, {
+  List<Override>? overrides,
+  bool settle = true,
+}) async {
+  final container = ProviderContainer(overrides: overrides ?? demoOverrides());
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const ThanawiaApp()),
+  );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    // For tests of loading states, where skeletons animate forever.
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return container;
+}
+
+/// A listings repository that behaves like [base] but can fail selected
+/// requests or hold them back, to test Home's loading, error and offline
+/// states.
+class ConfigurableListings implements ListingsRepository {
+  ConfigurableListings(
+    this.base, {
+    this.teachersFailure,
+    this.centersFailure,
+    this.referenceFailure,
+  });
+
+  final ListingsRepository base;
+
+  /// Searching teachers fails with this, while set.
+  Failure? teachersFailure;
+  Failure? centersFailure;
+
+  /// Listing subjects and areas fails with this, while set.
+  Failure? referenceFailure;
+
+  /// While set, teacher and center searches wait for it to complete.
+  Future<void>? hold;
+
+  @override
+  Future<Result<List<Subject>>> subjects() async =>
+      referenceFailure != null ? Err(referenceFailure!) : base.subjects();
+
+  @override
+  Future<Result<List<Area>>> areas() async =>
+      referenceFailure != null ? Err(referenceFailure!) : base.areas();
+
+  @override
+  Future<Result<List<Grade>>> grades() => base.grades();
+
+  @override
+  Future<Result<ListingPage<TeacherSummary>>> searchTeachers(
+    TeacherSearch search,
+  ) async {
+    await hold;
+    final failure = teachersFailure;
+    return failure != null ? Err(failure) : base.searchTeachers(search);
+  }
+
+  @override
+  Future<Result<ListingPage<CenterSummary>>> searchCenters(
+    CenterSearch search,
+  ) async {
+    await hold;
+    final failure = centersFailure;
+    return failure != null ? Err(failure) : base.searchCenters(search);
+  }
+
+  @override
+  Future<Result<TeacherProfile>> teacherProfile(TeacherId id) =>
+      base.teacherProfile(id);
+
+  @override
+  Future<Result<CenterProfile>> centerProfile(CenterId id) =>
+      base.centerProfile(id);
+}
+
+/// A [DemoListingsRepository] on the fixed clock.
+DemoListingsRepository demoListings() =>
+    DemoListingsRepository(clock: FixedClock(DateTime.utc(2026, 11, 17, 12)));
