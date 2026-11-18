@@ -30,7 +30,7 @@ Every element leads into the discovery flow: **Home → Explore → Teacher prof
 | Brand mark + "Thanawia" top-left | §4.1 Brand bar | ✔ position, weight, blue book mark |
 | "Shoubra, Cairo" + pin + chevron top-right | §4.1 Location selector | ✔ no background, pin in blue |
 | Search field "Teacher, subject, or center" | §4.3 | ✔ full width, white with subtle border (owner decision) |
-| 4 subject tiles (Physics, Chemistry, Math, English) | §4.4 | ✔ pale-blue tiles, blue outline icons, labels below |
+| Subject tiles (Physics, Chemistry, Math, English; **plus Arabic and Biology**, decision H-8) | §4.4 | ✔ pale-blue tiles, blue outline icons, labels below |
 | "Explore teachers" + "See all" | §4.5 | ✔ two photo-top cards side by side |
 | "Explore centers" + "See all" | §4.6 | ✔ full-width cover card with name + branch |
 | Bottom navigation Home · Explore · Saved · Profile | §4.8 | ✔ Home active (filled blue icon + blue label) |
@@ -111,15 +111,17 @@ Dark icons on white on both platforms. Content starts below the status bar and a
 
 ### 4.4 Subject tiles
 - Tiles per design system §7.7: 80 tall, pale blue, icon 28 `primary` above `labelMedium` navy label; Physics uses the custom atom icon.
-- **Content:** the subjects available for the student's selected grade, in fixed curriculum order. Demo: **Physics, Chemistry, Math, English** (as in the reference). The final list depends on the grade list (D8).
+- **Content:** one tile per subject the repository returns, in fixed curriculum order. Demo: **Physics, Chemistry, Math, English, Arabic, Biology** (Arabic and Biology added by decision H-8). This is **not** the final catalog: more Egyptian secondary-school subjects can be added as data (a subject record with an English name, curriculum order and an icon key) without changing Home. Showing only the subjects eligible for the student's grade or educational track stays deferred to D8 until the curriculum rules are confirmed.
+- **Icons:** chosen by the subject's icon key (design system §5): Physics atom, Chemistry flask, Math calculator, English open book, **Arabic quill and scroll** (`history_edu`), **Biology microscope** (`biotech`). A missing or unknown key shows the neutral school icon.
 - **Layout:**
-  - ≤ 4 subjects: they fill the row equally (gap 8).
-  - More than 4 subjects, screens < 360 dp, or text ≥ 130%: the row **scrolls horizontally**. Tiles are min 84 dp and grow to fit their label. The next tile peeks, showing there is more.
-- **Tap:** opens **Explore → Teachers** filtered by that subject (filter chip "Physics" shown, area filter = selected area).
+  - Equal tiles (gap 8) only when every label fits on one line in an equal-width tile (≥ 84 dp); with the 8-dp side padding this is a few subjects at the widest phones.
+  - Otherwise (six subjects, screens < 360 dp, or text ≥ 130%) the row **scrolls horizontally**. Tiles are min 84 dp, grow to fit their label, and keep 8-dp side padding; labels never break mid-word. A thin **scroll bar under the row** shows that more subjects are available and how far the row has scrolled; the next tile also peeks when it fits.
+- **Tap:** opens **Explore → Teachers** with that subject preselected (`/explore?subject=<id>`; filter chip shown, area filter = selected area). A subject with no listings leads to Explore's empty state; **no listings are invented** to fill a subject.
 - Screen reader: "Physics, button". Icons are hidden from screen readers.
 
 ### 4.5 "Explore teachers" section
 - **Header:** "Explore teachers" (`titleLarge`) + **"See all"** link (accessible name "See all teachers").
+- **One or two cards (H-9):** two teachers: two grid cards in one row (equal heights). **Exactly one** teacher: one **full-width list card** (the Explore list card, design system §7.8) instead of a half-empty row.
   - "See all" opens **Explore → Teachers** with the area filter = selected area.
 - **Content:** grid cards per design system §7.8. **2 cards in one row** (H-1), photo 4:3, equal heights, price anchored to the bottom.
 - **Which teachers (H-2):**
@@ -262,7 +264,7 @@ Rules come from the design system (§11), applied to Home:
 
 | Condition | Behavior |
 |---|---|
-| 393 dp / 360 dp, text 100% | Layout as in §3. Teacher grid: 2 columns. Subject tiles: 4 equal tiles. |
+| 393 dp / 360 dp, text 100% | Layout as in §3. Teacher grid: 2 columns (one teacher: one full-width list card). Subject tiles: scrolling row with scroll bar (equal tiles only when every label fits). |
 | < 360 dp (e.g. 320) **or** text ≥ 130% | Teacher grid: **1 column** (cards full width, photo 4:3). Subject tiles: horizontal scroll. Book cards widen with text size. |
 | Brand and area don't fit on one line | Location selector wraps below the brand mark. |
 | Section title and "See all" don't fit on one line (e.g. "Books & materials" at 320 dp, 200%) | "See all" wraps below the title, left-aligned; the title wraps by word (design-system addition, H-7). |
@@ -326,7 +328,7 @@ All strings go through l10n (English ARB). `{…}` = placeholder.
 | `demoItemA11y` | Demo item. |
 | `searchPlaceholder` | Teacher, subject, or center |
 | `searchA11y` | Search teachers, subjects, or centers |
-| `subjectPhysics` / `subjectChemistry` / `subjectMath` / `subjectEnglish` | Physics / Chemistry / Math / English |
+| `subjectPhysics` / `subjectChemistry` / `subjectMath` / `subjectEnglish` / `subjectArabic` / `subjectBiology` | Physics / Chemistry / Math / English / Arabic / Biology. *Implementation note:* subject names are English data from the subject repository (the Supabase table later), not ARB strings, so a new subject needs no ARB change; the `subject…` keys are not used. |
 | `homeTeachersTitle` | Explore teachers |
 | `homeCentersTitle` | Explore centers |
 | `homeBooksTitle` | Books & materials |
@@ -393,6 +395,8 @@ Numbers use Western digits and a comma for thousands ("EGP 1,250"). Prices have 
 | **H-5** | Up to **2 center cards** on Home | Approve |
 | **H-6** | Brand bar and search **scroll away** with the content (as in the reference) rather than staying pinned | Approve |
 | **H-7** | Two small design-system additions found while building this preview: (a) a **compact inline state card** (64-dp circle) for section-level empty and error states; (b) **section headers wrap** "See all" below the title when they don't fit | Approve. I'll add both to `design-system.md` §7.14 and §7.18 when Home is approved |
+| **H-8** | **Add Arabic and Biology** to the subject tiles (owner, Step 4.2 revision, 18 Nov 2026). Not the final catalog: the data and UI take more subjects without rewriting Home. Grade- and track-specific eligibility stays deferred to D8. No demo teachers, centers, schedules or prices are added for the new subjects. Scrolling row with the original 8-dp tile padding and a visible scroll bar | ✅ Approved |
+| **H-9** | **One teacher on Home** uses a full-width list card instead of half a row; two teachers keep the two-column grid (owner, Step 4.2 revision, 18 Nov 2026) | ✅ Approved |
 
 ## 13. Verification results (13 Nov 2026)
 

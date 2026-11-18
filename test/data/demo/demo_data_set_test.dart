@@ -30,6 +30,30 @@ void main() {
         'Chemistry',
         'Math',
         'English',
+        'Arabic',
+        'Biology',
+      ]);
+    });
+
+    test('Arabic and Biology are listed without any invented offerings', () {
+      final used = {for (final o in data.offerings) o.subjectId};
+      expect(used, isNot(contains(DemoIds.arabic)));
+      expect(used, isNot(contains(DemoIds.biology)));
+      expect(
+        data.teachers.map((t) => t.mainSubjectId),
+        isNot(anyOf(contains(DemoIds.arabic), contains(DemoIds.biology))),
+      );
+    });
+
+    test('every subject has an icon key', () {
+      final keys = data.subjects.map((s) => s.iconKey).toList();
+      expect(keys, [
+        'atom',
+        'flask',
+        'calculator',
+        'book',
+        'quill',
+        'microscope',
       ]);
     });
   });

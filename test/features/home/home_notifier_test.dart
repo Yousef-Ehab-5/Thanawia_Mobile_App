@@ -78,6 +78,20 @@ void main() {
         'Chemistry',
         'Math',
         'English',
+        'Arabic',
+        'Biology',
+      ]);
+    });
+
+    test('tiles carry the subject icon key from the repository', () async {
+      final home = await _settled(_container(_with()));
+      expect(_data(home.subjects).map((s) => s.iconKey), [
+        'atom',
+        'flask',
+        'calculator',
+        'book',
+        'quill',
+        'microscope',
       ]);
     });
 

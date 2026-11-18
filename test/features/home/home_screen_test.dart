@@ -10,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
+import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
+import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
@@ -18,6 +20,7 @@ import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_price.dart';
 import 'package:thanawia/design_system/widgets/app_subject.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
+import 'package:thanawia/features/home/presentation/widgets/home_sections.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_router.dart';
 
@@ -30,6 +33,21 @@ import '../../helpers/screen_size.dart';
 // approved sizes.
 
 const _nbsp = ' ';
+
+/// The subjects Home shows, in order, with the Explore link each one opens.
+const _subjects = [
+  ('Physics', 'physics'),
+  ('Chemistry', 'chemistry'),
+  ('Math', 'math'),
+  ('English', 'english'),
+  ('Arabic', 'arabic'),
+  ('Biology', 'biology'),
+];
+
+const _ainShams = StudentPreferences(
+  areaId: DemoIds.ainShams,
+  gradeId: DemoIds.secondary3,
+);
 
 Future<(ProviderContainer, ConfigurableListings)> _home(
   WidgetTester tester, {
@@ -74,6 +92,13 @@ Finder _text(String value) => find.byWidgetPredicate(
 String _uri(ProviderContainer container) =>
     container.read(appRouterProvider).state.uri.toString();
 
+Finder _subjectScrollable() => find
+    .descendant(
+      of: find.byType(HomeSubjectTiles),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
 Finder _tile(String name) => find.widgetWithText(AppSubjectTile, name);
 
 Finder _tab(String label, int position) =>
@@ -98,7 +123,7 @@ void main() {
       expect(find.bySemanticsLabel(_areaSelector), findsOneWidget);
       expect(find.text('Demo content'), findsOneWidget);
       expect(find.text('Teacher, subject, or center'), findsOneWidget);
-      for (final subject in ['Physics', 'Chemistry', 'Math', 'English']) {
+      for (final (subject, _) in _subjects) {
         expect(_tile(subject), findsOneWidget, reason: subject);
       }
       expect(find.text('Explore teachers'), findsOneWidget);
@@ -121,8 +146,7 @@ void main() {
     ) async {
       await _home(tester);
       final lefts = [
-        for (final s in ['Physics', 'Chemistry', 'Math', 'English'])
-          tester.getRect(_tile(s)).left,
+        for (final (s, _) in _subjects) tester.getRect(_tile(s)).left,
       ];
       expect([...lefts]..sort(), lefts);
     });
@@ -242,14 +266,18 @@ void main() {
       );
     });
 
-    testWidgets('a subject tile opens Explore Teachers filtered by it', (
-      tester,
-    ) async {
-      final (container, _) = await _home(tester);
-      await tester.tap(_tile('Physics'));
-      await tester.pumpAndSettle();
-      expect(_uri(container), '/explore?subject=physics');
-    });
+    for (final (name, id) in _subjects) {
+      testWidgets('the $name tile opens Explore with $id preselected', (
+        tester,
+      ) async {
+        final (container, _) = await _home(tester);
+        await tester.ensureVisible(_tile(name));
+        await tester.pumpAndSettle();
+        await tester.tap(_tile(name));
+        await tester.pumpAndSettle();
+        expect(_uri(container), '/explore?subject=$id');
+      });
+    }
 
     testWidgets('"See all" links open the matching Explore tab', (
       tester,
@@ -634,6 +662,17 @@ void main() {
       });
     }
 
+    testWidgets('130% as Android reports it (1.2999999…) is large text: one '
+        'column', (tester) async {
+      await _home(tester, textScale: 1.2999999523162842);
+      final cards = find.byType(AppTeacherGridCard);
+      expect(
+        tester.getRect(cards.last).top,
+        greaterThanOrEqualTo(tester.getRect(cards.first).bottom),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     bool scrollsSideways() => find
         .byWidgetPredicate(
           (w) =>
@@ -643,56 +682,200 @@ void main() {
         .evaluate()
         .isNotEmpty;
 
-    testWidgets('subject tiles fill the row equally on a standard phone', (
+    ConfigurableListings withSubjects(List<Subject> subjects) =>
+        ConfigurableListings(demoListings(subjects: subjects));
+
+    // Equal tiles only when every label fits on one line in one (with the
+    // 8 dp side padding that is three subjects at 393 dp).
+    final three = [
+      for (final s in approvedDemoData().subjects)
+        if (const {'physics', 'math', 'english'}.contains(s.id.value)) s,
+    ];
+
+    testWidgets('a few subjects fill the row equally on a standard phone', (
       tester,
     ) async {
-      await _home(tester);
+      await _home(tester, listings: withSubjects(three));
       expect(scrollsSideways(), isFalse);
       final widths = [
-        for (final s in ['Physics', 'Chemistry', 'Math', 'English'])
+        for (final s in ['Physics', 'Math', 'English'])
           tester.getSize(_tile(s)).width,
       ];
       expect(widths.every((w) => (w - widths.first).abs() < 0.5), isTrue);
     });
 
-    for (final (width, scale) in [(320.0, 1.0), (393.0, 1.3), (393.0, 2.0)]) {
-      testWidgets('subject tiles scroll sideways at ${width.round()} dp, '
-          '${(scale * 100).round()}% text, each at least 84 dp wide', (
-        tester,
-      ) async {
-        await _home(tester, width: width, textScale: scale);
-        expect(scrollsSideways(), isTrue);
-        for (final s in ['Physics', 'Chemistry', 'Math', 'English']) {
-          expect(
-            tester.getSize(_tile(s)).width,
-            greaterThanOrEqualTo(84),
-            reason: s,
-          );
-        }
-      });
-    }
-
     for (final (width, scale) in [
       for (final w in [393.0, 360.0, 320.0])
         for (final t in [1.0, 1.3, 2.0]) (w, t),
     ]) {
-      testWidgets('subject labels stay on one line at ${width.round()} dp, '
-          '${(scale * 100).round()}% text', (tester) async {
+      testWidgets('six subjects scroll sideways at ${width.round()} dp, '
+          '${(scale * 100).round()}% text: whole labels, 8 dp padding, '
+          'targets of at least 48 dp, with a scroll bar', (tester) async {
         await _home(tester, width: width, textScale: scale);
-        final heights = [
-          for (final s in ['Physics', 'Chemistry', 'Math', 'English'])
-            tester
-                .getSize(find.descendant(of: _tile(s), matching: find.text(s)))
-                .height,
-        ];
+        expect(scrollsSideways(), isTrue);
+        expect(find.byKey(const Key('subjectScrollTrack')), findsOneWidget);
+        final heights = <double>[];
+        for (final (s, _) in _subjects) {
+          final size = tester.getSize(_tile(s));
+          expect(size.width, greaterThanOrEqualTo(84), reason: s);
+          expect(size.height, greaterThanOrEqualTo(48), reason: s);
+          final label = find.descendant(of: _tile(s), matching: find.text(s));
+          heights.add(tester.getSize(label).height);
+          // The label plus 8 dp on each side fits the tile: nothing is clipped.
+          expect(
+            tester.getSize(label).width + 16,
+            lessThanOrEqualTo(size.width + 0.5),
+            reason: s,
+          );
+        }
         // A label that broke mid-word would be taller than the others.
         expect(
           heights.every((h) => (h - heights.first).abs() < 0.5),
           isTrue,
           reason: '$heights',
         );
+        // More subjects are off-screen to the right.
+        expect(
+          tester
+              .state<ScrollableState>(_subjectScrollable())
+              .position
+              .extentAfter,
+          greaterThan(0),
+        );
+        expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('a subject added to the catalog needs no change to Home', (
+      tester,
+    ) async {
+      final extra = [
+        ...approvedDemoData().subjects,
+        Subject(
+          id: const SubjectId('geography'),
+          name: 'Geography',
+          curriculumOrder: 7,
+        ),
+        Subject(
+          id: const SubjectId('history'),
+          name: 'History',
+          curriculumOrder: 8,
+          iconKey: 'a-key-the-app-does-not-know',
+        ),
+      ];
+      final (container, _) = await _home(tester, listings: withSubjects(extra));
+      expect(_tile('Geography'), findsOneWidget);
+      expect(_tile('History'), findsOneWidget);
+      // The neutral school icon for subjects without a known icon key.
+      expect(
+        find.descendant(
+          of: find.byType(AppSubjectTile),
+          matching: find.byIcon(Icons.school_outlined),
+        ),
+        findsNWidgets(2),
+      );
+      await tester.ensureVisible(_tile('Geography'));
+      await tester.pumpAndSettle();
+      await tester.tap(_tile('Geography'));
+      await tester.pumpAndSettle();
+      expect(_uri(container), '/explore?subject=geography');
+    });
+
+    testWidgets('the scroll track sits under the tiles and its thumb follows '
+        'the row', (tester) async {
+      await _home(tester);
+      final track = find.byKey(const Key('subjectScrollTrack'));
+      final thumb = find.byKey(const Key('subjectScrollThumb'));
+      expect(track, findsOneWidget);
+      final tiles = tester.getRect(_tile('Physics'));
+      expect(tester.getRect(track).top, greaterThanOrEqualTo(tiles.bottom));
+      final before = tester.getRect(thumb);
+      expect(before.left, tester.getRect(track).left);
+      expect(before.width, lessThan(tester.getRect(track).width));
+
+      await tester.drag(_subjectScrollable(), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      final after = tester.getRect(thumb);
+      expect(after.left, greaterThan(before.left));
+      expect(after.right, closeTo(tester.getRect(track).right, 0.5));
+    });
+
+    testWidgets('no scroll track when the tiles fit', (tester) async {
+      await _home(tester, listings: withSubjects(three));
+      expect(find.byKey(const Key('subjectScrollTrack')), findsNothing);
+    });
+
+    testWidgets('each subject has its own icon', (tester) async {
+      await _home(tester);
+      final glyphs = [
+        for (final (s, _) in _subjects)
+          tester
+              .widget<AppSubjectIcon>(
+                find.descendant(
+                  of: _tile(s),
+                  matching: find.byType(AppSubjectIcon),
+                ),
+              )
+              .glyph,
+      ];
+      expect(glyphs, [
+        AppSubjectGlyph.physics,
+        AppSubjectGlyph.chemistry,
+        AppSubjectGlyph.math,
+        AppSubjectGlyph.english,
+        AppSubjectGlyph.arabic,
+        AppSubjectGlyph.biology,
+      ]);
+      expect(find.byIcon(Icons.history_edu_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.biotech_outlined), findsOneWidget);
+    });
+
+    group('one or two teachers', () {
+      testWidgets('exactly one teacher: a full-width list card, no empty '
+          'half row', (tester) async {
+        await _home(tester, preferences: _ainShams);
+        expect(find.text('Ahmed Hossam'), findsOneWidget);
+        expect(find.byType(AppTeacherGridCard), findsNothing);
+        final card = tester.getRect(find.byType(AppTeacherListCard));
+        expect(card.left, 16);
+        expect(card.right, 393 - 16);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the single card opens the teacher profile', (tester) async {
+        final (container, _) = await _home(tester, preferences: _ainShams);
+        await tester.tap(find.text('Ahmed Hossam'));
+        await tester.pumpAndSettle();
+        expect(_uri(container), startsWith('/teachers/'));
+        expect(find.byType(TeacherProfileScreen), findsOneWidget);
+      });
+
+      testWidgets('two teachers keep the two-column grid', (tester) async {
+        await _home(tester);
+        expect(find.byType(AppTeacherGridCard), findsNWidgets(2));
+        expect(find.byType(AppTeacherListCard), findsNothing);
+      });
+
+      for (final (width, scale) in [
+        for (final w in [393.0, 360.0, 320.0])
+          for (final t in [1.0, 1.3, 2.0]) (w, t),
+      ]) {
+        testWidgets('one teacher at ${width.round()} dp, '
+            '${(scale * 100).round()}% text: no overflow, full width', (
+          tester,
+        ) async {
+          await _home(
+            tester,
+            width: width,
+            textScale: scale,
+            preferences: _ainShams,
+          );
+          final card = tester.getRect(find.byType(AppTeacherListCard));
+          expect(card.width, closeTo(width - 32, 0.5));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    });
 
     testWidgets('the area selector wraps below the brand when they do not fit '
         '(S04 §4.1)', (tester) async {

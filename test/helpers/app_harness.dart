@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
@@ -117,6 +118,13 @@ class ConfigurableListings implements ListingsRepository {
       base.centerProfile(id);
 }
 
-/// A [DemoListingsRepository] on the fixed clock.
-DemoListingsRepository demoListings() =>
-    DemoListingsRepository(clock: FixedClock(DateTime.utc(2026, 11, 17, 12)));
+/// A [DemoListingsRepository] on the fixed clock. Pass [subjects] to change
+/// the subject catalog (to test how screens cope with other lists); it must
+/// keep the four subjects the approved offerings refer to.
+DemoListingsRepository demoListings({List<Subject>? subjects}) =>
+    DemoListingsRepository(
+      clock: FixedClock(DateTime.utc(2026, 11, 17, 12)),
+      data: subjects == null
+          ? null
+          : approvedDemoData().copyWith(subjects: subjects),
+    );

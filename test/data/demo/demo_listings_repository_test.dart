@@ -89,6 +89,8 @@ void main() {
           'Chemistry',
           'Math',
           'English',
+          'Arabic',
+          'Biology',
         ]);
         expect(unwrap(await repository.grades()).map((g) => g.name), [
           'Secondary 1',
@@ -175,6 +177,28 @@ void main() {
           ),
           isEmpty,
         );
+      });
+
+      test('Arabic and Biology match nothing: no invented results', () async {
+        for (final subject in [DemoIds.arabic, DemoIds.biology]) {
+          for (final area in [DemoIds.shoubra, DemoIds.ainShams, null]) {
+            final filters = _scope(
+              subjects: {subject},
+              area: area,
+              grade: null,
+            );
+            expect(
+              await _teachers(repository, filters: filters),
+              isEmpty,
+              reason: '$subject teachers in $area',
+            );
+            expect(
+              await _centers(repository, filters: filters),
+              isEmpty,
+              reason: '$subject centers in $area',
+            );
+          }
+        }
       });
 
       test('by grade', () async {

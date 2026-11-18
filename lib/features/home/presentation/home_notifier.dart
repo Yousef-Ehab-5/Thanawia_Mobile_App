@@ -25,17 +25,23 @@ const int homeCenterCount = 2;
 /// A subject shortcut tile.
 @immutable
 final class SubjectTileData {
-  const SubjectTileData({required this.id, required this.name});
+  const SubjectTileData({required this.id, required this.name, this.iconKey});
 
   final SubjectId id;
   final String name;
 
-  @override
-  bool operator ==(Object other) =>
-      other is SubjectTileData && other.id == id && other.name == name;
+  /// From the repository's subject record; picks the tile icon.
+  final String? iconKey;
 
   @override
-  int get hashCode => Object.hash(id, name);
+  bool operator ==(Object other) =>
+      other is SubjectTileData &&
+      other.id == id &&
+      other.name == name &&
+      other.iconKey == iconKey;
+
+  @override
+  int get hashCode => Object.hash(id, name, iconKey);
 }
 
 /// A row of the area picker.
@@ -325,7 +331,11 @@ class HomeNotifier extends Notifier<HomeState> {
           subjects: SectionState.fromResult(
             Ok([
               for (final subject in subjects)
-                SubjectTileData(id: subject.id, name: subject.name),
+                SubjectTileData(
+                  id: subject.id,
+                  name: subject.name,
+                  iconKey: subject.iconKey,
+                ),
             ]),
           ),
         );

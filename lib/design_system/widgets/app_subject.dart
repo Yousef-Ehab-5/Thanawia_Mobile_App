@@ -7,9 +7,31 @@ import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_pressable.dart';
 
-/// Which icon a subject uses (design system §5). ViewModels map subjects to a
-/// glyph; the design system never sees subject records.
-enum AppSubjectGlyph { physics, chemistry, math, english, other }
+/// Which icon a subject uses (design system §5). ViewModels pass the subject's
+/// icon key; the design system never sees subject records. A subject whose key
+/// is missing or unknown gets the neutral [other] icon, so a new subject in the
+/// data never needs a change to a screen.
+enum AppSubjectGlyph {
+  physics('atom'),
+  chemistry('flask'),
+  math('calculator'),
+  english('book'),
+  arabic('quill'),
+  biology('microscope'),
+  other(null);
+
+  const AppSubjectGlyph(this.key);
+
+  /// The icon key stored with the subject, or `null` for [other].
+  final String? key;
+
+  static AppSubjectGlyph fromKey(String? key) {
+    for (final glyph in values) {
+      if (glyph.key != null && glyph.key == key) return glyph;
+    }
+    return other;
+  }
+}
 
 /// The icon for a subject. Physics uses the custom [AtomIcon] (G0-6); the
 /// others use built-in outlined icons. Decorative: hidden from screen readers,
@@ -41,6 +63,16 @@ class AppSubjectIcon extends StatelessWidget {
         ),
         AppSubjectGlyph.english => Icon(
           Icons.menu_book_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.arabic => Icon(
+          Icons.history_edu_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.biology => Icon(
+          Icons.biotech_outlined,
           size: size,
           color: iconColor,
         ),
@@ -117,9 +149,9 @@ class AppSubjectTile extends StatelessWidget {
     super.key,
   });
 
-  /// Side padding: small so that a word such as "Chemistry" fits one line in
-  /// the narrowest equal tile (84 dp) instead of breaking mid-word.
-  static const double sidePadding = AppSpacing.s4;
+  /// Side padding (8 dp). Tiles are at least 84 dp wide and grow to fit their
+  /// label, so a label is never broken mid-word.
+  static const double sidePadding = AppSpacing.s8;
 
   final AppSubjectGlyph glyph;
   final String label;

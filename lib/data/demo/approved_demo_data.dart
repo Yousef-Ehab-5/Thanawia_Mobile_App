@@ -35,6 +35,8 @@ abstract final class DemoIds {
   static const chemistry = SubjectId('chemistry');
   static const math = SubjectId('math');
   static const english = SubjectId('english');
+  static const arabic = SubjectId('arabic');
+  static const biology = SubjectId('biology');
 
   static const secondary1 = GradeId('secondary-1');
   static const secondary2 = GradeId('secondary-2');
@@ -83,10 +85,45 @@ DemoDataSet approvedDemoData() {
 
   return DemoDataSet(
     subjects: [
-      Subject(id: DemoIds.physics, name: 'Physics', curriculumOrder: 1),
-      Subject(id: DemoIds.chemistry, name: 'Chemistry', curriculumOrder: 2),
-      Subject(id: DemoIds.math, name: 'Math', curriculumOrder: 3),
-      Subject(id: DemoIds.english, name: 'English', curriculumOrder: 4),
+      // Arabic and Biology were added to the Home shortcuts by the owner
+      // (Step 4.2 revision). They have no demo teachers or offerings: their
+      // lists stay empty rather than invented. Full catalog: decision D8.
+      Subject(
+        id: DemoIds.physics,
+        name: 'Physics',
+        curriculumOrder: 1,
+        iconKey: 'atom',
+      ),
+      Subject(
+        id: DemoIds.chemistry,
+        name: 'Chemistry',
+        curriculumOrder: 2,
+        iconKey: 'flask',
+      ),
+      Subject(
+        id: DemoIds.math,
+        name: 'Math',
+        curriculumOrder: 3,
+        iconKey: 'calculator',
+      ),
+      Subject(
+        id: DemoIds.english,
+        name: 'English',
+        curriculumOrder: 4,
+        iconKey: 'book',
+      ),
+      Subject(
+        id: DemoIds.arabic,
+        name: 'Arabic',
+        curriculumOrder: 5,
+        iconKey: 'quill',
+      ),
+      Subject(
+        id: DemoIds.biology,
+        name: 'Biology',
+        curriculumOrder: 6,
+        iconKey: 'microscope',
+      ),
     ],
     grades: [
       Grade(id: DemoIds.secondary1, name: 'Secondary 1', level: 1),

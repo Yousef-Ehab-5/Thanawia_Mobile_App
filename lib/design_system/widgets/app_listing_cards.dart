@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_photo.dart';
@@ -20,7 +21,6 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 const double _minTextColumn = 160;
 
 /// Text size from which list photos shrink to 88 × 88.
-const double _largeTextScale = 1.3;
 
 double _textScale(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1);
@@ -253,7 +253,7 @@ class AppTeacherListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = _textScale(context) >= _largeTextScale ? 88.0 : 112.0;
+    final size = AppTextScale.isLarge(context) ? 88.0 : 112.0;
     final price = this.price;
     return AppCard(
       onTap: onTap,
@@ -447,7 +447,7 @@ class AppCenterListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = _textScale(context) >= _largeTextScale ? 88.0 : 112.0;
+    final size = AppTextScale.isLarge(context) ? 88.0 : 112.0;
     return AppCard(
       onTap: onTap,
       semanticLabel: semanticLabel,
@@ -515,7 +515,7 @@ class AppListCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = _textScale(context) >= _largeTextScale ? 88.0 : 112.0;
+    final size = AppTextScale.isLarge(context) ? 88.0 : 112.0;
     return AppCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

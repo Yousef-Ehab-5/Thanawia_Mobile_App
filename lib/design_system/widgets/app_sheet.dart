@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_pressable.dart';
 
@@ -21,7 +22,7 @@ Future<T?> showAppModalSheet<T>({
   WidgetBuilder? footerBuilder,
 }) {
   final media = MediaQuery.of(context);
-  final largeText = media.textScaler.scale(1) >= 1.3;
+  final largeText = AppTextScale.isLarge(context);
   return showModalBottomSheet<T>(
     context: context,
     // Above the tab shell, so the floating bottom navigation (G0-11) never

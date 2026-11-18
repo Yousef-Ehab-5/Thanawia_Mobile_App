@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 
 /// One action in an [AppActionBar].
@@ -51,9 +52,6 @@ class AppActionBar extends StatelessWidget {
 
   /// Minimum screen width for side-by-side buttons.
   static const double sideBySideMinWidth = 380;
-
-  /// Text scale from which the buttons always stack.
-  static const double stackTextScale = 1.3;
 
   /// Button side padding in side-by-side mode.
   static const double pairButtonPadding = AppSpacing.s12;
@@ -179,7 +177,7 @@ class AppActionBar extends StatelessWidget {
   ) {
     final textScaler = MediaQuery.textScalerOf(context);
     if (MediaQuery.sizeOf(context).width < sideBySideMinWidth ||
-        textScaler.scale(1) >= stackTextScale) {
+        AppTextScale.isLarge(context)) {
       return false;
     }
     double buttonWidth(AppBarAction action) {

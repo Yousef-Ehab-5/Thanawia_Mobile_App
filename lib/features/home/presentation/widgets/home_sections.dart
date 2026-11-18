@@ -7,6 +7,7 @@ import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/section_state.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
@@ -22,16 +23,15 @@ import 'package:thanawia/l10n/generated/app_localizations.dart';
 /// Screen width below which Home uses one column (S04 §7).
 const double _narrowWidth = 360;
 
-/// Text size from which Home uses one column and scrolling subject tiles.
-const double _largeTextScale = 1.3;
-
 bool _isCompact(BuildContext context) =>
     MediaQuery.sizeOf(context).width < _narrowWidth ||
-    MediaQuery.textScalerOf(context).scale(1) >= _largeTextScale;
+    AppTextScale.isLarge(context);
 
-/// The row of subject shortcuts (S04 §4.4). Four or fewer tiles fill the row
-/// equally; more tiles, narrow screens or large text make it scroll sideways,
-/// each tile at least 84 dp wide.
+/// The row of subject shortcuts (S04 §4.4, revised in Step 4.2). One tile per
+/// subject the repository returns; the icon comes from the subject's icon key.
+/// Four or fewer tiles fill the row equally when every label fits on one line;
+/// more tiles, narrow screens or large text make it scroll sideways, each tile
+/// at least 84 dp wide.
 class HomeSubjectTiles extends StatelessWidget {
   const HomeSubjectTiles({required this.state, super.key});
 
@@ -61,7 +61,7 @@ class HomeSubjectTiles extends StatelessWidget {
       [
         for (final subject in subjects)
           AppSubjectTile(
-            glyph: _glyphFor(subject.name),
+            glyph: AppSubjectGlyph.fromKey(subject.iconKey),
             label: subject.name,
             onTap: () =>
                 context.go(RoutePaths.explore(subject: subject.id.value)),
@@ -112,19 +112,7 @@ class HomeSubjectTiles extends StatelessWidget {
   }
 
   Widget _row(List<Widget> tiles, {required bool scrolls}) {
-    if (scrolls) {
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (var i = 0; i < tiles.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppSpacing.s8),
-              tiles[i],
-            ],
-          ],
-        ),
-      );
-    }
+    if (scrolls) return _ScrollingTiles(tiles: tiles);
     return Row(
       children: [
         for (var i = 0; i < tiles.length; i++) ...[
@@ -134,21 +122,143 @@ class HomeSubjectTiles extends StatelessWidget {
       ],
     );
   }
+}
 
-  /// Picks the icon by the subject's name (Physics gets the atom). Names come
-  /// from the repository; unknown subjects get a neutral school icon.
-  static AppSubjectGlyph _glyphFor(String name) =>
-      switch (name.trim().toLowerCase()) {
-        'physics' => AppSubjectGlyph.physics,
-        'chemistry' => AppSubjectGlyph.chemistry,
-        'math' || 'mathematics' => AppSubjectGlyph.math,
-        'english' => AppSubjectGlyph.english,
-        _ => AppSubjectGlyph.other,
-      };
+/// The scrolling subject row. A thin track under it shows that more subjects
+/// are available and how far the row has scrolled, even when no tile happens to
+/// peek in from the edge. The track is decorative: screen readers reach every
+/// tile directly.
+class _ScrollingTiles extends StatefulWidget {
+  const _ScrollingTiles({required this.tiles});
+
+  final List<Widget> tiles;
+
+  @override
+  State<_ScrollingTiles> createState() => _ScrollingTilesState();
+}
+
+class _ScrollingTilesState extends State<_ScrollingTiles> {
+  final ScrollController _controller = ScrollController();
+
+  /// Scroll extents, from the row's own scroll notifications.
+  ScrollMetrics? _metrics;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  bool _onNotification(Notification notification) {
+    final ScrollMetrics? metrics = switch (notification) {
+      ScrollNotification(:final metrics, :final depth) when depth == 0 =>
+        metrics,
+      ScrollMetricsNotification(:final metrics, :final depth) when depth == 0 =>
+        metrics,
+      _ => null,
+    };
+    if (metrics != null && mounted) {
+      final old = _metrics;
+      if (old == null ||
+          old.pixels != metrics.pixels ||
+          old.maxScrollExtent != metrics.maxScrollExtent ||
+          old.viewportDimension != metrics.viewportDimension) {
+        setState(() => _metrics = metrics);
+      }
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<Notification>(
+      onNotification: _onNotification,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SingleChildScrollView(
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < widget.tiles.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.s8),
+                  widget.tiles[i],
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          _ScrollTrack(metrics: _metrics),
+        ],
+      ),
+    );
+  }
+}
+
+/// The track and thumb under the subject row; empty until the row is known to
+/// scroll.
+class _ScrollTrack extends StatelessWidget {
+  const _ScrollTrack({required this.metrics});
+
+  static const Key trackKey = Key('subjectScrollTrack');
+  static const Key thumbKey = Key('subjectScrollThumb');
+
+  final ScrollMetrics? metrics;
+
+  @override
+  Widget build(BuildContext context) {
+    final metrics = this.metrics;
+    final colors = context.appColors;
+    const height = 4.0;
+    if (metrics == null || metrics.maxScrollExtent <= 0) {
+      return const SizedBox(height: height);
+    }
+    final total = metrics.viewportDimension + metrics.maxScrollExtent;
+    final progress = (metrics.pixels / metrics.maxScrollExtent).clamp(0.0, 1.0);
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final thumb = width * metrics.viewportDimension / total;
+          return SizedBox(
+            key: trackKey,
+            height: height,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(height / 2),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: (width - thumb) * progress,
+                  width: thumb,
+                  top: 0,
+                  bottom: 0,
+                  child: DecoratedBox(
+                    key: thumbKey,
+                    decoration: BoxDecoration(
+                      color: colors.textSecondary,
+                      borderRadius: BorderRadius.circular(height / 2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// "Explore teachers": two grid cards in one row with equal heights, or one
-/// column on small screens and at large text (S04 §4.5, §7).
+/// column on small screens and at large text (S04 §4.5, §7). A single teacher
+/// gets one full-width list card (Step 4.2 revision).
 class HomeTeachersSection extends StatelessWidget {
   const HomeTeachersSection({
     required this.state,
@@ -215,6 +325,10 @@ class HomeTeachersSection extends StatelessWidget {
       return _TeacherCard(data: cards[index], fillHeight: fill);
     }
 
+    if (!skeleton && count == 1) {
+      // One teacher: a full-width card instead of half a row and a gap.
+      return _SingleTeacherCard(data: cards.first);
+    }
     if (compact) {
       return Column(
         children: [
@@ -233,12 +347,37 @@ class HomeTeachersSection extends StatelessWidget {
         children: [
           Expanded(child: cardAt(0, fill: true)),
           const SizedBox(width: AppSpacing.s16),
-          // A single card keeps its half width (left column).
-          Expanded(
-            child: count > 1 ? cardAt(1, fill: true) : const SizedBox.shrink(),
-          ),
+          Expanded(child: cardAt(1, fill: true)),
         ],
       ),
+    );
+  }
+}
+
+/// The only teacher in the area: the full-width list card, as on Explore.
+class _SingleTeacherCard extends StatelessWidget {
+  const _SingleTeacherCard({required this.data});
+
+  final TeacherCardData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final price = data.price;
+    return AppTeacherListCard(
+      name: data.name,
+      subject: data.subject,
+      areaLabel: data.areaLabel,
+      price: price == null
+          ? null
+          : AppPriceValue(
+              amount: price.amount,
+              unit: price.unit,
+              semanticLabel: price.semanticLabel,
+            ),
+      demoLabel: data.isDemo ? l10n.demoChip : null,
+      semanticLabel: data.semanticLabel,
+      onTap: () => context.push(data.route),
     );
   }
 }

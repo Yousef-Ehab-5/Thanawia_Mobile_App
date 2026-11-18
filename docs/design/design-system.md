@@ -194,7 +194,7 @@ Height 40 (hit 48 per segment) · track `primarySoft`, **pill (radius full, G0-1
 - A "Reset" text link clears all filters.
 
 ### 7.7 Subject tile
-Height 80, width = (content width − 3 × 8) / 4, radius 12, fill `primarySoft`, icon 28 `primary` centered above label `labelMedium` navy (8 gap). Pressed: fill darkens by a 6% navy overlay. On screens narrower than 360 dp or at text sizes ≥ 130%, the row becomes **horizontally scrollable**; tiles are at least 84 dp wide and grow to fit their label (labels never wrap mid-word or clip). Physics uses the custom atom icon (§5).
+Height 80, width = (content width − 3 × 8) / 4, radius 12, fill `primarySoft`, icon 28 `primary` centered above label `labelMedium` navy (8 gap). Pressed: fill darkens by a 6% navy overlay. On screens narrower than 360 dp or at text sizes ≥ 130%, the row becomes **horizontally scrollable**; tiles are at least 84 dp wide and grow to fit their label (labels never wrap mid-word or clip). Physics uses the custom atom icon (§5). **Step 4.2 revision:** side padding stays 8 dp; the Home row scrolls when six subjects or large text need the width, with a thin scroll bar under it; the icon is chosen by the subject's icon key (`atom`, `flask`, `calculator`, `book`, `quill` = `history_edu` for Arabic, `microscope` = `biotech` for Biology; unknown key = neutral school icon).
 
 ### 7.8 Teacher cards
 | Variant | Layout |
@@ -333,7 +333,7 @@ For every listing marked as demo (`isDemo = true`), on every screen:
   - Compact phones (< 360 dp): subject tiles scroll horizontally; Home teacher grid becomes one column.
   - Standard phones (360–599 dp): layouts as in the references.
   - ≥ 600 dp: content centered at max 600.
-- **Large text** (≥ 130%): two-column grids become one column; list-card photos shrink to 88 × 88; side-by-side buttons stack vertically; subject tiles scroll horizontally.
+- **Large text** (≥ 130%; Android reports the 130% setting as 1.2999999…, so the check allows a 0.01 tolerance, `AppTextScale`): two-column grids become one column; list-card photos shrink to 88 × 88; side-by-side buttons stack vertically; subject tiles scroll horizontally.
 - **Wrap safety nets** (no visual change at normal sizes): the Teachers/Centers toggle, the Filter + Sort row, the branch selector and the brand bar **wrap onto a second line** instead of overflowing when space runs out.
 - **Verified in the preview** at 393 / 360 / 320 dp × 100 / 130 / 200% text (9 combinations). An automated check in the preview reports no horizontal overflow, no clipped text, equal grid-row heights and aligned grid prices in all 9.
 - **Screen readers:** TalkBack (Android) and VoiceOver (iOS) both tested before Gate 2.
@@ -396,4 +396,5 @@ Visual source: the owner's references in `docs/design/references/`. Only the cha
 | **G0-9** | **One shared subtle shadow** (`AppShadows.subtle`: navy 6%, 1 dp down, 3 dp blur) on cards, **keeping the 1-dp card border** (§4). Also used by the floating navigation | ✅ Approved |
 | **G0-10** | **Pill shapes** for choice chips, segmented controls, the Sort control and the **Home and Explore search bars** (§7.3–§7.6). Standard text fields and cards keep their radii | ✅ Approved |
 | **G0-12** | **Filter button as a pill** (§7.5), matching the Sort control (approved 17 Nov 2026, Phase 3 Step 8) | ✅ Approved |
+| **G0-13** | **Subject tiles: Arabic and Biology icons, icon keys, scrolling row with scroll bar** (§7.7, S04 H-8; approved 18 Nov 2026, Phase 4 Step 4.2 revision) | ✅ Approved |
 | **G0-11** | **Floating bottom navigation over content** (§7.16): rounded white container, subtle border and shadow, dark outlined inactive icons, blue active icon and label, light-gray pill behind the selected tab; content padded so the last item scrolls above the bar. 48-dp targets, safe areas and large text (G0-8) are preserved | ✅ Approved |
