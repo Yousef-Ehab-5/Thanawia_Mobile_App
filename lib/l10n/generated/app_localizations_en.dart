@@ -420,4 +420,236 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get refreshFailed => 'Couldn\'t refresh. Showing earlier results.';
+
+  @override
+  String get exploreTitle => 'Explore';
+
+  @override
+  String get tabTeachers => 'Teachers';
+
+  @override
+  String get tabCenters => 'Centers';
+
+  @override
+  String get searchPlaceholderCenters => 'Center, area, or subject';
+
+  @override
+  String get searchA11yCenters => 'Search centers, areas, or subjects';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get filter => 'Filter';
+
+  @override
+  String filterCount(int count) {
+    return 'Filter · $count';
+  }
+
+  @override
+  String filterCountA11y(int count) {
+    return 'Filter, $count active';
+  }
+
+  @override
+  String sortLabel(String option) {
+    return 'Sort: $option';
+  }
+
+  @override
+  String sortA11y(String option) {
+    return 'Sort: $option. Change sort order';
+  }
+
+  @override
+  String removeFilterA11y(String label) {
+    return 'Remove filter: $label';
+  }
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String resultsTeachers(int count, String area, String grade) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count teachers',
+      one: '1 teacher',
+    );
+    return '$_temp0 in $area · $grade';
+  }
+
+  @override
+  String resultsCenters(int count, String area, String grade) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count centers',
+      one: '1 center',
+    );
+    return '$_temp0 in $area · $grade';
+  }
+
+  @override
+  String resultsMatching(String results, String query) {
+    return '$results matching “$query”';
+  }
+
+  @override
+  String get allAreas => 'All areas';
+
+  @override
+  String get allAreasLower => 'all areas';
+
+  @override
+  String get allGrades => 'All grades';
+
+  @override
+  String get allGradesLower => 'all grades';
+
+  @override
+  String maxPriceChip(String amount) {
+    return 'Up to EGP $amount';
+  }
+
+  @override
+  String get filtersTitle => 'Filters';
+
+  @override
+  String get closeFilters => 'Close filters';
+
+  @override
+  String get filterGroupSubject => 'Subject';
+
+  @override
+  String get filterGroupGrade => 'Grade';
+
+  @override
+  String get filterGroupArea => 'Area';
+
+  @override
+  String get filterGroupMode => 'Teaching mode';
+
+  @override
+  String get filterGroupMaxPrice => 'Max price per session';
+
+  @override
+  String get filterGroupDay => 'Day';
+
+  @override
+  String get priceAny => 'Any';
+
+  @override
+  String get maxPriceNote =>
+      'Applies to per-session prices. Classes priced per month are hidden while a max price is set.';
+
+  @override
+  String showResultsTeachers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count teachers',
+      one: '1 teacher',
+    );
+    return 'Show $_temp0';
+  }
+
+  @override
+  String showResultsCenters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count centers',
+      one: '1 center',
+    );
+    return 'Show $_temp0';
+  }
+
+  @override
+  String get noMatchingTeachers => 'No matching teachers';
+
+  @override
+  String get noMatchingCenters => 'No matching centers';
+
+  @override
+  String get countingResults => 'Counting…';
+
+  @override
+  String get sortTitle => 'Sort by';
+
+  @override
+  String get closeSort => 'Close sort options';
+
+  @override
+  String get sortRelevant => 'Most relevant';
+
+  @override
+  String get sortPriceAsc => 'Price: low to high';
+
+  @override
+  String get sortPriceDesc => 'Price: high to low';
+
+  @override
+  String get sortVerified => 'Recently verified';
+
+  @override
+  String get sortName => 'Name (A–Z)';
+
+  @override
+  String get loadingMoreA11y => 'Loading more results';
+
+  @override
+  String noResultsSearchTitle(String query) {
+    return 'No results for “$query”';
+  }
+
+  @override
+  String get noResultsSearchBody =>
+      'Check the spelling or try a different subject.';
+
+  @override
+  String get noResultsFiltersTitleTeachers => 'No teachers match your filters';
+
+  @override
+  String get noResultsFiltersTitleCenters => 'No centers match your filters';
+
+  @override
+  String get noResultsFiltersBody => 'Try removing a filter.';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String emptyAreaTitleTeachers(String area) {
+    return 'No teachers listed in $area yet';
+  }
+
+  @override
+  String emptyAreaTitleCenters(String area) {
+    return 'No centers listed in $area yet';
+  }
+
+  @override
+  String get emptyAreaBody =>
+      'We\'re adding verified listings. Try another area.';
+
+  @override
+  String get showAllAreas => 'Show all areas';
+
+  @override
+  String get errorLoadTeachers => 'Couldn\'t load teachers';
+
+  @override
+  String get errorLoadCenters => 'Couldn\'t load centers';
+
+  @override
+  String get errorBodyGeneric => 'Something went wrong. Please try again.';
+
+  @override
+  String get loadMoreError => 'Couldn\'t load more results.';
+
+  @override
+  String get showResultsUnknown => 'Show results';
 }

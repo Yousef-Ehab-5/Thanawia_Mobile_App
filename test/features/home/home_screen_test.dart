@@ -20,6 +20,8 @@ import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_price.dart';
 import 'package:thanawia/design_system/widgets/app_subject.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
+import 'package:thanawia/features/explore/presentation/explore_notifier.dart';
+import 'package:thanawia/features/explore/presentation/explore_state.dart';
 import 'package:thanawia/features/home/presentation/widgets/home_sections.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_router.dart';
@@ -88,6 +90,11 @@ Finder _text(String value) => find.byWidgetPredicate(
       widget.data != null &&
       widget.data!.replaceAll(_nbsp, ' ') == value,
 );
+
+/// What Explore received from the link Home opened (Explore applies the link,
+/// then clears it from the address).
+ExploreState _explore(ProviderContainer container) =>
+    container.read(exploreNotifierProvider);
 
 String _uri(ProviderContainer container) =>
     container.read(appRouterProvider).state.uri.toString();
@@ -259,7 +266,8 @@ void main() {
         find.bySemanticsLabel('Search teachers, subjects, or centers'),
       );
       await tester.pumpAndSettle();
-      expect(_uri(container), '/explore?focus=search');
+      expect(_uri(container), '/explore');
+      expect(_explore(container).searchFocusRequest, 1);
       expect(
         tester.getSemantics(_tab('Explore', 2)).flagsCollection.isSelected,
         Tristate.isTrue,
@@ -275,7 +283,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(_tile(name));
         await tester.pumpAndSettle();
-        expect(_uri(container), '/explore?subject=$id');
+        expect(_uri(container), '/explore');
+        expect(_explore(container).tab, ExploreTab.teachers);
+        expect(_explore(container).filters.subjects, {SubjectId(id)});
       });
     }
 
@@ -286,12 +296,14 @@ void main() {
       await tester.tap(find.bySemanticsLabel('See all teachers'));
       await tester.pumpAndSettle();
       expect(_uri(container), '/explore');
+      expect(_explore(container).tab, ExploreTab.teachers);
 
       await tester.tap(_tab('Home', 1));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('See all centers'));
       await tester.pumpAndSettle();
-      expect(_uri(container), '/explore?tab=centers');
+      expect(_uri(container), '/explore');
+      expect(_explore(container).tab, ExploreTab.centers);
     });
 
     testWidgets('leaving and returning keeps Home as it was', (tester) async {
@@ -430,7 +442,9 @@ void main() {
 
       await tester.tap(find.text('Explore all teachers'));
       await tester.pumpAndSettle();
-      expect(_uri(container), '/explore?area=all');
+      expect(_uri(container), '/explore');
+      expect(_explore(container).tab, ExploreTab.teachers);
+      expect(_explore(container).filters.areaId, isNull);
     });
 
     testWidgets('"Explore all centers" opens the Centers tab without an area', (
@@ -445,7 +459,9 @@ void main() {
       );
       await tester.tap(find.text('Explore all centers'));
       await tester.pumpAndSettle();
-      expect(_uri(container), '/explore?tab=centers&area=all');
+      expect(_uri(container), '/explore');
+      expect(_explore(container).tab, ExploreTab.centers);
+      expect(_explore(container).filters.areaId, isNull);
     });
 
     testWidgets('"Change area" opens the picker', (tester) async {
@@ -625,7 +641,8 @@ void main() {
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(_uri(container), '/explore?focus=search');
+      expect(_uri(container), '/explore');
+      expect(_explore(container).searchFocusRequest, 1);
     });
   });
 
@@ -778,7 +795,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_tile('Geography'));
       await tester.pumpAndSettle();
-      expect(_uri(container), '/explore?subject=geography');
+      expect(_uri(container), '/explore');
+      expect(_explore(container).filters.subjects, {
+        const SubjectId('geography'),
+      });
     });
 
     testWidgets('the scroll track sits under the tiles and its thumb follows '

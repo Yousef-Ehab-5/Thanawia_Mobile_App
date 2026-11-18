@@ -206,9 +206,9 @@ void main() {
       await tester.pump();
     }
 
-    /// Opens Explore, a page with nothing focusable, with no focus anywhere.
+    /// Opens Saved, a page with nothing focusable, with no focus anywhere.
     Future<void> startOnEmptyPage(WidgetTester tester) async {
-      await tester.tap(_tab('Explore', 2));
+      await tester.tap(_tab('Saved', 3));
       await tester.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
@@ -230,8 +230,8 @@ void main() {
       return -1;
     }
 
-    // Home, Explore and Saved are pages with nothing focusable; Profile has a
-    // link. The navigation must be reachable from all of them.
+    // Saved has nothing focusable; Home and Explore have their own controls and
+    // Profile has a link. The navigation must be reachable from all of them.
     for (final (label, position, path) in tabs) {
       testWidgets('Tab reaches the navigation from $label', (tester) async {
         setPhoneScreen(tester, widthDp: 393);
@@ -243,11 +243,11 @@ void main() {
 
         final presses = await tabIntoNavigation(tester);
         expect(presses, greaterThan(0), reason: 'navigation reachable');
-        if (label == 'Home') {
+        if (label == 'Home' || label == 'Explore') {
           expect(
             presses,
             greaterThan(1),
-            reason: "Home's own controls come first, then the tabs",
+            reason: "The page's own controls come first, then the tabs",
           );
         } else {
           expect(

@@ -426,3 +426,21 @@ All eight are ✅ approved. The finalization refinements R-1 to R-4 (§4.10) mak
 - Centers: "1 center in Shoubra · Secondary 3", subjects "Physics · Math · English" (R-2).
 
 **Known limit at the extreme (320 dp, 200%):** the filter sheet's scrollable area is small (about two groups visible at once). It works and nothing is clipped. I recommend accepting it; the alternative would be a full-screen filter page for large text.
+
+## 14. Implementation notes (Phase 4, Step 4.3, 18 Nov 2026)
+
+How the approved specification was built, and the few places where it needed an interpretation. Nothing here adds a feature; items marked **owner** are for the owner to confirm at the visual review.
+
+| # | Note |
+|---|---|
+| 1 | **Offline with saved results is not built** (§6). Nothing is cached on the device yet, so the screen never says "Showing results saved on this device". Offline always shows "You're offline · Check your connection and try again." (the "nothing saved" state). The saved-results banner waits for a real cache. **Owner** |
+| 2 | **Links start a fresh search** (§5). A link from Home resets filters, search text and sort to the student's defaults, then applies what it names (`tab`, `subject`, `area=all`, `focus=search`). Explore then clears the link from its address, so the same link can be opened again later and the Explore tab keeps its last state. Unknown subjects and unknown values are ignored. **Owner** |
+| 3 | The defaults follow the student: if the area or grade on Home changes while Explore still uses the old one, Explore follows. An area or grade the student chose in Explore is kept. |
+| 4 | Active-filter chips and the Area group of the filter sheet use the area's name ("Ain Shams"); the Home picker keeps "Ain Shams, Cairo". |
+| 5 | The filter sheet's primary button reads **"Counting…"** (disabled) while the live count loads and **"Show results"** if the count could not be loaded; otherwise "Show {n} teachers", or "No matching teachers" (disabled) at 0, as specified. |
+| 6 | The clear (×) button applies after the same 300 ms pause as typing; "Clear search" in the no-results state applies at once. |
+| 7 | The results line is shown only while results are showing; the empty, error and offline cards explain themselves (§6 "results line hidden"). |
+| 8 | After a failed "load more", nothing loads by itself again; only "Try again" asks once more. |
+| 9 | Teachers with online classes count in every area (R-4), so with the demo data the "No teachers listed in {area} yet" state only appears when no online listing exists either; it is visible on the Centers tab (e.g. Shoubra El Kheima). |
+| 10 | The search field's screen-reader name is the specified label followed by the field's hint. |
+

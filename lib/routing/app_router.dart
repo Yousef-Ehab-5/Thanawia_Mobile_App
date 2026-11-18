@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:thanawia/core/explore_link.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/display/selection.dart';
@@ -51,7 +52,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.explore,
-                builder: (context, state) => const ExploreScreen(),
+                builder: (context, state) => ExploreScreen(
+                  link: ExploreLink.fromQuery(state.uri.queryParameters),
+                ),
               ),
             ],
           ),

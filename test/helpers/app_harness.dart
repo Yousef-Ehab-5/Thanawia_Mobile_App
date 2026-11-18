@@ -80,6 +80,14 @@ class ConfigurableListings implements ListingsRepository {
   /// While set, teacher and center searches wait for it to complete.
   Future<void>? hold;
 
+  /// Searches for a page starting at this offset or later fail (to test the
+  /// "Couldn't load more results." row), while set.
+  int? failFromOffset;
+
+  /// Every search made so far, to check what a screen asked for.
+  final List<TeacherSearch> teacherRequests = [];
+  final List<CenterSearch> centerRequests = [];
+
   @override
   Future<Result<List<Subject>>> subjects() async =>
       referenceFailure != null ? Err(referenceFailure!) : base.subjects();
@@ -89,14 +97,16 @@ class ConfigurableListings implements ListingsRepository {
       referenceFailure != null ? Err(referenceFailure!) : base.areas();
 
   @override
-  Future<Result<List<Grade>>> grades() => base.grades();
+  Future<Result<List<Grade>>> grades() async =>
+      referenceFailure != null ? Err(referenceFailure!) : base.grades();
 
   @override
   Future<Result<ListingPage<TeacherSummary>>> searchTeachers(
     TeacherSearch search,
   ) async {
+    teacherRequests.add(search);
     await hold;
-    final failure = teachersFailure;
+    final failure = teachersFailure ?? _pageFailure(search.page);
     return failure != null ? Err(failure) : base.searchTeachers(search);
   }
 
@@ -104,9 +114,17 @@ class ConfigurableListings implements ListingsRepository {
   Future<Result<ListingPage<CenterSummary>>> searchCenters(
     CenterSearch search,
   ) async {
+    centerRequests.add(search);
     await hold;
-    final failure = centersFailure;
+    final failure = centersFailure ?? _pageFailure(search.page);
     return failure != null ? Err(failure) : base.searchCenters(search);
+  }
+
+  Failure? _pageFailure(PageRequest page) {
+    final from = failFromOffset;
+    return from != null && page.offset >= from
+        ? const UnexpectedFailure('page')
+        : null;
   }
 
   @override

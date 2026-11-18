@@ -699,5 +699,345 @@
   "refreshFailed": "Couldn't refresh. Showing earlier results.",
   "@refreshFailed": {
     "description": "Message when pull-to-refresh fails and earlier results stay."
+  },
+  "exploreTitle": "Explore",
+  "@exploreTitle": {
+    "description": "Page title of the Explore tab (S05)."
+  },
+  "tabTeachers": "Teachers",
+  "@tabTeachers": {
+    "description": "Explore segmented control: teachers."
+  },
+  "tabCenters": "Centers",
+  "@tabCenters": {
+    "description": "Explore segmented control: centers."
+  },
+  "searchPlaceholderCenters": "Center, area, or subject",
+  "@searchPlaceholderCenters": {
+    "description": "Search field hint on the Centers tab of Explore."
+  },
+  "searchA11yCenters": "Search centers, areas, or subjects",
+  "@searchA11yCenters": {
+    "description": "Screen-reader label of the search field on the Centers tab."
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Clear button of the search field, and the action of the no-results-for-search state."
+  },
+  "filter": "Filter",
+  "@filter": {
+    "description": "Filter button label when no filter is active."
+  },
+  "filterCount": "Filter · {count}",
+  "@filterCount": {
+    "description": "Filter button label with the number of active filters.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "filterCountA11y": "Filter, {count} active",
+  "@filterCountA11y": {
+    "description": "Screen-reader label of the Filter button with active filters.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "sortLabel": "Sort: {option}",
+  "@sortLabel": {
+    "description": "Sort button label.",
+    "placeholders": {
+      "option": {
+        "type": "String",
+        "example": "Most relevant"
+      }
+    }
+  },
+  "sortA11y": "Sort: {option}. Change sort order",
+  "@sortA11y": {
+    "description": "Screen-reader label of the Sort button.",
+    "placeholders": {
+      "option": {
+        "type": "String",
+        "example": "Most relevant"
+      }
+    }
+  },
+  "removeFilterA11y": "Remove filter: {label}",
+  "@removeFilterA11y": {
+    "description": "Screen-reader label of the remove button of an active filter chip.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Physics"
+      }
+    }
+  },
+  "reset": "Reset",
+  "@reset": {
+    "description": "Button that clears all filters back to their defaults."
+  },
+  "resultsTeachers": "{count, plural, =1{1 teacher} other{{count} teachers}} in {area} · {grade}",
+  "@resultsTeachers": {
+    "description": "Results line on the Teachers tab.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "area": {
+        "type": "String",
+        "example": "Shoubra"
+      },
+      "grade": {
+        "type": "String",
+        "example": "Secondary 3"
+      }
+    }
+  },
+  "resultsCenters": "{count, plural, =1{1 center} other{{count} centers}} in {area} · {grade}",
+  "@resultsCenters": {
+    "description": "Results line on the Centers tab.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      },
+      "area": {
+        "type": "String",
+        "example": "Shoubra"
+      },
+      "grade": {
+        "type": "String",
+        "example": "Secondary 3"
+      }
+    }
+  },
+  "resultsMatching": "{results} matching “{query}”",
+  "@resultsMatching": {
+    "description": "Results line with a search.",
+    "placeholders": {
+      "results": {
+        "type": "String",
+        "example": "2 teachers in Shoubra · Secondary 3"
+      },
+      "query": {
+        "type": "String",
+        "example": "phys"
+      }
+    }
+  },
+  "allAreas": "All areas",
+  "@allAreas": {
+    "description": "Area choice and filter chip: no area restriction."
+  },
+  "allAreasLower": "all areas",
+  "@allAreasLower": {
+    "description": "Area in the results line when no area is chosen."
+  },
+  "allGrades": "All grades",
+  "@allGrades": {
+    "description": "Grade choice and filter chip: no grade restriction."
+  },
+  "allGradesLower": "all grades",
+  "@allGradesLower": {
+    "description": "Grade in the results line when no grade is chosen."
+  },
+  "maxPriceChip": "Up to EGP {amount}",
+  "@maxPriceChip": {
+    "description": "Active filter chip for the maximum price per session.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "250"
+      }
+    }
+  },
+  "filtersTitle": "Filters",
+  "@filtersTitle": {
+    "description": "Title of the filter sheet."
+  },
+  "closeFilters": "Close filters",
+  "@closeFilters": {
+    "description": "Screen-reader label of the close button of the filter sheet."
+  },
+  "filterGroupSubject": "Subject",
+  "@filterGroupSubject": {
+    "description": "Filter sheet group title."
+  },
+  "filterGroupGrade": "Grade",
+  "@filterGroupGrade": {
+    "description": "Filter sheet group title."
+  },
+  "filterGroupArea": "Area",
+  "@filterGroupArea": {
+    "description": "Filter sheet group title."
+  },
+  "filterGroupMode": "Teaching mode",
+  "@filterGroupMode": {
+    "description": "Filter sheet group title (teachers only)."
+  },
+  "filterGroupMaxPrice": "Max price per session",
+  "@filterGroupMaxPrice": {
+    "description": "Filter sheet group title (teachers only)."
+  },
+  "filterGroupDay": "Day",
+  "@filterGroupDay": {
+    "description": "Filter sheet group title."
+  },
+  "priceAny": "Any",
+  "@priceAny": {
+    "description": "Max price option: no limit."
+  },
+  "maxPriceNote": "Applies to per-session prices. Classes priced per month are hidden while a max price is set.",
+  "@maxPriceNote": {
+    "description": "Note under the max price group of the filter sheet."
+  },
+  "showResultsTeachers": "Show {count, plural, =1{1 teacher} other{{count} teachers}}",
+  "@showResultsTeachers": {
+    "description": "Primary button of the filter sheet on the Teachers tab.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "showResultsCenters": "Show {count, plural, =1{1 center} other{{count} centers}}",
+  "@showResultsCenters": {
+    "description": "Primary button of the filter sheet on the Centers tab.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "noMatchingTeachers": "No matching teachers",
+  "@noMatchingTeachers": {
+    "description": "Disabled primary button of the filter sheet when nothing matches."
+  },
+  "noMatchingCenters": "No matching centers",
+  "@noMatchingCenters": {
+    "description": "Disabled primary button of the filter sheet when nothing matches."
+  },
+  "countingResults": "Counting…",
+  "@countingResults": {
+    "description": "Disabled primary button of the filter sheet while the count loads."
+  },
+  "sortTitle": "Sort by",
+  "@sortTitle": {
+    "description": "Title of the sort sheet."
+  },
+  "closeSort": "Close sort options",
+  "@closeSort": {
+    "description": "Screen-reader label of the close button of the sort sheet."
+  },
+  "sortRelevant": "Most relevant",
+  "@sortRelevant": {
+    "description": "Sort option."
+  },
+  "sortPriceAsc": "Price: low to high",
+  "@sortPriceAsc": {
+    "description": "Sort option (teachers)."
+  },
+  "sortPriceDesc": "Price: high to low",
+  "@sortPriceDesc": {
+    "description": "Sort option (teachers)."
+  },
+  "sortVerified": "Recently verified",
+  "@sortVerified": {
+    "description": "Sort option."
+  },
+  "sortName": "Name (A–Z)",
+  "@sortName": {
+    "description": "Sort option."
+  },
+  "loadingMoreA11y": "Loading more results",
+  "@loadingMoreA11y": {
+    "description": "Screen-reader label while the next page of results loads."
+  },
+  "noResultsSearchTitle": "No results for “{query}”",
+  "@noResultsSearchTitle": {
+    "description": "Title of the no-results-for-search state.",
+    "placeholders": {
+      "query": {
+        "type": "String",
+        "example": "phys"
+      }
+    }
+  },
+  "noResultsSearchBody": "Check the spelling or try a different subject.",
+  "@noResultsSearchBody": {
+    "description": "Body of the no-results-for-search state."
+  },
+  "noResultsFiltersTitleTeachers": "No teachers match your filters",
+  "@noResultsFiltersTitleTeachers": {
+    "description": "Title of the no-results-for-filters state."
+  },
+  "noResultsFiltersTitleCenters": "No centers match your filters",
+  "@noResultsFiltersTitleCenters": {
+    "description": "Title of the no-results-for-filters state."
+  },
+  "noResultsFiltersBody": "Try removing a filter.",
+  "@noResultsFiltersBody": {
+    "description": "Body of the no-results-for-filters state."
+  },
+  "clearFilters": "Clear filters",
+  "@clearFilters": {
+    "description": "Action of the no-results-for-filters state."
+  },
+  "emptyAreaTitleTeachers": "No teachers listed in {area} yet",
+  "@emptyAreaTitleTeachers": {
+    "description": "Title of the empty-area state.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra"
+      }
+    }
+  },
+  "emptyAreaTitleCenters": "No centers listed in {area} yet",
+  "@emptyAreaTitleCenters": {
+    "description": "Title of the empty-area state.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra"
+      }
+    }
+  },
+  "emptyAreaBody": "We're adding verified listings. Try another area.",
+  "@emptyAreaBody": {
+    "description": "Body of the empty-area state."
+  },
+  "showAllAreas": "Show all areas",
+  "@showAllAreas": {
+    "description": "Action of the empty-area state."
+  },
+  "errorLoadTeachers": "Couldn't load teachers",
+  "@errorLoadTeachers": {
+    "description": "Title of the error state on the Teachers tab."
+  },
+  "errorLoadCenters": "Couldn't load centers",
+  "@errorLoadCenters": {
+    "description": "Title of the error state on the Centers tab."
+  },
+  "errorBodyGeneric": "Something went wrong. Please try again.",
+  "@errorBodyGeneric": {
+    "description": "Body of the error states."
+  },
+  "loadMoreError": "Couldn't load more results.",
+  "@loadMoreError": {
+    "description": "Shown at the end of the list when the next page failed."
+  },
+  "showResultsUnknown": "Show results",
+  "@showResultsUnknown": {
+    "description": "Primary button of the filter sheet when the number of results could not be loaded."
   }
 }

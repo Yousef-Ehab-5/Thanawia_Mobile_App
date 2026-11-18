@@ -770,6 +770,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t refresh. Showing earlier results.'**
   String get refreshFailed;
+
+  /// Page title of the Explore tab (S05).
+  ///
+  /// In en, this message translates to:
+  /// **'Explore'**
+  String get exploreTitle;
+
+  /// Explore segmented control: teachers.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers'**
+  String get tabTeachers;
+
+  /// Explore segmented control: centers.
+  ///
+  /// In en, this message translates to:
+  /// **'Centers'**
+  String get tabCenters;
+
+  /// Search field hint on the Centers tab of Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Center, area, or subject'**
+  String get searchPlaceholderCenters;
+
+  /// Screen-reader label of the search field on the Centers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Search centers, areas, or subjects'**
+  String get searchA11yCenters;
+
+  /// Clear button of the search field, and the action of the no-results-for-search state.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// Filter button label when no filter is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filter;
+
+  /// Filter button label with the number of active filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter · {count}'**
+  String filterCount(int count);
+
+  /// Screen-reader label of the Filter button with active filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter, {count} active'**
+  String filterCountA11y(int count);
+
+  /// Sort button label.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {option}'**
+  String sortLabel(String option);
+
+  /// Screen-reader label of the Sort button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {option}. Change sort order'**
+  String sortA11y(String option);
+
+  /// Screen-reader label of the remove button of an active filter chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter: {label}'**
+  String removeFilterA11y(String label);
+
+  /// Button that clears all filters back to their defaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// Results line on the Teachers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 teacher} other{{count} teachers}} in {area} · {grade}'**
+  String resultsTeachers(int count, String area, String grade);
+
+  /// Results line on the Centers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 center} other{{count} centers}} in {area} · {grade}'**
+  String resultsCenters(int count, String area, String grade);
+
+  /// Results line with a search.
+  ///
+  /// In en, this message translates to:
+  /// **'{results} matching “{query}”'**
+  String resultsMatching(String results, String query);
+
+  /// Area choice and filter chip: no area restriction.
+  ///
+  /// In en, this message translates to:
+  /// **'All areas'**
+  String get allAreas;
+
+  /// Area in the results line when no area is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'all areas'**
+  String get allAreasLower;
+
+  /// Grade choice and filter chip: no grade restriction.
+  ///
+  /// In en, this message translates to:
+  /// **'All grades'**
+  String get allGrades;
+
+  /// Grade in the results line when no grade is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'all grades'**
+  String get allGradesLower;
+
+  /// Active filter chip for the maximum price per session.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to EGP {amount}'**
+  String maxPriceChip(String amount);
+
+  /// Title of the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filtersTitle;
+
+  /// Screen-reader label of the close button of the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close filters'**
+  String get closeFilters;
+
+  /// Filter sheet group title.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get filterGroupSubject;
+
+  /// Filter sheet group title.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get filterGroupGrade;
+
+  /// Filter sheet group title.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get filterGroupArea;
+
+  /// Filter sheet group title (teachers only).
+  ///
+  /// In en, this message translates to:
+  /// **'Teaching mode'**
+  String get filterGroupMode;
+
+  /// Filter sheet group title (teachers only).
+  ///
+  /// In en, this message translates to:
+  /// **'Max price per session'**
+  String get filterGroupMaxPrice;
+
+  /// Filter sheet group title.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get filterGroupDay;
+
+  /// Max price option: no limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get priceAny;
+
+  /// Note under the max price group of the filter sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to per-session prices. Classes priced per month are hidden while a max price is set.'**
+  String get maxPriceNote;
+
+  /// Primary button of the filter sheet on the Teachers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count, plural, =1{1 teacher} other{{count} teachers}}'**
+  String showResultsTeachers(int count);
+
+  /// Primary button of the filter sheet on the Centers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {count, plural, =1{1 center} other{{count} centers}}'**
+  String showResultsCenters(int count);
+
+  /// Disabled primary button of the filter sheet when nothing matches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching teachers'**
+  String get noMatchingTeachers;
+
+  /// Disabled primary button of the filter sheet when nothing matches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching centers'**
+  String get noMatchingCenters;
+
+  /// Disabled primary button of the filter sheet while the count loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting…'**
+  String get countingResults;
+
+  /// Title of the sort sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get sortTitle;
+
+  /// Screen-reader label of the close button of the sort sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close sort options'**
+  String get closeSort;
+
+  /// Sort option.
+  ///
+  /// In en, this message translates to:
+  /// **'Most relevant'**
+  String get sortRelevant;
+
+  /// Sort option (teachers).
+  ///
+  /// In en, this message translates to:
+  /// **'Price: low to high'**
+  String get sortPriceAsc;
+
+  /// Sort option (teachers).
+  ///
+  /// In en, this message translates to:
+  /// **'Price: high to low'**
+  String get sortPriceDesc;
+
+  /// Sort option.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently verified'**
+  String get sortVerified;
+
+  /// Sort option.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A–Z)'**
+  String get sortName;
+
+  /// Screen-reader label while the next page of results loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more results'**
+  String get loadingMoreA11y;
+
+  /// Title of the no-results-for-search state.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for “{query}”'**
+  String noResultsSearchTitle(String query);
+
+  /// Body of the no-results-for-search state.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling or try a different subject.'**
+  String get noResultsSearchBody;
+
+  /// Title of the no-results-for-filters state.
+  ///
+  /// In en, this message translates to:
+  /// **'No teachers match your filters'**
+  String get noResultsFiltersTitleTeachers;
+
+  /// Title of the no-results-for-filters state.
+  ///
+  /// In en, this message translates to:
+  /// **'No centers match your filters'**
+  String get noResultsFiltersTitleCenters;
+
+  /// Body of the no-results-for-filters state.
+  ///
+  /// In en, this message translates to:
+  /// **'Try removing a filter.'**
+  String get noResultsFiltersBody;
+
+  /// Action of the no-results-for-filters state.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// Title of the empty-area state.
+  ///
+  /// In en, this message translates to:
+  /// **'No teachers listed in {area} yet'**
+  String emptyAreaTitleTeachers(String area);
+
+  /// Title of the empty-area state.
+  ///
+  /// In en, this message translates to:
+  /// **'No centers listed in {area} yet'**
+  String emptyAreaTitleCenters(String area);
+
+  /// Body of the empty-area state.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re adding verified listings. Try another area.'**
+  String get emptyAreaBody;
+
+  /// Action of the empty-area state.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all areas'**
+  String get showAllAreas;
+
+  /// Title of the error state on the Teachers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load teachers'**
+  String get errorLoadTeachers;
+
+  /// Title of the error state on the Centers tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load centers'**
+  String get errorLoadCenters;
+
+  /// Body of the error states.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorBodyGeneric;
+
+  /// Shown at the end of the list when the next page failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more results.'**
+  String get loadMoreError;
+
+  /// Primary button of the filter sheet when the number of results could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get showResultsUnknown;
 }
 
 class _AppLocalizationsDelegate
