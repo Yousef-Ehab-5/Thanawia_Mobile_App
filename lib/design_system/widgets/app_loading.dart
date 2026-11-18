@@ -30,6 +30,30 @@ class AppLoadingIndicator extends StatelessWidget {
   }
 }
 
+/// Wraps skeleton content so a screen reader hears one announcement ("Loading
+/// teachers") instead of nothing (design system §7.18, S04 §6.1). The
+/// skeletons inside stay hidden from screen readers.
+class AppLoadingRegion extends StatelessWidget {
+  const AppLoadingRegion({
+    required this.semanticLabel,
+    required this.child,
+    super.key,
+  });
+
+  final String semanticLabel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      liveRegion: true,
+      container: true,
+      child: ExcludeSemantics(child: child),
+    );
+  }
+}
+
 /// A `neutral` placeholder block shaped like the content that is loading
 /// (design system §7.18). It pulses gently, and stays still when the system's
 /// reduce-motion setting is on. Hidden from screen readers: the screen

@@ -18,6 +18,26 @@ String priceLineText(String amount, String unit) {
       '${unit.replaceAll(' ', nbsp)}';
 }
 
+/// A price handed to a card: the amount and unit stay separate so the line
+/// breaks only between them, plus the spoken form.
+@immutable
+final class AppPriceValue {
+  const AppPriceValue({
+    required this.amount,
+    required this.unit,
+    required this.semanticLabel,
+  });
+
+  /// "EGP 200" or "From EGP 200".
+  final String amount;
+
+  /// "/ session" or "/ month".
+  final String unit;
+
+  /// e.g. "200 Egyptian pounds per session".
+  final String semanticLabel;
+}
+
 /// A price in `primary` (design system §7.12), e.g. "EGP 200 / session" or
 /// "From EGP 200 / session". The ViewModel provides the formatted [amount] and
 /// [unit] and the spoken [semanticLabel] ("from 200 Egyptian pounds per

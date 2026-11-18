@@ -21,6 +21,12 @@ final class ClockTime implements Comparable<ClockTime> {
 
   int get minutesSinceMidnight => hour * 60 + minute;
 
+  /// The hour on a 12-hour clock: 1–12 (midnight and noon are 12).
+  int get hour12 => hour % 12 == 0 ? 12 : hour % 12;
+
+  /// True from noon to 23:59 ("PM").
+  bool get isPm => hour >= 12;
+
   bool isBefore(ClockTime other) => compareTo(other) < 0;
   bool isAfter(ClockTime other) => compareTo(other) > 0;
 

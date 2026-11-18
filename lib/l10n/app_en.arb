@@ -57,5 +57,499 @@
   "goToHome": "Go to Home",
   "@goToHome": {
     "description": "Button that returns to the Home tab from the page-not-found screen."
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Label of the back button on pages opened above the tabs."
+  },
+  "teacherProfileTitle": "Teacher profile",
+  "@teacherProfileTitle": {
+    "description": "Temporary title of the teacher profile page until it is built (S07)."
+  },
+  "centerProfileTitle": "Center profile",
+  "@centerProfileTitle": {
+    "description": "Title of the center profile page (S08)."
+  },
+  "demoChip": "Demo",
+  "@demoChip": {
+    "description": "Small label on demo listings (design system section 9)."
+  },
+  "demoListingA11y": "Demo listing.",
+  "@demoListingA11y": {
+    "description": "Spoken at the end of a demo listing card label."
+  },
+  "online": "Online",
+  "@online": {
+    "description": "Teaching location and meta-row text for online classes."
+  },
+  "onlineSubtitle": "Classes held online",
+  "@onlineSubtitle": {
+    "description": "Subtitle of the Online option in the location sheet."
+  },
+  "modeInPerson": "In-person",
+  "@modeInPerson": {
+    "description": "Teaching mode: classes at a branch."
+  },
+  "modeOnline": "Online",
+  "@modeOnline": {
+    "description": "Teaching mode: online classes."
+  },
+  "modeBoth": "In-person & Online",
+  "@modeBoth": {
+    "description": "Teaching mode when a teacher has both kinds of matching classes."
+  },
+  "modeBothA11y": "In-person and Online",
+  "@modeBothA11y": {
+    "description": "Spoken version of the combined teaching mode."
+  },
+  "priceAmount": "EGP {amount}",
+  "@priceAmount": {
+    "description": "Price amount part, e.g. EGP 1,250. The unit is a separate string so lines break only between them.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1,250"
+      }
+    }
+  },
+  "priceAmountFrom": "From EGP {amount}",
+  "@priceAmountFrom": {
+    "description": "Price amount part with From, shown when prices differ.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "200"
+      }
+    }
+  },
+  "priceUnitSession": "/ session",
+  "@priceUnitSession": {
+    "description": "Price unit: per class session."
+  },
+  "priceUnitMonth": "/ month",
+  "@priceUnitMonth": {
+    "description": "Price unit: per month."
+  },
+  "priceA11ySession": "{amount} Egyptian pounds per session",
+  "@priceA11ySession": {
+    "description": "Spoken price per session.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "200"
+      }
+    }
+  },
+  "priceA11yFromSession": "from {amount} Egyptian pounds per session",
+  "@priceA11yFromSession": {
+    "description": "Spoken price per session when prices differ.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "200"
+      }
+    }
+  },
+  "priceA11yMonth": "{amount} Egyptian pounds per month",
+  "@priceA11yMonth": {
+    "description": "Spoken price per month.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "900"
+      }
+    }
+  },
+  "priceA11yFromMonth": "from {amount} Egyptian pounds per month",
+  "@priceA11yFromMonth": {
+    "description": "Spoken price per month when prices differ.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "900"
+      }
+    }
+  },
+  "priceBannerA11ySession": "Price: {amount} Egyptian pounds per session",
+  "@priceBannerA11ySession": {
+    "description": "Spoken label of the price banner (per session).",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "200"
+      }
+    }
+  },
+  "priceBannerA11yMonth": "Price: {amount} Egyptian pounds per month",
+  "@priceBannerA11yMonth": {
+    "description": "Spoken label of the price banner (per month).",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "900"
+      }
+    }
+  },
+  "areaLabel": "{area}, {governorate}",
+  "@areaLabel": {
+    "description": "An area with its governorate, e.g. Shoubra, Cairo.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra"
+      },
+      "governorate": {
+        "type": "String",
+        "example": "Cairo"
+      }
+    }
+  },
+  "areaMore": "{area} · +{count} more",
+  "@areaMore": {
+    "description": "An area followed by how many other areas the listing also covers.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra, Cairo"
+      },
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "areaMoreA11y": "{area} and {count} more",
+  "@areaMoreA11y": {
+    "description": "Spoken version of the area with more areas.",
+    "placeholders": {
+      "area": {
+        "type": "String",
+        "example": "Shoubra, Cairo"
+      },
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "branchCount": "{count, plural, =1{1 branch} other{{count} branches}}",
+  "@branchCount": {
+    "description": "Number of branches of a center.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "centerBranchCount": "{branch} · {count} branches",
+  "@centerBranchCount": {
+    "description": "The branch shown on a center card with the number of branches.",
+    "placeholders": {
+      "branch": {
+        "type": "String",
+        "example": "Shoubra branch"
+      },
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "moreSubjects": "{subjects} · +{count} more",
+  "@moreSubjects": {
+    "description": "A short list of subjects followed by how many more there are.",
+    "placeholders": {
+      "subjects": {
+        "type": "String",
+        "example": "Physics · Math"
+      },
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
+  },
+  "gradesOne": "Secondary {level}",
+  "@gradesOne": {
+    "description": "A single grade.",
+    "placeholders": {
+      "level": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "gradesTwo": "Secondary {first} & {second}",
+  "@gradesTwo": {
+    "description": "Two grades.",
+    "placeholders": {
+      "first": {
+        "type": "int",
+        "example": "2"
+      },
+      "second": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "gradesRange": "Secondary {first}–{last}",
+  "@gradesRange": {
+    "description": "A consecutive range of three or more grades.",
+    "placeholders": {
+      "first": {
+        "type": "int",
+        "example": "1"
+      },
+      "last": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "gradesMany": "Secondary {levels}",
+  "@gradesMany": {
+    "description": "Several grades that are not consecutive; levels is a list like 1, 3, 5.",
+    "placeholders": {
+      "levels": {
+        "type": "String",
+        "example": "1, 3, 5"
+      }
+    }
+  },
+  "timeAm": "AM",
+  "@timeAm": {
+    "description": "Before noon."
+  },
+  "timePm": "PM",
+  "@timePm": {
+    "description": "After noon."
+  },
+  "timeRangeSamePeriod": "{start}–{end} {period}",
+  "@timeRangeSamePeriod": {
+    "description": "A class time range inside one half of the day, e.g. 6:00–8:00 PM.",
+    "placeholders": {
+      "start": {
+        "type": "String",
+        "example": "6:00"
+      },
+      "end": {
+        "type": "String",
+        "example": "8:00"
+      },
+      "period": {
+        "type": "String",
+        "example": "PM"
+      }
+    }
+  },
+  "timeRangeDifferentPeriods": "{start} {startPeriod}–{end} {endPeriod}",
+  "@timeRangeDifferentPeriods": {
+    "description": "A class time range crossing noon, e.g. 11:00 AM–1:00 PM.",
+    "placeholders": {
+      "start": {
+        "type": "String",
+        "example": "11:00"
+      },
+      "startPeriod": {
+        "type": "String",
+        "example": "AM"
+      },
+      "end": {
+        "type": "String",
+        "example": "1:00"
+      },
+      "endPeriod": {
+        "type": "String",
+        "example": "PM"
+      }
+    }
+  },
+  "slotLabel": "{day} · {time}",
+  "@slotLabel": {
+    "description": "A weekly class slot, e.g. Sunday · 6:00–8:00 PM.",
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "Sunday"
+      },
+      "time": {
+        "type": "String",
+        "example": "6:00–8:00 PM"
+      }
+    }
+  },
+  "weekdaySaturday": "Saturday",
+  "@weekdaySaturday": {
+    "description": "Day of the week: Saturday."
+  },
+  "weekdaySunday": "Sunday",
+  "@weekdaySunday": {
+    "description": "Day of the week: Sunday."
+  },
+  "weekdayMonday": "Monday",
+  "@weekdayMonday": {
+    "description": "Day of the week: Monday."
+  },
+  "weekdayTuesday": "Tuesday",
+  "@weekdayTuesday": {
+    "description": "Day of the week: Tuesday."
+  },
+  "weekdayWednesday": "Wednesday",
+  "@weekdayWednesday": {
+    "description": "Day of the week: Wednesday."
+  },
+  "weekdayThursday": "Thursday",
+  "@weekdayThursday": {
+    "description": "Day of the week: Thursday."
+  },
+  "weekdayFriday": "Friday",
+  "@weekdayFriday": {
+    "description": "Day of the week: Friday."
+  },
+  "lastVerified": "Last verified {date}",
+  "@lastVerified": {
+    "description": "When information was last checked.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "9 Nov 2026"
+      }
+    }
+  },
+  "locationLabel": "Location",
+  "@locationLabel": {
+    "description": "Label of the teaching-location selector on the teacher profile."
+  },
+  "locationA11y": "Location: {center}, {branch}. Double-tap to change.",
+  "@locationA11y": {
+    "description": "Spoken label of the location selector for a branch.",
+    "placeholders": {
+      "center": {
+        "type": "String",
+        "example": "Horizon Learning Center"
+      },
+      "branch": {
+        "type": "String",
+        "example": "Shoubra branch"
+      }
+    }
+  },
+  "locationOnlineA11y": "Location: Online. Double-tap to change.",
+  "@locationOnlineA11y": {
+    "description": "Spoken label of the location selector when Online is selected."
+  },
+  "chooseLocationTitle": "Choose a location",
+  "@chooseLocationTitle": {
+    "description": "Title of the location sheet."
+  },
+  "closeLocationOptions": "Close location options",
+  "@closeLocationOptions": {
+    "description": "Label of the close button of the location sheet."
+  },
+  "branchLabel": "Branch",
+  "@branchLabel": {
+    "description": "Label of the branch selector on the center profile."
+  },
+  "branchA11y": "Branch: {branch}. Double-tap to change.",
+  "@branchA11y": {
+    "description": "Spoken label of the branch selector.",
+    "placeholders": {
+      "branch": {
+        "type": "String",
+        "example": "Shoubra branch"
+      }
+    }
+  },
+  "branchNoneSelectedA11y": "Branch: none selected. Double-tap to choose a branch.",
+  "@branchNoneSelectedA11y": {
+    "description": "Spoken label of the branch selector when no branch is selected."
+  },
+  "chooseBranchTitle": "Choose a branch",
+  "@chooseBranchTitle": {
+    "description": "Title of the branch sheet."
+  },
+  "chooseBranchPlaceholder": "Choose a branch",
+  "@chooseBranchPlaceholder": {
+    "description": "Value shown in the branch selector when no branch is selected."
+  },
+  "closeBranchOptions": "Close branch options",
+  "@closeBranchOptions": {
+    "description": "Label of the close button of the branch sheet."
+  },
+  "loadingTeachersA11y": "Loading teachers",
+  "@loadingTeachersA11y": {
+    "description": "Spoken while teachers load."
+  },
+  "loadingCentersA11y": "Loading centers",
+  "@loadingCentersA11y": {
+    "description": "Spoken while centers load."
+  },
+  "dateShort": "{day} {month} {year}",
+  "@dateShort": {
+    "description": "A short date, e.g. 9 Nov 2026.",
+    "placeholders": {
+      "day": {
+        "type": "int",
+        "example": "9"
+      },
+      "month": {
+        "type": "String",
+        "example": "Nov"
+      },
+      "year": {
+        "type": "int",
+        "example": "2026"
+      }
+    }
+  },
+  "monthJan": "Jan",
+  "@monthJan": {
+    "description": "Abbreviated month name: Jan."
+  },
+  "monthFeb": "Feb",
+  "@monthFeb": {
+    "description": "Abbreviated month name: Feb."
+  },
+  "monthMar": "Mar",
+  "@monthMar": {
+    "description": "Abbreviated month name: Mar."
+  },
+  "monthApr": "Apr",
+  "@monthApr": {
+    "description": "Abbreviated month name: Apr."
+  },
+  "monthMay": "May",
+  "@monthMay": {
+    "description": "Abbreviated month name: May."
+  },
+  "monthJun": "Jun",
+  "@monthJun": {
+    "description": "Abbreviated month name: Jun."
+  },
+  "monthJul": "Jul",
+  "@monthJul": {
+    "description": "Abbreviated month name: Jul."
+  },
+  "monthAug": "Aug",
+  "@monthAug": {
+    "description": "Abbreviated month name: Aug."
+  },
+  "monthSep": "Sep",
+  "@monthSep": {
+    "description": "Abbreviated month name: Sep."
+  },
+  "monthOct": "Oct",
+  "@monthOct": {
+    "description": "Abbreviated month name: Oct."
+  },
+  "monthNov": "Nov",
+  "@monthNov": {
+    "description": "Abbreviated month name: Nov."
+  },
+  "monthDec": "Dec",
+  "@monthDec": {
+    "description": "Abbreviated month name: Dec."
   }
 }

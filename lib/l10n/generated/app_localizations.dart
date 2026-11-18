@@ -159,6 +159,431 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to Home'**
   String get goToHome;
+
+  /// Label of the back button on pages opened above the tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// Temporary title of the teacher profile page until it is built (S07).
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher profile'**
+  String get teacherProfileTitle;
+
+  /// Title of the center profile page (S08).
+  ///
+  /// In en, this message translates to:
+  /// **'Center profile'**
+  String get centerProfileTitle;
+
+  /// Small label on demo listings (design system section 9).
+  ///
+  /// In en, this message translates to:
+  /// **'Demo'**
+  String get demoChip;
+
+  /// Spoken at the end of a demo listing card label.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo listing.'**
+  String get demoListingA11y;
+
+  /// Teaching location and meta-row text for online classes.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get online;
+
+  /// Subtitle of the Online option in the location sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes held online'**
+  String get onlineSubtitle;
+
+  /// Teaching mode: classes at a branch.
+  ///
+  /// In en, this message translates to:
+  /// **'In-person'**
+  String get modeInPerson;
+
+  /// Teaching mode: online classes.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get modeOnline;
+
+  /// Teaching mode when a teacher has both kinds of matching classes.
+  ///
+  /// In en, this message translates to:
+  /// **'In-person & Online'**
+  String get modeBoth;
+
+  /// Spoken version of the combined teaching mode.
+  ///
+  /// In en, this message translates to:
+  /// **'In-person and Online'**
+  String get modeBothA11y;
+
+  /// Price amount part, e.g. EGP 1,250. The unit is a separate string so lines break only between them.
+  ///
+  /// In en, this message translates to:
+  /// **'EGP {amount}'**
+  String priceAmount(String amount);
+
+  /// Price amount part with From, shown when prices differ.
+  ///
+  /// In en, this message translates to:
+  /// **'From EGP {amount}'**
+  String priceAmountFrom(String amount);
+
+  /// Price unit: per class session.
+  ///
+  /// In en, this message translates to:
+  /// **'/ session'**
+  String get priceUnitSession;
+
+  /// Price unit: per month.
+  ///
+  /// In en, this message translates to:
+  /// **'/ month'**
+  String get priceUnitMonth;
+
+  /// Spoken price per session.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} Egyptian pounds per session'**
+  String priceA11ySession(String amount);
+
+  /// Spoken price per session when prices differ.
+  ///
+  /// In en, this message translates to:
+  /// **'from {amount} Egyptian pounds per session'**
+  String priceA11yFromSession(String amount);
+
+  /// Spoken price per month.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} Egyptian pounds per month'**
+  String priceA11yMonth(String amount);
+
+  /// Spoken price per month when prices differ.
+  ///
+  /// In en, this message translates to:
+  /// **'from {amount} Egyptian pounds per month'**
+  String priceA11yFromMonth(String amount);
+
+  /// Spoken label of the price banner (per session).
+  ///
+  /// In en, this message translates to:
+  /// **'Price: {amount} Egyptian pounds per session'**
+  String priceBannerA11ySession(String amount);
+
+  /// Spoken label of the price banner (per month).
+  ///
+  /// In en, this message translates to:
+  /// **'Price: {amount} Egyptian pounds per month'**
+  String priceBannerA11yMonth(String amount);
+
+  /// An area with its governorate, e.g. Shoubra, Cairo.
+  ///
+  /// In en, this message translates to:
+  /// **'{area}, {governorate}'**
+  String areaLabel(String area, String governorate);
+
+  /// An area followed by how many other areas the listing also covers.
+  ///
+  /// In en, this message translates to:
+  /// **'{area} · +{count} more'**
+  String areaMore(String area, int count);
+
+  /// Spoken version of the area with more areas.
+  ///
+  /// In en, this message translates to:
+  /// **'{area} and {count} more'**
+  String areaMoreA11y(String area, int count);
+
+  /// Number of branches of a center.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 branch} other{{count} branches}}'**
+  String branchCount(int count);
+
+  /// The branch shown on a center card with the number of branches.
+  ///
+  /// In en, this message translates to:
+  /// **'{branch} · {count} branches'**
+  String centerBranchCount(String branch, int count);
+
+  /// A short list of subjects followed by how many more there are.
+  ///
+  /// In en, this message translates to:
+  /// **'{subjects} · +{count} more'**
+  String moreSubjects(String subjects, int count);
+
+  /// A single grade.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary {level}'**
+  String gradesOne(int level);
+
+  /// Two grades.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary {first} & {second}'**
+  String gradesTwo(int first, int second);
+
+  /// A consecutive range of three or more grades.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary {first}–{last}'**
+  String gradesRange(int first, int last);
+
+  /// Several grades that are not consecutive; levels is a list like 1, 3, 5.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary {levels}'**
+  String gradesMany(String levels);
+
+  /// Before noon.
+  ///
+  /// In en, this message translates to:
+  /// **'AM'**
+  String get timeAm;
+
+  /// After noon.
+  ///
+  /// In en, this message translates to:
+  /// **'PM'**
+  String get timePm;
+
+  /// A class time range inside one half of the day, e.g. 6:00–8:00 PM.
+  ///
+  /// In en, this message translates to:
+  /// **'{start}–{end} {period}'**
+  String timeRangeSamePeriod(String start, String end, String period);
+
+  /// A class time range crossing noon, e.g. 11:00 AM–1:00 PM.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} {startPeriod}–{end} {endPeriod}'**
+  String timeRangeDifferentPeriods(
+    String start,
+    String startPeriod,
+    String end,
+    String endPeriod,
+  );
+
+  /// A weekly class slot, e.g. Sunday · 6:00–8:00 PM.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} · {time}'**
+  String slotLabel(String day, String time);
+
+  /// Day of the week: Saturday.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get weekdaySaturday;
+
+  /// Day of the week: Sunday.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday'**
+  String get weekdaySunday;
+
+  /// Day of the week: Monday.
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get weekdayMonday;
+
+  /// Day of the week: Tuesday.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuesday'**
+  String get weekdayTuesday;
+
+  /// Day of the week: Wednesday.
+  ///
+  /// In en, this message translates to:
+  /// **'Wednesday'**
+  String get weekdayWednesday;
+
+  /// Day of the week: Thursday.
+  ///
+  /// In en, this message translates to:
+  /// **'Thursday'**
+  String get weekdayThursday;
+
+  /// Day of the week: Friday.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday'**
+  String get weekdayFriday;
+
+  /// When information was last checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last verified {date}'**
+  String lastVerified(String date);
+
+  /// Label of the teaching-location selector on the teacher profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get locationLabel;
+
+  /// Spoken label of the location selector for a branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: {center}, {branch}. Double-tap to change.'**
+  String locationA11y(String center, String branch);
+
+  /// Spoken label of the location selector when Online is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: Online. Double-tap to change.'**
+  String get locationOnlineA11y;
+
+  /// Title of the location sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a location'**
+  String get chooseLocationTitle;
+
+  /// Label of the close button of the location sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close location options'**
+  String get closeLocationOptions;
+
+  /// Label of the branch selector on the center profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get branchLabel;
+
+  /// Spoken label of the branch selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch: {branch}. Double-tap to change.'**
+  String branchA11y(String branch);
+
+  /// Spoken label of the branch selector when no branch is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch: none selected. Double-tap to choose a branch.'**
+  String get branchNoneSelectedA11y;
+
+  /// Title of the branch sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a branch'**
+  String get chooseBranchTitle;
+
+  /// Value shown in the branch selector when no branch is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a branch'**
+  String get chooseBranchPlaceholder;
+
+  /// Label of the close button of the branch sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close branch options'**
+  String get closeBranchOptions;
+
+  /// Spoken while teachers load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading teachers'**
+  String get loadingTeachersA11y;
+
+  /// Spoken while centers load.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading centers'**
+  String get loadingCentersA11y;
+
+  /// A short date, e.g. 9 Nov 2026.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month} {year}'**
+  String dateShort(int day, String month, int year);
+
+  /// Abbreviated month name: Jan.
+  ///
+  /// In en, this message translates to:
+  /// **'Jan'**
+  String get monthJan;
+
+  /// Abbreviated month name: Feb.
+  ///
+  /// In en, this message translates to:
+  /// **'Feb'**
+  String get monthFeb;
+
+  /// Abbreviated month name: Mar.
+  ///
+  /// In en, this message translates to:
+  /// **'Mar'**
+  String get monthMar;
+
+  /// Abbreviated month name: Apr.
+  ///
+  /// In en, this message translates to:
+  /// **'Apr'**
+  String get monthApr;
+
+  /// Abbreviated month name: May.
+  ///
+  /// In en, this message translates to:
+  /// **'May'**
+  String get monthMay;
+
+  /// Abbreviated month name: Jun.
+  ///
+  /// In en, this message translates to:
+  /// **'Jun'**
+  String get monthJun;
+
+  /// Abbreviated month name: Jul.
+  ///
+  /// In en, this message translates to:
+  /// **'Jul'**
+  String get monthJul;
+
+  /// Abbreviated month name: Aug.
+  ///
+  /// In en, this message translates to:
+  /// **'Aug'**
+  String get monthAug;
+
+  /// Abbreviated month name: Sep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sep'**
+  String get monthSep;
+
+  /// Abbreviated month name: Oct.
+  ///
+  /// In en, this message translates to:
+  /// **'Oct'**
+  String get monthOct;
+
+  /// Abbreviated month name: Nov.
+  ///
+  /// In en, this message translates to:
+  /// **'Nov'**
+  String get monthNov;
+
+  /// Abbreviated month name: Dec.
+  ///
+  /// In en, this message translates to:
+  /// **'Dec'**
+  String get monthDec;
 }
 
 class _AppLocalizationsDelegate

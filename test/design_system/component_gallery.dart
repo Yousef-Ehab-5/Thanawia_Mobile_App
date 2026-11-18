@@ -5,10 +5,12 @@ import 'package:thanawia/design_system/widgets/app_action_bar.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_chips.dart';
+import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_price.dart';
 import 'package:thanawia/design_system/widgets/app_rows.dart';
 import 'package:thanawia/design_system/widgets/app_search_field.dart';
+import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/design_system/widgets/app_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_subject.dart';
@@ -26,6 +28,74 @@ Widget componentGalleryApp({bool includeDisabled = true}) => MaterialApp(
   debugShowCheckedModeBanner: false,
   home: Scaffold(body: ComponentGallery(includeDisabled: includeDisabled)),
 );
+
+/// Two Home grid cards side by side with equal heights; on small phones or at
+/// large text they become one column (S04 §7), as the Home screen will do.
+class _GridCardsRow extends StatelessWidget {
+  const _GridCardsRow();
+
+  static void _noop() {}
+
+  static Widget _omar({required bool fill}) => AppTeacherGridCard(
+    name: 'Omar Nabil',
+    subject: 'Physics',
+    areaLabel: 'Shoubra, Cairo',
+    price: const AppPriceValue(
+      amount: 'EGP 200',
+      unit: '/ session',
+      semanticLabel: '200 Egyptian pounds per session',
+    ),
+    demoLabel: 'Demo',
+    semanticLabel:
+        'Omar Nabil, Physics, Shoubra, Cairo, 200 Egyptian pounds per '
+        'session. Demo listing.',
+    fillHeight: fill,
+    onTap: _noop,
+  );
+
+  static Widget _mariam({required bool fill}) => AppTeacherGridCard(
+    name: 'Mariam Adel',
+    subject: 'English',
+    areaLabel: 'Shoubra, Cairo',
+    price: const AppPriceValue(
+      amount: 'From EGP 200',
+      unit: '/ session',
+      semanticLabel: 'from 200 Egyptian pounds per session',
+    ),
+    demoLabel: 'Demo',
+    semanticLabel:
+        'Mariam Adel, English, Shoubra, Cairo, from 200 Egyptian pounds per '
+        'session. Demo listing.',
+    fillHeight: fill,
+    onTap: _noop,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(1) >= 1.3;
+    if (narrow) {
+      return Column(
+        children: [
+          _omar(fill: false),
+          const SizedBox(height: AppSpacing.s12),
+          _mariam(fill: false),
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: _omar(fill: true)),
+          const SizedBox(width: AppSpacing.s16),
+          Expanded(child: _mariam(fill: true)),
+        ],
+      ),
+    );
+  }
+}
 
 class ComponentGallery extends StatefulWidget {
   const ComponentGallery({this.includeDisabled = true, super.key});
@@ -317,6 +387,124 @@ class _ComponentGalleryState extends State<ComponentGallery> {
               AppStatusBadge(label: 'In stock', tone: AppBadgeTone.success),
               AppStatusBadge(label: 'Out of stock'),
             ],
+          ),
+          const SizedBox(height: AppSpacing.s24),
+          const AppSectionHeader(title: 'Teacher and center cards'),
+          gap,
+          const _GridCardsRow(),
+          gap,
+          AppTeacherListCard(
+            name: 'Ahmed Hossam',
+            subject: 'Math',
+            areaLabel: 'Shoubra, Cairo · +1 more',
+            modeLabel: 'In-person & Online',
+            price: const AppPriceValue(
+              amount: 'EGP 250',
+              unit: '/ session',
+              semanticLabel: '250 Egyptian pounds per session',
+            ),
+            demoLabel: 'Demo',
+            semanticLabel:
+                'Ahmed Hossam, Math, Shoubra, Cairo and 1 more, In-person '
+                'and Online, 250 Egyptian pounds per session. Demo listing.',
+            onTap: _noop,
+          ),
+          gap,
+          AppTeacherListCard(
+            name: 'Omar Nabil',
+            subject: 'Physics',
+            onlineLabel: 'Online',
+            price: const AppPriceValue(
+              amount: 'EGP 200',
+              unit: '/ session',
+              semanticLabel: '200 Egyptian pounds per session',
+            ),
+            demoLabel: 'Demo',
+            semanticLabel:
+                'Omar Nabil, Physics, Online, 200 Egyptian pounds per '
+                'session. Demo listing.',
+            onTap: _noop,
+          ),
+          gap,
+          AppTeacherRowCard(
+            name: 'Mariam Adel',
+            subject: 'English',
+            price: const AppPriceValue(
+              amount: 'From EGP 200',
+              unit: '/ session',
+              semanticLabel: 'from 200 Egyptian pounds per session',
+            ),
+            demoLabel: 'Demo',
+            semanticLabel:
+                'Mariam Adel, English, from 200 Egyptian pounds per '
+                'session. Demo listing.',
+            onTap: _noop,
+          ),
+          gap,
+          AppCenterCoverCard(
+            name: 'Horizon Learning Center',
+            branchLine: 'Shoubra branch · 2 branches',
+            demoLabel: 'Demo',
+            semanticLabel:
+                'Horizon Learning Center, Shoubra branch, 2 branches. '
+                'Demo listing.',
+            onTap: _noop,
+          ),
+          gap,
+          AppCenterListCard(
+            name: 'Horizon Learning Center',
+            areaLabel: 'Shoubra, Cairo · +1 more',
+            branchCountLabel: '2 branches',
+            subjectsLine: 'Physics · Math · English',
+            demoLabel: 'Demo',
+            semanticLabel:
+                'Horizon Learning Center, Shoubra, Cairo and 1 more, 2 '
+                'branches, Physics · Math · English. Demo listing.',
+            onTap: _noop,
+          ),
+          gap,
+          const AppLoadingRegion(
+            semanticLabel: 'Loading teachers',
+            child: Column(
+              children: [
+                AppListCardSkeleton(),
+                SizedBox(height: AppSpacing.s12),
+                AppCoverCardSkeleton(),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s24),
+          const AppSectionHeader(title: 'Branch and location selectors'),
+          gap,
+          AppSelectorField(
+            label: 'Branch',
+            value: 'Shoubra branch',
+            semanticLabel: 'Branch: Shoubra branch. Double-tap to change.',
+            onTap: _noop,
+          ),
+          gap,
+          AppSelectorField(
+            label: 'Location',
+            value: 'Shoubra branch · Horizon Learning Center',
+            semanticLabel:
+                'Location: Horizon Learning Center, Shoubra branch. '
+                'Double-tap to change.',
+            onTap: _noop,
+          ),
+          gap,
+          AppSelectorField(
+            label: 'Branch',
+            value: 'Choose a branch',
+            isPlaceholder: true,
+            semanticLabel:
+                'Branch: none selected. Double-tap to choose a branch.',
+            onTap: _noop,
+          ),
+          gap,
+          const AppSelectorField(
+            label: 'Branch',
+            value: 'Shoubra branch',
+            semanticLabel: 'Branch: Shoubra branch',
           ),
           const SizedBox(height: AppSpacing.s24),
           const AppSectionHeader(title: 'Feedback'),

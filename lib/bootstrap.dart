@@ -6,8 +6,10 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
+import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
+import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
@@ -56,6 +58,7 @@ List<Override> _dataSourceOverrides() {
     listingsRepositoryProvider.overrideWith(
       (ref) => DemoListingsRepository(clock: ref.watch(clockProvider)),
     ),
+    profileRepositoryProvider.overrideWith((ref) => DemoProfileRepository()),
   ];
 }
 

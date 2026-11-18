@@ -2,10 +2,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/features/account/presentation/profile_screen.dart';
+import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
 import 'package:thanawia/features/explore/presentation/explore_screen.dart';
 import 'package:thanawia/features/home/presentation/home_screen.dart';
 import 'package:thanawia/features/saved/presentation/saved_screen.dart';
+import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_routes.dart';
 import 'package:thanawia/routing/app_shell.dart';
 import 'package:thanawia/routing/route_not_found_page.dart';
@@ -19,7 +24,7 @@ import 'package:thanawia/routing/route_not_found_page.dart';
 /// ├── tab shell (StatefulShellRoute.indexedStack): one navigator + state per tab
 /// │   ├── /home      ├── /explore      ├── /saved      └── /profile
 /// │   (pages pushed inside a tab keep the bottom navigation visible)
-/// └── detail pages (Phase 4): top-level routes on the root navigator, e.g.
+/// └── detail pages: top-level routes on the root navigator,
 ///     /teachers/:teacherId and /centers/:centerId, open ABOVE the tab bar
 ///     (the specs say profiles hide the bottom navigation).
 /// ```
@@ -68,12 +73,35 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // Phase 4 adds detail pages here, e.g.:
-      // GoRoute(
-      //   path: '/teachers/:teacherId',
-      //   parentNavigatorKey: rootNavigatorKey,
-      //   builder: (context, state) => TeacherProfileScreen(...),
-      // ),
+      // Detail pages open above the tab bar on the root navigator. Features
+      // build their paths with `RoutePaths` (core), never by importing each
+      // other. Deep links: /teachers/{id}?location={branchId|online} and
+      // /centers/{id}?branch={branchId}.
+      GoRoute(
+        path: RoutePaths.teacherPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => TeacherProfileScreen(
+          teacherId: TeacherId(
+            state.pathParameters[RoutePaths.teacherIdParam]!,
+          ),
+          location: parseLocationQuery(
+            state.uri.queryParameters[RoutePaths.locationQuery],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.centerPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final branch = state.uri.queryParameters[RoutePaths.branchQuery];
+          return CenterProfileScreen(
+            centerId: CenterId(state.pathParameters[RoutePaths.centerIdParam]!),
+            branchId: branch == null || branch.isEmpty
+                ? null
+                : BranchId(branch),
+          );
+        },
+      ),
     ],
     errorBuilder: (context, state) => const RouteNotFoundPage(),
   );

@@ -360,6 +360,10 @@ For every listing marked as demo (`isDemo = true`), on every screen:
 
 ---
 
+### 13.1 Composed cards and selectors (Phase 4, Step 4.1)
+
+Built from the §7 components, taking display-ready values and callbacks only: `AppTeacherGridCard` (Home), `AppTeacherListCard` (Explore), `AppTeacherRowCard` (center profile), `AppCenterCoverCard` (Home), `AppCenterListCard` (Explore), their skeletons, `AppSelectorField` (§7.13) with `showAppChoiceSheet`, and `AppSectionView` (switches a section between loading, empty, error and content). Rules as specified: price anchored to the bottom of grid cards (set `fillHeight` inside `IntrinsicHeight` + `Row(stretch)`), photo moves above the text below 160 dp × text scale, list photos 88 dp at text ≥ 130%, "Demo" badge on the photo (grid, cover) or inline after the name (list, row). Neutral placeholder photos only (D6). One clarification found while building: **at the narrow-content breakpoint the row card drops its chevron** (the whole card is the tap target; the chevron's width forced prices to break mid-number).
+
 ## 14. Gate 0 decisions (all approved by the owner, 13 Nov 2026)
 
 | ID | Decision | Status |

@@ -6,7 +6,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/app.dart';
+import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
+import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
+import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_router.dart';
 
 import '../helpers/app_fonts.dart';
@@ -411,6 +416,94 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
     });
   }
+
+  group('teacher and center pages above the tabs', () {
+    testWidgets('a teacher link opens above the tab bar with its location, '
+        'and back returns to the same tab', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final container = await _startApp(tester);
+      final router = container.read(appRouterProvider);
+      await tester.tap(_tab('Explore', 2));
+      await tester.pumpAndSettle();
+
+      unawaited(
+        router.push(
+          RoutePaths.teacher('demo-teacher-omar-nabil', location: 'online'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final screen = tester.widget<TeacherProfileScreen>(
+        find.byType(TeacherProfileScreen),
+      );
+      expect(screen.teacherId, const TeacherId('demo-teacher-omar-nabil'));
+      expect(screen.location, const OnlineLocation());
+      expect(find.text('Teacher profile'), findsOneWidget);
+      expect(
+        find.byType(AppBottomNavigation),
+        findsNothing,
+        reason: 'profiles open above the tab bar',
+      );
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(TeacherProfileScreen), findsNothing);
+      expect(find.byType(AppBottomNavigation), findsOneWidget);
+      expect(router.state.matchedLocation, '/explore');
+      expect(_isSelected(tester, _tab('Explore', 2)), isTrue);
+    });
+
+    testWidgets('the on-screen back button also returns', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final container = await _startApp(tester);
+      unawaited(
+        container.read(appRouterProvider).push(RoutePaths.center('c1')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(CenterProfileScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CenterProfileScreen), findsNothing);
+      expect(_isSelected(tester, _tab('Home', 1)), isTrue);
+    });
+
+    testWidgets('a center link carries the branch to select', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final container = await _startApp(tester);
+      container
+          .read(appRouterProvider)
+          .go(RoutePaths.center('c1', branch: 'demo-branch-horizon-ain-shams'));
+      await tester.pumpAndSettle();
+      final screen = tester.widget<CenterProfileScreen>(
+        find.byType(CenterProfileScreen),
+      );
+      expect(screen.centerId, const CenterId('c1'));
+      expect(screen.branchId, const BranchId('demo-branch-horizon-ain-shams'));
+    });
+
+    testWidgets('links without a selection open with none', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final container = await _startApp(tester);
+      container.read(appRouterProvider).go(RoutePaths.teacher('t1'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TeacherProfileScreen>(find.byType(TeacherProfileScreen))
+            .location,
+        isNull,
+      );
+    });
+
+    testWidgets('the placeholders show no raw IDs', (tester) async {
+      setPhoneScreen(tester, widthDp: 393);
+      final container = await _startApp(tester);
+      container
+          .read(appRouterProvider)
+          .go(RoutePaths.teacher('secret-internal-id'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('secret-internal-id'), findsNothing);
+    });
+  });
 
   testWidgets('unknown links show "Page not found" with a way home', (
     tester,

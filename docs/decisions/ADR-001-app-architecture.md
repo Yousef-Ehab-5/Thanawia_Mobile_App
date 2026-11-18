@@ -55,6 +55,19 @@ The demo implementations serve as both the development data source and the test 
 - **Favorites:** saved to the server first, then the list updates; the bookmark shows a short pending state.
 - **Dependencies:** an injected clock is needed (candidate: the Dart team's `clock` package). It goes through dependency verification and owner approval in Phase 3.
 
+## Amendment A1.1 (Phase 4, Step 4.1; owner to confirm)
+
+Found while building the shared screen foundation. Nothing in the original decision changes; two homes are added for code that had none:
+
+| Folder | Responsibility | May import |
+|---|---|---|
+| `lib/display/` | **Display-ready values:** the formatters (prices, times, dates, grades, areas, modes) over the English strings, the card values (`TeacherCardData`, `CenterCardData`) and their build rules (S05 §4.6), and the rules for which location or branch a profile opens on (S07 §4.5, S08 §4.4). Pure functions plus two Riverpod providers (`appLocalizationsProvider`, `displayFormattersProvider`). | `core`, `data`, `l10n` |
+| `lib/core/route_paths.dart` | Paths of pages above the tabs (`/teachers/…`, `/centers/…`) as plain strings, so features navigate by route ID without importing `routing/` (which sits above them). | nothing internal |
+
+Why `display/`: Home and Explore (and both profiles) must show the same teacher the same way, but a feature may not import another feature. The rules therefore live below the features, and each ViewModel calls them. The formatters need the localized strings, so they cannot be in `core/` (pure Dart); `lib/l10n/` holds only the ARB file and generated code.
+
+Also added in the same step: `ProfileRepository` (the student's area and grade; in-memory demo implementation, device storage in Phase 5) with the shared `studentPreferencesProvider`; and `SectionState` / `OfflineStatus` in `core/`.
+
 ## Alternatives rejected
 
 - **Repositories inside each feature:** forces feature-to-feature imports or duplicated data code.
