@@ -1,0 +1,1115 @@
+import 'dart:async';
+import 'dart:ui' show CheckedState;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/demo/approved_demo_data.dart';
+import 'package:thanawia/data/demo/demo_profile_repository.dart';
+import 'package:thanawia/data/listings/listing_read_models.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/offering.dart';
+import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/design_system/widgets/app_action_bar.dart';
+import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
+import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_selector.dart';
+import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
+import 'package:thanawia/features/explore/presentation/explore_screen.dart';
+import 'package:thanawia/features/home/presentation/home_screen.dart';
+import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
+import 'package:thanawia/routing/app_router.dart';
+
+import '../../helpers/app_fonts.dart';
+import '../../helpers/app_harness.dart';
+import '../../helpers/profile_fixtures.dart';
+import '../../helpers/screen_size.dart';
+
+// The teacher profile against the approved spec S07: content, location
+// switching (FR-1), demo safety, every state, navigation, the action bar's
+// placement (T-3) and layout at the approved sizes.
+
+const _shoubra = StudentPreferences(
+  areaId: DemoIds.shoubra,
+  gradeId: DemoIds.secondary3,
+);
+
+/// Serves hand-built profiles for the cases the demo data cannot hold.
+class _CustomProfiles extends ConfigurableListings {
+  _CustomProfiles(this.profiles) : super(demoListings());
+
+  final Map<TeacherId, TeacherProfile> profiles;
+
+  @override
+  Future<Result<TeacherProfile>> teacherProfile(TeacherId id) async {
+    final profile = profiles[id];
+    return profile == null ? super.teacherProfile(id) : Ok(profile);
+  }
+}
+
+/// Starts the app and opens a teacher profile above the tabs.
+Future<(ProviderContainer, ConfigurableListings)> openProfile(
+  WidgetTester tester, {
+  TeacherId teacher = DemoIds.omar,
+  String? location,
+  double width = 393,
+  double height = 800,
+  double textScale = 1,
+  StudentPreferences preferences = _shoubra,
+  ConfigurableListings? listings,
+  Future<void>? hold,
+  bool settle = true,
+}) async {
+  setPhoneScreen(
+    tester,
+    widthDp: width,
+    heightDp: height,
+    textScale: textScale,
+  );
+  final repository = listings ?? ConfigurableListings(demoListings());
+  repository.hold ??= hold;
+  final List<Override> overrides = demoOverrides(
+    listings: repository,
+    profile: DemoProfileRepository(initial: preferences),
+  );
+  final container = await startThanawia(
+    tester,
+    overrides: overrides,
+    settle: settle,
+  );
+  unawaited(
+    container
+        .read(appRouterProvider)
+        .push(RoutePaths.teacher(teacher.value, location: location)),
+  );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return (container, repository);
+}
+
+String _uri(ProviderContainer container) =>
+    container.read(appRouterProvider).state.uri.toString();
+
+Finder get _selector => find.byType(AppSelectorField);
+Finder get _bar => find.byType(AppActionBar);
+Finder get _contact => find.widgetWithText(FilledButton, 'Contact teacher');
+Finder get _directions => find.widgetWithText(OutlinedButton, 'Directions');
+
+/// The text of a price part, whether glued with non-breaking spaces or not.
+Finder _text(String value) => find.byWidgetPredicate(
+  (widget) =>
+      widget is Text &&
+      widget.data != null &&
+      widget.data!.replaceAll(' ', ' ') == value,
+);
+
+/// Whether the action bar is fixed to the bottom (not part of the scrolling
+/// content).
+bool _barIsSticky(WidgetTester tester) =>
+    _bar.evaluate().isNotEmpty &&
+    find
+        .descendant(
+          of: find.byType(ListView),
+          matching: find.byType(AppActionBar),
+        )
+        .evaluate()
+        .isEmpty;
+
+Future<void> _openSelector(WidgetTester tester) async {
+  await tester.ensureVisible(_selector);
+  await tester.pumpAndSettle();
+  await tester.tap(_selector);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _choose(WidgetTester tester, String optionLabel) async {
+  await tester.tap(find.text(optionLabel).last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _scrollToEnd(WidgetTester tester) async {
+  await tester.fling(find.byType(ListView).first, const Offset(0, -6000), 8000);
+  await tester.pumpAndSettle();
+}
+
+/// Collects what is announced to screen readers.
+List<String> _captureAnnouncements(WidgetTester tester) {
+  final messages = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<dynamic>(
+    SystemChannels.accessibility,
+    (message) async {
+      if (message is Map && message['type'] == 'announce') {
+        final data = message['data'];
+        if (data is Map) messages.add(data['message'] as String);
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger
+        .setMockDecodedMessageHandler<dynamic>(
+          SystemChannels.accessibility,
+          null,
+        ),
+  );
+  return messages;
+}
+
+void main() {
+  setUpAll(loadInterFont);
+
+  group('content (S07 §3, §4)', () {
+    testWidgets(
+      'Omar: photo, name, subtitle, about, location, schedule, price',
+      (tester) async {
+        await openProfile(tester);
+        expect(find.byType(TeacherProfileScreen), findsOneWidget);
+        expect(find.text('Omar Nabil'), findsOneWidget);
+        expect(find.text('Demo'), findsOneWidget);
+        expect(
+          find.textContaining('Physics • Secondary 2 & 3'),
+          findsOneWidget,
+        );
+        expect(find.text('About'), findsOneWidget);
+        expect(find.textContaining('A physics teacher'), findsOneWidget);
+        expect(find.text('Teaching locations (2)'), findsOneWidget);
+        expect(find.text('Location'), findsOneWidget);
+        expect(
+          find.text('Shoubra branch · Horizon Learning Center'),
+          findsOneWidget,
+        );
+        expect(find.text('Horizon Learning Center'), findsOneWidget);
+        expect(find.text('Shoubra branch'), findsOneWidget);
+        expect(find.text('Demo address · Shoubra, Cairo'), findsOneWidget);
+        expect(find.text('In-person classes'), findsOneWidget);
+        expect(find.text('Schedule'), findsOneWidget);
+        expect(find.text('Sunday · 6:00–8:00 PM'), findsOneWidget);
+        expect(find.text('Tuesday · 5:00–7:00 PM'), findsOneWidget);
+        expect(_text('EGP 200'), findsOneWidget);
+        expect(_text('/ session'), findsOneWidget);
+        expect(
+          find.text('Schedule and price last verified 10 Nov 2026'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'it opens above the tab bar: no bottom navigation, no title, no bookmark',
+      (tester) async {
+        await openProfile(tester);
+        expect(find.byType(AppBottomNavigation), findsNothing);
+        expect(find.byTooltip('Back'), findsOneWidget);
+        expect(find.text('Teacher profile'), findsNothing);
+        // The bookmark waits for accounts and favorites (T-1).
+        expect(find.byIcon(Icons.bookmark_border), findsNothing);
+        expect(find.byIcon(Icons.bookmark), findsNothing);
+        expect(find.byIcon(Icons.bookmark_outline), findsNothing);
+      },
+    );
+
+    testWidgets('a teacher with one location: no selector and no count', (
+      tester,
+    ) async {
+      await openProfile(tester, teacher: DemoIds.mariam);
+      expect(find.text('Teaching locations'), findsOneWidget);
+      expect(find.textContaining('Teaching locations ('), findsNothing);
+      expect(_selector, findsNothing);
+      expect(find.textContaining('Physics'), findsNothing);
+      expect(find.textContaining('English • Secondary 1–3'), findsOneWidget);
+    });
+
+    testWidgets(
+      'Mariam: two groups, each with its schedule and its own price',
+      (tester) async {
+        await openProfile(tester, teacher: DemoIds.mariam, height: 1400);
+        expect(find.text('Regular group · Secondary 1–3'), findsOneWidget);
+        expect(find.text('Revision group · Secondary 3'), findsOneWidget);
+        expect(find.text('Monday · 5:00–7:00 PM'), findsOneWidget);
+        expect(find.text('Wednesday · 6:00–8:00 PM'), findsOneWidget);
+        expect(_text('EGP 200'), findsOneWidget);
+        expect(_text('EGP 250'), findsOneWidget);
+        expect(
+          find.text('Schedule and price last verified 8 Nov 2026'),
+          findsOneWidget,
+        );
+        // Each price follows its own schedule.
+        final regular = tester.getRect(find.text('Monday · 5:00–7:00 PM'));
+        final price200 = tester.getRect(_text('EGP 200'));
+        final revision = tester.getRect(
+          find.text('Revision group · Secondary 3'),
+        );
+        expect(price200.top, greaterThan(regular.bottom));
+        expect(price200.bottom, lessThan(revision.top));
+      },
+    );
+
+    testWidgets('the location card opens the center profile on that branch', (
+      tester,
+    ) async {
+      final (container, _) = await openProfile(tester);
+      await tester.tap(find.text('Horizon Learning Center'));
+      await tester.pumpAndSettle();
+      expect(
+        _uri(container),
+        '/centers/${DemoIds.horizon.value}'
+        '?branch=${DemoIds.horizonShoubra.value}',
+      );
+      expect(find.byType(CenterProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('the Online card has no center link', (tester) async {
+      final (container, _) = await openProfile(tester, location: 'online');
+      await tester.tap(find.text('Online classes'));
+      await tester.pumpAndSettle();
+      expect(_uri(container), startsWith('/teachers/'));
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('heading, photo and price are labelled for screen readers', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openProfile(tester, height: 1400);
+      expect(
+        tester
+            .getSemantics(find.text('Omar Nabil'))
+            .getSemanticsData()
+            .flagsCollection
+            .isHeader,
+        isTrue,
+      );
+      for (final heading in ['About', 'Teaching locations (2)', 'Schedule']) {
+        expect(
+          tester
+              .getSemantics(find.text(heading))
+              .getSemanticsData()
+              .flagsCollection
+              .isHeader,
+          isTrue,
+          reason: heading,
+        );
+      }
+      expect(find.bySemanticsLabel('Photo of Omar Nabil'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Price: 200 Egyptian pounds per session'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Location: Horizon Learning Center, Shoubra branch. '
+          'Double-tap to change.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Open Horizon Learning Center, Shoubra branch'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+  });
+
+  group('which location opens (S07 §4.5, §6)', () {
+    testWidgets('?location=online opens Online', (tester) async {
+      await openProfile(tester, teacher: DemoIds.ahmed, location: 'online');
+      expect(find.text('Online'), findsWidgets);
+      expect(find.text('Online classes'), findsOneWidget);
+      expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
+      expect(_text('EGP 900'), findsOneWidget);
+      expect(_text('/ month'), findsOneWidget);
+    });
+
+    testWidgets('?location=<branch> opens that branch', (tester) async {
+      await openProfile(
+        tester,
+        teacher: DemoIds.ahmed,
+        location: DemoIds.horizonAinShams.value,
+      );
+      expect(find.text('Ain Shams branch'), findsOneWidget);
+      expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
+    });
+
+    testWidgets('with no link, the branch in the student\'s area', (
+      tester,
+    ) async {
+      await openProfile(
+        tester,
+        teacher: DemoIds.ahmed,
+        preferences: const StudentPreferences(
+          areaId: DemoIds.ainShams,
+          gradeId: DemoIds.secondary3,
+        ),
+      );
+      expect(find.text('Ain Shams branch'), findsOneWidget);
+    });
+
+    testWidgets('from an Explore card: the location the card showed', (
+      tester,
+    ) async {
+      setPhoneScreen(tester, widthDp: 393, heightDp: 1000);
+      final container = await startThanawia(tester);
+      container.read(appRouterProvider).go('/explore?subject=math');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ahmed Hossam'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TeacherProfileScreen), findsOneWidget);
+      expect(find.text('Shoubra branch'), findsOneWidget);
+    });
+  });
+
+  group('choosing a location (S07 §4.8, FR-1)', () {
+    testWidgets('the sheet lists the locations with the current one checked', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openProfile(tester, teacher: DemoIds.ahmed);
+      await _openSelector(tester);
+      expect(find.text('Choose a location'), findsOneWidget);
+      expect(find.text('Shoubra branch'), findsWidgets);
+      expect(find.text('Ain Shams branch'), findsOneWidget);
+      expect(find.text('Classes held online'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(
+        tester
+            .getSemantics(find.bySemanticsLabel(RegExp('Shoubra branch')).last)
+            .flagsCollection
+            .isChecked,
+        CheckedState.isTrue,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('choosing Online updates the whole screen, and announces it', (
+      tester,
+    ) async {
+      final announcements = _captureAnnouncements(tester);
+      await openProfile(tester, teacher: DemoIds.ahmed);
+      expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
+      expect(_text('EGP 250'), findsOneWidget);
+      expect(
+        find.text('Demo listing: contact and directions are disabled.'),
+        findsOneWidget,
+      );
+      expect(_directions, findsOneWidget);
+
+      await _openSelector(tester);
+      await _choose(tester, 'Classes held online');
+
+      expect(find.text('Choose a location'), findsNothing);
+      expect(find.text('Online'), findsWidgets);
+      expect(find.text('Online classes'), findsOneWidget);
+      expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
+      expect(_text('EGP 900'), findsOneWidget);
+      expect(_text('/ month'), findsOneWidget);
+      // Nothing from the Shoubra branch is left behind.
+      expect(find.text('Tuesday · 4:00–6:00 PM'), findsNothing);
+      expect(find.text('Shoubra branch'), findsNothing);
+      expect(find.text('Demo address · Shoubra, Cairo'), findsNothing);
+      expect(_text('EGP 250'), findsNothing);
+      expect(find.text('In-person classes'), findsNothing);
+      expect(_directions, findsNothing);
+      expect(find.text('Demo listing: contact is disabled.'), findsOneWidget);
+      expect(
+        find.text('Demo listing: contact and directions are disabled.'),
+        findsNothing,
+      );
+      expect(announcements, ['Showing schedule and price for Online']);
+    });
+
+    testWidgets('every location of a teacher shows only its own data', (
+      tester,
+    ) async {
+      await openProfile(tester, teacher: DemoIds.ahmed, height: 1000);
+      final expectations =
+          <String, (String branchRow, String slot, String price)>{
+            'Ain Shams branch': (
+              'Demo address · Ain Shams, Cairo',
+              'Saturday · 2:00–4:00 PM',
+              'EGP 250',
+            ),
+            'Classes held online': (
+              'Online classes',
+              'Saturday · 8:00–9:30 PM',
+              'EGP 900',
+            ),
+            'Shoubra branch': (
+              'Demo address · Shoubra, Cairo',
+              'Tuesday · 4:00–6:00 PM',
+              'EGP 250',
+            ),
+          };
+      final allSlots = {
+        'Saturday · 2:00–4:00 PM',
+        'Saturday · 8:00–9:30 PM',
+        'Tuesday · 4:00–6:00 PM',
+      };
+      for (final MapEntry(key: option, value: (row, slot, price))
+          in expectations.entries) {
+        await _openSelector(tester);
+        // The option's subtitle names the location.
+        await _choose(tester, option);
+        expect(find.text(row), findsOneWidget, reason: option);
+        expect(find.text(slot), findsOneWidget, reason: option);
+        expect(_text(price), findsOneWidget, reason: option);
+        for (final other in allSlots.difference({slot})) {
+          expect(
+            find.text(other),
+            findsNothing,
+            reason: '$option shows $other',
+          );
+        }
+      }
+    });
+
+    testWidgets('closing the sheet keeps the current location', (tester) async {
+      final announcements = _captureAnnouncements(tester);
+      await openProfile(tester, teacher: DemoIds.ahmed);
+      await _openSelector(tester);
+      await tester.tap(find.byTooltip('Close location options'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a location'), findsNothing);
+      expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
+      expect(announcements, isEmpty);
+    });
+
+    testWidgets('the scrim and Android back keep it too', (tester) async {
+      await openProfile(tester, teacher: DemoIds.ahmed);
+      await _openSelector(tester);
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a location'), findsNothing);
+      await _openSelector(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a location'), findsNothing);
+      expect(find.byType(TeacherProfileScreen), findsOneWidget);
+      expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
+    });
+
+    testWidgets('choosing the location already shown changes nothing', (
+      tester,
+    ) async {
+      final announcements = _captureAnnouncements(tester);
+      await openProfile(tester, teacher: DemoIds.ahmed);
+      await _openSelector(tester);
+      await tester.tap(find.text('Shoubra branch').last);
+      await tester.pumpAndSettle();
+      expect(announcements, isEmpty);
+      expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
+    });
+  });
+
+  group('demo listings: no contact, no directions (DS-1…DS-9)', () {
+    testWidgets('both buttons are visible but disabled, with the note', (
+      tester,
+    ) async {
+      await openProfile(tester);
+      expect(_contact, findsOneWidget);
+      expect(_directions, findsOneWidget);
+      expect(tester.widget<FilledButton>(_contact).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(_directions).onPressed, isNull);
+      expect(
+        find.text('Demo listing: contact and directions are disabled.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tapping them does nothing', (tester) async {
+      final (container, _) = await openProfile(tester);
+      final before = _uri(container);
+      await tester.tap(_contact, warnIfMissed: false);
+      await tester.tap(_directions, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(_uri(container), before);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Call'), findsNothing);
+      expect(find.text('WhatsApp'), findsNothing);
+    });
+
+    testWidgets('the spoken labels say dimmed, and why', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openProfile(tester);
+      expect(
+        find.bySemanticsLabel(
+          'Contact teacher, dimmed. Demo listing: contact is disabled.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Directions, dimmed. Demo listing: directions are disabled.',
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('Online has no Directions button', (tester) async {
+      await openProfile(tester, location: 'online');
+      expect(_contact, findsOneWidget);
+      expect(_directions, findsNothing);
+      expect(find.text('Demo listing: contact is disabled.'), findsOneWidget);
+    });
+
+    testWidgets('no ratings, reviews or verification claims', (tester) async {
+      await openProfile(tester);
+      for (final word in [
+        'rating',
+        'review',
+        'Verified',
+        'Top teacher',
+        'enrolled',
+        'seats',
+      ]) {
+        expect(find.textContaining(word), findsNothing, reason: word);
+      }
+    });
+  });
+
+  group('missing and special information (S07 §4.6, §4.7, §4.9, §7)', () {
+    const id = TeacherId('t');
+
+    Future<void> openCustom(
+      WidgetTester tester,
+      TeacherProfile profile, {
+      double width = 393,
+      double height = 1200,
+      double textScale = 1,
+    }) async {
+      await openProfile(
+        tester,
+        teacher: id,
+        listings: _CustomProfiles({id: profile}),
+        width: width,
+        height: height,
+        textScale: textScale,
+      );
+    }
+
+    testWidgets('no schedule: "Schedule not available", no price, no line', (
+      tester,
+    ) async {
+      final profile = realProfile(
+        offerings: [
+          Offering(
+            id: const OfferingId('o'),
+            teacherId: id,
+            location: const BranchLocation(BranchId('b')),
+            subjectId: const SubjectId('s'),
+            gradeIds: const [GradeId('g')],
+            price: priceFixture(300),
+          ),
+        ],
+      );
+      await openCustom(tester, profile);
+      expect(find.text('Schedule not available'), findsOneWidget);
+      expect(
+        find.text("The schedule for this location hasn't been confirmed yet."),
+        findsOneWidget,
+      );
+      expect(find.textContaining('EGP'), findsNothing);
+      expect(find.text('Price not available'), findsNothing);
+      expect(find.textContaining('verified'), findsNothing);
+    });
+
+    testWidgets(
+      'an unverified price: "Price not available" and the generic line',
+      (tester) async {
+        final profile = realProfile(offerings: [offeringFixture(id: 'o')]);
+        await openCustom(tester, profile);
+        expect(find.text('Sunday · 6:00–8:00 PM'), findsOneWidget);
+        expect(find.text('Price not available'), findsOneWidget);
+        expect(find.textContaining('EGP'), findsNothing);
+        expect(find.byIcon(Icons.toll_outlined), findsNothing);
+        expect(find.text('Last verified 10 Nov 2026'), findsOneWidget);
+      },
+    );
+
+    testWidgets('a missing description hides the About section', (
+      tester,
+    ) async {
+      final profile = realProfile(
+        offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+      );
+      await openCustom(tester, profile);
+      expect(find.text('About'), findsNothing);
+    });
+
+    testWidgets('a missing address hides the address line and Directions', (
+      tester,
+    ) async {
+      final profile = realProfile(
+        offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+        branch: branchFixture(address: null),
+      );
+      await openCustom(tester, profile);
+      expect(find.text('12 Example St'), findsNothing);
+      expect(_directions, findsNothing);
+    });
+
+    testWidgets(
+      'the center handles inquiries: "Contact center" and the note, never "Contact teacher"',
+      (tester) async {
+        final profile = realProfile(
+          branch: branchFixture(channels: [channelFixture()]),
+          offerings: [
+            offeringFixture(id: 'o', price: priceFixture(200), handles: true),
+          ],
+        );
+        await openCustom(tester, profile);
+        expect(
+          find.widgetWithText(FilledButton, 'Contact center'),
+          findsOneWidget,
+        );
+        expect(find.text('Contact teacher'), findsNothing);
+        expect(
+          find.text(
+            "Inquiries for this location are handled by Real Center. You won't "
+            'be contacting the teacher directly.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Directions'), findsOneWidget);
+        // A real listing is not disabled by the demo rule.
+        expect(find.textContaining('Demo listing'), findsNothing);
+        expect(find.text('Demo'), findsNothing);
+      },
+    );
+
+    testWidgets('the teacher\'s own channel: "Contact teacher", no note', (
+      tester,
+    ) async {
+      final profile = realProfile(
+        teacher: teacherFixture(channels: [channelFixture()]),
+        offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+      );
+      await openCustom(tester, profile);
+      expect(_contact, findsOneWidget);
+      expect(find.textContaining('handled by'), findsNothing);
+      expect(find.textContaining("aren't available yet"), findsNothing);
+    });
+
+    testWidgets('nobody to contact: the note, and Directions on its own', (
+      tester,
+    ) async {
+      final profile = realProfile(
+        offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+      );
+      await openCustom(tester, profile);
+      expect(
+        find.text("Contact details for this teacher aren't available yet."),
+        findsOneWidget,
+      );
+      expect(find.text('Contact teacher'), findsNothing);
+      expect(find.text('Contact center'), findsNothing);
+      expect(find.widgetWithText(FilledButton, 'Directions'), findsOneWidget);
+    });
+
+    testWidgets('nobody to contact and no Directions: only the note', (
+      tester,
+    ) async {
+      final profile = realProfile(
+        online: true,
+        offerings: [
+          offeringFixture(
+            id: 'o',
+            price: priceFixture(200),
+            location: const OnlineLocation(),
+          ),
+        ],
+      );
+      await openCustom(tester, profile);
+      expect(
+        find.text("Contact details for this teacher aren't available yet."),
+        findsOneWidget,
+      );
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.byType(OutlinedButton), findsNothing);
+    });
+  });
+
+  group('states (S07 §7)', () {
+    testWidgets('loading: skeletons, the back button and the announcement', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await openProfile(tester, hold: gate.future, settle: false);
+      expect(find.byType(AppSkeleton), findsWidgets);
+      expect(find.bySemanticsLabel('Loading teacher profile'), findsOneWidget);
+      expect(find.byTooltip('Back'), findsOneWidget);
+      expect(_bar, findsNothing, reason: 'no action bar while loading');
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Omar Nabil'), findsOneWidget);
+      expect(find.byType(AppSkeleton), findsNothing);
+    });
+
+    testWidgets(
+      'error: "Something went wrong" and Try again; back still works',
+      (tester) async {
+        final repository = ConfigurableListings(demoListings())
+          ..profileFailure = const UnexpectedFailure('boom');
+        final (container, _) = await openProfile(tester, listings: repository);
+        expect(find.text('Something went wrong'), findsOneWidget);
+        expect(
+          find.text("We couldn't load this profile. Please try again."),
+          findsOneWidget,
+        );
+        expect(find.byTooltip('Back'), findsOneWidget);
+        repository.profileFailure = null;
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(find.text('Omar Nabil'), findsOneWidget);
+        expect(_uri(container), startsWith('/teachers/'));
+      },
+    );
+
+    testWidgets('offline: nothing is saved, and the page does not claim it', (
+      tester,
+    ) async {
+      final repository = ConfigurableListings(demoListings())
+        ..profileFailure = const OfflineFailure();
+      await openProfile(tester, listings: repository);
+      expect(find.text("You're offline"), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.textContaining('saved'), findsNothing);
+      repository.profileFailure = null;
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(find.text('Omar Nabil'), findsOneWidget);
+    });
+
+    testWidgets('no longer listed: the message and "Back to Explore"', (
+      tester,
+    ) async {
+      final (container, _) = await openProfile(
+        tester,
+        teacher: const TeacherId('secret-internal-id'),
+      );
+      expect(find.text('This teacher is no longer listed'), findsOneWidget);
+      expect(
+        find.text('The listing may have been removed or is being updated.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('secret-internal-id'), findsNothing);
+      await tester.tap(find.text('Back to Explore'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExploreScreen), findsOneWidget);
+      expect(_uri(container), '/explore');
+    });
+
+    testWidgets('pull to refresh keeps the profile when it fails', (
+      tester,
+    ) async {
+      final repository = ConfigurableListings(demoListings());
+      await openProfile(tester, listings: repository);
+      repository.profileFailure = const UnexpectedFailure('boom');
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        find.text("Couldn't refresh. Showing earlier results."),
+        findsOneWidget,
+      );
+      expect(find.text('Omar Nabil'), findsOneWidget);
+    });
+
+    testWidgets('pull to refresh keeps the location being viewed', (
+      tester,
+    ) async {
+      final repository = ConfigurableListings(demoListings());
+      await openProfile(tester, teacher: DemoIds.ahmed, listings: repository);
+      await _openSelector(tester);
+      await _choose(tester, 'Classes held online');
+      final before = repository.profileRequests;
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(repository.profileRequests, before + 1);
+      expect(find.text('Online classes'), findsOneWidget);
+    });
+  });
+
+  group('back (S07 §4.1, §6)', () {
+    testWidgets('the back button returns to Explore as it was', (tester) async {
+      setPhoneScreen(tester, widthDp: 393, heightDp: 1000);
+      final container = await startThanawia(tester);
+      container.read(appRouterProvider).go('/explore?subject=math');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ahmed Hossam'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TeacherProfileScreen), findsNothing);
+      expect(find.byType(ExploreScreen), findsOneWidget);
+      expect(find.text('Ahmed Hossam'), findsOneWidget);
+      expect(find.text('Math'), findsWidgets);
+    });
+
+    testWidgets('system back does the same', (tester) async {
+      final (container, _) = await openProfile(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(TeacherProfileScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(_uri(container), '/home');
+    });
+
+    testWidgets('opened by a link with nothing behind it, back goes Home', (
+      tester,
+    ) async {
+      setPhoneScreen(tester, widthDp: 393, heightDp: 800);
+      final container = await startThanawia(tester);
+      container
+          .read(appRouterProvider)
+          .go(RoutePaths.teacher('demo-teacher-omar-nabil'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TeacherProfileScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+  });
+
+  group('the action bar\'s placement (S07 §4.9, T-3)', () {
+    testWidgets('sticky at the bottom at 393 dp and normal text', (
+      tester,
+    ) async {
+      await openProfile(tester);
+      expect(_barIsSticky(tester), isTrue);
+      expect(tester.getRect(_bar).bottom, 800);
+    });
+
+    testWidgets('sticky at 393 dp and 130% text', (tester) async {
+      await openProfile(tester, textScale: 1.3);
+      expect(_barIsSticky(tester), isTrue);
+    });
+
+    testWidgets('moves to the end of the content at 200% text on 320 dp', (
+      tester,
+    ) async {
+      await openProfile(tester, width: 320, height: 640, textScale: 2);
+      expect(_barIsSticky(tester), isFalse);
+      await _scrollToEnd(tester);
+      expect(_bar, findsOneWidget);
+      expect(tester.getRect(_bar).bottom, lessThanOrEqualTo(640));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a sticky bar never takes more than 35% of the screen', (
+      tester,
+    ) async {
+      for (final (width, scale) in [
+        (393.0, 1.0),
+        (393.0, 1.3),
+        (393.0, 2.0),
+        (360.0, 1.0),
+        (360.0, 1.3),
+        (360.0, 2.0),
+        (320.0, 1.0),
+        (320.0, 1.3),
+        (320.0, 2.0),
+      ]) {
+        await openProfile(tester, width: width, height: 800, textScale: scale);
+        if (_barIsSticky(tester)) {
+          expect(
+            tester.getRect(_bar).height,
+            lessThanOrEqualTo(0.35 * 800 + 0.5),
+            reason: '${width.round()} dp, ${(scale * 100).round()}%',
+          );
+        }
+        // Reset for the next round.
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  });
+
+  group('layout (S07 §8)', () {
+    for (final width in [393.0, 360.0, 320.0]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        final size = '${width.round()} dp, ${(scale * 100).round()}% text';
+
+        testWidgets('Omar: no overflow, and the content ends above the bar at '
+            '$size', (tester) async {
+          await openProfile(
+            tester,
+            width: width,
+            height: 640,
+            textScale: scale,
+          );
+          expect(tester.takeException(), isNull);
+          await _scrollToEnd(tester);
+          expect(tester.takeException(), isNull);
+          final verified = tester.getRect(
+            find.text('Schedule and price last verified 10 Nov 2026'),
+          );
+          expect(
+            verified.bottom,
+            lessThanOrEqualTo(tester.getRect(_bar).top + 0.5),
+          );
+          expect(tester.getRect(_bar).bottom, lessThanOrEqualTo(640 + 0.5));
+        });
+
+        testWidgets('Ahmed in Ain Shams, Mariam and Online: no overflow at '
+            '$size', (tester) async {
+          await openProfile(
+            tester,
+            teacher: DemoIds.ahmed,
+            location: DemoIds.horizonAinShams.value,
+            width: width,
+            height: 640,
+            textScale: scale,
+          );
+          await _scrollToEnd(tester);
+          expect(tester.takeException(), isNull);
+          await _openSelector(tester);
+          await _choose(tester, 'Classes held online');
+          await _scrollToEnd(tester);
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('Mariam\'s two groups: no overflow at $size', (
+          tester,
+        ) async {
+          await openProfile(
+            tester,
+            teacher: DemoIds.mariam,
+            width: width,
+            height: 640,
+            textScale: scale,
+          );
+          await _scrollToEnd(tester);
+          expect(tester.takeException(), isNull);
+          expect(_text('EGP 250'), findsOneWidget);
+        });
+
+        testWidgets('the location sheet fits at $size', (tester) async {
+          await openProfile(
+            tester,
+            teacher: DemoIds.ahmed,
+            width: width,
+            height: 640,
+            textScale: scale,
+          );
+          await _openSelector(tester);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Choose a location'), findsOneWidget);
+          expect(
+            tester.getRect(find.text('Choose a location')).bottom,
+            lessThan(640),
+          );
+          if (scale >= 1.3) {
+            expect(
+              tester.getRect(find.text('Choose a location')).top,
+              lessThan(120),
+              reason: 'full height at large text',
+            );
+          }
+        });
+
+        testWidgets('tap targets, labels and contrast at $size', (
+          tester,
+        ) async {
+          final handle = tester.ensureSemantics();
+          await openProfile(tester, width: width, textScale: scale);
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          handle.dispose();
+        });
+
+        testWidgets('loading: no overflow at $size', (tester) async {
+          final gate = Completer<void>();
+          await openProfile(
+            tester,
+            hold: gate.future,
+            settle: false,
+            width: width,
+            textScale: scale,
+          );
+          expect(tester.takeException(), isNull);
+          expect(find.byType(AppSkeleton), findsWidgets);
+          gate.complete();
+          await tester.pumpAndSettle();
+        });
+
+        testWidgets('error: no overflow at $size', (tester) async {
+          final repository = ConfigurableListings(demoListings())
+            ..profileFailure = const UnexpectedFailure('boom');
+          await openProfile(
+            tester,
+            teacher: DemoIds.ahmed,
+            listings: repository,
+            width: width,
+            textScale: scale,
+          );
+          expect(find.text('Something went wrong'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('the location selector value wraps below the label when it '
+        'does not fit (T-2)', (tester) async {
+      await openProfile(
+        tester,
+        teacher: DemoIds.ahmed,
+        width: 320,
+        textScale: 2,
+      );
+      final label = tester.getRect(find.text('Location'));
+      final value = tester.getRect(
+        find.text('Shoubra branch · Horizon Learning Center'),
+      );
+      expect(value.top, greaterThanOrEqualTo(label.bottom));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'the selector shows label and value side by side when there is room',
+      (tester) async {
+        await openProfile(tester, teacher: DemoIds.ahmed, width: 393);
+        final label = tester.getRect(find.text('Location'));
+        final value = tester.getRect(
+          find.text('Shoubra branch · Horizon Learning Center'),
+        );
+        expect((value.center.dy - label.center.dy).abs(), lessThan(30));
+        expect(value.left, greaterThan(label.right));
+      },
+    );
+
+    testWidgets('the name and Demo chip wrap rather than truncate', (
+      tester,
+    ) async {
+      await openProfile(tester, width: 320, textScale: 2);
+      expect(find.text('Omar Nabil'), findsOneWidget);
+      expect(find.text('Demo'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

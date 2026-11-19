@@ -452,7 +452,7 @@ void main() {
       );
       expect(screen.teacherId, const TeacherId('demo-teacher-omar-nabil'));
       expect(screen.location, const OnlineLocation());
-      expect(find.text('Teacher profile'), findsOneWidget);
+      expect(find.text('Omar Nabil'), findsOneWidget);
       expect(
         find.byType(AppBottomNavigation),
         findsNothing,
@@ -516,6 +516,7 @@ void main() {
           .go(RoutePaths.teacher('secret-internal-id'));
       await tester.pumpAndSettle();
       expect(find.textContaining('secret-internal-id'), findsNothing);
+      expect(find.text('This teacher is no longer listed'), findsOneWidget);
     });
   });
 

@@ -13,6 +13,7 @@ final class AppBarAction {
     required this.onPressed,
     this.icon,
     this.loading = false,
+    this.semanticLabel,
   });
 
   final String label;
@@ -21,13 +22,18 @@ final class AppBarAction {
   final VoidCallback? onPressed;
   final IconData? icon;
   final bool loading;
+
+  /// What screen readers say instead of [label], e.g. "Contact teacher,
+  /// dimmed. Demo listing: contact is disabled." (DS-7).
+  final String? semanticLabel;
 }
 
 /// The sticky action bar on profiles (design system §7.17): white, 1-dp top
 /// `border`, 16/12 padding plus the bottom safe area.
 ///
 /// - A [primary] action, optionally with a [secondary] one (e.g. "Contact
-///   teacher" + "Directions").
+///   teacher" + "Directions"). With no action at all, only the [note] shows
+///   (e.g. "Contact details for this teacher aren't available yet.").
 /// - The pair sits side by side, sized to their labels (the primary takes the
 ///   remaining width, 12-dp gap, 12-dp button side padding), **only** on
 ///   screens ≥ 380 dp with text < 130% **and** when both labels fit on one
@@ -39,14 +45,13 @@ final class AppBarAction {
 /// Moving the bar to the end of the content when it is taller than 35% of the
 /// screen (T-3) is decided by the screen, which knows the layout.
 class AppActionBar extends StatelessWidget {
-  const AppActionBar({
-    required this.primary,
-    this.secondary,
-    this.note,
-    super.key,
-  });
+  const AppActionBar({this.primary, this.secondary, this.note, super.key})
+    : assert(
+        primary != null || (secondary == null && note != null),
+        'Give a primary action, or only a note.',
+      );
 
-  final AppBarAction primary;
+  final AppBarAction? primary;
   final AppBarAction? secondary;
   final String? note;
 
@@ -98,10 +103,11 @@ class AppActionBar extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.s12),
               ],
-              LayoutBuilder(
-                builder: (context, constraints) =>
-                    _buttons(context, constraints.maxWidth),
-              ),
+              if (primary != null)
+                LayoutBuilder(
+                  builder: (context, constraints) =>
+                      _buttons(context, primary!, constraints.maxWidth),
+                ),
             ],
           ),
         ),
@@ -109,18 +115,25 @@ class AppActionBar extends StatelessWidget {
     );
   }
 
-  Widget _buttons(BuildContext context, double availableWidth) {
+  Widget _buttons(
+    BuildContext context,
+    AppBarAction primary,
+    double availableWidth,
+  ) {
     final secondary = this.secondary;
-    final primaryButton = AppPrimaryButton(
-      label: primary.label,
-      icon: primary.icon,
-      onPressed: primary.onPressed,
-      loading: primary.loading,
-      expand: true,
+    final primaryButton = _spoken(
+      primary,
+      AppPrimaryButton(
+        label: primary.label,
+        icon: primary.icon,
+        onPressed: primary.onPressed,
+        loading: primary.loading,
+        expand: true,
+      ),
     );
     if (secondary == null) return primaryButton;
 
-    if (_pairFits(context, secondary, availableWidth)) {
+    if (_pairFits(context, primary, secondary, availableWidth)) {
       const pairPadding = ButtonStyle(
         padding: WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: pairButtonPadding),
@@ -143,11 +156,14 @@ class AppActionBar extends StatelessWidget {
           children: [
             Expanded(child: primaryButton),
             const SizedBox(width: _gap),
-            AppSecondaryButton(
-              label: secondary.label,
-              icon: secondary.icon,
-              onPressed: secondary.onPressed,
-              loading: secondary.loading,
+            _spoken(
+              secondary,
+              AppSecondaryButton(
+                label: secondary.label,
+                icon: secondary.icon,
+                onPressed: secondary.onPressed,
+                loading: secondary.loading,
+              ),
             ),
           ],
         ),
@@ -158,20 +174,38 @@ class AppActionBar extends StatelessWidget {
       children: [
         primaryButton,
         const SizedBox(height: _gap),
-        AppSecondaryButton(
-          label: secondary.label,
-          icon: secondary.icon,
-          onPressed: secondary.onPressed,
-          loading: secondary.loading,
-          expand: true,
+        _spoken(
+          secondary,
+          AppSecondaryButton(
+            label: secondary.label,
+            icon: secondary.icon,
+            onPressed: secondary.onPressed,
+            loading: secondary.loading,
+            expand: true,
+          ),
         ),
       ],
+    );
+  }
+
+  /// The button with the action's own spoken label, when it has one.
+  Widget _spoken(AppBarAction action, Widget button) {
+    final label = action.semanticLabel;
+    if (label == null) return button;
+    return Semantics(
+      label: label,
+      button: true,
+      enabled: action.onPressed != null,
+      excludeSemantics: true,
+      onTap: action.onPressed,
+      child: button,
     );
   }
 
   /// Whether both buttons fit side by side with their labels on one line.
   bool _pairFits(
     BuildContext context,
+    AppBarAction primary,
     AppBarAction secondary,
     double availableWidth,
   ) {

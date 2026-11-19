@@ -11,7 +11,9 @@ import 'package:thanawia/design_system/widgets/app_pressable.dart';
 /// fixed footer. Radius 16 top corners and the `scrim` come from the theme.
 ///
 /// - Height: at most the screen height − 56 dp; at text ≥ 130% it opens full
-///   height, just below the status bar (S05 §4.7).
+///   height, just below the status bar (S05 §4.7). A short list opens that
+///   tall only with [fillHeightAtLargeText] (the location and branch sheets,
+///   S07 §8): otherwise the sheet is as tall as its content.
 /// - Close, a scrim tap, Android back or a swipe down dismiss it.
 /// - It is announced as a dialog, and focus returns to the opener on close.
 Future<T?> showAppModalSheet<T>({
@@ -20,6 +22,7 @@ Future<T?> showAppModalSheet<T>({
   required String closeLabel,
   required WidgetBuilder bodyBuilder,
   WidgetBuilder? footerBuilder,
+  bool fillHeightAtLargeText = false,
 }) {
   final media = MediaQuery.of(context);
   final largeText = AppTextScale.isLarge(context);
@@ -40,6 +43,7 @@ Future<T?> showAppModalSheet<T>({
       closeLabel: closeLabel,
       body: bodyBuilder(context),
       footer: footerBuilder?.call(context),
+      fillHeight: fillHeightAtLargeText && largeText,
     ),
   );
 }
@@ -51,6 +55,7 @@ class AppSheet extends StatelessWidget {
     required this.closeLabel,
     required this.body,
     this.footer,
+    this.fillHeight = false,
     super.key,
   });
 
@@ -66,11 +71,15 @@ class AppSheet extends StatelessWidget {
   /// Fixed at the bottom, e.g. "Reset" + "Show 3 teachers".
   final Widget? footer;
 
+  /// Take all the height the sheet is given, instead of only what the content
+  /// needs (large text).
+  final bool fillHeight;
+
   @override
   Widget build(BuildContext context) {
     final footer = this.footer;
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: fillHeight ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -95,6 +104,7 @@ class AppSheet extends StatelessWidget {
           ),
         ),
         Flexible(
+          fit: fillHeight ? FlexFit.tight : FlexFit.loose,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.pageMargin,

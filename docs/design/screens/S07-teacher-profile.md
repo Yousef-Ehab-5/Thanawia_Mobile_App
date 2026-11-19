@@ -397,3 +397,21 @@ Intents: load(id, preselectedLocationId?), selectLocation(id), toggleSaved(), co
 | **T-5** | Several groups at one location are shown as **separate blocks**, each with its own schedule and exact price | ✅ Approved |
 | **T-6** | "Contact teacher" offers the teacher's **verified** methods; if unavailable, the center's verified contact **only when the center is authorized to handle inquiries**, labelled **"Contact center"**, never implying direct teacher contact | ✅ Approved **with owner clarification** (applied) |
 | **T-7** | Online is shown as its **own location** ("Online", "Classes held online"), with no Directions | ✅ Approved |
+
+## 15. Implementation notes (Phase 4, Step 4.4, 19 Nov 2026)
+
+How the approved specification was built, and the places where it needed an interpretation. Nothing here adds a feature; items marked **owner** are for the owner to confirm at the visual review.
+
+| # | Note |
+|---|---|
+| 1 | **Opening the dialer, WhatsApp and maps is not built yet** (§4.9). It needs `url_launcher`, which is verified and approved in Phase 5. The action bar already follows every rule: demo listings show both buttons disabled with the demo note (the only listings in Milestone 1); real listings choose "Contact teacher", "Contact center" (only when the center is authorized and has verified channels) or the "not available yet" note; Directions shows only for an in-person location with an address. The enabled buttons of a real listing do nothing until Phase 5, and no real listing exists before Phase 7. **Owner** |
+| 2 | **"Offline, saved details" is not built** (§7). Nothing is cached, so offline always shows "You're offline · Check your connection and try again."; the page never claims saved details. |
+| 3 | The bookmark is left out (T-1). The detail bar accepts a trailing action for Phase 8. |
+| 4 | The photo is always the neutral placeholder until portraits are authorized (D6); it keeps the 2:1 layout and the label "Photo of {name}". |
+| 5 | **Back** returns to the previous page; when the profile was opened by a link and nothing is behind it, back goes to Home. |
+| 6 | **Action bar placement (T-3)** is decided from the bar's measured height after the first frame, so the bar is sticky for one frame before it moves to the end of the content when it is taller than 35% of the screen. Measured on a Pixel 8: sticky at 393 dp and at 360 dp up to 130% text (about 29% at 360 dp / 130%); at the end of the content at 320 dp / 200%. |
+| 7 | **The location sheet opens full height at large text** (§8), even with only two or three rows (design-system option `fillHeightAtLargeText`, used by the location sheet and later by the branch sheet). |
+| 8 | A teacher's location card and the "Location" selector change together with the schedule, price, verification line and actions: they are built by one function from one location (`buildSelectedLocation`), so nothing from another location can remain on screen (FR-1, acceptance 2). |
+| 9 | With several offerings and no group name, the grades head each block; with neither, the block has no heading. |
+| 10 | The screen reader announces "Showing schedule and price for {location}" when the student picks another location; picking the one already shown announces nothing. |
+

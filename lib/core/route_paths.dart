@@ -22,6 +22,10 @@ abstract final class RoutePaths {
   /// The Explore tab path.
   static const String explorePath = '/explore';
 
+  /// The Home tab path (the fallback of a profile's back button when it was
+  /// opened by a link and there is no page to go back to).
+  static const String homePath = '/home';
+
   /// Query parameters of an Explore link (S04 §5). Explore reads them when it
   /// opens; the student's own area and grade are its defaults.
   static const String exploreTabQuery = 'tab';

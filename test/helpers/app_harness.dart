@@ -84,6 +84,12 @@ class ConfigurableListings implements ListingsRepository {
   /// "Couldn't load more results." row), while set.
   int? failFromOffset;
 
+  /// Loading a teacher profile fails with this, while set.
+  Failure? profileFailure;
+
+  /// How many teacher profiles were asked for.
+  int profileRequests = 0;
+
   /// Every search made so far, to check what a screen asked for.
   final List<TeacherSearch> teacherRequests = [];
   final List<CenterSearch> centerRequests = [];
@@ -128,8 +134,12 @@ class ConfigurableListings implements ListingsRepository {
   }
 
   @override
-  Future<Result<TeacherProfile>> teacherProfile(TeacherId id) =>
-      base.teacherProfile(id);
+  Future<Result<TeacherProfile>> teacherProfile(TeacherId id) async {
+    profileRequests++;
+    await hold;
+    final failure = profileFailure;
+    return failure != null ? Err(failure) : base.teacherProfile(id);
+  }
 
   @override
   Future<Result<CenterProfile>> centerProfile(CenterId id) =>

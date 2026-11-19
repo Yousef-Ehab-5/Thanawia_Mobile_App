@@ -1039,5 +1039,167 @@
   "showResultsUnknown": "Show results",
   "@showResultsUnknown": {
     "description": "Primary button of the filter sheet when the number of results could not be loaded."
+  },
+  "teacherPhotoA11y": "Photo of {name}",
+  "@teacherPhotoA11y": {
+    "description": "Screen-reader label of the teacher photo.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Omar Nabil"
+      }
+    }
+  },
+  "aboutTitle": "About",
+  "@aboutTitle": {
+    "description": "Heading of the teacher description on the teacher profile."
+  },
+  "locationsTitle": "Teaching locations",
+  "@locationsTitle": {
+    "description": "Heading of the locations section on the teacher profile."
+  },
+  "locationsTitleCount": "Teaching locations ({count})",
+  "@locationsTitleCount": {
+    "description": "Heading of the locations section when the teacher has 2 or more locations.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "inPersonClasses": "In-person classes",
+  "@inPersonClasses": {
+    "description": "Line on the location card of a branch."
+  },
+  "onlineClasses": "Online classes",
+  "@onlineClasses": {
+    "description": "Line on the location card of Online."
+  },
+  "openCenterA11y": "Open {center}, {branch}",
+  "@openCenterA11y": {
+    "description": "Screen-reader label of the location card that opens the center profile.",
+    "placeholders": {
+      "center": {
+        "type": "String",
+        "example": "Horizon Learning Center"
+      },
+      "branch": {
+        "type": "String",
+        "example": "Shoubra branch"
+      }
+    }
+  },
+  "locationChangedA11y": "Showing schedule and price for {location}",
+  "@locationChangedA11y": {
+    "description": "Announced when the teaching location changes.",
+    "placeholders": {
+      "location": {
+        "type": "String",
+        "example": "Shoubra branch"
+      }
+    }
+  },
+  "scheduleTitle": "Schedule",
+  "@scheduleTitle": {
+    "description": "Heading of the weekly schedule on the teacher profile."
+  },
+  "offeringHeading": "{group} · {grades}",
+  "@offeringHeading": {
+    "description": "Subheading of one class group when a location has several.",
+    "placeholders": {
+      "group": {
+        "type": "String",
+        "example": "Revision group"
+      },
+      "grades": {
+        "type": "String",
+        "example": "Secondary 3"
+      }
+    }
+  },
+  "noScheduleTitle": "Schedule not available",
+  "@noScheduleTitle": {
+    "description": "Title of the state shown when a location has no current schedule."
+  },
+  "noScheduleBody": "The schedule for this location hasn't been confirmed yet.",
+  "@noScheduleBody": {
+    "description": "Body of the no-schedule state."
+  },
+  "priceUnavailable": "Price not available",
+  "@priceUnavailable": {
+    "description": "Shown in place of a price that is not verified."
+  },
+  "scheduleAndPriceVerified": "Schedule and price last verified {date}",
+  "@scheduleAndPriceVerified": {
+    "description": "When the schedule and every shown price were last verified.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "10 Nov 2026"
+      }
+    }
+  },
+  "contactTeacher": "Contact teacher",
+  "@contactTeacher": {
+    "description": "Primary action of the teacher profile."
+  },
+  "contactCenter": "Contact center",
+  "@contactCenter": {
+    "description": "Primary action when the center handles inquiries for the teacher."
+  },
+  "directions": "Directions",
+  "@directions": {
+    "description": "Secondary action of the teacher profile: opens the maps app."
+  },
+  "centerHandlesInquiries": "Inquiries for this location are handled by {center}. You won't be contacting the teacher directly.",
+  "@centerHandlesInquiries": {
+    "description": "Note above the actions when the center handles inquiries.",
+    "placeholders": {
+      "center": {
+        "type": "String",
+        "example": "Horizon Learning Center"
+      }
+    }
+  },
+  "contactUnavailable": "Contact details for this teacher aren't available yet.",
+  "@contactUnavailable": {
+    "description": "Note shown when there is no way to contact the teacher or the center."
+  },
+  "demoNoteContactDirections": "Demo listing: contact and directions are disabled.",
+  "@demoNoteContactDirections": {
+    "description": "Note above the disabled actions of a demo teacher with directions."
+  },
+  "demoNoteContact": "Demo listing: contact is disabled.",
+  "@demoNoteContact": {
+    "description": "Note above the disabled action of a demo teacher without directions."
+  },
+  "contactDisabledA11y": "Contact teacher, dimmed. Demo listing: contact is disabled.",
+  "@contactDisabledA11y": {
+    "description": "Screen-reader label of the disabled contact button of a demo teacher."
+  },
+  "directionsDisabledA11y": "Directions, dimmed. Demo listing: directions are disabled.",
+  "@directionsDisabledA11y": {
+    "description": "Screen-reader label of the disabled directions button of a demo teacher."
+  },
+  "loadingProfileA11y": "Loading teacher profile",
+  "@loadingProfileA11y": {
+    "description": "Screen-reader label while the teacher profile loads."
+  },
+  "profileErrorBody": "We couldn't load this profile. Please try again.",
+  "@profileErrorBody": {
+    "description": "Body of the profile error state."
+  },
+  "teacherNotListedTitle": "This teacher is no longer listed",
+  "@teacherNotListedTitle": {
+    "description": "Title shown when the teacher is not listed any more."
+  },
+  "teacherNotListedBody": "The listing may have been removed or is being updated.",
+  "@teacherNotListedBody": {
+    "description": "Body of the teacher-not-listed state."
+  },
+  "backToExplore": "Back to Explore",
+  "@backToExplore": {
+    "description": "Action of the teacher-not-listed state."
   }
 }

@@ -1124,6 +1124,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show results'**
   String get showResultsUnknown;
+
+  /// Screen-reader label of the teacher photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of {name}'**
+  String teacherPhotoA11y(String name);
+
+  /// Heading of the teacher description on the teacher profile.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// Heading of the locations section on the teacher profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Teaching locations'**
+  String get locationsTitle;
+
+  /// Heading of the locations section when the teacher has 2 or more locations.
+  ///
+  /// In en, this message translates to:
+  /// **'Teaching locations ({count})'**
+  String locationsTitleCount(int count);
+
+  /// Line on the location card of a branch.
+  ///
+  /// In en, this message translates to:
+  /// **'In-person classes'**
+  String get inPersonClasses;
+
+  /// Line on the location card of Online.
+  ///
+  /// In en, this message translates to:
+  /// **'Online classes'**
+  String get onlineClasses;
+
+  /// Screen-reader label of the location card that opens the center profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {center}, {branch}'**
+  String openCenterA11y(String center, String branch);
+
+  /// Announced when the teaching location changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing schedule and price for {location}'**
+  String locationChangedA11y(String location);
+
+  /// Heading of the weekly schedule on the teacher profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get scheduleTitle;
+
+  /// Subheading of one class group when a location has several.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} · {grades}'**
+  String offeringHeading(String group, String grades);
+
+  /// Title of the state shown when a location has no current schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule not available'**
+  String get noScheduleTitle;
+
+  /// Body of the no-schedule state.
+  ///
+  /// In en, this message translates to:
+  /// **'The schedule for this location hasn\'t been confirmed yet.'**
+  String get noScheduleBody;
+
+  /// Shown in place of a price that is not verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Price not available'**
+  String get priceUnavailable;
+
+  /// When the schedule and every shown price were last verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule and price last verified {date}'**
+  String scheduleAndPriceVerified(String date);
+
+  /// Primary action of the teacher profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact teacher'**
+  String get contactTeacher;
+
+  /// Primary action when the center handles inquiries for the teacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact center'**
+  String get contactCenter;
+
+  /// Secondary action of the teacher profile: opens the maps app.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get directions;
+
+  /// Note above the actions when the center handles inquiries.
+  ///
+  /// In en, this message translates to:
+  /// **'Inquiries for this location are handled by {center}. You won\'t be contacting the teacher directly.'**
+  String centerHandlesInquiries(String center);
+
+  /// Note shown when there is no way to contact the teacher or the center.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details for this teacher aren\'t available yet.'**
+  String get contactUnavailable;
+
+  /// Note above the disabled actions of a demo teacher with directions.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo listing: contact and directions are disabled.'**
+  String get demoNoteContactDirections;
+
+  /// Note above the disabled action of a demo teacher without directions.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo listing: contact is disabled.'**
+  String get demoNoteContact;
+
+  /// Screen-reader label of the disabled contact button of a demo teacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact teacher, dimmed. Demo listing: contact is disabled.'**
+  String get contactDisabledA11y;
+
+  /// Screen-reader label of the disabled directions button of a demo teacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions, dimmed. Demo listing: directions are disabled.'**
+  String get directionsDisabledA11y;
+
+  /// Screen-reader label while the teacher profile loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading teacher profile'**
+  String get loadingProfileA11y;
+
+  /// Body of the profile error state.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this profile. Please try again.'**
+  String get profileErrorBody;
+
+  /// Title shown when the teacher is not listed any more.
+  ///
+  /// In en, this message translates to:
+  /// **'This teacher is no longer listed'**
+  String get teacherNotListedTitle;
+
+  /// Body of the teacher-not-listed state.
+  ///
+  /// In en, this message translates to:
+  /// **'The listing may have been removed or is being updated.'**
+  String get teacherNotListedBody;
+
+  /// Action of the teacher-not-listed state.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Explore'**
+  String get backToExplore;
 }
 
 class _AppLocalizationsDelegate

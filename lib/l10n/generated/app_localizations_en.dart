@@ -652,4 +652,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showResultsUnknown => 'Show results';
+
+  @override
+  String teacherPhotoA11y(String name) {
+    return 'Photo of $name';
+  }
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String get locationsTitle => 'Teaching locations';
+
+  @override
+  String locationsTitleCount(int count) {
+    return 'Teaching locations ($count)';
+  }
+
+  @override
+  String get inPersonClasses => 'In-person classes';
+
+  @override
+  String get onlineClasses => 'Online classes';
+
+  @override
+  String openCenterA11y(String center, String branch) {
+    return 'Open $center, $branch';
+  }
+
+  @override
+  String locationChangedA11y(String location) {
+    return 'Showing schedule and price for $location';
+  }
+
+  @override
+  String get scheduleTitle => 'Schedule';
+
+  @override
+  String offeringHeading(String group, String grades) {
+    return '$group · $grades';
+  }
+
+  @override
+  String get noScheduleTitle => 'Schedule not available';
+
+  @override
+  String get noScheduleBody =>
+      'The schedule for this location hasn\'t been confirmed yet.';
+
+  @override
+  String get priceUnavailable => 'Price not available';
+
+  @override
+  String scheduleAndPriceVerified(String date) {
+    return 'Schedule and price last verified $date';
+  }
+
+  @override
+  String get contactTeacher => 'Contact teacher';
+
+  @override
+  String get contactCenter => 'Contact center';
+
+  @override
+  String get directions => 'Directions';
+
+  @override
+  String centerHandlesInquiries(String center) {
+    return 'Inquiries for this location are handled by $center. You won\'t be contacting the teacher directly.';
+  }
+
+  @override
+  String get contactUnavailable =>
+      'Contact details for this teacher aren\'t available yet.';
+
+  @override
+  String get demoNoteContactDirections =>
+      'Demo listing: contact and directions are disabled.';
+
+  @override
+  String get demoNoteContact => 'Demo listing: contact is disabled.';
+
+  @override
+  String get contactDisabledA11y =>
+      'Contact teacher, dimmed. Demo listing: contact is disabled.';
+
+  @override
+  String get directionsDisabledA11y =>
+      'Directions, dimmed. Demo listing: directions are disabled.';
+
+  @override
+  String get loadingProfileA11y => 'Loading teacher profile';
+
+  @override
+  String get profileErrorBody =>
+      'We couldn\'t load this profile. Please try again.';
+
+  @override
+  String get teacherNotListedTitle => 'This teacher is no longer listed';
+
+  @override
+  String get teacherNotListedBody =>
+      'The listing may have been removed or is being updated.';
+
+  @override
+  String get backToExplore => 'Back to Explore';
 }

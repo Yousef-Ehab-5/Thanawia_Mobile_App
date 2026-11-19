@@ -197,6 +197,9 @@ class AppPriceBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = context.appText.priceLarge;
     return Semantics(
+      // Its own node, so a screen reader stops on the price instead of reading
+      // it together with the lines around it.
+      container: true,
       label: semanticLabel,
       excludeSemantics: true,
       child: Container(

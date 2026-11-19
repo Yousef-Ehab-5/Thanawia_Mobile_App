@@ -35,11 +35,13 @@ Future<T?> showAppChoiceSheet<T>({
   required String closeLabel,
   required List<AppChoiceOption<T>> options,
   T? selected,
+  bool fillHeightAtLargeText = false,
 }) {
   return showAppModalSheet<T>(
     context: context,
     title: title,
     closeLabel: closeLabel,
+    fillHeightAtLargeText: fillHeightAtLargeText,
     bodyBuilder: (sheetContext) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
