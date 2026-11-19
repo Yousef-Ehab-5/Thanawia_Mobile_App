@@ -10,7 +10,7 @@ Thanawia is a Flutter app (Android + iOS) that helps Egyptian secondary-school s
 ## Current status
 - Branch: `v1-rebuild` (new history). Old milestone-1 code is on `origin/main` for reference only. Do not restore it into the working tree.
 - Phase 1 complete (commit `034bde9`). Architecture A1 recorded (`a2b3835`). **Phase 2 complete:** Gate 0 design system (`e0bdea2`) and Gate 1 specs for Home, Explore, Teacher profile and Center profile (`77bae7d`, `aac6390`, `364a4f5`, `1cda60c`) are approved and binding (`docs/design/`).
-- **Phase 3 (Flutter initialization) complete**, approved by the owner (final commit `7d4d899` on `phase-3-init`). **Phase 4, Milestone 1 (Home → Explore → Teacher profile → Center profile) in progress** on branch `phase-4-milestone-1`, created from `7d4d899`. Do not merge or fast-forward `v1-rebuild` without owner approval.
+- **Phase 3 (Flutter initialization) complete**, approved by the owner (final commit `7d4d899` on `phase-3-init`). **Phase 4, Milestone 1 (Home → Explore → Teacher profile → Center profile):** Steps 4.1 to 4.5 are approved; **Step 4.6 (closure, widget journey tests and verification) is done and awaits the owner's final Milestone 1 approval.** Work is on branch `phase-4-milestone-1`, created from `7d4d899`. Evidence, limitations and deferred work: `docs/milestones/milestone-1-closure.md`. Do not merge or fast-forward `v1-rebuild` without owner approval.
 - Source documents live in `docs/documents/` (moved by the owner on 14 Nov 2026).
 
 ## Hard rules
