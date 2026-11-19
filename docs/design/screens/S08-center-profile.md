@@ -369,3 +369,18 @@ Result at 393 dp / 100% and 320 dp / 200%: **4 of 4 checks, 0 failures**.
 | **C-5** | **Unavailable branch:** clear notice; the student is **asked to choose** another available branch; **no silent switch**; no contact, directions, schedule or prices of another branch are shown until the student chooses | ✅ Approved **with owner modification** (applied). **Updated 17 Nov 2026 (Step 6 review):** the notice is generic ("This branch is no longer available. Please choose another branch.") and never names the branch, so no backend endpoint exposes unlisted branches |
 | **C-6** | The weekly schedule shows **every current slot** at the branch (Saturday first), with the group label when a teacher has several groups | ✅ Approved |
 | **C-7** | Empty teacher list and empty schedule use inline states, worded consistently with T-4 ("Schedule not available") | ✅ Approved |
+
+## 15. Implementation notes (Phase 4, Step 4.5, 19 Nov 2026)
+
+Where the build is narrower than, or adds a detail to, this spec. None changes an approved decision; items marked ◆ are for the owner's review.
+
+1. **Contact center and Directions are always disabled** (◆). Nothing can open a dialer, WhatsApp or maps before `url_launcher` is verified and approved in Phase 5, so no button looks enabled while its action does not exist. Real (non-demo) listings show the same disabled buttons; the logic that decides which channels exist is built and tested, and Phase 5 only connects the action.
+2. **Offline:** there is no cache yet, so the offline state always says nothing is saved; it never claims saved details.
+3. **Bookmark** is hidden (T-1: Saved arrives in Phase 8). The detail bar has the back button and the title "Center profile" only. The title wraps at large text and the bar grows.
+4. **Cover photo** is always the neutral placeholder (D6), 3:1, radius 12, described to screen readers.
+5. **Back** returns to the previous page; when the profile was opened by a link with nothing behind it, back goes to Home.
+6. **T-3** is decided after the first frame, from the measured height of the bar, and the bar then either stays fixed or ends the content.
+7. **Branch sheet** opens at full height at large text so no branch is clipped. A branch change is announced to screen readers and collapses the teacher list to two rows.
+8. **Unavailable branch (C-5):** a branch link that names a missing or unpublished branch shows the generic notice, the "Choose a branch" selector and a "Choose a branch" action. No teacher, price, schedule, address or action bar of another branch appears. Pull-to-refresh keeps the requested branch and never falls back to another one.
+9. **Screen-reader order (§9):** the content is wrapped so every item is its own stop; this also required the same wrapper on the Teacher profile content (a small change to an approved screen, behavior-only).
+10. **Teacher rows** show only prices from offerings at the selected branch; a group label appears only when the teacher has more than one offering at that branch.

@@ -39,76 +39,82 @@ class ProfileContent extends StatelessWidget {
     final selected = data.selected;
     final unavailable = data.unavailable;
     final about = data.about;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: AppSpacing.s4),
-        _Hero(photoA11y: data.photoA11y),
-        const SizedBox(height: AppSpacing.s16),
-        _NameAndSubtitle(data: data),
-        if (about != null) ...[
-          const SizedBox(height: AppSpacing.sectionGap),
-          _Heading(l10n.aboutTitle),
-          const SizedBox(height: AppSpacing.s8),
-          Text(about, style: context.appText.bodyLarge),
-        ],
-        if (selected != null) ...[
-          const SizedBox(height: AppSpacing.sectionGap),
-          _Heading(
-            data.hasSeveralLocations
-                ? l10n.locationsTitleCount(data.locations.length)
-                : l10n.locationsTitle,
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          if (data.hasSeveralLocations) ...[
+    // Every item is its own screen-reader stop, in the order of S07 §9. Without
+    // this, Flutter merges consecutive texts into one node.
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.s4),
+          _Hero(photoA11y: data.photoA11y),
+          const SizedBox(height: AppSpacing.s16),
+          _NameAndSubtitle(data: data),
+          if (about != null) ...[
+            const SizedBox(height: AppSpacing.sectionGap),
+            _Heading(l10n.aboutTitle),
+            const SizedBox(height: AppSpacing.s8),
+            Text(about, style: context.appText.bodyLarge),
+          ],
+          if (selected != null) ...[
+            const SizedBox(height: AppSpacing.sectionGap),
+            _Heading(
+              data.hasSeveralLocations
+                  ? l10n.locationsTitleCount(data.locations.length)
+                  : l10n.locationsTitle,
+            ),
+            const SizedBox(height: AppSpacing.s12),
+            if (data.hasSeveralLocations) ...[
+              AppSelectorField(
+                label: l10n.locationLabel,
+                value: selected.selectorValue,
+                semanticLabel: selected.selectorSemanticLabel,
+                onTap: onChooseLocation,
+              ),
+              const SizedBox(height: AppSpacing.s12),
+            ],
+            _LocationCard(card: selected.card, onOpenCenter: onOpenCenter),
+            const SizedBox(height: AppSpacing.sectionGap),
+            _Heading(l10n.scheduleTitle),
+            const SizedBox(height: AppSpacing.s12),
+            for (var i = 0; i < selected.offerings.length; i++) ...[
+              if (i > 0) const SizedBox(height: 20),
+              _OfferingView(block: selected.offerings[i]),
+            ],
+            if (selected.lastVerifiedLabel != null) ...[
+              const SizedBox(height: AppSpacing.s12),
+              AppVerifiedLine(label: selected.lastVerifiedLabel!),
+            ],
+          ] else if (unavailable != null) ...[
+            // The location that was asked for is gone: say so, show nothing
+            // from another location, and let the student choose (never chosen
+            // for them).
+            const SizedBox(height: AppSpacing.sectionGap),
+            _Heading(
+              data.hasSeveralLocations
+                  ? l10n.locationsTitleCount(data.locations.length)
+                  : l10n.locationsTitle,
+            ),
+            const SizedBox(height: AppSpacing.s12),
             AppSelectorField(
               label: l10n.locationLabel,
-              value: selected.selectorValue,
-              semanticLabel: selected.selectorSemanticLabel,
+              value: unavailable.placeholder,
+              semanticLabel: unavailable.selectorSemanticLabel,
+              isPlaceholder: true,
               onTap: onChooseLocation,
             ),
             const SizedBox(height: AppSpacing.s12),
+            AppStateView(
+              compact: true,
+              icon: Icons.location_off_outlined,
+              title: unavailable.notice,
+              actionLabel: unavailable.placeholder,
+              onAction: onChooseLocation,
+            ),
           ],
-          _LocationCard(card: selected.card, onOpenCenter: onOpenCenter),
-          const SizedBox(height: AppSpacing.sectionGap),
-          _Heading(l10n.scheduleTitle),
-          const SizedBox(height: AppSpacing.s12),
-          for (var i = 0; i < selected.offerings.length; i++) ...[
-            if (i > 0) const SizedBox(height: 20),
-            _OfferingView(block: selected.offerings[i]),
-          ],
-          if (selected.lastVerifiedLabel != null) ...[
-            const SizedBox(height: AppSpacing.s12),
-            _VerifiedLine(label: selected.lastVerifiedLabel!),
-          ],
-        ] else if (unavailable != null) ...[
-          // The location that was asked for is gone: say so, show nothing
-          // from another location, and let the student choose (never chosen
-          // for them).
-          const SizedBox(height: AppSpacing.sectionGap),
-          _Heading(
-            data.hasSeveralLocations
-                ? l10n.locationsTitleCount(data.locations.length)
-                : l10n.locationsTitle,
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          AppSelectorField(
-            label: l10n.locationLabel,
-            value: unavailable.placeholder,
-            semanticLabel: unavailable.selectorSemanticLabel,
-            isPlaceholder: true,
-            onTap: onChooseLocation,
-          ),
-          const SizedBox(height: AppSpacing.s12),
-          AppStateView(
-            compact: true,
-            icon: Icons.location_off_outlined,
-            title: unavailable.notice,
-            actionLabel: unavailable.placeholder,
-            onAction: onChooseLocation,
-          ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -264,31 +270,6 @@ class _OfferingView extends StatelessWidget {
           else
             AppPriceUnavailable(label: l10n.priceUnavailable),
         ],
-      ],
-    );
-  }
-}
-
-/// "Schedule and price last verified 10 Nov 2026" (S07 §4.10).
-class _VerifiedLine extends StatelessWidget {
-  const _VerifiedLine({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.appColors.textSecondary;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ExcludeSemantics(child: Icon(Icons.update, size: 18, color: color)),
-        const SizedBox(width: AppSpacing.s8),
-        Expanded(
-          child: Text(
-            label,
-            style: context.appText.caption.copyWith(color: color),
-          ),
-        ),
       ],
     );
   }

@@ -320,6 +320,23 @@ void main() {
     });
   });
 
+  group('screen-reader order (S07 §9)', () {
+    testWidgets('every item is its own stop, not merged into one node', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await openProfile(tester, height: 1400);
+      for (final text in [
+        'Sunday · 6:00–8:00 PM',
+        'Tuesday · 5:00–7:00 PM',
+        'Schedule and price last verified 10 Nov 2026',
+      ]) {
+        expect(tester.getSemantics(find.text(text)).label, text, reason: text);
+      }
+      handle.dispose();
+    });
+  });
+
   group('which location opens (S07 §4.5, §6)', () {
     testWidgets('?location=online opens Online', (tester) async {
       await openProfile(tester, teacher: DemoIds.ahmed, location: 'online');

@@ -765,4 +765,97 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get locationNoneSelectedA11y =>
       'Location: none selected. Double-tap to choose a location.';
+
+  @override
+  String centerPhotoA11y(String center) {
+    return 'Photo of $center';
+  }
+
+  @override
+  String branchChangedA11y(String branch) {
+    return 'Showing teachers and schedule for $branch';
+  }
+
+  @override
+  String get teachersAtBranchTitle => 'Teachers at this branch';
+
+  @override
+  String seeAllCount(int count) {
+    return 'See all ($count)';
+  }
+
+  @override
+  String seeAllTeachersAtBranchA11y(int count) {
+    return 'See all $count teachers at this branch';
+  }
+
+  @override
+  String get showFewer => 'Show fewer';
+
+  @override
+  String get showFewerTeachersA11y => 'Show fewer teachers';
+
+  @override
+  String get noTeachersAtBranchTitle => 'No teachers listed at this branch yet';
+
+  @override
+  String get noTeachersAtBranchBody =>
+      'We\'re adding verified teachers for this branch.';
+
+  @override
+  String get weeklyScheduleTitle => 'Weekly schedule';
+
+  @override
+  String slotDetail(String subject, String teacher) {
+    return '$subject · $teacher';
+  }
+
+  @override
+  String slotDetailGroup(String subject, String teacher, String group) {
+    return '$subject · $teacher · $group';
+  }
+
+  @override
+  String get branchScheduleUnavailableTitle => 'Schedule not available';
+
+  @override
+  String get branchScheduleUnavailableBody =>
+      'The schedule for this branch hasn\'t been confirmed yet.';
+
+  @override
+  String branchLastVerified(String date) {
+    return 'Branch information last verified $date';
+  }
+
+  @override
+  String get branchContactUnavailable =>
+      'Contact details for this branch aren\'t available yet.';
+
+  @override
+  String contactCenterDisabledA11y(String branch) {
+    return 'Contact center, $branch, dimmed. Demo listing: contact is disabled.';
+  }
+
+  @override
+  String branchDirectionsDisabledA11y(String branch) {
+    return 'Directions to $branch, dimmed. Demo listing: directions are disabled.';
+  }
+
+  @override
+  String get branchUnavailableNotice =>
+      'This branch is no longer available. Please choose another branch.';
+
+  @override
+  String get loadingCenterA11y => 'Loading center profile';
+
+  @override
+  String get centerErrorBody =>
+      'We couldn\'t load this center. Please try again.';
+
+  @override
+  String get centerNotListedTitle => 'This center is no longer listed';
+
+  @override
+  String get centerNotListedBody =>
+      'The listing may have been removed or is being updated.';
 }

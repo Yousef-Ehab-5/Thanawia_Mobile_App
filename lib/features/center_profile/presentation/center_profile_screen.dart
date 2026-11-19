@@ -1,14 +1,40 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/models/ids.dart';
-import 'package:thanawia/design_system/widgets/detail_placeholder.dart';
+import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_action_bar.dart';
+import 'package:thanawia/design_system/widgets/app_action_bar_placement.dart';
+import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
+import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
+import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/display/center_profile_data.dart';
+import 'package:thanawia/display/teacher_profile_data.dart'
+    show ActionState, ProfileActions;
+import 'package:thanawia/features/center_profile/presentation/center_profile_notifier.dart';
+import 'package:thanawia/features/center_profile/presentation/widgets/center_content.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
 
-/// Center profile (S08). **Placeholder in Step 4.1**: the route, its
-/// parameters and navigation are ready; the approved design is built in
-/// Step 4.5.
-class CenterProfileScreen extends StatelessWidget {
+/// Center profile (S08): what happens at each branch of a center: who teaches
+/// there, what it costs, when classes run, where it is, and how to reach it. It
+/// opens above the tab bar.
+///
+/// This View renders [CenterProfileState] and forwards taps to
+/// [CenterProfileNotifier] (ADR-001). Choosing another branch rebuilds the
+/// area, address, teachers, prices, schedule, verification line and actions
+/// together in the ViewModel (FR-1); the View never mixes branches. A branch
+/// that was asked for but is not published is never replaced by another (C-5).
+///
+/// The Contact / Directions bar follows the same placement rule as the teacher
+/// profile (T-3): fixed at the bottom, or at the end of the content when it
+/// would take more than 35% of the screen.
+class CenterProfileScreen extends ConsumerStatefulWidget {
   const CenterProfileScreen({required this.centerId, this.branchId, super.key});
 
   final CenterId centerId;
@@ -17,13 +43,223 @@ class CenterProfileScreen extends StatelessWidget {
   final BranchId? branchId;
 
   @override
+  ConsumerState<CenterProfileScreen> createState() =>
+      _CenterProfileScreenState();
+}
+
+class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
+  CenterProfileRequest get _request =>
+      CenterProfileRequest(widget.centerId, widget.branchId);
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      // Opened by a link: there is no page to go back to.
+      context.go(RoutePaths.homePath);
+    }
+  }
+
+  Future<void> _refresh() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = AppLocalizations.of(context).refreshFailed;
+    final ok = await ref
+        .read(centerProfileProvider(_request).notifier)
+        .refresh();
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _chooseBranch(CenterProfileData data) async {
+    final l10n = AppLocalizations.of(context);
+    final chosen = await showAppChoiceSheet<BranchId>(
+      context: context,
+      title: l10n.chooseBranchTitle,
+      closeLabel: l10n.closeBranchOptions,
+      // At large text the sheet opens full height, below the status bar.
+      fillHeightAtLargeText: true,
+      selected: data.selected?.branchId,
+      options: [
+        for (final branch in data.branches)
+          AppChoiceOption(
+            value: branch.id,
+            label: branch.name,
+            subtitle: branch.areaLabel,
+            icon: Icons.account_balance_outlined,
+          ),
+      ],
+    );
+    if (chosen == null || !mounted) return;
+    final selected = ref
+        .read(centerProfileProvider(_request).notifier)
+        .selectBranch(chosen);
+    if (selected != null) {
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          selected.announcement,
+          Directionality.of(context),
+        ),
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return DetailPlaceholder(
-      title: l10n.centerProfileTitle,
-      message: l10n.placeholderMessage,
-      backLabel: l10n.back,
-      onBack: () => context.pop(),
+    final state = ref.watch(centerProfileProvider(_request));
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            AppDetailBar(
+              backLabel: l10n.back,
+              onBack: _back,
+              title: l10n.centerProfileTitle,
+            ),
+            Expanded(child: _body(context, l10n, state)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    AppLocalizations l10n,
+    CenterProfileState state,
+  ) {
+    final notifier = ref.read(centerProfileProvider(_request).notifier);
+    return switch (state) {
+      CenterProfileLoading() => _scrolling(
+        AppLoadingRegion(
+          semanticLabel: l10n.loadingCenterA11y,
+          child: const CenterSkeleton(),
+        ),
+      ),
+      CenterProfileFailed(:final isOffline) => _scrolling(
+        isOffline
+            ? AppStateView(
+                icon: Icons.wifi_off_outlined,
+                title: l10n.offlineTitle,
+                message: l10n.offlineBody,
+                actionLabel: l10n.tryAgain,
+                actionStyle: AppStateActionStyle.primary,
+                onAction: () => unawaited(notifier.retry()),
+              )
+            : AppStateView(
+                icon: Icons.error_outline,
+                tone: AppStateTone.error,
+                title: l10n.errorTitle,
+                message: l10n.centerErrorBody,
+                actionLabel: l10n.tryAgain,
+                actionStyle: AppStateActionStyle.primary,
+                onAction: () => unawaited(notifier.retry()),
+              ),
+      ),
+      CenterNotListed() => _scrolling(
+        AppStateView(
+          icon: Icons.domain_disabled_outlined,
+          title: l10n.centerNotListedTitle,
+          message: l10n.centerNotListedBody,
+          actionLabel: l10n.backToExplore,
+          actionStyle: AppStateActionStyle.primary,
+          onAction: () => context.go(RoutePaths.explorePath),
+        ),
+      ),
+      CenterProfileLoaded(:final data, :final teachersExpanded) => _loaded(
+        context,
+        data,
+        teachersExpanded,
+        notifier,
+      ),
+    };
+  }
+
+  /// A scrollable page with the content centered at the readable width.
+  Widget _scrolling(Widget child) => ListView(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageMargin),
+    children: [_centered(child)],
+  );
+
+  Widget _centered(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppSpacing.maxContentWidth),
+      child: child,
+    ),
+  );
+
+  Widget _loaded(
+    BuildContext context,
+    CenterProfileData data,
+    bool teachersExpanded,
+    CenterProfileNotifier notifier,
+  ) {
+    return AppActionBarPlacement(
+      bar: _actionBar(data.actions),
+      contentBuilder: (context, barAtEnd) => RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageMargin,
+                0,
+                AppSpacing.pageMargin,
+                AppSpacing.sectionGap,
+              ),
+              child: _centered(
+                CenterContent(
+                  data: data,
+                  teachersExpanded: teachersExpanded,
+                  onChooseBranch: () => unawaited(_chooseBranch(data)),
+                  onToggleTeachers: notifier.toggleTeachers,
+                  onOpenTeacher: (route) => unawaited(context.push(route)),
+                ),
+              ),
+            ),
+            // Too tall to stay fixed: the bar ends the content (T-3).
+            ?barAtEnd,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The bar for the selected branch, or `null` when there is nothing to show
+  /// (no branch selected yet).
+  ///
+  /// The actions that can open an app (Call, WhatsApp, maps) arrive in Phase 5
+  /// with `url_launcher`. Until then **no button is ever enabled**: a button
+  /// that looks usable but does nothing would mislead the student. Demo
+  /// listings (all Milestone 1 data) are disabled by rule (DS-1…DS-9).
+  Widget? _actionBar(ProfileActions actions) {
+    final contact = actions.contact == ActionState.hidden
+        ? null
+        : AppBarAction(
+            label: actions.contactLabel!,
+            icon: Icons.chat_bubble_outline,
+            semanticLabel: actions.contactSemanticLabel,
+            onPressed: null,
+          );
+    final directions = actions.directions == ActionState.hidden
+        ? null
+        : AppBarAction(
+            label: actions.directionsLabel!,
+            icon: Icons.navigation_outlined,
+            semanticLabel: actions.directionsSemanticLabel,
+            onPressed: null,
+          );
+    final primary = contact ?? directions;
+    final secondary = contact != null ? directions : null;
+    if (primary == null && actions.note == null) return null;
+    return AppActionBar(
+      primary: primary,
+      secondary: secondary,
+      note: actions.note,
     );
   }
 }

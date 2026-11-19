@@ -158,6 +158,9 @@ class AppTonalButton extends StatelessWidget {
       child: semanticLabel == null
           ? button
           : Semantics(
+              // Its own node, so a screen reader stops on the link instead of
+              // reading it together with the heading beside it.
+              container: true,
               label: semanticLabel,
               excludeSemantics: true,
               button: true,

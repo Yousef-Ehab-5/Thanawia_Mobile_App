@@ -90,6 +90,12 @@ class ConfigurableListings implements ListingsRepository {
   /// How many teacher profiles were asked for.
   int profileRequests = 0;
 
+  /// Loading a center profile fails with this, while set.
+  Failure? centerProfileFailure;
+
+  /// How many center profiles were asked for.
+  int centerProfileRequests = 0;
+
   /// Every search made so far, to check what a screen asked for.
   final List<TeacherSearch> teacherRequests = [];
   final List<CenterSearch> centerRequests = [];
@@ -142,8 +148,12 @@ class ConfigurableListings implements ListingsRepository {
   }
 
   @override
-  Future<Result<CenterProfile>> centerProfile(CenterId id) =>
-      base.centerProfile(id);
+  Future<Result<CenterProfile>> centerProfile(CenterId id) async {
+    centerProfileRequests++;
+    await hold;
+    final failure = centerProfileFailure;
+    return failure != null ? Err(failure) : base.centerProfile(id);
+  }
 }
 
 /// A [DemoListingsRepository] on the fixed clock. Pass [subjects] to change

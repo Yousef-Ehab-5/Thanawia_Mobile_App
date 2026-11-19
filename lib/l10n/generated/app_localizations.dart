@@ -1304,6 +1304,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Location: none selected. Double-tap to choose a location.'**
   String get locationNoneSelectedA11y;
+
+  /// Screen-reader label of the center cover photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of {center}'**
+  String centerPhotoA11y(String center);
+
+  /// Announced when the branch changes on the center profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing teachers and schedule for {branch}'**
+  String branchChangedA11y(String branch);
+
+  /// Heading of the teachers section on the center profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers at this branch'**
+  String get teachersAtBranchTitle;
+
+  /// Link that expands the teacher list in place.
+  ///
+  /// In en, this message translates to:
+  /// **'See all ({count})'**
+  String seeAllCount(int count);
+
+  /// Screen-reader label of the See all link on the center profile.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count} teachers at this branch'**
+  String seeAllTeachersAtBranchA11y(int count);
+
+  /// Link that collapses the expanded teacher list.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get showFewer;
+
+  /// Screen-reader label of the Show fewer link.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer teachers'**
+  String get showFewerTeachersA11y;
+
+  /// Title of the state shown when a branch has no teachers.
+  ///
+  /// In en, this message translates to:
+  /// **'No teachers listed at this branch yet'**
+  String get noTeachersAtBranchTitle;
+
+  /// Body of the no-teachers state.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re adding verified teachers for this branch.'**
+  String get noTeachersAtBranchBody;
+
+  /// Heading of the weekly schedule on the center profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly schedule'**
+  String get weeklyScheduleTitle;
+
+  /// Second line of a schedule tile.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} · {teacher}'**
+  String slotDetail(String subject, String teacher);
+
+  /// Second line of a schedule tile when the teacher runs more than one group at the branch.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} · {teacher} · {group}'**
+  String slotDetailGroup(String subject, String teacher, String group);
+
+  /// Title of the state shown when a branch has no current schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule not available'**
+  String get branchScheduleUnavailableTitle;
+
+  /// Body of the no-schedule state of a branch.
+  ///
+  /// In en, this message translates to:
+  /// **'The schedule for this branch hasn\'t been confirmed yet.'**
+  String get branchScheduleUnavailableBody;
+
+  /// When the information about a branch was last verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch information last verified {date}'**
+  String branchLastVerified(String date);
+
+  /// Note shown when nobody can be contacted for a branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact details for this branch aren\'t available yet.'**
+  String get branchContactUnavailable;
+
+  /// Screen-reader label of the disabled contact button of a demo center.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact center, {branch}, dimmed. Demo listing: contact is disabled.'**
+  String contactCenterDisabledA11y(String branch);
+
+  /// Screen-reader label of the disabled directions button of a demo branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions to {branch}, dimmed. Demo listing: directions are disabled.'**
+  String branchDirectionsDisabledA11y(String branch);
+
+  /// Notice when the branch that was asked for is not listed any more. It never names the branch.
+  ///
+  /// In en, this message translates to:
+  /// **'This branch is no longer available. Please choose another branch.'**
+  String get branchUnavailableNotice;
+
+  /// Screen-reader label while the center profile loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading center profile'**
+  String get loadingCenterA11y;
+
+  /// Body of the center profile error state.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load this center. Please try again.'**
+  String get centerErrorBody;
+
+  /// Title shown when the center is not listed any more.
+  ///
+  /// In en, this message translates to:
+  /// **'This center is no longer listed'**
+  String get centerNotListedTitle;
+
+  /// Body of the center-not-listed state.
+  ///
+  /// In en, this message translates to:
+  /// **'The listing may have been removed or is being updated.'**
+  String get centerNotListedBody;
 }
 
 class _AppLocalizationsDelegate

@@ -43,17 +43,22 @@ final fixtureCenter = EducationCenter(
 );
 
 Branch branchFixture({
+  String id = 'b',
+  String name = 'Main branch',
   String? address = '12 Example St',
   List<ContactChannel> channels = const [],
+  Verification? verification,
+  int sortOrder = 1,
 }) => Branch(
-  id: const BranchId('b'),
+  id: BranchId(id),
   centerId: const CenterId('c'),
-  name: 'Main branch',
+  name: name,
   areaId: const AreaId('a'),
   isDemo: false,
-  sortOrder: 1,
+  sortOrder: sortOrder,
   address: address,
   contactChannels: channels,
+  verification: verification,
 );
 
 ContactChannel channelFixture() => ContactChannel(
@@ -137,3 +142,58 @@ TeacherProfile realProfile({
     ],
   );
 }
+
+// --- centers -----------------------------------------------------------------
+
+/// A real (non-demo) center, with optional main channels (C-4).
+EducationCenter realCenterFixture({
+  List<ContactChannel> channels = const [],
+  String? description = 'A real center.',
+}) => EducationCenter(
+  id: const CenterId('c'),
+  name: 'Real Center',
+  isDemo: false,
+  description: description,
+  contactChannels: channels,
+);
+
+/// One teacher at a branch, with the given offerings there.
+BranchTeacher branchTeacherFixture({
+  required List<Offering> offerings,
+  Teacher? teacher,
+  BranchInfo? at,
+}) {
+  final info =
+      at ??
+      BranchInfo(
+        branch: branchFixture(),
+        area: fixtureArea,
+        center: fixtureCenter,
+      );
+  return BranchTeacher(
+    teacher: teacher ?? teacherFixture(),
+    mainSubject: fixtureSubject,
+    offerings: [for (final o in offerings) infoFixture(o, branch: info)],
+    lastVerifiedOn: verifiedNov10.verifiedOn,
+  );
+}
+
+/// A branch of a real center with its teachers.
+BranchProfile branchProfileFixture({
+  Branch? branch,
+  List<BranchTeacher> teachers = const [],
+  EducationCenter? center,
+}) => BranchProfile(
+  info: BranchInfo(
+    branch: branch ?? branchFixture(),
+    area: fixtureArea,
+    center: center ?? realCenterFixture(),
+  ),
+  teachers: teachers,
+);
+
+/// A real center with the given branches.
+CenterProfile centerProfileFixture({
+  EducationCenter? center,
+  required List<BranchProfile> branches,
+}) => CenterProfile(center: center ?? realCenterFixture(), branches: branches);

@@ -1209,5 +1209,163 @@
   "locationNoneSelectedA11y": "Location: none selected. Double-tap to choose a location.",
   "@locationNoneSelectedA11y": {
     "description": "Spoken label of the location selector when no location is selected."
+  },
+  "centerPhotoA11y": "Photo of {center}",
+  "@centerPhotoA11y": {
+    "description": "Screen-reader label of the center cover photo.",
+    "placeholders": {
+      "center": {
+        "type": "String",
+        "example": "Horizon Learning Center"
+      }
+    }
+  },
+  "branchChangedA11y": "Showing teachers and schedule for {branch}",
+  "@branchChangedA11y": {
+    "description": "Announced when the branch changes on the center profile.",
+    "placeholders": {
+      "branch": {
+        "type": "String",
+        "example": "Ain Shams branch"
+      }
+    }
+  },
+  "teachersAtBranchTitle": "Teachers at this branch",
+  "@teachersAtBranchTitle": {
+    "description": "Heading of the teachers section on the center profile."
+  },
+  "seeAllCount": "See all ({count})",
+  "@seeAllCount": {
+    "description": "Link that expands the teacher list in place.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "seeAllTeachersAtBranchA11y": "See all {count} teachers at this branch",
+  "@seeAllTeachersAtBranchA11y": {
+    "description": "Screen-reader label of the See all link on the center profile.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "showFewer": "Show fewer",
+  "@showFewer": {
+    "description": "Link that collapses the expanded teacher list."
+  },
+  "showFewerTeachersA11y": "Show fewer teachers",
+  "@showFewerTeachersA11y": {
+    "description": "Screen-reader label of the Show fewer link."
+  },
+  "noTeachersAtBranchTitle": "No teachers listed at this branch yet",
+  "@noTeachersAtBranchTitle": {
+    "description": "Title of the state shown when a branch has no teachers."
+  },
+  "noTeachersAtBranchBody": "We're adding verified teachers for this branch.",
+  "@noTeachersAtBranchBody": {
+    "description": "Body of the no-teachers state."
+  },
+  "weeklyScheduleTitle": "Weekly schedule",
+  "@weeklyScheduleTitle": {
+    "description": "Heading of the weekly schedule on the center profile."
+  },
+  "slotDetail": "{subject} · {teacher}",
+  "@slotDetail": {
+    "description": "Second line of a schedule tile.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "Physics"
+      },
+      "teacher": {
+        "type": "String",
+        "example": "Omar Nabil"
+      }
+    }
+  },
+  "slotDetailGroup": "{subject} · {teacher} · {group}",
+  "@slotDetailGroup": {
+    "description": "Second line of a schedule tile when the teacher runs more than one group at the branch.",
+    "placeholders": {
+      "subject": {
+        "type": "String",
+        "example": "English"
+      },
+      "teacher": {
+        "type": "String",
+        "example": "Mariam Adel"
+      },
+      "group": {
+        "type": "String",
+        "example": "Regular group"
+      }
+    }
+  },
+  "branchScheduleUnavailableTitle": "Schedule not available",
+  "@branchScheduleUnavailableTitle": {
+    "description": "Title of the state shown when a branch has no current schedule."
+  },
+  "branchScheduleUnavailableBody": "The schedule for this branch hasn't been confirmed yet.",
+  "@branchScheduleUnavailableBody": {
+    "description": "Body of the no-schedule state of a branch."
+  },
+  "branchLastVerified": "Branch information last verified {date}",
+  "@branchLastVerified": {
+    "description": "When the information about a branch was last verified.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "9 Nov 2026"
+      }
+    }
+  },
+  "branchContactUnavailable": "Contact details for this branch aren't available yet.",
+  "@branchContactUnavailable": {
+    "description": "Note shown when nobody can be contacted for a branch."
+  },
+  "contactCenterDisabledA11y": "Contact center, {branch}, dimmed. Demo listing: contact is disabled.",
+  "@contactCenterDisabledA11y": {
+    "description": "Screen-reader label of the disabled contact button of a demo center.",
+    "placeholders": {
+      "branch": {
+        "type": "String",
+        "example": "Shoubra branch"
+      }
+    }
+  },
+  "branchDirectionsDisabledA11y": "Directions to {branch}, dimmed. Demo listing: directions are disabled.",
+  "@branchDirectionsDisabledA11y": {
+    "description": "Screen-reader label of the disabled directions button of a demo branch.",
+    "placeholders": {
+      "branch": {
+        "type": "String",
+        "example": "Shoubra branch"
+      }
+    }
+  },
+  "branchUnavailableNotice": "This branch is no longer available. Please choose another branch.",
+  "@branchUnavailableNotice": {
+    "description": "Notice when the branch that was asked for is not listed any more. It never names the branch."
+  },
+  "loadingCenterA11y": "Loading center profile",
+  "@loadingCenterA11y": {
+    "description": "Screen-reader label while the center profile loads."
+  },
+  "centerErrorBody": "We couldn't load this center. Please try again.",
+  "@centerErrorBody": {
+    "description": "Body of the center profile error state."
+  },
+  "centerNotListedTitle": "This center is no longer listed",
+  "@centerNotListedTitle": {
+    "description": "Title shown when the center is not listed any more."
+  },
+  "centerNotListedBody": "The listing may have been removed or is being updated.",
+  "@centerNotListedBody": {
+    "description": "Body of the center-not-listed state."
   }
 }

@@ -204,3 +204,30 @@ class AppLocationCard extends StatelessWidget {
     );
   }
 }
+
+/// The line under a profile's content that says how current it is (S07 §4.10,
+/// S08 §4.8): an `update` icon and a `caption` such as "Schedule and price last
+/// verified 10 Nov 2026". It wraps and is never truncated.
+class AppVerifiedLine extends StatelessWidget {
+  const AppVerifiedLine({required this.label, super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.appColors.textSecondary;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ExcludeSemantics(child: Icon(Icons.update, size: 18, color: color)),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(
+          child: Text(
+            label,
+            style: context.appText.caption.copyWith(color: color),
+          ),
+        ),
+      ],
+    );
+  }
+}

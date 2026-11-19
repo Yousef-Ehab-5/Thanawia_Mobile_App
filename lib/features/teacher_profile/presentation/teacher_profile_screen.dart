@@ -10,6 +10,7 @@ import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar.dart';
+import 'package:thanawia/design_system/widgets/app_action_bar_placement.dart';
 import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
@@ -49,12 +50,6 @@ class TeacherProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
-  /// The action bar's measured height, for the 35% rule (T-3).
-  double _barHeight = 0;
-
-  /// The largest share of the screen the sticky bar may take.
-  static const double _maxBarShare = 0.35;
-
   TeacherProfileRequest get _request =>
       TeacherProfileRequest(widget.teacherId, widget.location);
 
@@ -65,11 +60,6 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
       // Opened by a link: there is no page to go back to.
       context.go(RoutePaths.homePath);
     }
-  }
-
-  void _onBarSize(Size size) {
-    if ((size.height - _barHeight).abs() < 0.5 || !mounted) return;
-    setState(() => _barHeight = size.height);
   }
 
   Future<void> _refresh() async {
@@ -196,41 +186,34 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
   );
 
   Widget _loaded(BuildContext context, TeacherProfileData data) {
-    final bar = _actionBar(data.actions);
-    final barInContent =
-        _barHeight > _maxBarShare * MediaQuery.sizeOf(context).height;
-    return Column(
-      children: [
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _refresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.pageMargin,
-                    0,
-                    AppSpacing.pageMargin,
-                    AppSpacing.sectionGap,
-                  ),
-                  child: _centered(
-                    ProfileContent(
-                      data: data,
-                      onChooseLocation: () => unawaited(_chooseLocation(data)),
-                      onOpenCenter: (route) => unawaited(context.push(route)),
-                    ),
-                  ),
+    return AppActionBarPlacement(
+      bar: _actionBar(data.actions),
+      contentBuilder: (context, barAtEnd) => RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageMargin,
+                0,
+                AppSpacing.pageMargin,
+                AppSpacing.sectionGap,
+              ),
+              child: _centered(
+                ProfileContent(
+                  data: data,
+                  onChooseLocation: () => unawaited(_chooseLocation(data)),
+                  onOpenCenter: (route) => unawaited(context.push(route)),
                 ),
-                // Too tall to stay sticky: the bar ends the content (T-3).
-                if (bar != null && barInContent) bar,
-              ],
+              ),
             ),
-          ),
+            // Too tall to stay fixed: the bar ends the content (T-3).
+            ?barAtEnd,
+          ],
         ),
-        if (bar != null && !barInContent) bar,
-      ],
+      ),
     );
   }
 
@@ -261,38 +244,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     final primary = contact ?? directions;
     final secondary = contact != null ? directions : null;
     if (primary == null && actions.note == null) return null;
-    return _MeasuredSize(
-      onSize: _onBarSize,
-      child: AppActionBar(
-        primary: primary,
-        secondary: secondary,
-        note: actions.note,
-      ),
+    return AppActionBar(
+      primary: primary,
+      secondary: secondary,
+      note: actions.note,
     );
-  }
-}
-
-/// Reports its child's size after layout, so the screen can apply the 35% rule
-/// (T-3). The child is laid out at the same width wherever it sits, so the
-/// measured height does not change when the bar moves.
-class _MeasuredSize extends StatefulWidget {
-  const _MeasuredSize({required this.onSize, required this.child});
-
-  final ValueChanged<Size> onSize;
-  final Widget child;
-
-  @override
-  State<_MeasuredSize> createState() => _MeasuredSizeState();
-}
-
-class _MeasuredSizeState extends State<_MeasuredSize> {
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final size = context.size;
-      if (size != null) widget.onSize(size);
-    });
-    return widget.child;
   }
 }
