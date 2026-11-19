@@ -1292,6 +1292,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Explore'**
   String get backToExplore;
+
+  /// Notice on the teacher profile when the location that was asked for is not listed any more.
+  ///
+  /// In en, this message translates to:
+  /// **'This location is no longer available. Please choose another location.'**
+  String get locationUnavailableNotice;
+
+  /// Spoken label of the location selector when no location is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: none selected. Double-tap to choose a location.'**
+  String get locationNoneSelectedA11y;
 }
 
 class _AppLocalizationsDelegate

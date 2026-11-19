@@ -183,8 +183,10 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
   Future<bool> refresh() async {
     final generation = _generation;
     final current = state;
-    final shown = current is ProfileLoaded
-        ? parseLocationQuery(current.data.selected?.locationId)
+    // The location being looked at. If none is selected because the one asked
+    // for is not listed, ask for it again: never fall back to another one.
+    final shown = current is ProfileLoaded && current.data.selected != null
+        ? parseLocationQuery(current.data.selected!.locationId)
         : request.location;
     final result = await ref
         .read(listingsRepositoryProvider)

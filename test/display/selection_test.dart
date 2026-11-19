@@ -31,7 +31,13 @@ Future<CenterProfile> _center([DemoDataSet? data]) async => unwrap(
   ).centerProfile(DemoIds.horizon),
 );
 
-String _locationName(TeachingLocationDetails? details) =>
+/// The name of the selected location; `null` when nothing is selected.
+String? _locationName(LocationSelection selection) => switch (selection) {
+  SelectedLocation(:final details) => _nameOf(details),
+  _ => null,
+};
+
+String _nameOf(TeachingLocationDetails? details) =>
     details?.branch?.branch.name ?? (details == null ? '(none)' : 'Online');
 
 void main() {
@@ -88,14 +94,47 @@ void main() {
       );
     });
 
-    test('a requested location the teacher does not have falls back', () async {
-      final omar = await _teacher(DemoIds.omar);
+    test(
+      'a requested location the teacher does not have is not replaced',
+      () async {
+        final omar = await _teacher(DemoIds.omar);
+        final selection = pickLocation(
+          omar.locations,
+          requested: const BranchLocation(DemoIds.horizonAinShams),
+          areaId: DemoIds.shoubra,
+        );
+        expect(selection, isA<RequestedLocationUnavailable>());
+        expect(_locationName(selection), isNull);
+      },
+    );
+
+    test('an unknown branch is not replaced either', () async {
+      final ahmed = await _teacher(DemoIds.ahmed);
+      expect(
+        pickLocation(
+          ahmed.locations,
+          requested: const BranchLocation(BranchId('removed-branch')),
+          areaId: DemoIds.ainShams,
+        ),
+        isA<RequestedLocationUnavailable>(),
+      );
+    });
+
+    test('Online asked for but not taught is not replaced', () async {
+      final mariam = await _teacher(DemoIds.mariam);
+      expect(
+        pickLocation(mariam.locations, requested: const OnlineLocation()),
+        isA<RequestedLocationUnavailable>(),
+      );
+    });
+
+    test('a requested location that is listed is selected', () async {
+      final mariam = await _teacher(DemoIds.mariam);
       expect(
         _locationName(
           pickLocation(
-            omar.locations,
-            requested: const BranchLocation(DemoIds.horizonAinShams),
-            areaId: DemoIds.shoubra,
+            mariam.locations,
+            requested: const BranchLocation(DemoIds.horizonShoubra),
           ),
         ),
         'Shoubra branch',
@@ -103,7 +142,7 @@ void main() {
     });
 
     test('no locations, nothing to pick', () {
-      expect(pickLocation(const []), isNull);
+      expect(pickLocation(const []), isA<NoListedLocations>());
     });
   });
 

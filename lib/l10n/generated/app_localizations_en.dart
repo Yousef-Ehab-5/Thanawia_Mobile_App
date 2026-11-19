@@ -757,4 +757,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToExplore => 'Back to Explore';
+
+  @override
+  String get locationUnavailableNotice =>
+      'This location is no longer available. Please choose another location.';
+
+  @override
+  String get locationNoneSelectedA11y =>
+      'Location: none selected. Double-tap to choose a location.';
 }

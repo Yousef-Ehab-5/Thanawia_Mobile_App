@@ -1201,5 +1201,13 @@
   "backToExplore": "Back to Explore",
   "@backToExplore": {
     "description": "Action of the teacher-not-listed state."
+  },
+  "locationUnavailableNotice": "This location is no longer available. Please choose another location.",
+  "@locationUnavailableNotice": {
+    "description": "Notice on the teacher profile when the location that was asked for is not listed any more."
+  },
+  "locationNoneSelectedA11y": "Location: none selected. Double-tap to choose a location.",
+  "@locationNoneSelectedA11y": {
+    "description": "Spoken label of the location selector when no location is selected."
   }
 }

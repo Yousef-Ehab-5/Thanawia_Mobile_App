@@ -93,10 +93,99 @@ void main() {
       );
     });
 
-    test('a requested location the teacher does not have falls back', () async {
-      final profile = await _demoProfile(DemoIds.mariam);
+    test(
+      'a requested location the teacher does not have is not replaced',
+      () async {
+        final profile = await _demoProfile(DemoIds.mariam);
+        final data = _build(
+          profile,
+          requested: const OnlineLocation(),
+          areaId: DemoIds.shoubra,
+        );
+        expect(data.selected, isNull, reason: 'Shoubra is not chosen for them');
+        expect(data.unavailable, isNotNull);
+        expect(
+          data.unavailable!.notice,
+          'This location is no longer available. Please choose another location.',
+        );
+        expect(data.unavailable!.placeholder, 'Choose a location');
+        expect(
+          data.unavailable!.selectorSemanticLabel,
+          'Location: none selected. Double-tap to choose a location.',
+        );
+      },
+    );
+  });
+
+  group('a requested location that is gone (owner review, like C-5)', () {
+    test(
+      'nothing location-specific is built, and there is no action bar',
+      () async {
+        final profile = await _demoProfile(DemoIds.ahmed);
+        final data = _build(
+          profile,
+          requested: const BranchLocation(BranchId('removed-branch')),
+          areaId: DemoIds.ainShams,
+        );
+        expect(data.selected, isNull);
+        expect(data.unavailable, isNotNull);
+        expect(data.actions.contact, ActionState.hidden);
+        expect(data.actions.directions, ActionState.hidden);
+        expect(data.actions.note, isNull);
+        expect(
+          data.actions.isEmpty,
+          isTrue,
+          reason: 'no bar until they choose',
+        );
+      },
+    );
+
+    test(
+      'the teacher-level information and the choices are still there',
+      () async {
+        final profile = await _demoProfile(DemoIds.ahmed);
+        final data = _build(
+          profile,
+          requested: const BranchLocation(BranchId('removed-branch')),
+        );
+        expect(data.name, 'Ahmed Hossam');
+        expect(data.about, isNotNull);
+        expect(data.locations, hasLength(3));
+        expect(data.hasSeveralLocations, isTrue);
+      },
+    );
+
+    test('choosing one afterwards builds the whole location', () async {
+      final profile = await _demoProfile(DemoIds.ahmed);
+      final data = _build(
+        profile,
+        requested: const BranchLocation(BranchId('removed-branch')),
+      );
+      final chosen = data.withSelected(_select(profile, _ainShamsId));
+      expect(chosen.unavailable, isNull);
+      expect(chosen.selected!.locationId, _ainShamsId);
+      expect(chosen.actions, chosen.selected!.actions);
+    });
+
+    test(
+      'with no request, the fallbacks still apply and nothing is unavailable',
+      () async {
+        final profile = await _demoProfile(DemoIds.ahmed);
+        final data = _build(profile, areaId: DemoIds.ainShams);
+        expect(data.unavailable, isNull);
+        expect(data.selected!.locationId, _ainShamsId);
+      },
+    );
+
+    test('a teacher with no location at all is not "unavailable"', () {
+      final profile = TeacherProfile(
+        teacher: teacherFixture(),
+        mainSubject: fixtureSubject,
+        locations: const [],
+      );
       final data = _build(profile, requested: const OnlineLocation());
-      expect(data.selected!.locationId, _shoubraId);
+      expect(data.unavailable, isNull);
+      expect(data.actions.note, contains("aren't available yet"));
     });
   });
 

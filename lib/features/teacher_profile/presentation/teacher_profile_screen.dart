@@ -237,9 +237,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
   /// The bar for the selected location, or `null` when it has nothing to show.
   ///
   /// The actions that can open an app (Call, WhatsApp, maps) arrive in Phase 5
-  /// with `url_launcher`; until then nothing here opens anything. Demo
-  /// listings, the only listings in Milestone 1, keep both buttons disabled
-  /// (DS-1…DS-9).
+  /// with `url_launcher`. Until then **no button is ever enabled**: a button
+  /// that looks usable but does nothing would mislead the student. Demo
+  /// listings (all Milestone 1 data) are disabled by rule (DS-1…DS-9); a real
+  /// listing's actions stay disabled too, until they work.
   Widget? _actionBar(ProfileActions actions) {
     final contact = actions.contact == ActionState.hidden
         ? null
@@ -247,7 +248,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             label: actions.contactLabel!,
             icon: Icons.chat_bubble_outline,
             semanticLabel: actions.contactSemanticLabel,
-            onPressed: actions.contact == ActionState.enabled ? _noop : null,
+            onPressed: null,
           );
     final directions = actions.directions == ActionState.hidden
         ? null
@@ -255,7 +256,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             label: actions.directionsLabel!,
             icon: Icons.navigation_outlined,
             semanticLabel: actions.directionsSemanticLabel,
-            onPressed: actions.directions == ActionState.enabled ? _noop : null,
+            onPressed: null,
           );
     final primary = contact ?? directions;
     final secondary = contact != null ? directions : null;
@@ -269,8 +270,6 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
       ),
     );
   }
-
-  static void _noop() {}
 }
 
 /// Reports its child's size after layout, so the screen can apply the 35% rule

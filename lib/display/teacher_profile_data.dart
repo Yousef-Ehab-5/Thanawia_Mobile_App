@@ -196,6 +196,30 @@ final class SelectedLocationData with ValueEquality {
   ];
 }
 
+/// What replaces the location-specific part of the profile when the location
+/// that was asked for is not listed (any more): a notice, and a selector that
+/// asks the student to choose. Nothing from another location is shown, and
+/// there is no action bar, until the student picks one.
+final class LocationUnavailable with ValueEquality {
+  const LocationUnavailable({
+    required this.notice,
+    required this.placeholder,
+    required this.selectorSemanticLabel,
+  });
+
+  /// "This location is no longer available. Please choose another location."
+  final String notice;
+
+  /// "Choose a location": the selector's text and the notice's action.
+  final String placeholder;
+
+  /// "Location: none selected. Double-tap to choose a location."
+  final String selectorSemanticLabel;
+
+  @override
+  List<Object?> get props => [notice, placeholder, selectorSemanticLabel];
+}
+
 /// The teacher profile, display-ready.
 final class TeacherProfileData with ValueEquality {
   const TeacherProfileData({
@@ -210,6 +234,7 @@ final class TeacherProfileData with ValueEquality {
     this.about,
     this.photoUrl,
     this.selected,
+    this.unavailable,
   });
 
   final TeacherId teacherId;
@@ -230,8 +255,14 @@ final class TeacherProfileData with ValueEquality {
   /// The location sheet's rows; the selector shows when there are 2 or more.
   final List<LocationOption> locations;
 
-  /// `null` only when the teacher has no listed location.
+  /// `null` when the teacher has no listed location, or when the location
+  /// that was asked for is not listed ([unavailable]).
   final SelectedLocationData? selected;
+
+  /// Set instead of [selected] when the location that was asked for is not
+  /// listed: the notice and the "Choose a location" selector (never another
+  /// location chosen for the student).
+  final LocationUnavailable? unavailable;
 
   /// The sticky bar for the selected location (or the "not available" note
   /// when there is none).
@@ -268,6 +299,7 @@ final class TeacherProfileData with ValueEquality {
     photoA11y,
     [for (final l in locations) (l.id, l.title, l.subtitle, l.isOnline)],
     selected,
+    unavailable,
     actions,
   ];
 }
@@ -283,15 +315,28 @@ TeacherProfileData buildTeacherProfile(
   AreaId? areaId,
 }) {
   final options = locationOptions(profile, formatters);
-  final details = pickLocation(
+  final selection = pickLocation(
     profile.locations,
     requested: requested,
     areaId: areaId,
   );
   final teacher = profile.teacher;
-  final selected = details == null
-      ? null
-      : buildSelectedLocation(profile, details, formatters, l10n);
+  final selected = switch (selection) {
+    SelectedLocation(:final details) => buildSelectedLocation(
+      profile,
+      details,
+      formatters,
+      l10n,
+    ),
+    _ => null,
+  };
+  final unavailable = selection is RequestedLocationUnavailable
+      ? LocationUnavailable(
+          notice: l10n.locationUnavailableNotice,
+          placeholder: l10n.chooseLocationTitle,
+          selectorSemanticLabel: l10n.locationNoneSelectedA11y,
+        )
+      : null;
   return TeacherProfileData(
     teacherId: teacher.id,
     isDemo: teacher.isDemo,
@@ -303,7 +348,10 @@ TeacherProfileData buildTeacherProfile(
     photoA11y: l10n.teacherPhotoA11y(teacher.name),
     locations: options,
     selected: selected,
-    actions: selected?.actions ?? _noLocationActions(l10n),
+    unavailable: unavailable,
+    // No bar while the student has to choose a location; with no location at
+    // all, only the "not available yet" note.
+    actions: selected?.actions ?? _barlessOrNoLocation(unavailable, l10n),
   );
 }
 
@@ -501,9 +549,12 @@ ProfileActions _actions(
   );
 }
 
-ProfileActions _noLocationActions(AppLocalizations l10n) => ProfileActions(
+ProfileActions _barlessOrNoLocation(
+  LocationUnavailable? unavailable,
+  AppLocalizations l10n,
+) => ProfileActions(
   contactTarget: ContactTarget.none,
   contact: ActionState.hidden,
   directions: ActionState.hidden,
-  note: l10n.contactUnavailable,
+  note: unavailable == null ? l10n.contactUnavailable : null,
 );

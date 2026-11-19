@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:ui' show CheckedState;
+import 'dart:ui' show CheckedState, ImageByteFormat, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -16,6 +17,7 @@ import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
+import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
@@ -851,6 +853,385 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.profileRequests, before + 1);
       expect(find.text('Online classes'), findsOneWidget);
+    });
+  });
+
+  group('a requested location that is gone', () {
+    Future<void> openGone(
+      WidgetTester tester, {
+      TeacherId teacher = DemoIds.ahmed,
+      String location = 'removed-branch',
+      double width = 393,
+      double height = 900,
+      double textScale = 1,
+    }) async {
+      await openProfile(
+        tester,
+        teacher: teacher,
+        location: location,
+        width: width,
+        height: height,
+        textScale: textScale,
+      );
+    }
+
+    testWidgets('the notice and a "Choose a location" selector, not another '
+        'location', (tester) async {
+      await openGone(tester);
+      expect(
+        find.text(
+          'This location is no longer available. Please choose another '
+          'location.',
+        ),
+        findsOneWidget,
+      );
+      expect(_selector, findsOneWidget);
+      expect(find.text('Choose a location'), findsWidgets);
+      expect(find.text('Teaching locations (3)'), findsOneWidget);
+      // Nothing from any location is shown.
+      expect(find.text('Schedule'), findsNothing);
+      expect(find.textContaining('PM'), findsNothing);
+      expect(find.textContaining('EGP'), findsNothing);
+      expect(find.text('Shoubra branch'), findsNothing);
+      expect(find.text('Ain Shams branch'), findsNothing);
+      expect(find.text('In-person classes'), findsNothing);
+      expect(find.textContaining('verified'), findsNothing);
+      // The teacher-level information is still there.
+      expect(find.text('Ahmed Hossam'), findsOneWidget);
+      expect(find.text('About'), findsOneWidget);
+    });
+
+    testWidgets('there is no action bar until a location is chosen', (
+      tester,
+    ) async {
+      await openGone(tester);
+      expect(_bar, findsNothing);
+      expect(find.text('Contact teacher'), findsNothing);
+      expect(find.text('Directions'), findsNothing);
+      expect(find.textContaining('Demo listing'), findsNothing);
+    });
+
+    testWidgets('the selector is announced as "none selected"', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openGone(tester);
+      expect(
+        find.bySemanticsLabel(
+          'Location: none selected. Double-tap to choose a location.',
+        ),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('choosing from the selector shows that location only', (
+      tester,
+    ) async {
+      final announcements = _captureAnnouncements(tester);
+      await openGone(tester);
+      await _openSelector(tester);
+      expect(find.byIcon(Icons.check), findsNothing, reason: 'none is checked');
+      await _choose(tester, 'Classes held online');
+      expect(find.textContaining('no longer available'), findsNothing);
+      expect(find.text('Online classes'), findsOneWidget);
+      expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
+      expect(_text('EGP 900'), findsOneWidget);
+      expect(_contact, findsOneWidget);
+      expect(announcements, ['Showing schedule and price for Online']);
+    });
+
+    testWidgets("the notice's own button opens the same sheet", (tester) async {
+      await openGone(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Choose a location'));
+      await tester.pumpAndSettle();
+      expect(find.text('Classes held online'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a teacher with one location still lets the student choose it',
+      (tester) async {
+        await openGone(tester, teacher: DemoIds.mariam, location: 'online');
+        expect(find.text('Teaching locations'), findsOneWidget);
+        expect(_selector, findsOneWidget);
+        expect(find.text('Schedule'), findsNothing);
+        await _openSelector(tester);
+        await _choose(tester, 'Shoubra branch');
+        expect(find.text('Regular group · Secondary 1–3'), findsOneWidget);
+      },
+    );
+
+    testWidgets('an unknown location in the address is the same', (
+      tester,
+    ) async {
+      await openGone(tester, location: 'not-a-real-id');
+      expect(find.text('Schedule'), findsNothing);
+      expect(find.textContaining('no longer available'), findsOneWidget);
+    });
+
+    testWidgets('pull to refresh does not pick another location', (
+      tester,
+    ) async {
+      final repository = ConfigurableListings(demoListings());
+      await openProfile(
+        tester,
+        teacher: DemoIds.ahmed,
+        location: 'removed-branch',
+        listings: repository,
+      );
+      await tester.fling(
+        find.byType(ListView).first,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(repository.profileRequests, 2);
+      expect(find.text('Schedule'), findsNothing);
+      expect(find.textContaining('no longer available'), findsOneWidget);
+    });
+
+    for (final width in [393.0, 360.0, 320.0]) {
+      for (final scale in [1.0, 1.3, 2.0]) {
+        testWidgets('no overflow at ${width.round()} dp, '
+            '${(scale * 100).round()}% text', (tester) async {
+          final handle = tester.ensureSemantics();
+          await openGone(tester, width: width, textScale: scale);
+          expect(tester.takeException(), isNull);
+          await _scrollToEnd(tester);
+          expect(tester.takeException(), isNull);
+          await tester.fling(
+            find.byType(ListView).first,
+            const Offset(0, 6000),
+            8000,
+          );
+          await tester.pumpAndSettle();
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(textContrastGuideline));
+          handle.dispose();
+        });
+      }
+    }
+  });
+
+  group('no action can look enabled while it does nothing (owner review)', () {
+    const id = TeacherId('t');
+
+    Future<(ProviderContainer, ConfigurableListings)> openReal(
+      WidgetTester tester,
+      TeacherProfile profile,
+    ) => openProfile(
+      tester,
+      teacher: id,
+      listings: _CustomProfiles({id: profile}),
+      height: 1200,
+    );
+
+    void expectAllDisabled(WidgetTester tester) {
+      // The action bar's buttons (the back button is a different widget).
+      final buttons = tester
+          .widgetList<ButtonStyleButton>(
+            find.descendant(
+              of: _bar,
+              matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+            ),
+          )
+          .toList();
+      expect(buttons, isNotEmpty);
+      for (final button in buttons) {
+        expect(button.onPressed, isNull);
+      }
+    }
+
+    testWidgets("a real listing with the teacher's own channel", (
+      tester,
+    ) async {
+      await openReal(
+        tester,
+        realProfile(
+          teacher: teacherFixture(channels: [channelFixture()]),
+          offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+        ),
+      );
+      expect(_contact, findsOneWidget);
+      expect(find.text('Directions'), findsOneWidget);
+      expectAllDisabled(tester);
+    });
+
+    testWidgets('a real listing where the center handles inquiries', (
+      tester,
+    ) async {
+      await openReal(
+        tester,
+        realProfile(
+          branch: branchFixture(channels: [channelFixture()]),
+          offerings: [
+            offeringFixture(id: 'o', price: priceFixture(200), handles: true),
+          ],
+        ),
+      );
+      expect(find.text('Contact center'), findsOneWidget);
+      expectAllDisabled(tester);
+    });
+
+    testWidgets('Directions standing alone', (tester) async {
+      await openReal(
+        tester,
+        realProfile(
+          offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+        ),
+      );
+      expect(find.text('Directions'), findsOneWidget);
+      expectAllDisabled(tester);
+    });
+
+    testWidgets('a disabled button is announced as disabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openReal(
+        tester,
+        realProfile(
+          teacher: teacherFixture(channels: [channelFixture()]),
+          offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+        ),
+      );
+      final node = tester.getSemantics(
+        find.widgetWithText(FilledButton, 'Contact teacher'),
+      );
+      expect(
+        node.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isFalse,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('tapping does nothing and opens nothing', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        realProfile(
+          teacher: teacherFixture(channels: [channelFixture()]),
+          offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+        ),
+      );
+      final before = _uri(container);
+      await tester.tap(_contact, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(_uri(container), before);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('and the demo listings, as before', (tester) async {
+      await openProfile(tester);
+      expectAllDisabled(tester);
+    });
+  });
+
+  group('the fixed header and scrolling content (owner review)', () {
+    /// The page's pixels as RGBA bytes, one device pixel per dp.
+    Future<Uint8List> capture(WidgetTester tester, Size size) async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byType(RepaintBoundary).first,
+      );
+      expect(boundary.size, size, reason: 'the boundary is the whole page');
+      late Uint8List bytes;
+      await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final data = await image.toByteData(format: ImageByteFormat.rawRgba);
+        bytes = data!.buffer.asUint8List();
+        image.dispose();
+      });
+      return bytes;
+    }
+
+    /// Pixels above the content, other than the back button, that are not
+    /// white. There must be none: nothing paints under the header.
+    List<String> inkAboveContent(
+      WidgetTester tester,
+      Uint8List pixels,
+      int width,
+    ) {
+      final list = tester.getRect(find.byType(ListView).first);
+      final back = tester.getRect(find.byTooltip('Back')).inflate(2);
+      final stray = <String>[];
+      for (var y = 0; y < list.top.round(); y++) {
+        for (var x = 0; x < width; x++) {
+          if (back.contains(Offset(x.toDouble(), y.toDouble()))) continue;
+          final i = (y * width + x) * 4;
+          final ink =
+              (255 - pixels[i]) + (255 - pixels[i + 1]) + (255 - pixels[i + 2]);
+          if (ink > 40) stray.add('($x, $y)');
+        }
+      }
+      return stray;
+    }
+
+    testWidgets('scrolled content is clipped at the header, never painted '
+        'under it or the status bar', (tester) async {
+      await openProfile(tester, width: 393, height: 800);
+      // A 50 dp status bar (the test view is 3 physical pixels per dp).
+      tester.view
+        ..padding = const FakeViewPadding(top: 150)
+        ..viewPadding = const FakeViewPadding(top: 150);
+      await tester.pumpAndSettle();
+
+      final header = tester.getRect(find.byType(AppDetailBar));
+      final list = tester.getRect(find.byType(ListView).first);
+      expect(header.top, 50, reason: 'the header sits below the status bar');
+      expect(header.height, 56);
+      expect(
+        list.top,
+        header.bottom,
+        reason: 'the content starts where the header ends',
+      );
+      expect(
+        tester.widget<ListView>(find.byType(ListView).first).clipBehavior,
+        Clip.hardEdge,
+      );
+
+      // Scroll so that text sits right under the header.
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(330);
+      await tester.pumpAndSettle();
+
+      final pixels = await capture(tester, const Size(393, 800));
+      expect(inkAboveContent(tester, pixels, 393), isEmpty);
+
+      // The content really is there, right under the header.
+      var inkedRows = 0;
+      for (var y = list.top.round(); y < list.top.round() + 60; y++) {
+        for (var x = 0; x < 393; x++) {
+          final i = (y * 393 + x) * 4;
+          if ((255 - pixels[i]) +
+                  (255 - pixels[i + 1]) +
+                  (255 - pixels[i + 2]) >
+              40) {
+            inkedRows++;
+            break;
+          }
+        }
+      }
+      expect(inkedRows, greaterThan(5));
+    });
+
+    testWidgets('the same at 130% text on 360 dp', (tester) async {
+      await openProfile(tester, width: 360, height: 800, textScale: 1.3);
+      tester.view
+        ..padding = const FakeViewPadding(top: 150)
+        ..viewPadding = const FakeViewPadding(top: 150);
+      await tester.pumpAndSettle();
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(200);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byType(ListView).first).top,
+        tester.getRect(find.byType(AppDetailBar)).bottom,
+      );
+      final pixels = await capture(tester, const Size(360, 800));
+      expect(inkAboveContent(tester, pixels, 360), isEmpty);
     });
   });
 

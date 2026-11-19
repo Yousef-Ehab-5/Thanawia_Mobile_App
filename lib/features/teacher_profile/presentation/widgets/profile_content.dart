@@ -37,6 +37,7 @@ class ProfileContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final selected = data.selected;
+    final unavailable = data.unavailable;
     final about = data.about;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,6 +81,32 @@ class ProfileContent extends StatelessWidget {
             const SizedBox(height: AppSpacing.s12),
             _VerifiedLine(label: selected.lastVerifiedLabel!),
           ],
+        ] else if (unavailable != null) ...[
+          // The location that was asked for is gone: say so, show nothing
+          // from another location, and let the student choose (never chosen
+          // for them).
+          const SizedBox(height: AppSpacing.sectionGap),
+          _Heading(
+            data.hasSeveralLocations
+                ? l10n.locationsTitleCount(data.locations.length)
+                : l10n.locationsTitle,
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          AppSelectorField(
+            label: l10n.locationLabel,
+            value: unavailable.placeholder,
+            semanticLabel: unavailable.selectorSemanticLabel,
+            isPlaceholder: true,
+            onTap: onChooseLocation,
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          AppStateView(
+            compact: true,
+            icon: Icons.location_off_outlined,
+            title: unavailable.notice,
+            actionLabel: unavailable.placeholder,
+            onAction: onChooseLocation,
+          ),
         ],
       ],
     );

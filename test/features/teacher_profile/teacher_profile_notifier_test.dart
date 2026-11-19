@@ -137,6 +137,65 @@ void main() {
     });
   });
 
+  group('a requested location that is gone', () {
+    const gone = TeacherProfileRequest(
+      DemoIds.ahmed,
+      BranchLocation(BranchId('removed-branch')),
+    );
+
+    test('is shown as unavailable, never replaced by another', () async {
+      final c = _container();
+      final data = ((await _loaded(c, gone)) as ProfileLoaded).data;
+      expect(data.selected, isNull);
+      expect(data.unavailable, isNotNull);
+      expect(data.actions.isEmpty, isTrue);
+      expect(data.name, 'Ahmed Hossam');
+      expect(data.locations, hasLength(3));
+    });
+
+    test('Online asked for but not taught is unavailable too', () async {
+      final c = _container();
+      const request = TeacherProfileRequest(DemoIds.mariam, OnlineLocation());
+      final data = ((await _loaded(c, request)) as ProfileLoaded).data;
+      expect(data.selected, isNull);
+      expect(data.unavailable, isNotNull);
+    });
+
+    test('the student can then choose a real location', () async {
+      final c = _container();
+      await _loaded(c, gone);
+      final selected = _notifier(
+        c,
+        gone,
+      ).selectLocation(RoutePaths.onlineLocation);
+      expect(selected, isNotNull);
+      final data = (_state(c, gone) as ProfileLoaded).data;
+      expect(data.unavailable, isNull);
+      expect(data.selected!.locationId, RoutePaths.onlineLocation);
+    });
+
+    test('refreshing asks for it again and still does not fall back', () async {
+      final repository = ConfigurableListings(demoListings());
+      final c = _container(listings: repository);
+      await _loaded(c, gone);
+      expect(await _notifier(c, gone).refresh(), isTrue);
+      final data = (_state(c, gone) as ProfileLoaded).data;
+      expect(data.selected, isNull);
+      expect(data.unavailable, isNotNull);
+      expect(repository.profileRequests, 2);
+    });
+
+    test('after the student chose, refreshing keeps that choice', () async {
+      final c = _container();
+      await _loaded(c, gone);
+      _notifier(c, gone).selectLocation(DemoIds.horizonAinShams.value);
+      expect(await _notifier(c, gone).refresh(), isTrue);
+      final data = (_state(c, gone) as ProfileLoaded).data;
+      expect(data.selected!.locationId, DemoIds.horizonAinShams.value);
+      expect(data.unavailable, isNull);
+    });
+  });
+
   group('choosing a location (FR-1, S07 §4.8)', () {
     test(
       'rebuilds the card, schedule, price, line and actions together',

@@ -21,24 +21,53 @@ TeachingLocation? parseLocationQuery(String? value) {
 /// 2. otherwise the first branch inside the student's area;
 /// 3. otherwise the first location.
 ///
-/// `null` only when the teacher has no listed location.
-TeachingLocationDetails? pickLocation(
+/// A location that was **asked for** but is not listed (a removed or unknown
+/// branch, or Online when the teacher has no online classes) is **never**
+/// replaced by another one, the same rule as the center profile (C-5):
+/// [RequestedLocationUnavailable] makes the screen say so and show nothing
+/// from another location until the student chooses.
+LocationSelection pickLocation(
   List<TeachingLocationDetails> locations, {
   TeachingLocation? requested,
   AreaId? areaId,
 }) {
-  if (locations.isEmpty) return null;
+  if (locations.isEmpty) return const NoListedLocations();
   if (requested != null) {
     for (final location in locations) {
-      if (location.location == requested) return location;
+      if (location.location == requested) return SelectedLocation(location);
     }
+    return const RequestedLocationUnavailable();
   }
   if (areaId != null) {
     for (final location in locations) {
-      if (location.branch?.area.id == areaId) return location;
+      if (location.branch?.area.id == areaId) return SelectedLocation(location);
     }
   }
-  return locations.first;
+  return SelectedLocation(locations.first);
+}
+
+/// What the teacher profile opens on (S07 §4.5).
+sealed class LocationSelection {
+  const LocationSelection();
+}
+
+/// A location is selected: show its details.
+final class SelectedLocation extends LocationSelection {
+  const SelectedLocation(this.details);
+
+  final TeachingLocationDetails details;
+}
+
+/// The location asked for is not listed (any more). **No location is selected
+/// and none is chosen automatically**: the screen shows the notice and nothing
+/// location-specific until the student picks one.
+final class RequestedLocationUnavailable extends LocationSelection {
+  const RequestedLocationUnavailable();
+}
+
+/// The teacher has no listed location at all.
+final class NoListedLocations extends LocationSelection {
+  const NoListedLocations();
 }
 
 /// What a center profile shows for its branch (S08 §4.4).
