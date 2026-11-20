@@ -773,7 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String branchChangedA11y(String branch) {
-    return 'Showing teachers and schedule for $branch';
+    return 'Showing classes, teachers and schedule for $branch';
   }
 
   @override
@@ -1012,5 +1012,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String studyAreaA11yChange(String area) {
     return 'Area: $area. Double-tap to change.';
+  }
+
+  @override
+  String get availableClassesTitle => 'Available classes';
+
+  @override
+  String seeAllClassesA11y(int count) {
+    return 'See all $count classes at this branch';
+  }
+
+  @override
+  String get showFewerClassesA11y => 'Show fewer classes';
+
+  @override
+  String get noClassesAtBranchTitle => 'No classes listed at this branch yet';
+
+  @override
+  String get noClassesAtBranchBody =>
+      'We\'re adding verified classes for this branch.';
+
+  @override
+  String openingInformationA11y(String text) {
+    return 'Opening information: $text';
   }
 }

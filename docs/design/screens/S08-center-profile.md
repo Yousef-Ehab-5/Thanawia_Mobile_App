@@ -101,7 +101,7 @@ Opens above the tab bar (no bottom navigation). Margin 16; section rhythm per Ga
   - The value wraps below the label when needed (T-2).
   - Tapping opens the **branch sheet**: title **"Choose a branch"**, one radio row per branch (min 64 dp; building icon + branch name + area), with a check on the selected row.
   - Selecting closes the sheet and updates the whole screen (§5).
-  - Screen readers then hear "Showing teachers and schedule for {branch}".
+  - Screen readers then hear "Showing classes, teachers and schedule for {branch}".
 - **1 published branch:** a static row (building icon + branch name), no chevron, no sheet.
 - **Which branch is pre-selected:**
   1. the one passed in (from a teacher's location card, a Home/Explore card, or a deep link / QR code);
@@ -112,7 +112,7 @@ Opens above the tab bar (no bottom navigation). Margin 16; section rhythm per Ga
   - A notice card shows the generic text **"This branch is no longer available. Please choose another branch."** · button **"Choose a branch"**, which opens the branch sheet with the remaining published branches (none pre-checked).
   - The notice **never names the unavailable branch**: the backend does not expose anything about unlisted branches, not even their names (owner decision 5, Step 6 review, 17 Nov 2026).
   - Until the student chooses, the screen shows **no area, address, teachers, prices, schedule, verification date, contact or directions**, so nothing from another branch can be mistaken for the requested one.
-  - After the student chooses, the screen shows that branch normally and announces "Showing teachers and schedule for {branch}".
+  - After the student chooses, the screen shows that branch normally and announces "Showing classes, teachers and schedule for {branch}".
   - If the center has no published branches left, the "center not listed" state is shown (§7).
 - **Address** of the selected branch: map icon + address (`bodyMedium` `textSecondary`) under the selector. **Missing: hidden**, and Directions is hidden too.
 
@@ -182,7 +182,7 @@ Opens above the tab bar (no bottom navigation). Margin 16; section rhythm per Ga
 | Weekly schedule | Sunday 6:00–8:00 PM Physics · Omar Nabil · Monday 5:00–7:00 PM English · Mariam Adel · Regular group · Tuesday 4:00–6:00 PM Math · Ahmed Hossam · Tuesday 5:00–7:00 PM Physics · Omar Nabil · Wednesday 6:00–8:00 PM English · Mariam Adel · Revision group | Saturday 2:00–4:00 PM Math · Ahmed Hossam |
 | Last verified | 9 Nov 2026 | 5 Nov 2026 |
 | Contact / Directions | Shoubra branch (disabled in demo) | Ain Shams branch (disabled in demo) |
-| Screen reader | — | "Showing teachers and schedule for Ain Shams branch" |
+| Screen reader | — | "Showing classes, teachers and schedule for Ain Shams branch" |
 
 **Other examples:**
 - Opening **Ahmed Hossam** from the Ain Shams branch opens his Teacher profile with **Ain Shams branch** selected (Saturday 2:00–4:00 PM, EGP 250 / session).
@@ -248,7 +248,7 @@ Opens above the tab bar (no bottom navigation). Margin 16; section rhythm per Ga
   13. demo note;
   14. Contact center;
   15. Directions.
-- **Branch change** announces "Showing teachers and schedule for {branch}". The sheet is a modal dialog, and focus returns to the selector on close.
+- **Branch change** announces "Showing classes, teachers and schedule for {branch}". The sheet is a modal dialog, and focus returns to the selector on close.
 - "See all" announces its count and expanded state.
 - **Row cards:** one focusable element each, label ends with "Demo listing.". **Schedule tiles** are list items.
 - Disabled demo actions are announced as dimmed, with the reason. Contrast per Gate 0; nothing relies on color alone.
@@ -287,7 +287,7 @@ Intents: load(id, preselectedBranchId?), selectBranch(id), toggleTeachers(), ope
 | `branchLabel` | Branch |
 | `branchA11y` | Branch: {branch}. Double-tap to change. |
 | `chooseBranchTitle` / `closeBranchOptions` | Choose a branch / Close branch options |
-| `branchChangedA11y` | Showing teachers and schedule for {branch} |
+| `branchChangedA11y` | Showing classes, teachers and schedule for {branch} |
 | `teachersAtBranchTitle` | Teachers at this branch |
 | `seeAllCount` / `seeAllTeachersAtBranchA11y` | See all ({count}) / See all {count} teachers at this branch |
 | `showFewer` / `showFewerTeachersA11y` | Show fewer / Show fewer teachers |
@@ -384,3 +384,17 @@ Where the build is narrower than, or adds a detail to, this spec. None changes a
 8. **Unavailable branch (C-5):** a branch link that names a missing or unpublished branch shows the generic notice, the "Choose a branch" selector and a "Choose a branch" action. No teacher, price, schedule, address or action bar of another branch appears. Pull-to-refresh keeps the requested branch and never falls back to another one.
 9. **Screen-reader order (§9):** the content is wrapped so every item is its own stop; this also required the same wrapper on the Teacher profile content (a small change to an approved screen, behavior-only).
 10. **Teacher rows** show only prices from offerings at the selected branch; a group label appears only when the teacher has more than one offering at that branch.
+11. **Branch information (F8) was built in Phase 5, Step 5.5 (20 Nov 2026):** see §16. The Teachers and Weekly schedule sections are unchanged. The branch change announcement is now "Showing classes, teachers and schedule for {branch}", and a branch change also folds the Available classes list.
+
+## 16. Amendment: Available classes and opening information (F8, approved 19 Nov 2026; built in Step 5.5)
+
+The full approved text is `F8-center-profile-extension.md`. Merged here as the amendment it describes; **there is no S09 screen.** Nothing in §1 to §15 is removed.
+
+**Layout (§3, §4 order):** header information (name, area, description, branch selector, address, **opening information**) → Teachers at this branch (unchanged) → **Available classes** (new) → Weekly schedule (unchanged) → Branch information last verified → action bar (unchanged).
+
+- **Opening information (F8 §3):** one information row (clock icon) beneath the address, **the text exactly as recorded**, shown **only when the branch has opening text and a verification record**; otherwise the row is absent (no placeholder). It changes with the branch. Screen reader: "Opening information: {text}". `Branch.openingInformation` is optional (blank text counts as none). **No runtime demo branch has any (F8-7)**; the row is verified with `test/` fixtures only, and the running demo correctly shows no such row on either branch.
+- **Available classes (F8 §4):** one card per offering at the selected branch: teacher with "Demo", chevron, the offering's subject, grades, group (when present), every current slot (Saturday first), the verified price or "Price not available", and "Schedule and price last verified {d MMM yyyy}" (or "Last verified {date}" when the price is not verified; no line when there is no current schedule). An offering with no current slot shows "Schedule not available" and no price. Order: most recently verified teacher, then name, then group. **Three cards are shown, then "See all ({n})" / "Show fewer"** (expands in place; folds again on a branch change). Tapping a card opens the teacher on this branch. Empty state: "No classes listed at this branch yet" / "We're adding verified classes for this branch."
+- **Three sections, three purposes (F8-6, §5):** Teachers = who; Available classes = what, for which grade, when and how much; Weekly schedule = what is on which day. The teacher rows and schedule tiles carry no grades, groups or prices.
+- **Switching branches (F8 §6):** the opening row, the classes, the teachers, the schedule and the verified line are all built from the one selected branch. The unavailable-branch rule (C-5) shows none of them.
+- **Component:** `AppOfferingCard` (design system amendment G0-17). **Strings:** `availableClassesTitle`, `seeAllClassesA11y`, `showFewerClassesA11y`, `noClassesAtBranchTitle`, `noClassesAtBranchBody`, `openingInformationA11y`, and the new wording of `branchChangedA11y`.
+- **Verified by tests (Step 5.5):** the approved example (F8 §4.4) for both demo branches, nothing from the other branch after a switch in both directions, group/price/date per offering, "Price not available" and "Schedule not available", the fixture-only opening row (shown, hidden unverified, hidden blank, follows the branch), the empty state, C-5, the three-card fold and reset, the card route, the spoken labels, and the nine width and text-size combinations with both lists expanded.

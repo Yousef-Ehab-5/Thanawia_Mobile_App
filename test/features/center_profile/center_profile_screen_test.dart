@@ -21,6 +21,7 @@ import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_offering_card.dart';
 import 'package:thanawia/design_system/widgets/app_rows.dart';
 import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
@@ -110,6 +111,16 @@ Finder get _rows => find.byType(AppTeacherRowCard);
 Finder get _tiles => find.byType(AppScheduleTile);
 Finder get _contact => find.widgetWithText(FilledButton, 'Contact center');
 Finder get _directions => find.widgetWithText(OutlinedButton, 'Directions');
+
+/// [matching] inside the Teachers rows only ("Available classes" repeats the
+/// teacher names, F8 §5).
+Finder _inRows(Finder matching) =>
+    find.descendant(of: _rows, matching: matching);
+
+/// [matching] inside the Weekly schedule tiles only.
+Finder _inTiles(Finder matching) =>
+    find.descendant(of: _tiles, matching: matching);
+
 Finder _link(String label) => find.widgetWithText(TextButton, label);
 
 /// The text of a price part, whether glued with non-breaking spaces or not.
@@ -227,13 +238,17 @@ void main() {
       expect(find.text('Teachers at this branch'), findsOneWidget);
       expect(_link('See all (3)'), findsOneWidget);
       expect(_rows, findsNWidgets(2));
-      expect(find.text('Omar Nabil'), findsOneWidget);
-      expect(find.text('Mariam Adel'), findsOneWidget);
-      expect(find.text('Ahmed Hossam'), findsNothing);
-      expect(_text('EGP 200'), findsOneWidget);
-      expect(_text('From EGP 200'), findsOneWidget);
-      expect(find.text('Physics'), findsOneWidget);
-      expect(find.text('English'), findsOneWidget);
+      expect(_inRows(find.text('Omar Nabil')), findsOneWidget);
+      expect(_inRows(find.text('Mariam Adel')), findsOneWidget);
+      expect(_inRows(find.text('Ahmed Hossam')), findsNothing);
+      // Inside the rows only: "Available classes" repeats prices and subjects.
+      expect(find.descendant(of: _rows, matching: _text('EGP 200')), findsOne);
+      expect(
+        find.descendant(of: _rows, matching: _text('From EGP 200')),
+        findsOne,
+      );
+      expect(_inRows(find.text('Physics')), findsOneWidget);
+      expect(_inRows(find.text('English')), findsOneWidget);
     });
 
     testWidgets('weekly schedule: every current slot at the branch', (
@@ -254,12 +269,13 @@ void main() {
         'Wednesday · 6:00–8:00 PM',
         'English · Mariam Adel · Revision group',
       ]) {
-        expect(find.text(text), findsOneWidget, reason: text);
+        // The tiles only: "Available classes" repeats the slots (F8 §5).
+        expect(_inTiles(find.text(text)), findsOneWidget, reason: text);
       }
       // Saturday first, then by time: Sunday before Monday ... top to bottom.
       final tops = [
         for (final day in ['Sunday', 'Monday', 'Wednesday'])
-          tester.getRect(find.textContaining(day).first).top,
+          tester.getRect(_inTiles(find.textContaining(day)).first).top,
       ];
       expect(tops, [...tops]..sort());
       expect(
@@ -280,7 +296,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
+      expect(_inRows(find.byIcon(Icons.chevron_right)), findsNWidgets(2));
       handle.dispose();
     });
 
@@ -330,7 +346,10 @@ void main() {
         'Sunday · 6:00–8:00 PM',
         'Branch information last verified 9 Nov 2026',
       ]) {
-        expect(tester.getSemantics(find.text(text)).label, text, reason: text);
+        final finder = text.startsWith('Sunday')
+            ? _inTiles(find.text(text))
+            : find.text(text);
+        expect(tester.getSemantics(finder).label, text, reason: text);
       }
       expect(
         tester.getSemantics(find.textContaining('Subject specialists')).label,
@@ -408,7 +427,7 @@ void main() {
       expect(find.byType(CenterProfileScreen), findsOneWidget);
       expect(find.text('Ain Shams branch'), findsOneWidget);
       expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
-      expect(find.text('Omar Nabil'), findsNothing);
+      expect(_inRows(find.text('Omar Nabil')), findsNothing);
     });
 
     testWidgets('from an Explore center card: the branch in the area', (
@@ -470,11 +489,14 @@ void main() {
       expect(find.text('Ain Shams, Cairo'), findsOneWidget);
       expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
       expect(_rows, findsOneWidget);
-      expect(find.text('Ahmed Hossam'), findsOneWidget);
-      expect(_text('EGP 250'), findsOneWidget);
+      expect(_inRows(find.text('Ahmed Hossam')), findsOneWidget);
+      expect(
+        find.descendant(of: _rows, matching: _text('EGP 250')),
+        findsOneWidget,
+      );
       expect(_link('See all (3)'), findsNothing);
       expect(_tiles, findsOneWidget);
-      expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
+      expect(_inTiles(find.text('Saturday · 2:00–4:00 PM')), findsOneWidget);
       expect(find.text('Math · Ahmed Hossam'), findsOneWidget);
       expect(
         find.text('Branch information last verified 5 Nov 2026'),
@@ -493,7 +515,7 @@ void main() {
         expect(find.text(gone), findsNothing, reason: gone);
       }
       expect(announcements, [
-        'Showing teachers and schedule for Ain Shams branch',
+        'Showing classes, teachers and schedule for Ain Shams branch',
       ]);
     });
 
@@ -501,10 +523,10 @@ void main() {
       await openCenter(tester, branch: DemoIds.horizonAinShams.value);
       await _openSelector(tester);
       await _choose(tester, 'Shoubra branch');
-      expect(find.text('Omar Nabil'), findsOneWidget);
+      expect(_inRows(find.text('Omar Nabil')), findsOneWidget);
       expect(_link('See all (3)'), findsOneWidget);
       expect(_tiles, findsNWidgets(5));
-      expect(find.text('Ahmed Hossam'), findsNothing);
+      expect(_inRows(find.text('Ahmed Hossam')), findsNothing);
     });
 
     testWidgets('closing the sheet keeps the current branch', (tester) async {
@@ -514,7 +536,7 @@ void main() {
       await tester.tap(find.byTooltip('Close branch options'));
       await tester.pumpAndSettle();
       expect(find.text('Choose a branch'), findsNothing);
-      expect(find.text('Omar Nabil'), findsOneWidget);
+      expect(_inRows(find.text('Omar Nabil')), findsOneWidget);
       expect(announcements, isEmpty);
     });
 
@@ -529,7 +551,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Choose a branch'), findsNothing);
       expect(find.byType(CenterProfileScreen), findsOneWidget);
-      expect(find.text('Omar Nabil'), findsOneWidget);
+      expect(_inRows(find.text('Omar Nabil')), findsOneWidget);
     });
 
     testWidgets('choosing the branch already shown changes nothing', (
@@ -567,7 +589,7 @@ void main() {
       await tester.tap(_link('See all (3)'));
       await tester.pumpAndSettle();
       expect(_rows, findsNWidgets(3));
-      expect(find.text('Ahmed Hossam'), findsOneWidget);
+      expect(_inRows(find.text('Ahmed Hossam')), findsOneWidget);
       expect(_link('Show fewer'), findsOneWidget);
       expect(_link('See all (3)'), findsNothing);
       expect(_uri(container), uri, reason: 'no new page');
@@ -603,7 +625,7 @@ void main() {
   group('opening a teacher (S08 §6)', () {
     testWidgets('a row opens the teacher on this branch', (tester) async {
       final (container, _) = await openCenter(tester);
-      await tester.tap(find.text('Omar Nabil'));
+      await tester.tap(_inRows(find.text('Omar Nabil')));
       await tester.pumpAndSettle();
       expect(
         _uri(container),
@@ -622,7 +644,7 @@ void main() {
         tester,
         branch: DemoIds.horizonAinShams.value,
       );
-      await tester.tap(find.text('Ahmed Hossam'));
+      await tester.tap(_inRows(find.text('Ahmed Hossam')));
       await tester.pumpAndSettle();
       expect(
         _uri(container),
@@ -636,7 +658,7 @@ void main() {
       final (container, _) = await openCenter(tester);
       await tester.tap(_link('See all (3)'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ahmed Hossam'));
+      await tester.tap(_inRows(find.text('Ahmed Hossam')));
       await tester.pumpAndSettle();
       expect(_uri(container), contains(DemoIds.ahmed.value));
       expect(_uri(container), contains(DemoIds.horizonShoubra.value));
@@ -646,7 +668,7 @@ void main() {
       tester,
     ) async {
       await openCenter(tester, branch: DemoIds.horizonAinShams.value);
-      await tester.tap(find.text('Ahmed Hossam'));
+      await tester.tap(_inRows(find.text('Ahmed Hossam')));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
@@ -778,11 +800,11 @@ void main() {
       await _choose(tester, 'Ain Shams branch');
       expect(find.textContaining('no longer available'), findsNothing);
       expect(find.text('Ain Shams, Cairo'), findsOneWidget);
-      expect(find.text('Ahmed Hossam'), findsOneWidget);
-      expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
+      expect(_inRows(find.text('Ahmed Hossam')), findsOneWidget);
+      expect(_inTiles(find.text('Saturday · 2:00–4:00 PM')), findsOneWidget);
       expect(_contact, findsOneWidget);
       expect(announcements, [
-        'Showing teachers and schedule for Ain Shams branch',
+        'Showing classes, teachers and schedule for Ain Shams branch',
       ]);
     });
 
@@ -892,7 +914,8 @@ void main() {
       );
       await openCustom(tester, profile);
       expect(_rows, findsOneWidget);
-      expect(find.text('Schedule not available'), findsOneWidget);
+      // The schedule section's state and the class card's own line.
+      expect(find.text('Schedule not available'), findsNWidgets(2));
       expect(find.textContaining('EGP'), findsNothing, reason: 'T-4: no price');
     });
 
@@ -905,7 +928,7 @@ void main() {
         ],
       );
       await openCustom(tester, profile);
-      expect(find.text('Real Teacher'), findsOneWidget);
+      expect(_inRows(find.text('Real Teacher')), findsOneWidget);
       expect(find.textContaining('EGP'), findsNothing);
       expect(_tiles, findsOneWidget);
     });
@@ -1363,7 +1386,7 @@ void main() {
       await openSheet(tester);
       await tester.tap(row('Call'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Real Teacher'));
+      await tester.tap(_inRows(find.text('Real Teacher')));
       await tester.pumpAndSettle();
       expect(_uri(container), startsWith('/teachers/'));
       expect(_uri(container), contains('location=b'));
@@ -1997,7 +2020,7 @@ void main() {
     ) async {
       await openCenter(tester, width: 320, height: 1400, textScale: 2);
       expect(tester.takeException(), isNull);
-      expect(find.text('Omar Nabil'), findsOneWidget);
+      expect(_inRows(find.text('Omar Nabil')), findsOneWidget);
     });
 
     testWidgets('names, addresses and schedule lines are never truncated', (
@@ -2020,7 +2043,15 @@ void main() {
   group('shared pieces', () {
     testWidgets('the verified line is a shared component', (tester) async {
       await openCenter(tester);
-      expect(find.byType(AppVerifiedLine), findsOneWidget);
+      // The branch's own line and one line in each of the three class cards.
+      expect(find.byType(AppVerifiedLine), findsNWidgets(4));
+      expect(
+        find.descendant(
+          of: find.byType(AppOfferingCard),
+          matching: find.byType(AppVerifiedLine),
+        ),
+        findsNWidgets(3),
+      );
     });
   });
 }

@@ -46,6 +46,7 @@ Branch branchFixture({
   String id = 'b',
   String name = 'Main branch',
   String? address = '12 Example St',
+  String? openingInformation,
   List<ContactChannel> channels = const [],
   Verification? verification,
   int sortOrder = 1,
@@ -57,6 +58,7 @@ Branch branchFixture({
   isDemo: false,
   sortOrder: sortOrder,
   address: address,
+  openingInformation: openingInformation,
   contactChannels: channels,
   verification: verification,
 );

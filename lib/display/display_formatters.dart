@@ -179,6 +179,11 @@ final class DisplayFormatters {
   String slotLabel(ScheduleSlot slot) =>
       _l10n.slotLabel(weekday(slot.day), timeRange(slot.start, slot.end));
 
+  /// The spoken form of a slot: "Wednesday 6:00 to 8:00 PM".
+  String slotSpoken(ScheduleSlot slot) =>
+      '${weekday(slot.day)} '
+      '${timeRange(slot.start, slot.end).replaceAll('–', ' to ')}';
+
   /// "9 Nov 2026".
   String date(CalendarDate date) =>
       _l10n.dateShort(date.day, _month(date.month), date.year);

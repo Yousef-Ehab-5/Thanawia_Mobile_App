@@ -18,6 +18,9 @@ import 'package:thanawia/display/teacher_profile_data.dart' show ActionState;
 /// How many teachers the profile shows before "See all ({n})" (S08 C-1).
 const int centerTeachersCollapsed = 2;
 
+/// How many class cards "Available classes" shows before "See all ({n})".
+const int centerClassesCollapsed = 3;
+
 /// What the screen that opened the profile asked for (S08 §6): the center, and
 /// optionally the branch to open on.
 final class CenterProfileRequest with ValueEquality {
@@ -74,22 +77,30 @@ final class CenterNotListed extends CenterProfileState {
   int get hashCode => (CenterNotListed).hashCode;
 }
 
-/// Loaded: everything is display-ready in [data]. [teachersExpanded] is the
-/// "See all" state; it collapses again when the branch changes.
+/// Loaded: everything is display-ready in [data]. [teachersExpanded] and
+/// [classesExpanded] are the "See all" states of the Teachers and Available
+/// classes lists; both collapse again when the branch changes.
 final class CenterProfileLoaded extends CenterProfileState {
-  const CenterProfileLoaded(this.data, {this.teachersExpanded = false});
+  const CenterProfileLoaded(
+    this.data, {
+    this.teachersExpanded = false,
+    this.classesExpanded = false,
+  });
 
   final CenterProfileData data;
   final bool teachersExpanded;
+  final bool classesExpanded;
 
   @override
   bool operator ==(Object other) =>
       other is CenterProfileLoaded &&
       other.data == data &&
-      other.teachersExpanded == teachersExpanded;
+      other.teachersExpanded == teachersExpanded &&
+      other.classesExpanded == classesExpanded;
 
   @override
-  int get hashCode => Object.hash(CenterProfileLoaded, data, teachersExpanded);
+  int get hashCode =>
+      Object.hash(CenterProfileLoaded, data, teachersExpanded, classesExpanded);
 }
 
 /// The center profile's ViewModel (ADR-001, S08 §10): loads the profile from
@@ -198,6 +209,21 @@ class CenterProfileNotifier extends Notifier<CenterProfileState> {
     state = CenterProfileLoaded(
       current.data,
       teachersExpanded: !current.teachersExpanded,
+      classesExpanded: current.classesExpanded,
+    );
+  }
+
+  /// "See all ({n})" and "Show fewer" of Available classes: expands or collapses
+  /// the list in place (F8 §4.1).
+  void toggleClasses() {
+    final current = state;
+    if (current is! CenterProfileLoaded) return;
+    final classes = current.data.selected?.classes.length ?? 0;
+    if (classes <= centerClassesCollapsed) return;
+    state = CenterProfileLoaded(
+      current.data,
+      teachersExpanded: current.teachersExpanded,
+      classesExpanded: !current.classesExpanded,
     );
   }
 
@@ -274,6 +300,8 @@ class CenterProfileNotifier extends Notifier<CenterProfileState> {
         ? (current.data.selected?.branchId ?? request.branchId)
         : request.branchId;
     final expanded = current is CenterProfileLoaded && current.teachersExpanded;
+    final classesExpanded =
+        current is CenterProfileLoaded && current.classesExpanded;
     final result = await ref
         .read(listingsRepositoryProvider)
         .centerProfile(request.centerId);
@@ -285,7 +313,11 @@ class CenterProfileNotifier extends Notifier<CenterProfileState> {
         final data = _build(value, preferences, requested: shown);
         state = data == null
             ? const CenterNotListed()
-            : CenterProfileLoaded(data, teachersExpanded: expanded);
+            : CenterProfileLoaded(
+                data,
+                teachersExpanded: expanded,
+                classesExpanded: classesExpanded,
+              );
         return true;
       case Err(failure: NotFoundFailure()):
         state = const CenterNotListed();

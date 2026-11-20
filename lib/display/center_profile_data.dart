@@ -77,6 +77,80 @@ final class SlotTileData with ValueEquality {
   List<Object?> get props => [title, detail];
 }
 
+/// One class (offering) at the selected branch, as one card (F8 §4.2): teacher,
+/// subject, grades, group, every current slot, the verified price, the verified
+/// date, and the teacher profile to open with this branch pre-selected.
+final class AvailableClassData with ValueEquality {
+  const AvailableClassData({
+    required this.id,
+    required this.teacherName,
+    required this.isDemo,
+    required this.subject,
+    required this.scheduleRows,
+    required this.scheduleUnavailable,
+    required this.priceUnavailable,
+    required this.semanticLabel,
+    required this.route,
+    this.gradesLabel,
+    this.groupLabel,
+    this.price,
+    this.verifiedLabel,
+  });
+
+  final OfferingId id;
+  final String teacherName;
+  final bool isDemo;
+
+  /// The **offering's** subject, not the teacher's main subject.
+  final String subject;
+
+  /// "Secondary 3", "Secondary 2 & 3"; `null` leaves the line out.
+  final String? gradesLabel;
+
+  /// "Revision group"; `null` when the offering has none.
+  final String? groupLabel;
+
+  /// "Wednesday · 6:00–8:00 PM", Saturday first. Empty when there is no current
+  /// slot: the card then shows [scheduleUnavailable] instead.
+  final List<String> scheduleRows;
+
+  /// No current slot: "Schedule not available", and no price line at all (T-4).
+  final bool scheduleUnavailable;
+
+  /// The exact price of this offering, only when it is verified.
+  final PriceDisplay? price;
+
+  /// A schedule is shown but its price is not verified: "Price not available".
+  final bool priceUnavailable;
+
+  /// "Schedule and price last verified 8 Nov 2026" or "Last verified 8 Nov
+  /// 2026"; `null` hides the line.
+  final String? verifiedLabel;
+
+  /// The whole card as one spoken sentence (F8 §8).
+  final String semanticLabel;
+
+  /// `/teachers/{id}?location={branch}`.
+  final String route;
+
+  @override
+  List<Object?> get props => [
+    id,
+    teacherName,
+    isDemo,
+    subject,
+    gradesLabel,
+    groupLabel,
+    scheduleRows,
+    scheduleUnavailable,
+    price,
+    priceUnavailable,
+    verifiedLabel,
+    semanticLabel,
+    route,
+  ];
+}
+
 /// Everything that changes together with the branch (FR-1, S08 §5).
 final class SelectedBranchData with ValueEquality {
   const SelectedBranchData({
@@ -85,10 +159,13 @@ final class SelectedBranchData with ValueEquality {
     required this.selectorSemanticLabel,
     required this.areaLabel,
     required this.teachers,
+    required this.classes,
     required this.slots,
     required this.actions,
     required this.announcement,
     this.address,
+    this.openingInformation,
+    this.openingInformationSemanticLabel,
     this.lastVerifiedLabel,
   });
 
@@ -106,9 +183,21 @@ final class SelectedBranchData with ValueEquality {
   /// `null` hides the address line and Directions.
   final String? address;
 
+  /// The opening information, exactly as recorded: only when the branch has
+  /// some **and** a verification record (F8 §3.1). `null` hides the row.
+  final String? openingInformation;
+
+  /// "Opening information: Open Saturday to Thursday, 4:00–9:00 PM".
+  final String? openingInformationSemanticLabel;
+
   /// Most recently verified first, then by name. The View shows two and
   /// expands the rest in place (C-1).
   final List<TeacherRowData> teachers;
+
+  /// One card per offering at this branch (F8 §4): most recently verified
+  /// teacher first, then name, then group. The View shows three and expands the
+  /// rest in place.
+  final List<AvailableClassData> classes;
 
   /// Every current slot at this branch, Saturday first. Empty → "Schedule not
   /// available".
@@ -118,7 +207,7 @@ final class SelectedBranchData with ValueEquality {
   final String? lastVerifiedLabel;
   final ProfileActions actions;
 
-  /// "Showing teachers and schedule for {branch}".
+  /// "Showing classes, teachers and schedule for {branch}".
   final String announcement;
 
   @override
@@ -128,7 +217,10 @@ final class SelectedBranchData with ValueEquality {
     selectorSemanticLabel,
     areaLabel,
     address,
+    openingInformation,
+    openingInformationSemanticLabel,
     teachers,
+    classes,
     slots,
     lastVerifiedLabel,
     actions,
@@ -356,6 +448,12 @@ SelectedBranchData buildSelectedBranch(
       ),
   ];
 
+  // Opening information: as recorded, and only for a verified branch (FR-4).
+  final recordedOpening = info.branch.openingInformation;
+  final opening = recordedOpening != null && info.branch.verification != null
+      ? recordedOpening
+      : null;
+
   final verifiedOn = info.branch.verification?.verifiedOn;
   return SelectedBranchData(
     branchId: info.branch.id,
@@ -363,7 +461,16 @@ SelectedBranchData buildSelectedBranch(
     selectorSemanticLabel: l10n.branchA11y(branchName),
     areaLabel: formatters.areaLabel(info.area),
     address: info.branch.address,
+    openingInformation: opening,
+    openingInformationSemanticLabel: opening == null
+        ? null
+        : l10n.openingInformationA11y(opening),
     teachers: teachers,
+    classes: [
+      for (final teacher in branch.teachers)
+        for (final offering in _byGroup(teacher.offerings))
+          _availableClass(teacher, offering, info, formatters, l10n),
+    ],
     slots: slots,
     lastVerifiedLabel: verifiedOn == null
         ? null
@@ -392,6 +499,87 @@ TeacherRowData _teacherRow(
     subject: subject,
     price: price,
     isDemo: teacher.teacher.isDemo,
+    semanticLabel: teacher.teacher.isDemo
+        ? '$spoken. ${formatters.demoListingSpoken}'
+        : spoken,
+    route: RoutePaths.teacher(
+      teacher.teacher.id.value,
+      location: info.branch.id.value,
+    ),
+  );
+}
+
+/// A teacher's offerings at this branch ordered by group label ("Regular group"
+/// before "Revision group"; no label first), so two groups of one teacher sit
+/// next to each other in a fixed order (F8 §4.3).
+List<OfferingInfo> _byGroup(List<OfferingInfo> offerings) {
+  final sorted = [...offerings];
+  sorted.sort((a, b) {
+    final x = a.offering.groupLabel?.toLowerCase() ?? '';
+    final y = b.offering.groupLabel?.toLowerCase() ?? '';
+    return x.compareTo(y);
+  });
+  return sorted;
+}
+
+/// One offering as a card (F8 §4.2). Everything in it belongs to this offering:
+/// its subject, grades, group, current slots and price.
+AvailableClassData _availableClass(
+  BranchTeacher teacher,
+  OfferingInfo offering,
+  BranchInfo info,
+  DisplayFormatters formatters,
+  AppLocalizations l10n,
+) {
+  final hasSchedule = offering.hasCurrentSchedule;
+  // `OfferingInfo.price` is already null when there is no current schedule or
+  // the price is not verified (T-4).
+  final priceValue = offering.price;
+  final price = priceValue == null
+      ? null
+      : formatters.offeringPrice(priceValue);
+  final priceUnavailable = hasSchedule && price == null;
+
+  // The verified line follows S07 §4.10: no current schedule, no line.
+  final verifiedOn = offering.verifiedOn;
+  final String? verified;
+  if (!hasSchedule || verifiedOn == null) {
+    verified = null;
+  } else if (price != null) {
+    verified = l10n.scheduleAndPriceVerified(formatters.date(verifiedOn));
+  } else {
+    verified = formatters.lastVerified(verifiedOn);
+  }
+
+  final grades = formatters.gradesLabel(offering.grades);
+  final group = offering.offering.groupLabel;
+  final spoken = [
+    teacher.teacher.name,
+    offering.subject.name,
+    ?grades,
+    ?group,
+    if (hasSchedule)
+      for (final slot in offering.currentSlots) formatters.slotSpoken(slot)
+    else
+      l10n.branchScheduleUnavailableTitle,
+    ?price?.semanticLabel,
+    if (priceUnavailable) l10n.priceUnavailable,
+    ?verified,
+  ].join(', ');
+  return AvailableClassData(
+    id: offering.id,
+    teacherName: teacher.teacher.name,
+    isDemo: teacher.teacher.isDemo,
+    subject: offering.subject.name,
+    gradesLabel: grades,
+    groupLabel: group,
+    scheduleRows: [
+      for (final slot in offering.currentSlots) formatters.slotLabel(slot),
+    ],
+    scheduleUnavailable: !hasSchedule,
+    price: price,
+    priceUnavailable: priceUnavailable,
+    verifiedLabel: verified,
     semanticLabel: teacher.teacher.isDemo
         ? '$spoken. ${formatters.demoListingSpoken}'
         : spoken,

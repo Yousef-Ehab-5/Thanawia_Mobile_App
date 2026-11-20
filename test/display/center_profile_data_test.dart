@@ -56,6 +56,19 @@ List<String> _strings(SelectedBranchData s) => [
     t.route,
     if (t.price != null) ...[t.price!.amount, t.price!.unit],
   ],
+  ?s.openingInformation,
+  ?s.openingInformationSemanticLabel,
+  for (final c in s.classes) ...[
+    c.teacherName,
+    c.subject,
+    ?c.gradesLabel,
+    ?c.groupLabel,
+    ...c.scheduleRows,
+    if (c.price != null) ...[c.price!.amount, c.price!.unit],
+    ?c.verifiedLabel,
+    c.semanticLabel,
+    c.route,
+  ],
   for (final slot in s.slots) ...[slot.title, slot.detail],
   ?s.lastVerifiedLabel,
   s.announcement,
@@ -182,7 +195,7 @@ void main() {
       );
       expect(
         s.announcement,
-        'Showing teachers and schedule for Shoubra branch',
+        'Showing classes, teachers and schedule for Shoubra branch',
       );
     });
 
@@ -205,7 +218,7 @@ void main() {
       );
       expect(
         s.announcement,
-        'Showing teachers and schedule for Ain Shams branch',
+        'Showing classes, teachers and schedule for Ain Shams branch',
       );
     });
 

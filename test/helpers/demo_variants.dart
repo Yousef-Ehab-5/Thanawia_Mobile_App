@@ -48,6 +48,7 @@ Branch branchWith(
   ListingStatus? status,
   bool removeAddress = false,
   bool removeVerification = false,
+  String? openingInformation,
 }) => Branch(
   id: b.id,
   centerId: b.centerId,
@@ -56,6 +57,7 @@ Branch branchWith(
   isDemo: b.isDemo,
   sortOrder: b.sortOrder,
   address: removeAddress ? null : b.address,
+  openingInformation: openingInformation ?? b.openingInformation,
   contactChannels: b.contactChannels,
   verification: removeVerification ? null : b.verification,
   status: status ?? b.status,

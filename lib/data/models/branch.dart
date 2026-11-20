@@ -19,11 +19,13 @@ final class Branch {
     required this.isDemo,
     required this.sortOrder,
     String? address,
+    String? openingInformation,
     Iterable<ContactChannel> contactChannels = const [],
     this.verification,
     this.status = ListingStatus.published,
   }) : name = requireText(name, 'name'),
        address = requireTextOrNull(address, 'address'),
+       openingInformation = _openingOrNull(openingInformation),
        contactChannels = requireContactChannels(
          contactChannels,
          isDemo: isDemo,
@@ -40,6 +42,13 @@ final class Branch {
   /// Street address; `null` hides the address line and Directions (FR-7).
   /// Demo addresses read "Demo address · {area}".
   final String? address;
+
+  /// The opening information exactly as recorded for this branch, e.g. "Open
+  /// Saturday to Thursday, 4:00–9:00 PM" (F8-2). **Optional**: `null` (also for
+  /// blank text) when there is none. The app never composes, translates or
+  /// reformats it, and shows it only when the branch has a [verification]
+  /// record (FR-4). **No runtime demo branch has any (F8-7).**
+  final String? openingInformation;
 
   /// The branch's verified channels (used by "Contact center", C-4).
   final List<ContactChannel> contactChannels;
@@ -66,6 +75,7 @@ final class Branch {
       other.name == name &&
       other.areaId == areaId &&
       other.address == address &&
+      other.openingInformation == openingInformation &&
       listsEqual(other.contactChannels, contactChannels) &&
       other.verification == verification &&
       other.sortOrder == sortOrder &&
@@ -79,6 +89,7 @@ final class Branch {
     name,
     areaId,
     address,
+    openingInformation,
     Object.hashAll(contactChannels),
     verification,
     sortOrder,
@@ -88,4 +99,10 @@ final class Branch {
 
   @override
   String toString() => 'Branch($id, $name)';
+}
+
+/// Blank opening text is no text: it is hidden, never shown as an empty row.
+String? _openingOrNull(String? value) {
+  final text = value?.trim();
+  return text == null || text.isEmpty ? null : text;
 }

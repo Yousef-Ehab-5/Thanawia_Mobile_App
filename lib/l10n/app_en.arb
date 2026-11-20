@@ -1220,7 +1220,7 @@
       }
     }
   },
-  "branchChangedA11y": "Showing teachers and schedule for {branch}",
+  "branchChangedA11y": "Showing classes, teachers and schedule for {branch}",
   "@branchChangedA11y": {
     "description": "Announced when the branch changes on the center profile.",
     "placeholders": {
@@ -1601,6 +1601,42 @@
       "area": {
         "type": "String",
         "example": "Shoubra, Cairo"
+      }
+    }
+  },
+  "availableClassesTitle": "Available classes",
+  "@availableClassesTitle": {
+    "description": "Title of the section listing each class (offering) at the selected branch."
+  },
+  "seeAllClassesA11y": "See all {count} classes at this branch",
+  "@seeAllClassesA11y": {
+    "description": "Screen-reader label of \"See all\" in the Available classes section.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "showFewerClassesA11y": "Show fewer classes",
+  "@showFewerClassesA11y": {
+    "description": "Screen-reader label of \"Show fewer\" in the Available classes section."
+  },
+  "noClassesAtBranchTitle": "No classes listed at this branch yet",
+  "@noClassesAtBranchTitle": {
+    "description": "Title of the empty state of Available classes."
+  },
+  "noClassesAtBranchBody": "We're adding verified classes for this branch.",
+  "@noClassesAtBranchBody": {
+    "description": "Body of the empty state of Available classes."
+  },
+  "openingInformationA11y": "Opening information: {text}",
+  "@openingInformationA11y": {
+    "description": "Screen-reader label of the opening-information row of a branch.",
+    "placeholders": {
+      "text": {
+        "type": "String",
+        "example": "Open Saturday to Thursday, 4:00–9:00 PM"
       }
     }
   }

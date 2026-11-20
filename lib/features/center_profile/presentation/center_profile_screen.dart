@@ -220,12 +220,12 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
           onAction: () => context.go(RoutePaths.explorePath),
         ),
       ),
-      CenterProfileLoaded(:final data, :final teachersExpanded) => _loaded(
-        context,
-        data,
-        teachersExpanded,
-        notifier,
-      ),
+      CenterProfileLoaded(
+        :final data,
+        :final teachersExpanded,
+        :final classesExpanded,
+      ) =>
+        _loaded(context, data, teachersExpanded, classesExpanded, notifier),
     };
   }
 
@@ -247,6 +247,7 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
     BuildContext context,
     CenterProfileData data,
     bool teachersExpanded,
+    bool classesExpanded,
     CenterProfileNotifier notifier,
   ) {
     return AppActionBarPlacement(
@@ -268,8 +269,10 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
                 CenterContent(
                   data: data,
                   teachersExpanded: teachersExpanded,
+                  classesExpanded: classesExpanded,
                   onChooseBranch: () => unawaited(_chooseBranch(data)),
                   onToggleTeachers: notifier.toggleTeachers,
+                  onToggleClasses: notifier.toggleClasses,
                   onOpenTeacher: (route) => unawaited(context.push(route)),
                 ),
               ),

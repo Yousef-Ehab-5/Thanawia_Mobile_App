@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Gate 1 APPROVED by the owner on 19 Nov 2026 (revision 5):** F8 is approved **as an extension of the existing Center profile, with Teachers and Weekly schedule kept alongside Available classes, and no S09 page.** Optional opening information is verified with **test fixtures only** (F8-7). The approved extension is merged into S08 as an amendment when it is built (Step 5.5), which needs its own authorization. No code is approved by this document. |
+| Status | **BUILT in Phase 5, Step 5.5 (20 Nov 2026) and merged into S08 §16.** Earlier status: **Gate 1 APPROVED by the owner on 19 Nov 2026 (revision 5):** F8 is approved **as an extension of the existing Center profile, with Teachers and Weekly schedule kept alongside Available classes, and no S09 page.** Optional opening information is verified with **test fixtures only** (F8-7). The approved extension is merged into S08 as an amendment when it is built (Step 5.5), which needs its own authorization. No code is approved by this document. |
 | Phase | 5, Step 5.0 (documentation only). Built as an amendment to S08 in Step 5.5 after Gate 1. |
 | Based on | PRD F8, F9, F10, FR-1, FR-3, FR-4, FR-6, FR-7, FR-13 · approved S07 and S08 · design system · ADR-001 |
 | Rule | S08 is an approved specification. **Every change here is an amendment that needs the owner's approval before coding.** On approval it is merged into S08 (a new §16, with §3, §4, §9, §11 and §13 updated) and recorded in S08 §15 when built. |

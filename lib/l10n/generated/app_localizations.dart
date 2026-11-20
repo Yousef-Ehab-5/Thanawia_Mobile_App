@@ -1314,7 +1314,7 @@ abstract class AppLocalizations {
   /// Announced when the branch changes on the center profile.
   ///
   /// In en, this message translates to:
-  /// **'Showing teachers and schedule for {branch}'**
+  /// **'Showing classes, teachers and schedule for {branch}'**
   String branchChangedA11y(String branch);
 
   /// Heading of the teachers section on the center profile.
@@ -1694,6 +1694,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Area: {area}. Double-tap to change.'**
   String studyAreaA11yChange(String area);
+
+  /// Title of the section listing each class (offering) at the selected branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Available classes'**
+  String get availableClassesTitle;
+
+  /// Screen-reader label of "See all" in the Available classes section.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count} classes at this branch'**
+  String seeAllClassesA11y(int count);
+
+  /// Screen-reader label of "Show fewer" in the Available classes section.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer classes'**
+  String get showFewerClassesA11y;
+
+  /// Title of the empty state of Available classes.
+  ///
+  /// In en, this message translates to:
+  /// **'No classes listed at this branch yet'**
+  String get noClassesAtBranchTitle;
+
+  /// Body of the empty state of Available classes.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'re adding verified classes for this branch.'**
+  String get noClassesAtBranchBody;
+
+  /// Screen-reader label of the opening-information row of a branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening information: {text}'**
+  String openingInformationA11y(String text);
 }
 
 class _AppLocalizationsDelegate

@@ -6,6 +6,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_offering_card.dart';
 import 'package:thanawia/design_system/widgets/app_photo.dart';
 import 'package:thanawia/design_system/widgets/app_price.dart';
 import 'package:thanawia/design_system/widgets/app_rows.dart';
@@ -13,6 +14,7 @@ import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/display/center_profile_data.dart';
+import 'package:thanawia/display/display_formatters.dart' show PriceDisplay;
 import 'package:thanawia/features/center_profile/presentation/center_profile_notifier.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
 
@@ -23,8 +25,10 @@ class CenterContent extends StatelessWidget {
   const CenterContent({
     required this.data,
     required this.teachersExpanded,
+    required this.classesExpanded,
     required this.onChooseBranch,
     required this.onToggleTeachers,
+    required this.onToggleClasses,
     required this.onOpenTeacher,
     super.key,
   });
@@ -34,9 +38,13 @@ class CenterContent extends StatelessWidget {
   /// "See all ({n})" has been used: every teacher shows.
   final bool teachersExpanded;
 
+  /// "See all ({n})" has been used: every class card shows.
+  final bool classesExpanded;
+
   /// Opens the branch sheet.
   final VoidCallback onChooseBranch;
   final VoidCallback onToggleTeachers;
+  final VoidCallback onToggleClasses;
 
   /// Opens a teacher profile route (with this branch pre-selected).
   final ValueChanged<String> onOpenTeacher;
@@ -81,11 +89,32 @@ class CenterContent extends StatelessWidget {
               const SizedBox(height: AppSpacing.s12),
               AppInfoRow(icon: Icons.map_outlined, text: selected.address!),
             ],
+            // Verified opening information, exactly as recorded; the row is
+            // absent (not empty) when there is none (F8 §3.1).
+            if (selected.openingInformation != null) ...[
+              const SizedBox(height: AppSpacing.s8),
+              Semantics(
+                container: true,
+                label: selected.openingInformationSemanticLabel,
+                excludeSemantics: true,
+                child: AppInfoRow(
+                  icon: Icons.schedule_outlined,
+                  text: selected.openingInformation!,
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.sectionGap),
             _TeachersSection(
               teachers: selected.teachers,
               expanded: teachersExpanded,
               onToggle: onToggleTeachers,
+              onOpenTeacher: onOpenTeacher,
+            ),
+            const SizedBox(height: AppSpacing.sectionGap),
+            _ClassesSection(
+              classes: selected.classes,
+              expanded: classesExpanded,
+              onToggle: onToggleClasses,
               onOpenTeacher: onOpenTeacher,
             ),
             const SizedBox(height: AppSpacing.sectionGap),
@@ -274,6 +303,86 @@ class _TeacherRow extends StatelessWidget {
       onTap: () => onOpen(row.route),
     );
   }
+}
+
+/// "Available classes": one card per offering at the selected branch, three
+/// shown and the rest expanded in place with "See all ({n})" (F8 §4).
+class _ClassesSection extends StatelessWidget {
+  const _ClassesSection({
+    required this.classes,
+    required this.expanded,
+    required this.onToggle,
+    required this.onOpenTeacher,
+  });
+
+  final List<AvailableClassData> classes;
+  final bool expanded;
+  final VoidCallback onToggle;
+  final ValueChanged<String> onOpenTeacher;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final canExpand = classes.length > centerClassesCollapsed;
+    final shown = expanded || !canExpand
+        ? classes
+        : classes.take(centerClassesCollapsed).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(
+          title: l10n.availableClassesTitle,
+          actionLabel: !canExpand
+              ? null
+              : expanded
+              ? l10n.showFewer
+              : l10n.seeAllCount(classes.length),
+          actionSemanticLabel: expanded
+              ? l10n.showFewerClassesA11y
+              : l10n.seeAllClassesA11y(classes.length),
+          onAction: onToggle,
+        ),
+        const SizedBox(height: AppSpacing.sectionTitleGap),
+        if (classes.isEmpty)
+          AppStateView(
+            compact: true,
+            icon: Icons.school_outlined,
+            title: l10n.noClassesAtBranchTitle,
+            message: l10n.noClassesAtBranchBody,
+          )
+        else
+          for (var i = 0; i < shown.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.s12),
+            AppOfferingCard(
+              teacherName: shown[i].teacherName,
+              subject: shown[i].subject,
+              gradesLabel: shown[i].gradesLabel,
+              groupLabel: shown[i].groupLabel,
+              scheduleRows: shown[i].scheduleRows,
+              scheduleUnavailableLabel: shown[i].scheduleUnavailable
+                  ? l10n.branchScheduleUnavailableTitle
+                  : null,
+              price: _price(shown[i].price),
+              priceUnavailableLabel: shown[i].priceUnavailable
+                  ? l10n.priceUnavailable
+                  : null,
+              verifiedLabel: shown[i].verifiedLabel,
+              demoLabel: shown[i].isDemo ? l10n.demoChip : null,
+              semanticLabel: shown[i].semanticLabel,
+              onTap: () => onOpenTeacher(shown[i].route),
+            ),
+          ],
+      ],
+    );
+  }
+
+  static AppPriceValue? _price(PriceDisplay? price) => price == null
+      ? null
+      : AppPriceValue(
+          amount: price.amount,
+          unit: price.unit,
+          semanticLabel: price.semanticLabel,
+        );
 }
 
 /// "Weekly schedule": every current slot at the selected branch (S08 §4.6).

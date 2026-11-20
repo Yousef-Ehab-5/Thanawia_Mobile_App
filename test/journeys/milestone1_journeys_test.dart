@@ -80,6 +80,13 @@ Finder get _centerCards => find.byType(AppCenterListCard);
 Finder get _teacherRows => find.byType(AppTeacherRowCard);
 Finder get _slotTiles => find.byType(AppScheduleTile);
 
+/// Inside the Teachers rows / Weekly schedule tiles only: "Available classes"
+/// repeats the teacher names and slots (F8 §5).
+Finder _inTeacherRows(Finder matching) =>
+    find.descendant(of: _teacherRows, matching: matching);
+Finder _inSlotTiles(Finder matching) =>
+    find.descendant(of: _slotTiles, matching: matching);
+
 /// The text of a price part, whether glued with non-breaking spaces or not.
 Finder _price(String value) => find.byWidgetPredicate(
   (widget) =>
@@ -239,22 +246,28 @@ void main() {
         );
         // The Shoubra branch: three teachers, five slots.
         expect(find.text('Demo address · Shoubra, Cairo'), findsOneWidget);
-        expect(find.text('Omar Nabil'), findsOneWidget);
-        expect(find.text('Mariam Adel'), findsOneWidget);
-        expect(find.text('Sunday · 6:00–8:00 PM'), findsOneWidget);
+        expect(_inTeacherRows(find.text('Omar Nabil')), findsOneWidget);
+        expect(_inTeacherRows(find.text('Mariam Adel')), findsOneWidget);
+        expect(
+          _inSlotTiles(find.text('Sunday · 6:00–8:00 PM')),
+          findsOneWidget,
+        );
 
         // Ain Shams: only Ahmed, one slot, and nothing left from Shoubra.
         await _chooseFromSheet(tester, 'Ain Shams branch');
         expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
         expect(_teacherRows, findsOneWidget);
-        expect(find.text('Ahmed Hossam'), findsOneWidget);
+        expect(_inTeacherRows(find.text('Ahmed Hossam')), findsOneWidget);
         expect(_slotTiles, findsOneWidget);
-        expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
-        expect(find.text('Omar Nabil'), findsNothing);
-        expect(find.text('Sunday · 6:00–8:00 PM'), findsNothing);
+        expect(
+          _inSlotTiles(find.text('Saturday · 2:00–4:00 PM')),
+          findsOneWidget,
+        );
+        expect(_inTeacherRows(find.text('Omar Nabil')), findsNothing);
+        expect(_inSlotTiles(find.text('Sunday · 6:00–8:00 PM')), findsNothing);
 
         // Ahmed's profile opens on that same branch.
-        await _tap(tester, find.text('Ahmed Hossam'));
+        await _tap(tester, _inTeacherRows(find.text('Ahmed Hossam')));
         expect(find.byType(TeacherProfileScreen), findsOneWidget);
         expect(
           _uri(container),
@@ -269,8 +282,8 @@ void main() {
         await _goBack(tester);
         expect(find.byType(CenterProfileScreen), findsOneWidget);
         expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
-        expect(find.text('Ahmed Hossam'), findsOneWidget);
-        expect(find.text('Omar Nabil'), findsNothing);
+        expect(_inTeacherRows(find.text('Ahmed Hossam')), findsOneWidget);
+        expect(_inTeacherRows(find.text('Omar Nabil')), findsNothing);
         expect(tester.takeException(), isNull);
       });
 
@@ -293,7 +306,7 @@ void main() {
           '?branch=${DemoIds.horizonAinShams.value}',
         );
         expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
-        expect(find.text('Omar Nabil'), findsNothing);
+        expect(_inTeacherRows(find.text('Omar Nabil')), findsNothing);
 
         await _goBack(tester);
         expect(find.byType(TeacherProfileScreen), findsOneWidget);
@@ -314,8 +327,8 @@ void main() {
         await _tap(tester, find.text('Horizon Learning Center'));
         expect(find.byType(CenterProfileScreen), findsOneWidget);
         expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
-        expect(find.text('Ahmed Hossam'), findsOneWidget);
-        expect(find.text('Omar Nabil'), findsNothing);
+        expect(_inTeacherRows(find.text('Ahmed Hossam')), findsOneWidget);
+        expect(_inTeacherRows(find.text('Omar Nabil')), findsNothing);
       });
 
       testWidgets('a location or branch that cannot be shown is never '
@@ -368,7 +381,7 @@ void main() {
         expect(find.textContaining('no longer available'), findsNothing);
         expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
         expect(_teacherRows, findsOneWidget);
-        expect(find.text('Ahmed Hossam'), findsOneWidget);
+        expect(_inTeacherRows(find.text('Ahmed Hossam')), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     });
@@ -412,7 +425,7 @@ void main() {
       );
       expect(find.byType(CenterProfileScreen), findsOneWidget);
       expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
-      expect(find.text('Ahmed Hossam'), findsOneWidget);
+      expect(_inTeacherRows(find.text('Ahmed Hossam')), findsOneWidget);
       await _goBack(tester);
       expect(find.byType(HomeScreen), findsOneWidget);
     });
