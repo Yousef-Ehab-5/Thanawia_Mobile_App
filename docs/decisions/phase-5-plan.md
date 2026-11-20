@@ -35,7 +35,7 @@ Onboarding and persisted study preferences · Contact (call, WhatsApp) · Direct
 | 5.3 Local preference storage | **Done** (`shared_preferences` 2.5.6 approved and recorded; bundled catalog, versioned record, recovery rule) | `49c0f0b`, `546e3cf` |
 | 5.4 Onboarding and Study preferences | **Done** (S03, S03b, first-run gate, Profile row; emulator checks follow Step 5.5) | Step 5.4 commit |
 | 5.5 Center profile F8 extension | **Done** (Available classes, optional verified opening information, S08 amended as §16) | Step 5.5 commit |
-| 5.6 | Not started | none |
+| 5.6 Verification and Gate 2 evidence | **Done; awaiting the owner's Gate 2 and final Phase 5 approval.** Three defects reported (`docs/milestones/phase-5-closure.md` §6); physical Android and iOS items PENDING | Step 5.6 commit |
 
 The owner authorized completing 5.1 and 5.2 consecutively on 20 Nov 2026. The Kotlin setting `kotlin.incremental=false` was approved on the same day after a reproduced cross-drive failure (`docs/decisions/dependencies.md`). **Physical-device verification of Contact and Directions remains PENDING (§2.1):** everything so far ran on an Android emulator, and nothing was run on iOS.
 
