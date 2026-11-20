@@ -1,33 +1,35 @@
 import 'package:thanawia/core/result.dart';
-import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_guard.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 
-/// [ProfileRepository] in memory, for debug and profile builds. It starts with
-/// the approved demo defaults (Shoubra, Secondary 3: S04, S05 §13) and forgets
-/// changes on restart. Refuses to start in release builds (DS-9).
+/// [ProfileRepository] in memory, for tests (and manual testing in debug and
+/// profile builds). It forgets changes on restart and refuses to start in
+/// release builds (DS-9).
+///
+/// **It starts empty**, like a genuine first run: no prefilled student. A test
+/// that needs a complete profile passes an explicit one in [initial]; the
+/// running app uses `DeviceProfileRepository` in every build instead.
 final class DemoProfileRepository implements ProfileRepository {
   DemoProfileRepository({
-    StudentPreferences? initial,
+    StudentPreferences initial = const StudentPreferences(),
     bool releaseBuild = isReleaseBuild,
   }) : _preferences = _start(initial, releaseBuild: releaseBuild);
 
   StudentPreferences _preferences;
 
   static StudentPreferences _start(
-    StudentPreferences? initial, {
+    StudentPreferences initial, {
     required bool releaseBuild,
   }) {
     ensureDemoDataAllowed(releaseBuild: releaseBuild);
-    return initial ??
-        const StudentPreferences(
-          areaId: DemoIds.shoubra,
-          gradeId: DemoIds.secondary3,
-        );
+    return initial;
   }
 
   @override
-  Future<StudentPreferences> load() async => _preferences;
+  Future<StudyLoad> load() async => StudyLoad(
+    _preferences,
+    firstRun: _preferences == const StudentPreferences(),
+  );
 
   @override
   Future<Result<StudentPreferences>> save(

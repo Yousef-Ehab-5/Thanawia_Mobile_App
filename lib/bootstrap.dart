@@ -6,11 +6,12 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
-import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
+import 'package:thanawia/data/profile/device_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/data/profile/study_storage.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
@@ -35,6 +36,12 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
         clockProvider.overrideWithValue(const SystemClock()),
         externalLauncherProvider.overrideWithValue(
           const UrlLauncherExternalLauncher(),
+        ),
+        // The student's own study details live on the device in every build:
+        // they are not demo data.
+        profileRepositoryProvider.overrideWith(
+          (ref) =>
+              DeviceProfileRepository(storage: SharedPreferencesStudyStorage()),
         ),
         ..._dataSourceOverrides(),
         ...overrides,
@@ -62,7 +69,6 @@ List<Override> _dataSourceOverrides() {
     listingsRepositoryProvider.overrideWith(
       (ref) => DemoListingsRepository(clock: ref.watch(clockProvider)),
     ),
-    profileRepositoryProvider.overrideWith((ref) => DemoProfileRepository()),
     demoDataActiveProvider.overrideWithValue(true),
   ];
 }

@@ -19,6 +19,7 @@ import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 
 import 'fake_external_launcher.dart';
+import 'study_fixtures.dart';
 
 /// The same wiring `bootstrap.dart` uses in debug builds: the demo repositories
 /// and a fixed clock (17 Nov 2026, noon UTC), so results are deterministic.
@@ -35,7 +36,9 @@ List<Override> demoOverrides({
       listings ?? DemoListingsRepository(clock: clock),
     ),
     profileRepositoryProvider.overrideWithValue(
-      profile ?? DemoProfileRepository(),
+      // A COMPLETE profile is an explicit fixture here, never an app default:
+      // the running app starts empty and shows onboarding (S03 §13.1).
+      profile ?? DemoProfileRepository(initial: studentFixture()),
     ),
     demoDataActiveProvider.overrideWithValue(demoContent),
     // A recording fake: no test ever opens a dialer, WhatsApp or maps.

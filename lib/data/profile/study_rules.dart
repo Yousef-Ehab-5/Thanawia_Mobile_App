@@ -1,0 +1,92 @@
+import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/models/education_system.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/profile/profile_repository.dart';
+
+/// The outcome of checking study details against the [StudyCatalog].
+final class StudyCheck {
+  const StudyCheck({
+    required this.valid,
+    required this.complete,
+    required this.clearedAny,
+  });
+
+  /// Only the valid selections, kept in dependency order (grade, system choice,
+  /// track, area). A selection that is not valid is empty, and so is everything
+  /// that depends on it. **Nothing is substituted or guessed.**
+  final StudentPreferences valid;
+
+  /// Every required selection is present and valid: a grade; a system choice
+  /// valid for that grade; a track when (system, grade) has tracks and none
+  /// otherwise; an area.
+  final bool complete;
+
+  /// At least one selection that was given had to be dropped.
+  final bool clearedAny;
+}
+
+/// Checks [details] against [catalog] (S03 §6.1, §7). One pure function, used by
+/// the gate, by reading saved details, by saving, and by the onboarding screens,
+/// so they cannot disagree.
+///
+/// Dependency order, with these rules:
+/// - **grade** must exist in the catalog;
+/// - **system choice**: a [DecidedSystem] must exist (any grade); an
+///   [UndecidedSystem] is valid **only in Secondary 1**;
+/// - **track**: needs a decided system and a grade; it must be one of that
+///   pair's tracks; when the pair has **no** tracks, a stored track is invalid;
+/// - **area** must exist (it depends on nothing else).
+StudyCheck checkStudy(StudyCatalog catalog, StudentPreferences details) {
+  var cleared = false;
+
+  final gradeId = details.gradeId;
+  final grade = gradeId == null ? null : catalog.grade(gradeId);
+  if (gradeId != null && grade == null) cleared = true;
+
+  SystemChoice? choice;
+  switch (details.systemChoice) {
+    case null:
+      break;
+    case DecidedSystem(:final id):
+      if (catalog.system(id) == null) {
+        cleared = true;
+      } else {
+        choice = details.systemChoice;
+      }
+    case UndecidedSystem():
+      if (grade != null && catalog.allowsUndecided(grade.id)) {
+        choice = details.systemChoice;
+      } else {
+        cleared = true;
+      }
+  }
+
+  AcademicTrackId? track;
+  final trackId = details.trackId;
+  var options = const <AcademicTrack>[];
+  if (grade != null && choice is DecidedSystem) {
+    options = catalog.tracksFor(choice.id, grade.id);
+  }
+  if (trackId != null) {
+    if (options.any((t) => t.id == trackId)) {
+      track = trackId;
+    } else {
+      cleared = true;
+    }
+  }
+
+  final areaId = details.areaId;
+  final area = areaId == null ? null : catalog.area(areaId);
+  if (areaId != null && area == null) cleared = true;
+
+  final valid = StudentPreferences(
+    gradeId: grade?.id,
+    systemChoice: choice,
+    trackId: track,
+    areaId: area?.id,
+  );
+  final trackSatisfied = options.isEmpty || track != null;
+  final complete =
+      grade != null && choice != null && trackSatisfied && area != null;
+  return StudyCheck(valid: valid, complete: complete, clearedAny: cleared);
+}

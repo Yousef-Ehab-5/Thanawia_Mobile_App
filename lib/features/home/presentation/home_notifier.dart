@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/collection_equality.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/section_state.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
@@ -251,7 +252,9 @@ class HomeNotifier extends Notifier<HomeState> {
     ListingsRepository listings,
     DisplayFormatters formatters,
   ) async {
-    final areas = await listings.areas();
+    // The areas are the bundled study catalog's, the same list as in
+    // onboarding and Explore (S3-18), never the listings' own.
+    final Result<List<Area>> areas = Ok(ref.read(studyCatalogProvider).areas);
     final subjects = await listings.subjects();
     return switch ((areas, subjects)) {
       (Ok(value: final a), Ok(value: final s)) => Ok((a, s)),

@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/core/explore_link.dart';
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
+import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/display/display_providers.dart';
@@ -173,7 +175,9 @@ class ExploreNotifier extends Notifier<ExploreState> {
     final formatters = ref.read(displayFormattersProvider);
     final subjects = await listings.subjects();
     final grades = await listings.grades();
-    final areas = await listings.areas();
+    // The same area list as onboarding and Home (S3-18): the bundled study
+    // catalog's, never the listings' own.
+    final Result<List<Area>> areas = Ok(ref.read(studyCatalogProvider).areas);
     if (!ref.mounted) return const Err(UnexpectedFailure('disposed'));
     switch ((subjects, grades, areas)) {
       case (Ok(value: final s), Ok(value: final g), Ok(value: final a)):

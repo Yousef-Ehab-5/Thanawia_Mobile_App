@@ -12,6 +12,7 @@ import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_notifier.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/study_fixtures.dart';
 
 // The teacher profile's ViewModel (S07 §7, §10): loading, opening on the right
 // location, switching location in one step (FR-1), and refreshing.
@@ -28,7 +29,7 @@ ProviderContainer _container({
   final container = ProviderContainer(
     overrides: demoOverrides(
       listings: listings ?? ConfigurableListings(demoListings()),
-      profile: DemoProfileRepository(initial: preferences),
+      profile: DemoProfileRepository(initial: preferences ?? studentFixture()),
     ),
   );
   addTearDown(container.dispose);

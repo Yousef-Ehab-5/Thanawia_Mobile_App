@@ -10,6 +10,7 @@ import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_notifier.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/study_fixtures.dart';
 
 // The center profile's ViewModel (S08 §7, §10): loading, opening on the right
 // branch, switching branch in one step (FR-1), the teacher list's expansion,
@@ -30,7 +31,7 @@ ProviderContainer _container({
   final container = ProviderContainer(
     overrides: demoOverrides(
       listings: listings ?? ConfigurableListings(demoListings()),
-      profile: DemoProfileRepository(initial: preferences),
+      profile: DemoProfileRepository(initial: preferences ?? studentFixture()),
     ),
   );
   addTearDown(container.dispose);

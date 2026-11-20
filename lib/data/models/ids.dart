@@ -22,3 +22,12 @@ extension type const BranchId(String value) implements Object {}
 
 /// Identifies an [Offering].
 extension type const OfferingId(String value) implements Object {}
+
+/// Identifies an [EducationSystem] (Thanaweya Amma or the Egyptian
+/// Baccalaureate). Stored on the device, so the values are permanent.
+extension type const EducationSystemId(String value) implements Object {}
+
+/// Identifies an [AcademicTrack]. Prefixed by its system, so two tracks of
+/// different systems can never share an ID. Stored on the device, so the values
+/// are permanent.
+extension type const AcademicTrackId(String value) implements Object {}

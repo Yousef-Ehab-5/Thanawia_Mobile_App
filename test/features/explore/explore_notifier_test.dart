@@ -20,6 +20,7 @@ import 'package:thanawia/features/explore/presentation/explore_view.dart';
 import 'package:thanawia/features/explore/presentation/filter_draft_notifier.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/study_fixtures.dart';
 
 // Explore's rules (S05 §4–§6, R-1 to R-4) on the approved demo data and the
 // student defaults Shoubra · Secondary 3.
@@ -42,7 +43,7 @@ ProviderContainer _container({
   final List<Override> overrides = [
     ...demoOverrides(
       listings: repository ?? listings ?? ConfigurableListings(demoListings()),
-      profile: DemoProfileRepository(initial: preferences),
+      profile: DemoProfileRepository(initial: preferences ?? studentFixture()),
     ),
     explorePageSizeProvider.overrideWithValue(pageSize),
     exploreSearchDebounceProvider.overrideWithValue(_debounce),

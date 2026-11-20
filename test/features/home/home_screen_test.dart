@@ -29,6 +29,7 @@ import 'package:thanawia/routing/app_router.dart';
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
 import '../../helpers/screen_size.dart';
+import '../../helpers/study_fixtures.dart';
 
 // The Home screen against the approved spec S04: content, demo labelling,
 // navigation, the area picker, every state, refresh, and layout at the
@@ -72,7 +73,7 @@ Future<(ProviderContainer, ConfigurableListings)> _home(
   repository.hold ??= hold;
   final List<Override> overrides = demoOverrides(
     listings: repository,
-    profile: DemoProfileRepository(initial: preferences),
+    profile: DemoProfileRepository(initial: preferences ?? studentFixture()),
     demoContent: demoContent,
   );
   final container = await startThanawia(

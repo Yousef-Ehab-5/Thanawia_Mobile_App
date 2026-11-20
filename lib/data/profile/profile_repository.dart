@@ -1,49 +1,100 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/ids.dart';
 
-/// The student's chosen area and grade: the default scope of Home and Explore
-/// (S04 §4.1, S05 E-1). `null` means "not chosen yet" (Home then asks the
-/// student to choose an area).
+/// The student's study details: the default scope of Home and Explore (S04
+/// §4.1, S05 E-1) and what onboarding asks for (S03). Every field may be `null`,
+/// meaning "not chosen yet"; whether the details are **complete** is decided by
+/// the catalog (`checkStudy`), never here.
+///
+/// - [gradeId], [areaId]: always required for a complete profile.
+/// - [systemChoice]: a decided system, or [UndecidedSystem] (Secondary 1 only).
+/// - [trackId]: only when the (system, grade) pair has tracks, and **never
+///   chosen by the app**.
 final class StudentPreferences {
-  const StudentPreferences({this.areaId, this.gradeId});
+  const StudentPreferences({
+    this.areaId,
+    this.gradeId,
+    this.systemChoice,
+    this.trackId,
+  });
 
   final AreaId? areaId;
   final GradeId? gradeId;
+  final SystemChoice? systemChoice;
+  final AcademicTrackId? trackId;
 
-  /// A copy with a new area; pass `null` to clear it.
-  StudentPreferences withArea(AreaId? areaId) =>
-      StudentPreferences(areaId: areaId, gradeId: gradeId);
-
-  /// A copy with a new grade; pass `null` to clear it.
-  StudentPreferences withGrade(GradeId? gradeId) =>
-      StudentPreferences(areaId: areaId, gradeId: gradeId);
+  /// A copy with a new area; pass `null` to clear it. Grade, system and track
+  /// are untouched (the Home area picker never changes them).
+  StudentPreferences withArea(AreaId? areaId) => StudentPreferences(
+    areaId: areaId,
+    gradeId: gradeId,
+    systemChoice: systemChoice,
+    trackId: trackId,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is StudentPreferences &&
       other.areaId == areaId &&
-      other.gradeId == gradeId;
+      other.gradeId == gradeId &&
+      other.systemChoice == systemChoice &&
+      other.trackId == trackId;
 
   @override
-  int get hashCode => Object.hash(areaId, gradeId);
+  int get hashCode => Object.hash(areaId, gradeId, systemChoice, trackId);
 
   @override
-  String toString() => 'StudentPreferences($areaId, $gradeId)';
+  String toString() =>
+      'StudentPreferences($areaId, $gradeId, $systemChoice, $trackId)';
 }
 
-/// Reads and stores the student's preferences (ADR-001).
-///
-/// - `DemoProfileRepository` (now): in memory, with the approved demo defaults;
-///   nothing survives a restart.
-/// - Device storage (Phase 5, onboarding) and the signed-in profile (Phase 8)
-///   implement the same contract.
-abstract interface class ProfileRepository {
-  /// The saved preferences, or the starting defaults.
-  Future<StudentPreferences> load();
+/// What reading the saved study details found (S03 §9). Reading **never**
+/// changes what is stored.
+enum StudyRecovery {
+  /// Nothing to recover: a genuine first run (no record) or a valid record.
+  none,
 
-  /// Persists [preferences]; callers publish them only after [Ok].
+  /// A recognizable version 1 record with some invalid or missing fields: the
+  /// individually valid selections were kept, in dependency order.
+  partlyInvalid,
+
+  /// A corrupted, unreadable, wrong-type or unsupported-version record, or a
+  /// read that failed: **nothing** was interpreted or recovered.
+  unreadable,
+}
+
+/// The result of loading the saved study details.
+final class StudyLoad {
+  const StudyLoad(
+    this.preferences, {
+    this.recovery = StudyRecovery.none,
+    this.firstRun = false,
+  });
+
+  /// The valid selections only; empty after a first run or an unreadable record.
+  final StudentPreferences preferences;
+  final StudyRecovery recovery;
+
+  /// Nothing was stored: a genuine first run (no warning is shown).
+  final bool firstRun;
+}
+
+/// Reads and stores the student's study details (ADR-001, S03 §9).
+///
+/// - `DeviceProfileRepository`: the device storage, used in **every** build.
+///   It holds the student's own choices, not demo data.
+/// - `DemoProfileRepository`: in memory, for tests; it starts empty.
+/// - The signed-in profile (Phase 8) implements the same contract.
+abstract interface class ProfileRepository {
+  /// Reads the saved details. Never throws, never writes.
+  Future<StudyLoad> load();
+
+  /// Persists [preferences]; callers publish them only after [Ok]. A real
+  /// implementation refuses details that are not complete and valid (a draft is
+  /// never stored) and reports a failed write as an [Err].
   Future<Result<StudentPreferences>> save(StudentPreferences preferences);
 }
 
@@ -55,7 +106,7 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
   ),
 );
 
-/// The student's current preferences, shared by Home and Explore.
+/// The student's current study details, shared by every screen.
 ///
 /// Writes persist first, then publish (ADR-001): the state changes only after
 /// the repository confirms. Kept alive for the whole session.
@@ -65,26 +116,31 @@ final studentPreferencesProvider =
     );
 
 class StudentPreferencesNotifier extends AsyncNotifier<StudentPreferences> {
+  StudyLoad _loaded = const StudyLoad(StudentPreferences());
+
+  /// What the start-up read found, for the recovery notice (S03 §8).
+  StudyRecovery get recovery => _loaded.recovery;
+
+  /// Whether the start-up read found nothing stored (a genuine first run).
+  bool get firstRun => _loaded.firstRun;
+
   @override
-  Future<StudentPreferences> build() =>
-      ref.read(profileRepositoryProvider).load();
+  Future<StudentPreferences> build() async {
+    _loaded = await ref.read(profileRepositoryProvider).load();
+    return _loaded.preferences;
+  }
 
-  /// Changes the area; `null` clears it. Returns the failure if it could not
-  /// be saved (the state is then unchanged).
+  /// Changes the area only (the Home area picker, S03 §6.4); `null` clears it.
+  /// Returns the failure if it could not be saved (the state is then
+  /// unchanged).
   Future<Failure?> changeArea(AreaId? areaId) async =>
-      _change((current) => current.withArea(areaId));
+      saveAll((await future).withArea(areaId));
 
-  /// Changes the grade; `null` clears it (all grades).
-  Future<Failure?> changeGrade(GradeId? gradeId) async =>
-      _change((current) => current.withGrade(gradeId));
-
-  Future<Failure?> _change(
-    StudentPreferences Function(StudentPreferences) change,
-  ) async {
-    final current = await future;
-    final result = await ref
-        .read(profileRepositoryProvider)
-        .save(change(current));
+  /// Replaces all study details (onboarding and Study preferences). Returns the
+  /// failure if it could not be saved: the state is then unchanged and nothing
+  /// was published.
+  Future<Failure?> saveAll(StudentPreferences preferences) async {
+    final result = await ref.read(profileRepositoryProvider).save(preferences);
     switch (result) {
       case Ok(:final value):
         state = AsyncData(value);
