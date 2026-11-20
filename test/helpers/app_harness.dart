@@ -17,17 +17,24 @@ import 'package:thanawia/data/models/grade.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/routing/study_gate.dart';
 
 import 'fake_external_launcher.dart';
 import 'study_fixtures.dart';
 
 /// The same wiring `bootstrap.dart` uses in debug builds: the demo repositories
 /// and a fixed clock (17 Nov 2026, noon UTC), so results are deterministic.
+///
+/// **The first-run gate is held open** (`StudyGate.ready`) unless [realGate] is
+/// set: most tests are about one screen and start with area-only or otherwise
+/// partial preferences, which the real gate would send to onboarding. Tests of
+/// the gate, onboarding and Study preferences pass `realGate: true`.
 List<Override> demoOverrides({
   ListingsRepository? listings,
   ProfileRepository? profile,
   ExternalLauncher? launcher,
   bool demoContent = true,
+  bool realGate = false,
 }) {
   final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
   return [
@@ -41,6 +48,7 @@ List<Override> demoOverrides({
       profile ?? DemoProfileRepository(initial: studentFixture()),
     ),
     demoDataActiveProvider.overrideWithValue(demoContent),
+    if (!realGate) studyGateProvider.overrideWithValue(StudyGate.ready),
     // A recording fake: no test ever opens a dialer, WhatsApp or maps.
     externalLauncherProvider.overrideWithValue(
       launcher ?? FakeExternalLauncher(),

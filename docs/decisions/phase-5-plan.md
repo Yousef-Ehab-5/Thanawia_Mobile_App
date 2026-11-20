@@ -31,9 +31,10 @@ Onboarding and persisted study preferences · Contact (call, WhatsApp) · Direct
 |---|---|---|
 | 5.0 | Done, Gate 1 approved | `a712ae1` |
 | 5.1 Contact | **Done** (dependency, Contact with sheet and G0-16, isolated harness) | `e9ff02b`, `71526f9`, `a8f2e6b` |
-| 5.2 Directions | **Done** (verified-address route request, tests, harness button) | this step's commit |
-| 5.3 Local preference storage | **Not started.** Needs the separate approval of the `shared_preferences` dependency | none |
-| 5.4, 5.5, 5.6 | Not started | none |
+| 5.2 Directions | **Done** (verified-address route request, tests, harness button) | `ece5354` |
+| 5.3 Local preference storage | **Done** (`shared_preferences` 2.5.6 approved and recorded; bundled catalog, versioned record, recovery rule) | `49c0f0b`, `546e3cf` |
+| 5.4 Onboarding and Study preferences | **Done** (S03, S03b, first-run gate, Profile row; emulator checks follow Step 5.5) | Step 5.4 commit |
+| 5.5, 5.6 | Not started | none |
 
 The owner authorized completing 5.1 and 5.2 consecutively on 20 Nov 2026. The Kotlin setting `kotlin.incremental=false` was approved on the same day after a reproduced cross-drive failure (`docs/decisions/dependencies.md`). **Physical-device verification of Contact and Directions remains PENDING (§2.1):** everything so far ran on an Android emulator, and nothing was run on iOS.
 

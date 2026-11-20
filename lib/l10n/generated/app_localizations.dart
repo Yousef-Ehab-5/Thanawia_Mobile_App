@@ -1514,6 +1514,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'maps'**
   String get appNameMaps;
+
+  /// Title of the first-run screen (onboarding).
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Thanawia'**
+  String get onboardingTitle;
+
+  /// Intro of onboarding. It mentions only grade and area: education system and track change no result.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us about your studies. Your grade and area choose the teachers and centers you see first.'**
+  String get onboardingIntro;
+
+  /// Title of the screen where the student edits their study details, and of the Profile row that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Study preferences'**
+  String get studyPreferencesTitle;
+
+  /// Heading of the grade choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade'**
+  String get gradeHeading;
+
+  /// Heading of the education system choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Education system'**
+  String get systemHeading;
+
+  /// Heading of the academic track choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic track'**
+  String get trackHeading;
+
+  /// Heading of the area choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get areaHeading;
+
+  /// The status chip for a Secondary 1 student who has not chosen an education system. Not a third system.
+  ///
+  /// In en, this message translates to:
+  /// **'Not decided yet'**
+  String get systemNotDecidedYet;
+
+  /// Caption under the education system choice.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this later in Study preferences.'**
+  String get systemChangeLaterCaption;
+
+  /// Note shown where the track would be, when the grade has no tracks.
+  ///
+  /// In en, this message translates to:
+  /// **'{grade} has no track to choose.'**
+  String noTrackForGrade(String grade);
+
+  /// Hint under the track choice after a change cleared the track.
+  ///
+  /// In en, this message translates to:
+  /// **'Your track options changed. Choose your academic track.'**
+  String get trackOptionsChangedHint;
+
+  /// Screen-reader announcement when a change cleared the track.
+  ///
+  /// In en, this message translates to:
+  /// **'Track options changed. Choose your academic track.'**
+  String get trackOptionsChangedAnnouncement;
+
+  /// Hint under the education system choice after a change of grade cleared "Not decided yet".
+  ///
+  /// In en, this message translates to:
+  /// **'“Not decided yet” is only for Secondary 1. Choose your education system.'**
+  String get systemClearedHint;
+
+  /// Screen-reader announcement when a change of grade cleared "Not decided yet".
+  ///
+  /// In en, this message translates to:
+  /// **'{grade} selected. “Not decided yet” is only for Secondary 1. Choose your education system.'**
+  String systemClearedAnnouncement(String grade);
+
+  /// Screen-reader announcement when a grade is chosen and nothing was cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'{grade} selected.'**
+  String gradeSelectedAnnouncement(String grade);
+
+  /// Privacy line on the study details screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choices stay on this device. No location permission is needed.'**
+  String get privacyOnDevice;
+
+  /// Primary button of onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueAction;
+
+  /// Primary button of Study preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChangesAction;
+
+  /// Inline error when the grade is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your grade.'**
+  String get errorChooseGrade;
+
+  /// Inline error when the education system is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your education system.'**
+  String get errorChooseSystem;
+
+  /// Inline error when the academic track is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your academic track.'**
+  String get errorChooseTrack;
+
+  /// Inline error when the area is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your area.'**
+  String get errorChooseArea;
+
+  /// Banner when the saved details were partly invalid and the valid selections were kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of your saved details are no longer available. Please check them.'**
+  String get savedDetailsInvalidBanner;
+
+  /// Banner when the saved details could not be read at all.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t read your saved details. Please choose them again.'**
+  String get savedDetailsUnreadableBanner;
+
+  /// Snackbar after the student saves their study preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Study preferences updated'**
+  String get studyPreferencesUpdated;
+
+  /// Snackbar when saving the study details failed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t save your choices. Try again.'**
+  String get studyPreferencesSaveFailed;
+
+  /// In the Profile row summary, for a Secondary 1 student who has not decided.
+  ///
+  /// In en, this message translates to:
+  /// **'Education system not decided'**
+  String get profileRowUndecided;
+
+  /// Screen-reader label of the study details skeleton.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your study details'**
+  String get loadingStudyA11y;
+
+  /// Screen-reader label of the empty area selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Area: Choose area. Double-tap to choose.'**
+  String get studyAreaA11yChoose;
+
+  /// Screen-reader label of the area selector with an area chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Area: {area}. Double-tap to change.'**
+  String studyAreaA11yChange(String area);
 }
 
 class _AppLocalizationsDelegate

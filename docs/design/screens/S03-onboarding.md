@@ -397,3 +397,15 @@ What this order changed in this document: the wireframe and field table (§5), t
 15. Screen readers follow §11 (groups, selected state, announcements, error focus).
 16. The View has no data access or formatting; the rules (§6.1, §7, §9) are pure functions (ADR-001).
 17. **Field order (S3-17):** the form, the error focus order and the reading order are Grade, Education system, Academic track, Area, in that order, in S03 and S03b; a test asserts it.
+
+## 17. Implementation notes (Step 5.4, 20 Nov 2026)
+
+How the approved spec was built; nothing here changes it.
+
+- **Gate:** `lib/routing/study_gate.dart` derives `loading / needsOnboarding / ready` from the saved details; the router's `redirect` and `refreshListenable` send every location to `/welcome?from=<location>` until the details are complete and valid, then on to `from` (an in-app path only, never `/welcome`, never an outside link) or Home. A storage read failure counts as "needs onboarding", never "ready". Saving in onboarding is what opens the app: nothing navigates by hand.
+- **One form, two entry points:** `StudyFormScreen(mode: onboarding | edit)` with one ViewModel (`StudyFormNotifier`). The rules (what is offered, what is cleared, what is missing) are pure functions in `lib/data/profile/study_draft.dart`; the display values come from `buildStudyForm` in `lib/display/study_form.dart`. The View formats nothing and never picks a system or a track.
+- **Profile row:** "Study preferences" with the summary from `studySummary`, shown only for complete, valid details. The licenses link stays.
+- **Home and Explore** read the same bundled area list; the Home pill saves through the same repository.
+- **Tests:** the shared harness holds the gate open (`StudyGate.ready`) so that screen tests can use partial fixtures; every test of the gate, onboarding and Study preferences passes `realGate: true` and runs the real device repository on a fake storage. No fixture is an app default: the running app starts empty.
+- **Not yet verified on a physical device.** Emulator evidence is recorded in the Step 5.5 report.
+

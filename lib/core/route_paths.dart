@@ -26,6 +26,29 @@ abstract final class RoutePaths {
   /// opened by a link and there is no page to go back to).
   static const String homePath = '/home';
 
+  /// First-run onboarding (S03). `from` carries the page the student was heading
+  /// for, so saving the details lands there instead of on Home.
+  static const String welcomePath = '/welcome';
+  static const String welcomeFromQuery = 'from';
+
+  /// Study preferences (S03b), opened from the Profile tab.
+  static const String studyPreferencesPath = '/study-preferences';
+
+  /// The onboarding link that returns to [from] once the details are saved.
+  static String welcome({String? from}) => from == null || from.isEmpty
+      ? welcomePath
+      : '$welcomePath?${Uri(queryParameters: {welcomeFromQuery: from}).query}';
+
+  /// [from] only if it is an in-app path (starts with a single `/`, not the
+  /// onboarding page itself); otherwise [homePath]. A link can never send the
+  /// student to another site or loop back to onboarding.
+  static String safeReturnPath(String? from) {
+    if (from == null || from.isEmpty) return homePath;
+    if (!from.startsWith('/') || from.startsWith('//')) return homePath;
+    if (from.startsWith(welcomePath)) return homePath;
+    return from;
+  }
+
   /// Query parameters of an Explore link (S04 §5). Explore reads them when it
   /// opens; the student's own area and grade are its defaults.
   static const String exploreTabQuery = 'tab';

@@ -231,7 +231,7 @@ void main() {
     }
 
     // Saved has nothing focusable; Home and Explore have their own controls and
-    // Profile has a link. The navigation must be reachable from all of them.
+    // Profile has two links. The navigation must be reachable from all of them.
     for (final (label, position, path) in tabs) {
       testWidgets('Tab reaches the navigation from $label', (tester) async {
         setPhoneScreen(tester, widthDp: 393);
@@ -252,8 +252,9 @@ void main() {
         } else {
           expect(
             presses,
-            label == 'Profile' ? 2 : 1,
-            reason: 'page content first (Profile: its link), then the tabs',
+            label == 'Profile' ? 3 : 1,
+            reason:
+                'page content first (Profile: Study preferences and the licenses link), then the tabs',
           );
         }
         expect(

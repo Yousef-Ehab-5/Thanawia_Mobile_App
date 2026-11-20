@@ -10,11 +10,14 @@ import 'package:thanawia/features/account/presentation/profile_screen.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
 import 'package:thanawia/features/explore/presentation/explore_screen.dart';
 import 'package:thanawia/features/home/presentation/home_screen.dart';
+import 'package:thanawia/features/onboarding/presentation/study_form_notifier.dart';
+import 'package:thanawia/features/onboarding/presentation/study_form_screen.dart';
 import 'package:thanawia/features/saved/presentation/saved_screen.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_routes.dart';
 import 'package:thanawia/routing/app_shell.dart';
 import 'package:thanawia/routing/route_not_found_page.dart';
+import 'package:thanawia/routing/study_gate.dart';
 
 /// The app's single router, provided through Riverpod (ADR-001) so it can later read
 /// app state (for example sign-in for the Saved tab) and be replaced in tests.
@@ -29,13 +32,52 @@ import 'package:thanawia/routing/route_not_found_page.dart';
 ///     /teachers/:teacherId and /centers/:centerId, open ABOVE the tab bar
 ///     (the specs say profiles hide the bottom navigation).
 /// ```
+///
+/// **First-run gate (S03 §3):** until the student's study details are complete and
+/// valid, every location leads to `/welcome?from=<where the student was going>`
+/// (onboarding, no back button); once they are, `/welcome` leads on to `from`
+/// (or Home). Deep links therefore survive onboarding. `/study-preferences`
+/// (S03b) opens above the tabs from the Profile tab.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
+
+  // go_router re-runs `redirect` when this notifies: the gate changed.
+  final gateChanged = ValueNotifier<StudyGate>(ref.read(studyGateProvider));
+  ref.listen(studyGateProvider, (_, next) => gateChanged.value = next);
+
+  String? redirect(BuildContext context, GoRouterState state) {
+    final gate = ref.read(studyGateProvider);
+    final location = state.uri;
+    final atWelcome = location.path == RoutePaths.welcomePath;
+    if (gate == StudyGate.ready) {
+      return atWelcome
+          ? RoutePaths.safeReturnPath(
+              location.queryParameters[RoutePaths.welcomeFromQuery],
+            )
+          : null;
+    }
+    if (atWelcome) return null;
+    return RoutePaths.welcome(from: location.toString());
+  }
 
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.home,
+    redirect: redirect,
+    refreshListenable: gateChanged,
     routes: [
+      GoRoute(
+        path: RoutePaths.welcomePath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            const StudyFormScreen(mode: StudyFormMode.onboarding),
+      ),
+      GoRoute(
+        path: RoutePaths.studyPreferencesPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            const StudyFormScreen(mode: StudyFormMode.edit),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -109,6 +151,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     errorBuilder: (context, state) => const RouteNotFoundPage(),
   );
 
-  ref.onDispose(router.dispose);
+  ref.onDispose(() {
+    router.dispose();
+    gateChanged.dispose();
+  });
   return router;
 });

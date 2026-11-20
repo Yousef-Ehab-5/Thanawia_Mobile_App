@@ -906,4 +906,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appNameMaps => 'maps';
+
+  @override
+  String get onboardingTitle => 'Welcome to Thanawia';
+
+  @override
+  String get onboardingIntro =>
+      'Tell us about your studies. Your grade and area choose the teachers and centers you see first.';
+
+  @override
+  String get studyPreferencesTitle => 'Study preferences';
+
+  @override
+  String get gradeHeading => 'Grade';
+
+  @override
+  String get systemHeading => 'Education system';
+
+  @override
+  String get trackHeading => 'Academic track';
+
+  @override
+  String get areaHeading => 'Area';
+
+  @override
+  String get systemNotDecidedYet => 'Not decided yet';
+
+  @override
+  String get systemChangeLaterCaption =>
+      'You can change this later in Study preferences.';
+
+  @override
+  String noTrackForGrade(String grade) {
+    return '$grade has no track to choose.';
+  }
+
+  @override
+  String get trackOptionsChangedHint =>
+      'Your track options changed. Choose your academic track.';
+
+  @override
+  String get trackOptionsChangedAnnouncement =>
+      'Track options changed. Choose your academic track.';
+
+  @override
+  String get systemClearedHint =>
+      '“Not decided yet” is only for Secondary 1. Choose your education system.';
+
+  @override
+  String systemClearedAnnouncement(String grade) {
+    return '$grade selected. “Not decided yet” is only for Secondary 1. Choose your education system.';
+  }
+
+  @override
+  String gradeSelectedAnnouncement(String grade) {
+    return '$grade selected.';
+  }
+
+  @override
+  String get privacyOnDevice =>
+      'Your choices stay on this device. No location permission is needed.';
+
+  @override
+  String get continueAction => 'Continue';
+
+  @override
+  String get saveChangesAction => 'Save changes';
+
+  @override
+  String get errorChooseGrade => 'Choose your grade.';
+
+  @override
+  String get errorChooseSystem => 'Choose your education system.';
+
+  @override
+  String get errorChooseTrack => 'Choose your academic track.';
+
+  @override
+  String get errorChooseArea => 'Choose your area.';
+
+  @override
+  String get savedDetailsInvalidBanner =>
+      'Some of your saved details are no longer available. Please check them.';
+
+  @override
+  String get savedDetailsUnreadableBanner =>
+      'We couldn\'t read your saved details. Please choose them again.';
+
+  @override
+  String get studyPreferencesUpdated => 'Study preferences updated';
+
+  @override
+  String get studyPreferencesSaveFailed =>
+      'We couldn\'t save your choices. Try again.';
+
+  @override
+  String get profileRowUndecided => 'Education system not decided';
+
+  @override
+  String get loadingStudyA11y => 'Loading your study details';
+
+  @override
+  String get studyAreaA11yChoose => 'Area: Choose area. Double-tap to choose.';
+
+  @override
+  String studyAreaA11yChange(String area) {
+    return 'Area: $area. Double-tap to change.';
+  }
 }
