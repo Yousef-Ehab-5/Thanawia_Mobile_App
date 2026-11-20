@@ -4,6 +4,7 @@ import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/display/contact_sheet.dart';
+import 'package:thanawia/display/directions.dart';
 import 'package:thanawia/display/display_formatters.dart';
 import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
@@ -113,6 +114,8 @@ final class ProfileActions with ValueEquality {
     this.directionsSemanticLabel,
     this.note,
     this.contactSheet,
+    this.directionsDestination,
+    this.directionsFailureMessage,
   });
 
   final ContactTarget contactTarget;
@@ -138,6 +141,15 @@ final class ProfileActions with ValueEquality {
   /// demo listings never have one, so nothing can be launched for them.
   final ContactSheetData? contactSheet;
 
+  /// What the enabled Directions button asks the maps application for: the
+  /// branch's verified address exactly as recorded (S07 §4.9, addendum §3).
+  /// `null` unless [directions] is [ActionState.enabled]; demo listings never
+  /// have one.
+  final String? directionsDestination;
+
+  /// "Couldn't open maps. Try another option."
+  final String? directionsFailureMessage;
+
   /// Whether the bar has anything to show.
   bool get isEmpty =>
       contact == ActionState.hidden &&
@@ -155,6 +167,8 @@ final class ProfileActions with ValueEquality {
     directionsSemanticLabel,
     note,
     contactSheet,
+    directionsDestination,
+    directionsFailureMessage,
   ];
 }
 
@@ -492,8 +506,11 @@ ProfileActions _actions(
 ) {
   final teacher = profile.teacher;
   final branch = details.branch;
-  final hasAddress = branch?.branch.address != null;
-  final hasDirections = branch != null && hasAddress;
+  // Directions need the branch's address AND its verification record.
+  final destination = branch == null
+      ? null
+      : directionsDestination(branch.branch);
+  final hasDirections = destination != null;
   final demo = teacher.isDemo || (branch?.branch.isDemo ?? false);
 
   // Demo listings: both buttons stay visible but disabled, nothing can open
@@ -517,6 +534,9 @@ ProfileActions _actions(
 
   final directions = hasDirections ? ActionState.enabled : ActionState.hidden;
   final directionsLabel = hasDirections ? l10n.directions : null;
+  final directionsFailure = hasDirections
+      ? l10n.couldntOpenApp(l10n.appNameMaps)
+      : null;
 
   // 1. The teacher's own verified channels.
   if (teacher.contactChannels.isNotEmpty) {
@@ -526,6 +546,8 @@ ProfileActions _actions(
       contactLabel: l10n.contactTeacher,
       directions: directions,
       directionsLabel: directionsLabel,
+      directionsDestination: destination,
+      directionsFailureMessage: directionsFailure,
       contactSheet: buildContactSheet(
         title: l10n.contactSheetTitle(teacher.name),
         channels: teacher.contactChannels,
@@ -548,6 +570,8 @@ ProfileActions _actions(
       contactLabel: l10n.contactCenter,
       directions: directions,
       directionsLabel: directionsLabel,
+      directionsDestination: destination,
+      directionsFailureMessage: directionsFailure,
       note: l10n.centerHandlesInquiries(branch.center.name),
       // The branch's channels, never presented as the teacher's own.
       contactSheet: buildContactSheet(
@@ -565,6 +589,8 @@ ProfileActions _actions(
     directions: directions,
     directionsLabel: directionsLabel,
     note: l10n.contactUnavailable,
+    directionsDestination: destination,
+    directionsFailureMessage: directionsFailure,
   );
 }
 

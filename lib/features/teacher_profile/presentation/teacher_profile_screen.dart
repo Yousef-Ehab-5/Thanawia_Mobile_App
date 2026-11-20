@@ -18,6 +18,7 @@ import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/contact_sheet.dart';
+import 'package:thanawia/display/launch_outcome.dart';
 import 'package:thanawia/display/teacher_profile_data.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_notifier.dart';
 import 'package:thanawia/features/teacher_profile/presentation/widgets/profile_content.dart';
@@ -139,8 +140,23 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     final outcome = await ref
         .read(teacherProfileProvider(_request).notifier)
         .openContact(chosen);
-    if (outcome == ContactLaunchOutcome.failed) {
+    if (outcome == LaunchOutcome.failed) {
       messenger.showSnackBar(SnackBar(content: Text(chosen.failureMessage)));
+    }
+  }
+
+  /// Asks the maps application for directions to the verified address, through
+  /// the ViewModel. A failed hand-off shows the approved message (addendum §5).
+  Future<void> _openDirections(ProfileActions actions) async {
+    final destination = actions.directionsDestination;
+    final failure = actions.directionsFailureMessage;
+    if (destination == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final outcome = await ref
+        .read(teacherProfileProvider(_request).notifier)
+        .openDirections(destination);
+    if (outcome == LaunchOutcome.failed && failure != null) {
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
     }
   }
 
@@ -256,12 +272,12 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
 
   /// The bar for the selected location, or `null` when it has nothing to show.
   ///
-  /// The actions that open an application: **Contact** (Call, WhatsApp) is
+  /// The actions that open an application. **Contact** (Call, WhatsApp) is
   /// enabled for a real listing that has a verified channel, and opens the
-  /// contact sheet. **Directions** arrives in Step 5.2: until then it stays
-  /// visible but disabled, because a button that looks usable but does nothing
-  /// would mislead the student. Demo listings are disabled by rule
-  /// (DS-1…DS-9): they have no contact sheet, so nothing can be launched.
+  /// contact sheet. **Directions** is enabled for a real in-person listing whose
+  /// branch has a verified address, and asks the maps application for directions
+  /// to it. Demo listings are disabled by rule (DS-1…DS-9): they have no contact
+  /// sheet and no destination, so nothing can be launched for them.
   Widget? _actionBar(ProfileActions actions) {
     final contact = actions.contact == ActionState.hidden
         ? null
@@ -281,7 +297,11 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             label: actions.directionsLabel!,
             icon: Icons.navigation_outlined,
             semanticLabel: actions.directionsSemanticLabel,
-            onPressed: null,
+            onPressed:
+                actions.directions == ActionState.enabled &&
+                    actions.directionsDestination != null
+                ? () => unawaited(_openDirections(actions))
+                : null,
           );
     final primary = contact ?? directions;
     final secondary = contact != null ? directions : null;

@@ -440,7 +440,12 @@ void main() {
 
     test("a real branch's own verified channels", () {
       final a = _build(
-        _real(branch: branchFixture(channels: [channelFixture()])),
+        _real(
+          branch: branchFixture(
+            channels: [channelFixture()],
+            verification: verifiedNov10,
+          ),
+        ),
       ).selected!.actions;
       expect(a.contact, ActionState.enabled);
       expect(a.contactLabel, 'Contact center');
@@ -457,7 +462,9 @@ void main() {
     });
 
     test('no verified channel at all: the note, and Directions alone', () {
-      final a = _build(_real()).selected!.actions;
+      final a = _build(
+        _real(branch: branchFixture(verification: verifiedNov10)),
+      ).selected!.actions;
       expect(a.contact, ActionState.hidden);
       expect(a.contactTarget, ContactTarget.none);
       expect(a.note, "Contact details for this branch aren't available yet.");

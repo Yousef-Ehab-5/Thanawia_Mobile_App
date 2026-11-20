@@ -2,6 +2,7 @@ import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/launch/external_launcher.dart';
 import 'package:thanawia/data/models/contact_channel.dart';
+import 'package:thanawia/display/launch_outcome.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
 
 /// One row of the contact sheet: a verified channel of the recipient (S07
@@ -101,40 +102,25 @@ ContactOptionData _option(ContactChannel channel, AppLocalizations l10n) {
   );
 }
 
-/// What happened when the student chose a row.
-enum ContactLaunchOutcome {
-  /// The phone's own application was opened.
-  opened,
-
-  /// It could not be opened: the View shows the option's failure message.
-  failed,
-
-  /// Nothing was attempted: the action is not enabled, the option is not one
-  /// of the sheet's verified channels, or another launch is in progress. This
-  /// is the defence in depth behind the disabled button (demo listings never
-  /// reach the launcher).
-  ignored,
-}
-
 /// Launches [option] from [sheet] through [launcher], but only if the Contact
 /// action is [enabled] and [option] is one of the sheet's own rows. Never
 /// throws; never places a call or sends a message (the dialer is only opened,
 /// the chat is only opened with no text).
-Future<ContactLaunchOutcome> launchContactOption({
+Future<LaunchOutcome> launchContactOption({
   required ExternalLauncher launcher,
   required bool enabled,
   required ContactSheetData? sheet,
   required ContactOptionData option,
 }) async {
   if (!enabled || sheet == null || !sheet.options.contains(option)) {
-    return ContactLaunchOutcome.ignored;
+    return LaunchOutcome.ignored;
   }
   final result = switch (option.kind) {
     ContactChannelKind.call => await launcher.dial(option.number),
     ContactChannelKind.whatsApp => await launcher.openWhatsApp(option.number),
   };
   return switch (result) {
-    Ok() => ContactLaunchOutcome.opened,
-    Err() => ContactLaunchOutcome.failed,
+    Ok() => LaunchOutcome.opened,
+    Err() => LaunchOutcome.failed,
   };
 }

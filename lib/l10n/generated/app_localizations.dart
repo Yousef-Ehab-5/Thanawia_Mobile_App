@@ -1508,6 +1508,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'WhatsApp'**
   String get appNameWhatsApp;
+
+  /// Name of the maps application in the "Couldn't open {app}" message.
+  ///
+  /// In en, this message translates to:
+  /// **'maps'**
+  String get appNameMaps;
 }
 
 class _AppLocalizationsDelegate

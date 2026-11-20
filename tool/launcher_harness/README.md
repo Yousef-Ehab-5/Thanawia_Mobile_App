@@ -18,15 +18,16 @@ flutter run -t tool/launcher_harness/main.dart
 It uses the same Android module, manifest and application ID as the app, so it
 replaces the installed app while it runs; install the app again afterwards.
 
-The screen has two buttons:
+The screen has three buttons:
 
 | Button | What reaches the phone | What it never does |
 |---|---|---|
 | **Open the dialer** | `tel:+12025550100` to the dialer | Place a call. The dialer only shows the number; a person would have to press Call. |
 | **Open a WhatsApp chat (no message)** | `https://wa.me/12025550100`, no text, in the non-browser application mode | Send a message, or open a web page when WhatsApp is missing (that is reported as `failed`). |
+| **Ask for directions** | `https://www.google.com/maps/dir/?api=1&destination=1+Example+Street%2C+Exampleville&dir_action=navigate` to the maps application | Look up a real place: the address is made up and matches nothing. |
 
-`+12025550100` is in the range reserved for fiction. Directions are added with
-Step 5.2.
+`+12025550100` is in the range reserved for fiction. A third button asks for directions to a made-up
+address (added with Step 5.2).
 
 ## Safety conditions and how each is enforced
 
@@ -40,10 +41,10 @@ Step 5.2.
 
 ## Verification record (20 Nov 2026)
 
-**Automated:** the policy tests (13) and the harness widget tests (5) pass with the
+**Automated:** the policy tests (14) and the harness widget tests (6) pass with the
 rest of the suite; `flutter analyze` reports no issues.
 
-**Release output** (`flutter build apk --release`, and the same with
+**Release output**, repeated for the final Step 5.2 code (`flutter build apk --release`, and the same with
 `-t tool/launcher_harness/main.dart` as the control):
 
 | APK | Marker found in | Fictional number found in | Call/SMS permission strings in the manifest |
@@ -58,6 +59,9 @@ Chrome and Maps installed and **no WhatsApp**):
 |---|---|
 | Open the dialer | The Google dialer opened with **+1 202-555-0100** entered. Call state stayed idle (`mCallState=0`): **no call was placed**. |
 | Open a WhatsApp chat | The harness reported **`WhatsApp: failed`**. The harness stayed in front, and **no browser opened** (no Chrome task): there was no web-page fallback. |
+| Ask for directions (Step 5.2, Maps present) | **Google Maps** opened (`MapsActivity`) with the intent `VIEW https://www.google.com/maps/dir/?api=1&destination=1+Example+Street%2C+Exampleville&dir_action=navigate`. The emulator's Maps showed its first-run "Make it your map / Sign in" screen, so what Maps does next with the made-up address was not observed. |
+| Ask for directions, Maps disabled, Chrome present | **Chrome** opened: the documented browser fallback to the maps web page. |
+| Ask for directions, Maps and Chrome both disabled | The harness reported **`Directions: failed`** and stayed in front: nothing could handle it. (Both packages were re-enabled afterwards.) |
 
 ## What this does not prove
 

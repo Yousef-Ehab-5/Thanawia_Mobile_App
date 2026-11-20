@@ -3,6 +3,7 @@ import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/display/contact_sheet.dart';
+import 'package:thanawia/display/directions.dart';
 import 'package:thanawia/display/display_formatters.dart';
 import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/display/teacher_profile_data.dart'
@@ -422,7 +423,9 @@ ProfileActions _actions(
 ) {
   final branch = info.branch;
   final center = profile.center;
-  final hasDirections = branch.address != null;
+  // Directions need the branch's address AND its verification record.
+  final destination = directionsDestination(branch);
+  final hasDirections = destination != null;
   final demo = center.isDemo || branch.isDemo;
 
   // Demo listings: both buttons stay visible but disabled (DS-1…DS-9).
@@ -466,5 +469,9 @@ ProfileActions _actions(
     directionsLabel: hasDirections ? l10n.directions : null,
     note: reachable ? null : l10n.branchContactUnavailable,
     contactSheet: sheet,
+    directionsDestination: destination,
+    directionsFailureMessage: hasDirections
+        ? l10n.couldntOpenApp(l10n.appNameMaps)
+        : null,
   );
 }

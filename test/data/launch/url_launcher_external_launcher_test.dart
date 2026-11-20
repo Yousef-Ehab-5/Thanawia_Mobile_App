@@ -85,6 +85,108 @@ void main() {
     );
   });
 
+  group('Directions', () {
+    const address = '12 Example St, Exampleville';
+
+    test('asks for directions to the address with the documented maps link, '
+        'not a place search', () async {
+      final recorder = _Recorder();
+      final result = await _launcher(recorder).openDirections(address);
+      expect(result, isA<Ok<void>>());
+      final (url, mode) = recorder.launches.single;
+      expect(url.scheme, 'https');
+      expect(url.host, 'www.google.com');
+      expect(url.path, '/maps/dir/');
+      expect(url.queryParameters, {
+        'api': '1',
+        'destination': address,
+        'dir_action': 'navigate',
+      });
+      expect(url.hasFragment, isFalse);
+      // A search link would be /maps/search/ or use query=; this is a route.
+      expect(url.toString(), isNot(contains('/search')));
+      expect(url.queryParameters.containsKey('query'), isFalse);
+      expect(mode, LaunchMode.externalApplication);
+    });
+
+    test('the address is handed over exactly as recorded and cannot add '
+        'parameters', () async {
+      for (final tricky in [
+        'A&B Street',
+        '1 Main St&dir_action=other&destination=elsewhere',
+        'Road #5',
+        'Km 3, a=b?c',
+        '50% Street',
+        'شارع النيل، شبرا',
+      ]) {
+        final recorder = _Recorder();
+        await _launcher(recorder).openDirections(tricky);
+        final url = recorder.launches.single.$1;
+        expect(url.queryParameters['destination'], tricky, reason: tricky);
+        expect(url.queryParameters.keys.toSet(), {
+          'api',
+          'destination',
+          'dir_action',
+        }, reason: tricky);
+        expect(url.hasFragment, isFalse, reason: tricky);
+      }
+    });
+
+    test('the longest allowed address is handed over', () async {
+      final recorder = _Recorder();
+      final result = await _launcher(
+        recorder,
+      ).openDirections('a' * maxDestinationLength);
+      expect(result, isA<Ok<void>>());
+      expect(recorder.launches, hasLength(1));
+    });
+
+    group('an unusable destination is never turned into a link', () {
+      final invalid = <String, String>{
+        'empty': '',
+        'spaces only': '   ',
+        'a line break': '12 Example St\nPlease also open this',
+        'a tab': '12\tExample St',
+        'NUL': '12 Example\u0000St',
+        'a delete character': '12 Example\u007fSt',
+        'too long': 'a' * (maxDestinationLength + 1),
+      };
+      for (final entry in invalid.entries) {
+        test(entry.key, () async {
+          final recorder = _Recorder();
+          expect(
+            await _launcher(recorder).openDirections(entry.value),
+            isA<Err<void>>(),
+          );
+          expect(recorder.launches, isEmpty);
+        });
+      }
+    });
+
+    test('no application can handle it (false) is a failure', () async {
+      final recorder = _Recorder()..handled = false;
+      expect(
+        await _launcher(recorder).openDirections(address),
+        isA<Err<void>>(),
+      );
+    });
+
+    for (final thrower in <String, void Function()>{
+      'PlatformException': () =>
+          throw PlatformException(code: 'x', message: address),
+      'ArgumentError': () => throw ArgumentError('bad $address'),
+      'StateError': () => throw StateError('boom $address'),
+    }.entries) {
+      test('a thrown ${thrower.key} is a failure that does not carry the '
+          'address', () async {
+        final recorder = _Recorder()..onLaunch = thrower.value;
+        final result = await _launcher(recorder).openDirections(address);
+        expect(result, isA<Err<void>>());
+        expect(result.toString(), isNot(contains('Exampleville')));
+      });
+    }
+  });
+
   group('failures', () {
     for (final entry in {
       'Call': (UrlLauncherExternalLauncher l) => l.dial(_number),

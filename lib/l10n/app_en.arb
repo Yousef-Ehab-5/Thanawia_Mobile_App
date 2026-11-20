@@ -1455,5 +1455,9 @@
   "appNameWhatsApp": "WhatsApp",
   "@appNameWhatsApp": {
     "description": "Name of WhatsApp in the \"Couldn't open {app}\" message."
+  },
+  "appNameMaps": "maps",
+  "@appNameMaps": {
+    "description": "Name of the maps application in the \"Couldn't open {app}\" message."
   }
 }

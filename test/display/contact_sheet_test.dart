@@ -6,6 +6,7 @@ import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/display/center_profile_data.dart';
 import 'package:thanawia/display/contact_sheet.dart';
+import 'package:thanawia/display/launch_outcome.dart';
 import 'package:thanawia/display/teacher_profile_data.dart'
     show ActionState, ProfileActions, buildTeacherProfile;
 
@@ -275,7 +276,7 @@ void main() {
       )!;
     });
 
-    Future<ContactLaunchOutcome> launch({
+    Future<LaunchOutcome> launch({
       bool enabled = true,
       ContactSheetData? from,
       required ContactOptionData option,
@@ -287,33 +288,24 @@ void main() {
     );
 
     test('Call hands the stored number to the dialer', () async {
-      expect(
-        await launch(option: sheet.options[0]),
-        ContactLaunchOutcome.opened,
-      );
+      expect(await launch(option: sheet.options[0]), LaunchOutcome.opened);
       expect(launcher.calls, [(FakeLaunch.dial, _callNumber)]);
     });
 
     test('WhatsApp hands the stored number to WhatsApp', () async {
-      expect(
-        await launch(option: sheet.options[1]),
-        ContactLaunchOutcome.opened,
-      );
+      expect(await launch(option: sheet.options[1]), LaunchOutcome.opened);
       expect(launcher.calls, [(FakeLaunch.whatsApp, _whatsappNumber)]);
     });
 
     test('a refused hand-off is a failure, not an exception', () async {
       launcher.result = const Err(UnexpectedFailure('not handled'));
-      expect(
-        await launch(option: sheet.options[1]),
-        ContactLaunchOutcome.failed,
-      );
+      expect(await launch(option: sheet.options[1]), LaunchOutcome.failed);
     });
 
     test('a disabled action never reaches the launcher', () async {
       expect(
         await launch(enabled: false, option: sheet.options[0]),
-        ContactLaunchOutcome.ignored,
+        LaunchOutcome.ignored,
       );
       expect(launcher.calls, isEmpty);
     });
@@ -326,7 +318,7 @@ void main() {
           sheet: null,
           option: sheet.options[0],
         ),
-        ContactLaunchOutcome.ignored,
+        LaunchOutcome.ignored,
       );
       expect(launcher.calls, isEmpty);
     });
@@ -337,7 +329,7 @@ void main() {
         channels: [_call('+12025550999')],
         l10n: testL10n,
       )!.options.single;
-      expect(await launch(option: foreign), ContactLaunchOutcome.ignored);
+      expect(await launch(option: foreign), LaunchOutcome.ignored);
       expect(launcher.calls, isEmpty);
     });
   });

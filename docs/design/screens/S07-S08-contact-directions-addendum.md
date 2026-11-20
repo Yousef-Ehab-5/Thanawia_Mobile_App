@@ -42,6 +42,8 @@
 - **When verified coordinates exist** (the Phase 7 schema), they are preferred over the address text. No coordinates are invented or geocoded by the app.
 - Demo branches stay disabled (DS-1…DS-9) regardless.
 
+**Status (Step 5.2, 20 Nov 2026): built.** Link: `https://www.google.com/maps/dir/?api=1&destination=<address>&dir_action=navigate` (Google Maps URLs, the documented format; `destination` is the verified address exactly as recorded, percent-encoded so it cannot add parameters; no `travelmode`, so the maps application offers the relevant modes), opened with `LaunchMode.externalApplication`. Google documents that `dir_action=navigate` launches turn-by-turn navigation or route preview and is ignored where unavailable, and that on Android and iOS the link opens the Google Maps application if installed and otherwise the maps web page in the browser. **Recorded limitations:** (1) where the Google Maps app is absent the browser web map opens (accepted, per this section); (2) Apple Maps is not used because its link format could not be verified, so on iOS the same link opens Google Maps or the browser; **iOS is untested**; (3) a destination that is blank, longer than 500 characters or contains control characters is never turned into a link. Directions eligibility now requires the address **and** the branch's verification record (enforced in both builders, with tests).
+
 **Whether a pre-check ("can this be opened?") is used** is decided in Steps 5.1 and 5.2 after verification. Preference: **no pre-check**; attempt the launch and treat a refusal as a failure, so the app needs the fewest native permissions and queries.
 
 ## 4. Privacy: what leaves the app, and to whom

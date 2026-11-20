@@ -25,6 +25,18 @@ Onboarding and persisted study preferences · Contact (call, WhatsApp) · Direct
 | **5.5** | **Center profile F8 extension:** optional verified opening information (verified with test fixtures only), and **Available classes** (each offering as one card) **beside the unchanged Teachers and Weekly schedule sections**, amended into S08. | F8 extension | 5.1, 5.2 |
 | **5.6** | **Verification and closure:** extended journey tests, emulator checks at 393/360/320 dp, the launcher harness on the emulator, release-guard recheck, closure document. **Physical Android-device verification is an explicitly PENDING acceptance item (below); it is never silently waived.** | Addendum §7 | The device decision (A-4) |
 
+### 2.0 Progress (20 Nov 2026)
+
+| Step | State | Commits |
+|---|---|---|
+| 5.0 | Done, Gate 1 approved | `a712ae1` |
+| 5.1 Contact | **Done** (dependency, Contact with sheet and G0-16, isolated harness) | `e9ff02b`, `71526f9`, `a8f2e6b` |
+| 5.2 Directions | **Done** (verified-address route request, tests, harness button) | this step's commit |
+| 5.3 Local preference storage | **Not started.** Needs the separate approval of the `shared_preferences` dependency | none |
+| 5.4, 5.5, 5.6 | Not started | none |
+
+The owner authorized completing 5.1 and 5.2 consecutively on 20 Nov 2026. The Kotlin setting `kotlin.incremental=false` was approved on the same day after a reproduced cross-drive failure (`docs/decisions/dependencies.md`). **Physical-device verification of Contact and Directions remains PENDING (§2.1):** everything so far ran on an Android emulator, and nothing was run on iOS.
+
 Order rationale: Contact has an approved base spec (S07 §4.9, S08 §4.7), so it can start while the S03 and F8 work is reviewed.
 
 Every step follows the Milestone 1 workflow: plan, approval, one step, `dart format`, `flutter analyze` (0 issues), full tests, emulator check, screenshots for UI steps, owner documents and references unchanged, **one local commit**, report, wait. Dependency additions are separate commits.

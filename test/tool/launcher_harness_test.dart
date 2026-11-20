@@ -12,7 +12,7 @@ import '../helpers/fake_external_launcher.dart';
 void main() {
   testWidgets('it has two buttons and no input of any kind', (tester) async {
     await tester.pumpWidget(HarnessApp(launcher: FakeExternalLauncher()));
-    expect(find.byType(FilledButton), findsNWidgets(2));
+    expect(find.byType(FilledButton), findsNWidgets(3));
     expect(find.byType(TextField), findsNothing);
     expect(find.byType(EditableText), findsNothing);
     expect(find.text('Marker: $harnessMarker'), findsOneWidget);
@@ -36,6 +36,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(launcher.calls, [(FakeLaunch.whatsApp, harnessNumber)]);
     expect(find.text('Last result: WhatsApp: opened'), findsOneWidget);
+  });
+
+  testWidgets('the directions button asks for directions to the fictional '
+      'address, once', (tester) async {
+    final launcher = FakeExternalLauncher();
+    await tester.pumpWidget(HarnessApp(launcher: launcher));
+    await tester.tap(find.text('Ask for directions'));
+    await tester.pumpAndSettle();
+    expect(launcher.calls, [(FakeLaunch.directions, harnessAddress)]);
+    expect(find.text('Last result: Directions: opened'), findsOneWidget);
   });
 
   testWidgets('a refused hand-off is reported as failed', (tester) async {

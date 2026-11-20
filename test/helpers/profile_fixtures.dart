@@ -130,7 +130,9 @@ TeacherProfile realProfile({
   Branch? branch,
   bool online = false,
 }) {
-  final b = branch ?? branchFixture();
+  // A real branch is verified by default: Directions need an address AND a
+  // verification record (addendum §3).
+  final b = branch ?? branchFixture(verification: verifiedNov10);
   final info = BranchInfo(branch: b, area: fixtureArea, center: fixtureCenter);
   return TeacherProfile(
     teacher: teacher ?? teacherFixture(),

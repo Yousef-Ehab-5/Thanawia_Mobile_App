@@ -179,7 +179,11 @@ CenterProfile _oneBranch({
 }) => centerProfileFixture(
   branches: [
     branchProfileFixture(
-      branch: branchFixture(channels: channel ? [channelFixture()] : const []),
+      // Verified, so Directions can be offered (it needs address and record).
+      branch: branchFixture(
+        channels: channel ? [channelFixture()] : const [],
+        verification: verifiedNov10,
+      ),
       teachers: teachers,
     ),
   ],
@@ -1037,8 +1041,8 @@ void main() {
       }
     });
 
-    testWidgets('a real listing: Contact center is enabled, Directions waits '
-        'for Step 5.2', (tester) async {
+    testWidgets('a real, verified branch: Contact center and Directions are '
+        'both enabled', (tester) async {
       const id = CenterId('c');
       await openCenter(
         tester,
@@ -1047,7 +1051,7 @@ void main() {
       );
       expect(find.text('Contact center'), findsOneWidget);
       expect(tester.widget<FilledButton>(_contact).onPressed, isNotNull);
-      expect(tester.widget<OutlinedButton>(_directions).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(_directions).onPressed, isNotNull);
     });
   });
 
@@ -1386,6 +1390,193 @@ void main() {
         handle.dispose();
       });
     }
+  });
+
+  group('Directions (Step 5.2, S08 §4.7, addendum §3)', () {
+    const id = CenterId('c');
+    const address = '12 Example St';
+
+    Future<(ProviderContainer, ConfigurableListings)> openReal(
+      WidgetTester tester,
+      CenterProfile profile, {
+      String? branch,
+    }) => openCenter(
+      tester,
+      center: id,
+      branch: branch,
+      listings: _CustomCenters({id: profile}),
+    );
+
+    CenterProfile oneBranch({
+      String? addr = address,
+      bool verified = true,
+      List<ContactChannel>? channels,
+    }) => centerProfileFixture(
+      branches: [
+        branchProfileFixture(
+          branch: branchFixture(
+            address: addr,
+            verification: verified ? verifiedNov10 : null,
+            channels: channels ?? [channelFixture()],
+          ),
+        ),
+      ],
+    );
+
+    CenterProfile twoBranches() {
+      final center = realCenterFixture();
+      return centerProfileFixture(
+        center: center,
+        branches: [
+          branchProfileFixture(
+            center: center,
+            branch: branchFixture(
+              id: 'b1',
+              name: 'North branch',
+              address: '1 North Road',
+              verification: verifiedNov10,
+              channels: [channelFixture()],
+            ),
+          ),
+          branchProfileFixture(
+            center: center,
+            branch: branchFixture(
+              id: 'b2',
+              name: 'South branch',
+              sortOrder: 2,
+              address: '2 South Road',
+              verification: verifiedNov10,
+              channels: [channelFixture()],
+            ),
+          ),
+        ],
+      );
+    }
+
+    testWidgets('asks the maps application for directions to the verified '
+        'address, exactly as recorded; navigation is untouched', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(tester, oneBranch());
+      final before = _uri(container);
+      await tester.tap(_directions);
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [(FakeLaunch.directions, address)]);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(_uri(container), before);
+      expect(find.byType(CenterProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('a failed hand-off shows the approved message, and it can be '
+        'tried again', (tester) async {
+      final (container, _) = await openReal(tester, oneBranch());
+      launcherOf(container).result = const Err(UnexpectedFailure('x'));
+      await tester.tap(_directions);
+      await tester.pumpAndSettle();
+      expect(
+        find.text("Couldn't open maps. Try another option."),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      launcherOf(container).result = const Ok(null);
+      await tester.tap(_directions);
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, hasLength(2));
+    });
+
+    testWidgets('a second tap while the launch is still starting is ignored', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(tester, oneBranch());
+      final gate = Completer<void>();
+      launcherOf(container).hold = gate.future;
+      await tester.tap(_directions);
+      await tester.pump();
+      await tester.tap(_directions);
+      await tester.pump();
+      expect(launcherOf(container).calls, hasLength(1));
+      gate.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an address with no verification record: no Directions '
+        'button, the address itself still shown', (tester) async {
+      await openReal(tester, oneBranch(verified: false));
+      expect(_directions, findsNothing);
+      expect(find.text(address), findsOneWidget);
+      expect(_contact, findsOneWidget);
+    });
+
+    testWidgets('no address: no Directions button, even verified', (
+      tester,
+    ) async {
+      await openReal(tester, oneBranch(addr: null));
+      expect(_directions, findsNothing);
+      expect(_contact, findsOneWidget);
+    });
+
+    testWidgets('Directions alone (no contact channel) is the primary button', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(
+        tester,
+        oneBranch(channels: const []),
+      );
+      expect(_contact, findsNothing);
+      final primary = find.widgetWithText(FilledButton, 'Directions');
+      expect(tester.widget<FilledButton>(primary).onPressed, isNotNull);
+      await tester.tap(primary);
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [(FakeLaunch.directions, address)]);
+    });
+
+    testWidgets('switching branch changes the destination (FR-1); nothing '
+        'from the first branch is handed over after it', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        twoBranches(),
+        branch: 'b1',
+      );
+      await tester.tap(_directions);
+      await tester.pumpAndSettle();
+      await _openSelector(tester);
+      await _choose(tester, 'South branch');
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(_directions);
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [
+        (FakeLaunch.directions, '1 North Road'),
+        (FakeLaunch.directions, '2 South Road'),
+      ]);
+    });
+
+    testWidgets('an unavailable requested branch has no bar and nothing to '
+        'launch (C-5)', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        twoBranches(),
+        branch: 'gone',
+      );
+      expect(_bar, findsNothing);
+      expect(_directions, findsNothing);
+      expect(launcherOf(container).calls, isEmpty);
+    });
+
+    testWidgets('the demo center: Directions stays disabled on both branches '
+        'and nothing is launched', (tester) async {
+      final (container, _) = await openCenter(tester);
+      for (final branch in ['Shoubra branch', 'Ain Shams branch']) {
+        if (find.text(branch).evaluate().isEmpty) {
+          await _openSelector(tester);
+          await _choose(tester, branch);
+        }
+        expect(tester.widget<OutlinedButton>(_directions).onPressed, isNull);
+        await tester.tap(_directions, warnIfMissed: false);
+        await tester.pumpAndSettle();
+      }
+      expect(launcherOf(container).calls, isEmpty);
+    });
   });
 
   group('states (S08 §7)', () {

@@ -14,6 +14,10 @@ import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
 /// nothing else happens: the person would have to press Call themselves.
 const harnessNumber = '+12025550100';
 
+/// A made-up address ("Example Street" in "Exampleville"): it matches nothing, so
+/// the maps application finds no place. Only the hand-off is being checked.
+const harnessAddress = '1 Example Street, Exampleville';
+
 /// A string that exists only in this harness. It is shown on screen, so it is
 /// compiled into the harness, and the release check proves it is **absent** from
 /// the app's release output (and present in the harness's, as a control).
@@ -59,8 +63,9 @@ class _HarnessAppState extends State<HarnessApp> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Fictional number: $harnessNumber. Nothing here places a call '
-                'or sends a message.',
+                'Fictional number: $harnessNumber. Fictional address: '
+                '$harnessAddress. Nothing here places a call or sends a '
+                'message.',
               ),
               const SizedBox(height: 16),
               FilledButton(
@@ -75,6 +80,14 @@ class _HarnessAppState extends State<HarnessApp> {
                   () => widget.launcher.openWhatsApp(harnessNumber),
                 ),
                 child: const Text('Open a WhatsApp chat (no message)'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => _run(
+                  'Directions',
+                  () => widget.launcher.openDirections(harnessAddress),
+                ),
+                child: const Text('Ask for directions'),
               ),
               const SizedBox(height: 24),
               Text('Last result: $_last', key: const Key('harness-result')),

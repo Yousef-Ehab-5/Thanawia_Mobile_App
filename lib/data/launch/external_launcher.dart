@@ -26,4 +26,16 @@ abstract interface class ExternalLauncher {
   /// WhatsApp application, with **no prefilled message**. If the application is
   /// not available it is a failure: the app does not open a web page instead.
   Future<Result<void>> openWhatsApp(String phoneNumber);
+
+  /// Asks the phone's maps application for **directions to** [destination]: the
+  /// branch's verified address, exactly as recorded. This is a route request
+  /// (the maps application plans it from the device's location under its own
+  /// permissions), not a place search. The Thanawia app never reads the
+  /// student's location and never invents or geocodes an address.
+  ///
+  /// Where no maps application can handle the request, the platform may open the
+  /// maps web page in the browser instead; if nothing can handle it, it is a
+  /// failure. A blank, over-long or control-character [destination] is never
+  /// turned into a link.
+  Future<Result<void>> openDirections(String destination);
 }

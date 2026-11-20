@@ -903,4 +903,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appNameWhatsApp => 'WhatsApp';
+
+  @override
+  String get appNameMaps => 'maps';
 }

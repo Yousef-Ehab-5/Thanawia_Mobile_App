@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
@@ -11,7 +10,9 @@ import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/display/center_profile_data.dart';
 import 'package:thanawia/display/contact_sheet.dart';
+import 'package:thanawia/display/directions.dart';
 import 'package:thanawia/display/display_providers.dart';
+import 'package:thanawia/display/launch_outcome.dart';
 import 'package:thanawia/display/teacher_profile_data.dart' show ActionState;
 
 /// How many teachers the profile shows before "See all ({n})" (S08 C-1).
@@ -204,14 +205,14 @@ class CenterProfileNotifier extends Notifier<CenterProfileState> {
   /// own application (S07 §4.9, addendum §2). Returns what happened so the View
   /// can show the failure message; it never throws.
   ///
-  /// Nothing is attempted (and [ContactLaunchOutcome.ignored] is returned) when
+  /// Nothing is attempted (and [LaunchOutcome.ignored] is returned) when
   /// the Contact action is not enabled, when [option] is not one of the shown
   /// verified channels, or while another launch is still starting: a demo
   /// listing can never reach the launcher, whatever calls this.
-  Future<ContactLaunchOutcome> openContact(ContactOptionData option) async {
+  Future<LaunchOutcome> openContact(ContactOptionData option) async {
     final current = state;
     if (_launching || current is! CenterProfileLoaded) {
-      return ContactLaunchOutcome.ignored;
+      return LaunchOutcome.ignored;
     }
     final actions = current.data.actions;
     _launching = true;
@@ -221,6 +222,34 @@ class CenterProfileNotifier extends Notifier<CenterProfileState> {
         enabled: actions.contact == ActionState.enabled,
         sheet: actions.contactSheet,
         option: option,
+      );
+    } finally {
+      _launching = false;
+    }
+  }
+
+  /// Asks the phone's maps application for directions to [destination], the
+  /// branch's verified address the screen offered (S07 §4.9, addendum §3).
+  /// Returns what happened so the View can show the failure message; it never
+  /// throws.
+  ///
+  /// Nothing is attempted (and [LaunchOutcome.ignored] is returned) when the
+  /// Directions action is not enabled, when [destination] is not the offered
+  /// one, or while another launch is still starting: a demo listing has no
+  /// destination, so it can never reach the launcher.
+  Future<LaunchOutcome> openDirections(String destination) async {
+    final current = state;
+    if (_launching || current is! CenterProfileLoaded) {
+      return LaunchOutcome.ignored;
+    }
+    final actions = current.data.actions;
+    _launching = true;
+    try {
+      return await launchDirections(
+        launcher: ref.read(externalLauncherProvider),
+        enabled: actions.directions == ActionState.enabled,
+        offered: actions.directionsDestination,
+        destination: destination,
       );
     } finally {
       _launching = false;

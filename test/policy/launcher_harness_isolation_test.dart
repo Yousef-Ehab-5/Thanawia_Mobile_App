@@ -157,6 +157,12 @@ void main() {
       }
     });
 
+    test('the only address in it is the made-up one', () {
+      final text = file.readAsStringSync();
+      expect(text, contains("'1 Example Street, Exampleville'"));
+      expect(RegExp(r"harnessAddress = '").allMatches(text), hasLength(1));
+    });
+
     test('the only phone number in it is the fictional reserved one', () {
       final numbers = RegExp(
         r'\+\d{8,15}',
