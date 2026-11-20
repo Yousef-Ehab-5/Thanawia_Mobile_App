@@ -61,9 +61,14 @@ Branch branchFixture({
   verification: verification,
 );
 
-ContactChannel channelFixture() => ContactChannel(
-  kind: ContactChannelKind.call,
-  phoneNumber: '+201000000000',
+/// A verified channel. The default number is fictional, and every number in
+/// these fixtures stays in `test/`: demo data has no contact channels at all.
+ContactChannel channelFixture({
+  ContactChannelKind kind = ContactChannelKind.call,
+  String number = '+201000000000',
+}) => ContactChannel(
+  kind: kind,
+  phoneNumber: number,
   verification: verifiedNov10,
 );
 

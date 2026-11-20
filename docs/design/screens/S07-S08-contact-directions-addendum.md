@@ -20,7 +20,7 @@
 
 - **A-1 (owner decision): the sheet always opens, even when there is only one verified channel.** Its title always names who the student is actually contacting.
 - A modal bottom sheet (the existing choice-sheet component; full height at large text).
-- **Title:** "Contact {teacher}" (teacher channels) or "Contact {center} · {branch}" (branch or center-fallback channels).
+- **Title (owner decision Q1, 20 Nov 2026: it always names the actual recipient, as in the approved S07 and S08):** **"Contact {teacher}"** when the teacher's own channels are used; **"Contact {center}"** on the Teacher profile for a center fallback (S07 §4.9) and on the Center profile for the center's main channels (S08 C-4); **"Contact {center} · {branch}"** on the Center profile for the selected branch's channels (S08 §4.7). A center's number is never presented as the teacher's own. (This corrects the first draft of this addendum, which gave the S08 wording for both screens.)
 - **Rows:** only **verified** channels, in this order: **Call**, **WhatsApp** (at most one per kind).
   - **A-2 (owner decision): each row shows the phone number beneath the action label** (`bodyMedium`, secondary), in the stored international format ("+20 …"), so the student sees which number will be used.
   - Tapping a row **closes the sheet and starts the action**.

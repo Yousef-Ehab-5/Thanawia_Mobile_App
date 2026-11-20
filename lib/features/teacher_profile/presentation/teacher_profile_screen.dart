@@ -6,15 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/models/contact_channel.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar_placement.dart';
+import 'package:thanawia/design_system/widgets/app_action_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/display/contact_sheet.dart';
 import 'package:thanawia/display/teacher_profile_data.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_notifier.dart';
 import 'package:thanawia/features/teacher_profile/presentation/widgets/profile_content.dart';
@@ -104,6 +107,40 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
           Directionality.of(context),
         ),
       );
+    }
+  }
+
+  /// Opens the contact sheet, then hands the chosen channel to the phone's own
+  /// application through the ViewModel. A failed hand-off shows the approved
+  /// message (addendum §5); the sheet is already closed, so the student can
+  /// open it again and try another option.
+  Future<void> _openContact(ContactSheetData sheet) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final chosen = await showAppActionSheet<ContactOptionData>(
+      context: context,
+      title: sheet.title,
+      closeLabel: sheet.closeLabel,
+      // At large text the sheet opens full height, below the status bar.
+      fillHeightAtLargeText: true,
+      options: [
+        for (final option in sheet.options)
+          AppActionOption(
+            value: option,
+            label: option.label,
+            subtitle: option.number,
+            semanticLabel: option.semanticLabel,
+            icon: option.kind == ContactChannelKind.call
+                ? Icons.call_outlined
+                : Icons.chat_outlined,
+          ),
+      ],
+    );
+    if (chosen == null || !mounted) return;
+    final outcome = await ref
+        .read(teacherProfileProvider(_request).notifier)
+        .openContact(chosen);
+    if (outcome == ContactLaunchOutcome.failed) {
+      messenger.showSnackBar(SnackBar(content: Text(chosen.failureMessage)));
     }
   }
 
@@ -219,11 +256,12 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
 
   /// The bar for the selected location, or `null` when it has nothing to show.
   ///
-  /// The actions that can open an app (Call, WhatsApp, maps) arrive in Phase 5
-  /// with `url_launcher`. Until then **no button is ever enabled**: a button
-  /// that looks usable but does nothing would mislead the student. Demo
-  /// listings (all Milestone 1 data) are disabled by rule (DS-1…DS-9); a real
-  /// listing's actions stay disabled too, until they work.
+  /// The actions that open an application: **Contact** (Call, WhatsApp) is
+  /// enabled for a real listing that has a verified channel, and opens the
+  /// contact sheet. **Directions** arrives in Step 5.2: until then it stays
+  /// visible but disabled, because a button that looks usable but does nothing
+  /// would mislead the student. Demo listings are disabled by rule
+  /// (DS-1…DS-9): they have no contact sheet, so nothing can be launched.
   Widget? _actionBar(ProfileActions actions) {
     final contact = actions.contact == ActionState.hidden
         ? null
@@ -231,7 +269,11 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
             label: actions.contactLabel!,
             icon: Icons.chat_bubble_outline,
             semanticLabel: actions.contactSemanticLabel,
-            onPressed: null,
+            onPressed:
+                actions.contact == ActionState.enabled &&
+                    actions.contactSheet != null
+                ? () => unawaited(_openContact(actions.contactSheet!))
+                : null,
           );
     final directions = actions.directions == ActionState.hidden
         ? null

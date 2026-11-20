@@ -1,5 +1,15 @@
 import 'package:thanawia/data/models/verification.dart';
 
+/// Whether [value] is a phone number in international format: a plus sign, then
+/// 8 to 15 digits, the first not 0 (for example "+201000000000").
+///
+/// One rule for the model and for the launcher: a number that fails it is never
+/// stored and never turned into a link.
+bool isInternationalPhoneNumber(String value) =>
+    _internationalNumber.hasMatch(value);
+
+final RegExp _internationalNumber = RegExp(r'^\+[1-9]\d{7,14}$');
+
 /// How a student can reach a teacher, center or branch (PRD F9).
 enum ContactChannelKind { call, whatsApp }
 
@@ -20,7 +30,7 @@ final class ContactChannel {
     required this.phoneNumber,
     required this.verification,
   }) {
-    if (!_internationalNumber.hasMatch(phoneNumber)) {
+    if (!isInternationalPhoneNumber(phoneNumber)) {
       throw ArgumentError.value(
         phoneNumber,
         'phoneNumber',
@@ -28,8 +38,6 @@ final class ContactChannel {
       );
     }
   }
-
-  static final RegExp _internationalNumber = RegExp(r'^\+[1-9]\d{7,14}$');
 
   final ContactChannelKind kind;
   final String phoneNumber;

@@ -1442,6 +1442,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The listing may have been removed or is being updated.'**
   String get centerNotListedBody;
+
+  /// Title of the contact sheet when the recipient is the teacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact {name}'**
+  String contactSheetTitle(String name);
+
+  /// Title of the contact sheet when the recipient is a center (a center fallback on the teacher profile, or the center's main channels on the center profile).
+  ///
+  /// In en, this message translates to:
+  /// **'Contact {center}'**
+  String contactCenterSheetTitle(String center);
+
+  /// Title of the contact sheet on the center profile when the recipient is the selected branch.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact {center} · {branch}'**
+  String contactBranchSheetTitle(String center, String branch);
+
+  /// Contact sheet row: opens the phone dialer with the number.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get contactCall;
+
+  /// Contact sheet row: opens a WhatsApp chat with the number.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get contactWhatsApp;
+
+  /// How a phone number is read by a screen reader: the plus sign, then the digits separated by spaces.
+  ///
+  /// In en, this message translates to:
+  /// **'plus {digits}'**
+  String contactNumberSpoken(String digits);
+
+  /// Screen-reader label of a contact sheet row.
+  ///
+  /// In en, this message translates to:
+  /// **'{action}, {number}'**
+  String contactOptionA11y(String action, String number);
+
+  /// Accessible name of the close button of the contact sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close contact options'**
+  String get closeContactOptions;
+
+  /// Snackbar when the phone could not hand a contact action to the application.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open {app}. Try another option.'**
+  String couldntOpenApp(String app);
+
+  /// Name of the phone dialer in the "Couldn't open {app}" message.
+  ///
+  /// In en, this message translates to:
+  /// **'phone'**
+  String get appNamePhone;
+
+  /// Name of WhatsApp in the "Couldn't open {app}" message.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get appNameWhatsApp;
 }
 
 class _AppLocalizationsDelegate

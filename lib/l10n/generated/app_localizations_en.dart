@@ -858,4 +858,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get centerNotListedBody =>
       'The listing may have been removed or is being updated.';
+
+  @override
+  String contactSheetTitle(String name) {
+    return 'Contact $name';
+  }
+
+  @override
+  String contactCenterSheetTitle(String center) {
+    return 'Contact $center';
+  }
+
+  @override
+  String contactBranchSheetTitle(String center, String branch) {
+    return 'Contact $center · $branch';
+  }
+
+  @override
+  String get contactCall => 'Call';
+
+  @override
+  String get contactWhatsApp => 'WhatsApp';
+
+  @override
+  String contactNumberSpoken(String digits) {
+    return 'plus $digits';
+  }
+
+  @override
+  String contactOptionA11y(String action, String number) {
+    return '$action, $number';
+  }
+
+  @override
+  String get closeContactOptions => 'Close contact options';
+
+  @override
+  String couldntOpenApp(String app) {
+    return 'Couldn\'t open $app. Try another option.';
+  }
+
+  @override
+  String get appNamePhone => 'phone';
+
+  @override
+  String get appNameWhatsApp => 'WhatsApp';
 }

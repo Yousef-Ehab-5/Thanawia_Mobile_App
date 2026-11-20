@@ -8,6 +8,7 @@ import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
@@ -32,6 +33,9 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
     ProviderScope(
       overrides: [
         clockProvider.overrideWithValue(const SystemClock()),
+        externalLauncherProvider.overrideWithValue(
+          const UrlLauncherExternalLauncher(),
+        ),
         ..._dataSourceOverrides(),
         ...overrides,
       ],

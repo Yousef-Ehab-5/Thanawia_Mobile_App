@@ -3,6 +3,7 @@ import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
+import 'package:thanawia/display/contact_sheet.dart';
 import 'package:thanawia/display/display_formatters.dart';
 import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
@@ -111,6 +112,7 @@ final class ProfileActions with ValueEquality {
     this.directionsLabel,
     this.directionsSemanticLabel,
     this.note,
+    this.contactSheet,
   });
 
   final ContactTarget contactTarget;
@@ -131,6 +133,11 @@ final class ProfileActions with ValueEquality {
   /// {center}", or "Contact details … aren't available yet".
   final String? note;
 
+  /// What the enabled Contact button opens: who is contacted and the verified
+  /// channels (S07 §4.9). `null` unless [contact] is [ActionState.enabled];
+  /// demo listings never have one, so nothing can be launched for them.
+  final ContactSheetData? contactSheet;
+
   /// Whether the bar has anything to show.
   bool get isEmpty =>
       contact == ActionState.hidden &&
@@ -147,6 +154,7 @@ final class ProfileActions with ValueEquality {
     directionsLabel,
     directionsSemanticLabel,
     note,
+    contactSheet,
   ];
 }
 
@@ -518,6 +526,11 @@ ProfileActions _actions(
       contactLabel: l10n.contactTeacher,
       directions: directions,
       directionsLabel: directionsLabel,
+      contactSheet: buildContactSheet(
+        title: l10n.contactSheetTitle(teacher.name),
+        channels: teacher.contactChannels,
+        l10n: l10n,
+      ),
     );
   }
 
@@ -536,6 +549,12 @@ ProfileActions _actions(
       directions: directions,
       directionsLabel: directionsLabel,
       note: l10n.centerHandlesInquiries(branch.center.name),
+      // The branch's channels, never presented as the teacher's own.
+      contactSheet: buildContactSheet(
+        title: l10n.contactCenterSheetTitle(branch.center.name),
+        channels: branch.branch.contactChannels,
+        l10n: l10n,
+      ),
     );
   }
 

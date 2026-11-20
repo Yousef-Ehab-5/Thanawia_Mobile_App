@@ -2,6 +2,7 @@ import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/display/contact_sheet.dart';
 import 'package:thanawia/display/display_formatters.dart';
 import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/display/teacher_profile_data.dart'
@@ -442,9 +443,21 @@ ProfileActions _actions(
     );
   }
 
-  // The branch's own verified channels, else the center's main channel (C-4).
-  final reachable =
-      branch.contactChannels.isNotEmpty || center.contactChannels.isNotEmpty;
+  // The branch's own verified channels, else the center's main channels
+  // (C-4). The sheet title names who is contacted: the branch, or the center
+  // when its main channels are used, so the two are never confused.
+  final sheet = branch.contactChannels.isNotEmpty
+      ? buildContactSheet(
+          title: l10n.contactBranchSheetTitle(center.name, branch.name),
+          channels: branch.contactChannels,
+          l10n: l10n,
+        )
+      : buildContactSheet(
+          title: l10n.contactCenterSheetTitle(center.name),
+          channels: center.contactChannels,
+          l10n: l10n,
+        );
+  final reachable = sheet != null;
   return ProfileActions(
     contactTarget: reachable ? ContactTarget.center : ContactTarget.none,
     contact: reachable ? ActionState.enabled : ActionState.hidden,
@@ -452,5 +465,6 @@ ProfileActions _actions(
     directions: hasDirections ? ActionState.enabled : ActionState.hidden,
     directionsLabel: hasDirections ? l10n.directions : null,
     note: reachable ? null : l10n.branchContactUnavailable,
+    contactSheet: sheet,
   );
 }

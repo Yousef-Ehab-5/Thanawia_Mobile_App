@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/launch/external_launcher.dart';
 
 // Placeholder providers for infrastructure created in `bootstrap.dart` (the
 // composition root, ADR-001). Each throws until it is overridden there (or in
@@ -16,5 +17,17 @@ final demoDataActiveProvider = Provider<bool>((ref) => false);
 final clockProvider = Provider<Clock>(
   (ref) => throw UnimplementedError(
     'clockProvider must be overridden in bootstrap.dart or in the test.',
+  ),
+);
+
+/// Hands a phone number to the dialer or WhatsApp (Contact, S07 §4.9, S08 §4.7).
+/// It is infrastructure, not data: `bootstrap.dart` injects the real one in
+/// every build (a demo listing's Contact button is disabled, so it is never
+/// reached for demo data), and tests inject a fake that records instead of
+/// opening anything.
+final externalLauncherProvider = Provider<ExternalLauncher>(
+  (ref) => throw UnimplementedError(
+    'externalLauncherProvider must be overridden in bootstrap.dart or in the '
+    'test.',
   ),
 );

@@ -12,10 +12,12 @@ import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
+import 'package:thanawia/data/models/contact_channel.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar.dart';
+import 'package:thanawia/design_system/widgets/app_action_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
@@ -28,6 +30,7 @@ import 'package:thanawia/routing/app_router.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_external_launcher.dart';
 import '../../helpers/profile_fixtures.dart';
 import '../../helpers/screen_size.dart';
 
@@ -1031,53 +1034,55 @@ void main() {
     }
   });
 
-  group('no action can look enabled while it does nothing (owner review)', () {
+  group('Contact and Directions on real listings (Step 5.1)', () {
     const id = TeacherId('t');
 
     Future<(ProviderContainer, ConfigurableListings)> openReal(
       WidgetTester tester,
-      TeacherProfile profile,
-    ) => openProfile(
+      TeacherProfile profile, {
+      double textScale = 1,
+      double width = 393,
+      double height = 1200,
+    }) => openProfile(
       tester,
       teacher: id,
       listings: _CustomProfiles({id: profile}),
-      height: 1200,
+      width: width,
+      height: height,
+      textScale: textScale,
     );
 
-    void expectAllDisabled(WidgetTester tester) {
-      // The action bar's buttons (the back button is a different widget).
-      final buttons = tester
-          .widgetList<ButtonStyleButton>(
-            find.descendant(
-              of: _bar,
-              matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-            ),
-          )
-          .toList();
-      expect(buttons, isNotEmpty);
-      for (final button in buttons) {
-        expect(button.onPressed, isNull);
-      }
-    }
+    List<ButtonStyleButton> barButtons(WidgetTester tester) => tester
+        .widgetList<ButtonStyleButton>(
+          find.descendant(
+            of: _bar,
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+          ),
+        )
+        .toList();
 
-    testWidgets("a real listing with the teacher's own channel", (
-      tester,
-    ) async {
-      await openReal(
-        tester,
-        realProfile(
-          teacher: teacherFixture(channels: [channelFixture()]),
-          offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
-        ),
+    TeacherProfile ownChannel([List<ContactChannel>? channels]) => realProfile(
+      teacher: teacherFixture(channels: channels ?? [channelFixture()]),
+      offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+    );
+
+    testWidgets("a real listing with the teacher's own channel: Contact is "
+        'enabled, Directions waits for Step 5.2', (tester) async {
+      await openReal(tester, ownChannel());
+      expect(
+        tester.widget<FilledButton>(_contact).onPressed,
+        isNotNull,
+        reason: 'Contact has an action behind it',
       );
-      expect(_contact, findsOneWidget);
-      expect(find.text('Directions'), findsOneWidget);
-      expectAllDisabled(tester);
+      expect(
+        tester.widget<OutlinedButton>(_directions).onPressed,
+        isNull,
+        reason: 'Directions is visible but disabled until Step 5.2',
+      );
     });
 
-    testWidgets('a real listing where the center handles inquiries', (
-      tester,
-    ) async {
+    testWidgets('a real listing where the center handles inquiries: Contact '
+        'center is enabled, Directions still disabled', (tester) async {
       await openReal(
         tester,
         realProfile(
@@ -1087,11 +1092,18 @@ void main() {
           ],
         ),
       );
-      expect(find.text('Contact center'), findsOneWidget);
-      expectAllDisabled(tester);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Contact center'),
+            )
+            .onPressed,
+        isNotNull,
+      );
+      expect(tester.widget<OutlinedButton>(_directions).onPressed, isNull);
     });
 
-    testWidgets('Directions standing alone', (tester) async {
+    testWidgets('Directions standing alone stays disabled', (tester) async {
       await openReal(
         tester,
         realProfile(
@@ -1099,47 +1111,327 @@ void main() {
         ),
       );
       expect(find.text('Directions'), findsOneWidget);
-      expectAllDisabled(tester);
+      final buttons = barButtons(tester);
+      expect(buttons, isNotEmpty);
+      for (final button in buttons) {
+        expect(button.onPressed, isNull);
+      }
     });
 
-    testWidgets('a disabled button is announced as disabled', (tester) async {
+    testWidgets('a disabled Directions button is announced as disabled, an '
+        'enabled Contact button is not', (tester) async {
       final handle = tester.ensureSemantics();
-      await openReal(
-        tester,
-        realProfile(
-          teacher: teacherFixture(channels: [channelFixture()]),
-          offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
-        ),
-      );
-      final node = tester.getSemantics(
-        find.widgetWithText(FilledButton, 'Contact teacher'),
-      );
+      await openReal(tester, ownChannel());
+      final directions = tester.getSemantics(_directions);
       expect(
-        node.getSemanticsData().flagsCollection.isEnabled,
+        directions.getSemanticsData().flagsCollection.isEnabled,
         Tristate.isFalse,
+      );
+      final contact = tester.getSemantics(_contact);
+      expect(
+        contact.getSemanticsData().flagsCollection.isEnabled,
+        Tristate.isTrue,
       );
       handle.dispose();
     });
 
-    testWidgets('tapping does nothing and opens nothing', (tester) async {
-      final (container, _) = await openReal(
-        tester,
-        realProfile(
-          teacher: teacherFixture(channels: [channelFixture()]),
-          offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
-        ),
-      );
+    testWidgets('tapping Directions does nothing and opens nothing', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(tester, ownChannel());
       final before = _uri(container);
-      await tester.tap(_contact, warnIfMissed: false);
+      await tester.tap(_directions, warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(_uri(container), before);
       expect(find.byType(BottomSheet), findsNothing);
+      expect(launcherOf(container).calls, isEmpty);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('and the demo listings, as before', (tester) async {
-      await openProfile(tester);
-      expectAllDisabled(tester);
+    testWidgets('and the demo listings, as before: everything disabled', (
+      tester,
+    ) async {
+      final (container, _) = await openProfile(tester);
+      final buttons = barButtons(tester);
+      expect(buttons, isNotEmpty);
+      for (final button in buttons) {
+        expect(button.onPressed, isNull);
+      }
+      await tester.tap(_contact, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(launcherOf(container).calls, isEmpty);
+    });
+  });
+
+  group('the contact sheet (Step 5.1, S07 §4.9, addendum §2)', () {
+    const id = TeacherId('t');
+    const call = '+12025550100';
+    const whatsApp = '+12025550101';
+
+    Future<(ProviderContainer, ConfigurableListings)> openReal(
+      WidgetTester tester,
+      TeacherProfile profile, {
+      double textScale = 1,
+      double width = 393,
+      double height = 1200,
+    }) => openProfile(
+      tester,
+      teacher: id,
+      listings: _CustomProfiles({id: profile}),
+      width: width,
+      height: height,
+      textScale: textScale,
+    );
+
+    TeacherProfile withChannels(List<ContactChannel> channels) => realProfile(
+      teacher: teacherFixture(channels: channels),
+      offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+    );
+
+    ContactChannel callChannel([String number = call]) =>
+        channelFixture(kind: ContactChannelKind.call, number: number);
+    ContactChannel whatsAppChannel([String number = whatsApp]) =>
+        channelFixture(kind: ContactChannelKind.whatsApp, number: number);
+
+    Finder row(String label) => find.widgetWithText(AppSheetAction, label);
+
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(_contact);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a single channel still opens the sheet, naming the teacher '
+        'and showing the number', (tester) async {
+      await openReal(tester, withChannels([callChannel()]));
+      await openSheet(tester);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Contact Real Teacher'), findsOneWidget);
+      expect(row('Call'), findsOneWidget);
+      expect(row('WhatsApp'), findsNothing);
+      expect(
+        find.descendant(of: row('Call'), matching: find.text(call)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('two channels: Call then WhatsApp, each with its own number, '
+        'exactly as stored', (tester) async {
+      await openReal(tester, withChannels([whatsAppChannel(), callChannel()]));
+      await openSheet(tester);
+      expect(
+        tester.getTopLeft(row('Call')).dy,
+        lessThan(tester.getTopLeft(row('WhatsApp')).dy),
+      );
+      expect(
+        find.descendant(of: row('Call'), matching: find.text(call)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row('WhatsApp'), matching: find.text(whatsApp)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('opening the sheet launches nothing', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        withChannels([callChannel(), whatsAppChannel()]),
+      );
+      await openSheet(tester);
+      expect(launcherOf(container).calls, isEmpty);
+    });
+
+    testWidgets('Call hands the stored number to the dialer, closes the sheet '
+        'and shows nothing else', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        withChannels([callChannel(), whatsAppChannel()]),
+      );
+      final before = _uri(container);
+      await openSheet(tester);
+      await tester.tap(row('Call'));
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [(FakeLaunch.dial, call)]);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(_uri(container), before, reason: 'navigation is untouched');
+      expect(find.byType(TeacherProfileScreen), findsOneWidget);
+    });
+
+    testWidgets('WhatsApp hands the stored number to WhatsApp', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        withChannels([callChannel(), whatsAppChannel()]),
+      );
+      await openSheet(tester);
+      await tester.tap(row('WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [(FakeLaunch.whatsApp, whatsApp)]);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    for (final entry in {
+      'Call': "Couldn't open phone. Try another option.",
+      'WhatsApp': "Couldn't open WhatsApp. Try another option.",
+    }.entries) {
+      testWidgets('${entry.key}: a failed hand-off shows the approved '
+          'message and the sheet can be opened again', (tester) async {
+        final (container, _) = await openReal(
+          tester,
+          withChannels([callChannel(), whatsAppChannel()]),
+        );
+        launcherOf(container).result = const Err(UnexpectedFailure('x'));
+        await openSheet(tester);
+        await tester.tap(row(entry.key));
+        await tester.pumpAndSettle();
+        expect(find.text(entry.value), findsOneWidget);
+        expect(find.byType(BottomSheet), findsNothing);
+
+        // The message goes away by itself; then the student tries again.
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
+        await openSheet(tester);
+        expect(find.byType(BottomSheet), findsOneWidget);
+        expect(row('Call'), findsOneWidget);
+        expect(row('WhatsApp'), findsOneWidget);
+      });
+    }
+
+    testWidgets('closing the sheet launches nothing', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        withChannels([callChannel(), whatsAppChannel()]),
+      );
+      await openSheet(tester);
+      await tester.tap(find.byTooltip('Close contact options'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(launcherOf(container).calls, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a second tap while a launch is still starting is ignored', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(
+        tester,
+        withChannels([callChannel()]),
+      );
+      final gate = Completer<void>();
+      launcherOf(container).hold = gate.future;
+      await openSheet(tester);
+      await tester.tap(row('Call'));
+      await tester.pump();
+      // The first launch has not finished; the student tries again.
+      await openSheet(tester);
+      await tester.tap(row('Call'));
+      await tester.pump();
+      expect(launcherOf(container).calls, hasLength(1));
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, hasLength(1));
+    });
+
+    testWidgets('a center fallback: "Contact center", titled with the center '
+        'and never the teacher, with the center note', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        realProfile(
+          branch: branchFixture(
+            channels: [callChannel('+12025550222'), whatsAppChannel()],
+          ),
+          offerings: [
+            offeringFixture(id: 'o', price: priceFixture(200), handles: true),
+          ],
+        ),
+      );
+      expect(
+        find.text(
+          "Inquiries for this location are handled by Real Center. You won't "
+          'be contacting the teacher directly.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Contact teacher'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Contact center'));
+      await tester.pumpAndSettle();
+      expect(find.text('Contact Real Center'), findsOneWidget);
+      expect(find.text('Contact Real Teacher'), findsNothing);
+      expect(
+        find.descendant(of: row('Call'), matching: find.text('+12025550222')),
+        findsOneWidget,
+      );
+      await tester.tap(row('Call'));
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [(FakeLaunch.dial, '+12025550222')]);
+    });
+
+    testWidgets('no contact information: no button, nothing to launch', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(tester, withChannels(const []));
+      expect(_contact, findsNothing);
+      expect(
+        find.text("Contact details for this teacher aren't available yet."),
+        findsOneWidget,
+      );
+      expect(launcherOf(container).calls, isEmpty);
+    });
+
+    testWidgets('screen readers get buttons labelled with the action and the '
+        'digits, not radio options', (tester) async {
+      final handle = tester.ensureSemantics();
+      await openReal(tester, withChannels([callChannel()]));
+      await openSheet(tester);
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Call, plus 1 2 0 2 5 5 5 0 1 0 0'),
+      );
+      final flags = node.getSemanticsData().flagsCollection;
+      expect(flags.isButton, isTrue);
+      expect(flags.isEnabled, Tristate.isTrue);
+      expect(flags.isInMutuallyExclusiveGroup, isFalse);
+      expect(flags.isChecked, CheckedState.none);
+      handle.dispose();
+    });
+
+    for (final size in const [(393.0, 1.0), (360.0, 1.3), (320.0, 2.0)]) {
+      testWidgets('the sheet fits at ${size.$1.round()} dp, '
+          '${(size.$2 * 100).round()}% text', (tester) async {
+        final handle = tester.ensureSemantics();
+        await openReal(
+          tester,
+          withChannels([callChannel(), whatsAppChannel()]),
+          width: size.$1,
+          textScale: size.$2,
+          height: 900,
+        );
+        if (size.$2 > 1.5) {
+          // The action bar ends the content: bring it into view.
+          await _scrollToEnd(tester);
+        }
+        await openSheet(tester);
+        expect(tester.takeException(), isNull);
+        expect(row('Call'), findsOneWidget);
+        expect(row('WhatsApp'), findsOneWidget);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('choosing another location keeps working with a contact '
+        'sheet in the profile', (tester) async {
+      final (container, _) = await openProfile(tester, teacher: DemoIds.ahmed);
+      // The demo teacher: disabled, and still switchable.
+      await _openSelector(tester);
+      await _choose(tester, 'Classes held online');
+      expect(find.text('Online classes'), findsOneWidget);
+      await tester.tap(_contact, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(launcherOf(container).calls, isEmpty);
     });
   });
 

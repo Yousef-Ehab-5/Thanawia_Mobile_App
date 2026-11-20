@@ -12,9 +12,11 @@ import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
+import 'package:thanawia/data/models/contact_channel.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar.dart';
+import 'package:thanawia/design_system/widgets/app_action_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
@@ -29,6 +31,7 @@ import 'package:thanawia/routing/app_router.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/fake_external_launcher.dart';
 import '../../helpers/profile_fixtures.dart';
 import '../../helpers/screen_size.dart';
 
@@ -1034,7 +1037,8 @@ void main() {
       }
     });
 
-    testWidgets('a real listing\'s actions are disabled too', (tester) async {
+    testWidgets('a real listing: Contact center is enabled, Directions waits '
+        'for Step 5.2', (tester) async {
       const id = CenterId('c');
       await openCenter(
         tester,
@@ -1042,17 +1046,346 @@ void main() {
         listings: _CustomCenters({id: _oneBranch(channel: true)}),
       );
       expect(find.text('Contact center'), findsOneWidget);
-      final buttons = tester.widgetList<ButtonStyleButton>(
-        find.descendant(
-          of: _bar,
-          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-        ),
-      );
-      expect(buttons, isNotEmpty);
-      for (final button in buttons) {
-        expect(button.onPressed, isNull);
-      }
+      expect(tester.widget<FilledButton>(_contact).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(_directions).onPressed, isNull);
     });
+  });
+
+  group('the contact sheet (Step 5.1, S08 §4.7, addendum §2)', () {
+    const id = CenterId('c');
+    const call = '+12025550100';
+    const whatsApp = '+12025550101';
+
+    ContactChannel callChannel([String number = call]) =>
+        channelFixture(kind: ContactChannelKind.call, number: number);
+    ContactChannel whatsAppChannel([String number = whatsApp]) =>
+        channelFixture(kind: ContactChannelKind.whatsApp, number: number);
+
+    Future<(ProviderContainer, ConfigurableListings)> openReal(
+      WidgetTester tester,
+      CenterProfile profile, {
+      String? branch,
+      double width = 393,
+      double textScale = 1,
+      double height = 1400,
+    }) => openCenter(
+      tester,
+      center: id,
+      branch: branch,
+      width: width,
+      textScale: textScale,
+      height: height,
+      listings: _CustomCenters({id: profile}),
+    );
+
+    CenterProfile oneBranch({
+      List<ContactChannel> branchChannels = const [],
+      List<ContactChannel> centerChannels = const [],
+    }) {
+      final center = realCenterFixture(channels: centerChannels);
+      return centerProfileFixture(
+        center: center,
+        branches: [
+          branchProfileFixture(
+            center: center,
+            branch: branchFixture(channels: branchChannels),
+          ),
+        ],
+      );
+    }
+
+    /// Two branches with different channels, to check the sheet follows the
+    /// branch (FR-1).
+    CenterProfile twoBranches() {
+      final center = realCenterFixture();
+      return centerProfileFixture(
+        center: center,
+        branches: [
+          branchProfileFixture(
+            center: center,
+            branch: branchFixture(
+              id: 'b1',
+              name: 'North branch',
+              channels: [callChannel('+12025550111')],
+            ),
+          ),
+          branchProfileFixture(
+            center: center,
+            branch: branchFixture(
+              id: 'b2',
+              name: 'South branch',
+              sortOrder: 2,
+              channels: [
+                callChannel('+12025550222'),
+                whatsAppChannel('+12025550223'),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    Finder row(String label) => find.widgetWithText(AppSheetAction, label);
+
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(_contact);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the branch\'s channels: titled with the center and the '
+        'branch, a single channel still opens the sheet', (tester) async {
+      await openReal(tester, oneBranch(branchChannels: [callChannel()]));
+      await openSheet(tester);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Contact Real Center · Main branch'), findsOneWidget);
+      expect(row('Call'), findsOneWidget);
+      expect(row('WhatsApp'), findsNothing);
+      expect(
+        find.descendant(of: row('Call'), matching: find.text(call)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets("the center's main channels when the branch has none: titled "
+        'with the center only', (tester) async {
+      await openReal(
+        tester,
+        oneBranch(centerChannels: [callChannel('+12025550333')]),
+      );
+      await openSheet(tester);
+      expect(find.text('Contact Real Center'), findsOneWidget);
+      expect(
+        find.textContaining('Main branch'),
+        findsOneWidget,
+        reason: 'only the selector and address mention the branch',
+      );
+      expect(find.text('Contact Real Center · Main branch'), findsNothing);
+      expect(
+        find.descendant(of: row('Call'), matching: find.text('+12025550333')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('two channels: Call first, then WhatsApp, numbers exactly as '
+        'stored', (tester) async {
+      await openReal(
+        tester,
+        oneBranch(branchChannels: [whatsAppChannel(), callChannel()]),
+      );
+      await openSheet(tester);
+      expect(
+        tester.getTopLeft(row('Call')).dy,
+        lessThan(tester.getTopLeft(row('WhatsApp')).dy),
+      );
+      expect(
+        find.descendant(of: row('WhatsApp'), matching: find.text(whatsApp)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Call and WhatsApp hand the stored numbers over; navigation '
+        'is untouched', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        oneBranch(branchChannels: [callChannel(), whatsAppChannel()]),
+      );
+      final before = _uri(container);
+      await openSheet(tester);
+      await tester.tap(row('Call'));
+      await tester.pumpAndSettle();
+      await openSheet(tester);
+      await tester.tap(row('WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [
+        (FakeLaunch.dial, call),
+        (FakeLaunch.whatsApp, whatsApp),
+      ]);
+      expect(_uri(container), before);
+      expect(find.byType(CenterProfileScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('a failed hand-off shows the approved message, then the sheet '
+        'can be opened again', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        oneBranch(branchChannels: [callChannel(), whatsAppChannel()]),
+      );
+      launcherOf(container).result = const Err(UnexpectedFailure('x'));
+      await openSheet(tester);
+      await tester.tap(row('WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("Couldn't open WhatsApp. Try another option."),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await openSheet(tester);
+      expect(row('Call'), findsOneWidget);
+      expect(row('WhatsApp'), findsOneWidget);
+    });
+
+    testWidgets('closing the sheet launches nothing', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        oneBranch(branchChannels: [callChannel()]),
+      );
+      await openSheet(tester);
+      await tester.tap(find.byTooltip('Close contact options'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(launcherOf(container).calls, isEmpty);
+    });
+
+    testWidgets('a second tap while a launch is still starting is ignored', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(
+        tester,
+        oneBranch(branchChannels: [callChannel()]),
+      );
+      final gate = Completer<void>();
+      launcherOf(container).hold = gate.future;
+      await openSheet(tester);
+      await tester.tap(row('Call'));
+      await tester.pump();
+      await openSheet(tester);
+      await tester.tap(row('Call'));
+      await tester.pump();
+      expect(launcherOf(container).calls, hasLength(1));
+      gate.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('switching branch changes who and which numbers the sheet '
+        'offers (FR-1)', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        twoBranches(),
+        branch: 'b1',
+      );
+      await openSheet(tester);
+      expect(find.text('Contact Real Center · North branch'), findsOneWidget);
+      expect(row('Call'), findsOneWidget);
+      expect(row('WhatsApp'), findsNothing);
+      await tester.tap(find.byTooltip('Close contact options'));
+      await tester.pumpAndSettle();
+
+      await _openSelector(tester);
+      await _choose(tester, 'South branch');
+      await openSheet(tester);
+      expect(find.text('Contact Real Center · South branch'), findsOneWidget);
+      expect(find.text('Contact Real Center · North branch'), findsNothing);
+      expect(
+        find.descendant(of: row('Call'), matching: find.text('+12025550222')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: row('WhatsApp'),
+          matching: find.text('+12025550223'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(row('Call'));
+      await tester.pumpAndSettle();
+      expect(launcherOf(container).calls, [(FakeLaunch.dial, '+12025550222')]);
+      // Nothing from the first branch was ever handed over.
+      expect(
+        launcherOf(container).calls.any((c) => c.$2 == '+12025550111'),
+        isFalse,
+      );
+    });
+
+    testWidgets('no contact information: no button and the note', (
+      tester,
+    ) async {
+      final (container, _) = await openReal(tester, oneBranch());
+      expect(_contact, findsNothing);
+      expect(
+        find.text("Contact details for this branch aren't available yet."),
+        findsOneWidget,
+      );
+      expect(launcherOf(container).calls, isEmpty);
+    });
+
+    testWidgets('an unavailable requested branch has no bar, no sheet and '
+        'nothing to launch (C-5)', (tester) async {
+      final (container, _) = await openReal(
+        tester,
+        twoBranches(),
+        branch: 'gone',
+      );
+      expect(_bar, findsNothing);
+      expect(_contact, findsNothing);
+      expect(launcherOf(container).calls, isEmpty);
+    });
+
+    testWidgets('the demo center: Contact stays disabled, tapping opens no '
+        'sheet and launches nothing, on both branches', (tester) async {
+      final (container, _) = await openCenter(tester);
+      for (final branch in ['Shoubra branch', 'Ain Shams branch']) {
+        if (find.text(branch).evaluate().isEmpty) {
+          await _openSelector(tester);
+          await _choose(tester, branch);
+        }
+        expect(tester.widget<FilledButton>(_contact).onPressed, isNull);
+        await tester.tap(_contact, warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+      }
+      expect(launcherOf(container).calls, isEmpty);
+    });
+
+    testWidgets('a teacher row still opens that teacher on this branch after '
+        'a contact attempt', (tester) async {
+      final profile = oneBranch(branchChannels: [callChannel()]);
+      final teacherProfile = centerProfileFixture(
+        center: realCenterFixture(),
+        branches: [
+          branchProfileFixture(
+            branch: branchFixture(channels: [callChannel()]),
+            teachers: [
+              branchTeacherFixture(
+                offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
+              ),
+            ],
+          ),
+        ],
+      );
+      expect(profile.branches, hasLength(1));
+      final (container, _) = await openReal(tester, teacherProfile);
+      await openSheet(tester);
+      await tester.tap(row('Call'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Real Teacher'));
+      await tester.pumpAndSettle();
+      expect(_uri(container), startsWith('/teachers/'));
+      expect(_uri(container), contains('location=b'));
+    });
+
+    for (final size in const [(393.0, 1.0), (360.0, 1.3), (320.0, 2.0)]) {
+      testWidgets('the sheet fits at ${size.$1.round()} dp, '
+          '${(size.$2 * 100).round()}% text', (tester) async {
+        final handle = tester.ensureSemantics();
+        await openReal(
+          tester,
+          oneBranch(branchChannels: [callChannel(), whatsAppChannel()]),
+          width: size.$1,
+          textScale: size.$2,
+          height: 900,
+        );
+        if (size.$2 > 1.5) await _scrollToEnd(tester);
+        await openSheet(tester);
+        expect(tester.takeException(), isNull);
+        expect(row('Call'), findsOneWidget);
+        expect(row('WhatsApp'), findsOneWidget);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+    }
   });
 
   group('states (S08 §7)', () {

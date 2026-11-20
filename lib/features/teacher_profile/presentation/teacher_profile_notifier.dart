@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/display/contact_sheet.dart';
 import 'package:thanawia/display/display_providers.dart';
 import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/display/teacher_profile_data.dart';
@@ -103,6 +105,9 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
   TeacherProfile? _profile;
   int _generation = 0;
 
+  /// A contact launch is starting: a second tap is ignored.
+  bool _launching = false;
+
   @override
   TeacherProfileState build() {
     scheduleMicrotask(_load);
@@ -168,6 +173,33 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     if (selected == null) return null;
     state = ProfileLoaded(current.data.withSelected(selected));
     return selected;
+  }
+
+  /// Hands the channel the student chose in the contact sheet to the phone's
+  /// own application (S07 §4.9, addendum §2). Returns what happened so the View
+  /// can show the failure message; it never throws.
+  ///
+  /// Nothing is attempted (and [ContactLaunchOutcome.ignored] is returned) when
+  /// the Contact action is not enabled, when [option] is not one of the shown
+  /// verified channels, or while another launch is still starting: a demo
+  /// listing can never reach the launcher, whatever calls this.
+  Future<ContactLaunchOutcome> openContact(ContactOptionData option) async {
+    final current = state;
+    if (_launching || current is! ProfileLoaded) {
+      return ContactLaunchOutcome.ignored;
+    }
+    final actions = current.data.actions;
+    _launching = true;
+    try {
+      return await launchContactOption(
+        launcher: ref.read(externalLauncherProvider),
+        enabled: actions.contact == ActionState.enabled,
+        sheet: actions.contactSheet,
+        option: option,
+      );
+    } finally {
+      _launching = false;
+    }
   }
 
   /// "Try again" on the full-page error.

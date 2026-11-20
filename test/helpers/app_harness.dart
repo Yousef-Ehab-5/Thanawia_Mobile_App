@@ -8,6 +8,7 @@ import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/launch/external_launcher.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
@@ -17,11 +18,14 @@ import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 
+import 'fake_external_launcher.dart';
+
 /// The same wiring `bootstrap.dart` uses in debug builds: the demo repositories
 /// and a fixed clock (17 Nov 2026, noon UTC), so results are deterministic.
 List<Override> demoOverrides({
   ListingsRepository? listings,
   ProfileRepository? profile,
+  ExternalLauncher? launcher,
   bool demoContent = true,
 }) {
   final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
@@ -34,6 +38,10 @@ List<Override> demoOverrides({
       profile ?? DemoProfileRepository(),
     ),
     demoDataActiveProvider.overrideWithValue(demoContent),
+    // A recording fake: no test ever opens a dialer, WhatsApp or maps.
+    externalLauncherProvider.overrideWithValue(
+      launcher ?? FakeExternalLauncher(),
+    ),
   ];
 }
 

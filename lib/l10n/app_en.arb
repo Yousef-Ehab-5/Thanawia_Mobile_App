@@ -1367,5 +1367,93 @@
   "centerNotListedBody": "The listing may have been removed or is being updated.",
   "@centerNotListedBody": {
     "description": "Body of the center-not-listed state."
+  },
+  "contactSheetTitle": "Contact {name}",
+  "@contactSheetTitle": {
+    "description": "Title of the contact sheet when the recipient is the teacher.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Omar Nabil"
+      }
+    }
+  },
+  "contactCenterSheetTitle": "Contact {center}",
+  "@contactCenterSheetTitle": {
+    "description": "Title of the contact sheet when the recipient is a center (a center fallback on the teacher profile, or the center's main channels on the center profile).",
+    "placeholders": {
+      "center": {
+        "type": "String",
+        "example": "Horizon Learning Center"
+      }
+    }
+  },
+  "contactBranchSheetTitle": "Contact {center} · {branch}",
+  "@contactBranchSheetTitle": {
+    "description": "Title of the contact sheet on the center profile when the recipient is the selected branch.",
+    "placeholders": {
+      "center": {
+        "type": "String",
+        "example": "Horizon Learning Center"
+      },
+      "branch": {
+        "type": "String",
+        "example": "Shoubra branch"
+      }
+    }
+  },
+  "contactCall": "Call",
+  "@contactCall": {
+    "description": "Contact sheet row: opens the phone dialer with the number."
+  },
+  "contactWhatsApp": "WhatsApp",
+  "@contactWhatsApp": {
+    "description": "Contact sheet row: opens a WhatsApp chat with the number."
+  },
+  "contactNumberSpoken": "plus {digits}",
+  "@contactNumberSpoken": {
+    "description": "How a phone number is read by a screen reader: the plus sign, then the digits separated by spaces.",
+    "placeholders": {
+      "digits": {
+        "type": "String",
+        "example": "2 0 1 0 0 0 0 0 0 0 0 0"
+      }
+    }
+  },
+  "contactOptionA11y": "{action}, {number}",
+  "@contactOptionA11y": {
+    "description": "Screen-reader label of a contact sheet row.",
+    "placeholders": {
+      "action": {
+        "type": "String",
+        "example": "Call"
+      },
+      "number": {
+        "type": "String",
+        "example": "plus 2 0 1 0 0 0 0 0 0 0 0 0"
+      }
+    }
+  },
+  "closeContactOptions": "Close contact options",
+  "@closeContactOptions": {
+    "description": "Accessible name of the close button of the contact sheet."
+  },
+  "couldntOpenApp": "Couldn't open {app}. Try another option.",
+  "@couldntOpenApp": {
+    "description": "Snackbar when the phone could not hand a contact action to the application.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "WhatsApp"
+      }
+    }
+  },
+  "appNamePhone": "phone",
+  "@appNamePhone": {
+    "description": "Name of the phone dialer in the \"Couldn't open {app}\" message."
+  },
+  "appNameWhatsApp": "WhatsApp",
+  "@appNameWhatsApp": {
+    "description": "Name of WhatsApp in the \"Couldn't open {app}\" message."
   }
 }
