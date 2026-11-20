@@ -109,6 +109,8 @@ The owner approved the isolated `tool/` harness **in principle**. Step 5.1 is no
 
 If any condition cannot be met, the harness is not built, and the Step 5.1 report says so and proposes an alternative for the owner's decision.
 
+**Status (20 Nov 2026, Step 5.1):** the harness is built (`tool/launcher_harness/`) and all three conditions are met and recorded in `tool/launcher_harness/README.md`: a policy test enforces the isolation, release output of the app does not contain the harness marker (the harness build is the control that does), the manifests contain no call or SMS permission, and the dependency change is the single approved `url_launcher` commit. **Emulator only** (Android 15 image with a dialer and a browser, no WhatsApp): the dialer opened with the fictional number and no call was placed; the WhatsApp hand-off reported failure without opening a web page. **No physical device and no iOS testing is claimed** (A-4 stays pending; D7 deferred).
+
 **A-4 (decided for now: emulator only; physical-device verification PENDING).** The owner has an **Android emulator only** today and **may obtain a physical Android phone later**.
 - **Phase 5 uses the emulator** for development, automated checks, manual UI verification and the supported harness checks (the harness runs on the emulator).
 - **No document may say a physical device was tested** unless one was. The Step 5.6 closure states exactly what ran: automated tests and the harness on the emulator, and the harness on a physical device **only if one is provided and used**.
