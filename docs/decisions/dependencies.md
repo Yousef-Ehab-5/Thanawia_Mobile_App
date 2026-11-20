@@ -12,6 +12,7 @@ Every package in `pubspec.yaml` is listed here with its verification (CLAUDE.md,
 | `intl` | 0.20.2 (exact) | Message formatting for generated localizations; date and number formatting. **Pinned by `flutter_localizations`**: 0.20.3 is not compatible with Flutter 3.44.6 | dart.dev (Dart team) | BSD-3-Clause | ✅ | None | P3-4, 14 Nov 2026 |
 | `flutter_riverpod` | 3.5.0 (exact) | State management **and** dependency injection (ADR-001): ViewModels, repository providers, composition root, test overrides | dash-overflow.net (Riverpod author, verified publisher) · published 6 Nov 2026 · 140/140 pub points | MIT | ✅ | None (pure Dart) | P3-4, 14 Nov 2026 |
 | `go_router` | 18.1.4 (exact) | Declarative navigation: 4-tab shell with per-tab back stacks, route IDs between features, deep links (password reset, QR links later) | flutter.dev (Flutter team, verified publisher) · published 9 Nov 2026 · 150/150 pub points · requires Flutter ≥ 3.44.0 | BSD-3-Clause | ✅ | None (pure Dart) | P3-4, 14 Nov 2026 |
+| `url_launcher` | 6.3.3 (exact) | Hands a verified phone number (dialer), a WhatsApp chat or a destination address (maps) to the phone's own applications: Contact (Step 5.1) and Directions (Step 5.2), S07/S08 and the Contact/Directions addendum. Only `launchUrl` is used, **never `canLaunchUrl`** (it returns false in cases where launching works) | flutter.dev (Flutter team, verified publisher) · published 2 Oct 2026 · 160 pub points · 8.19k likes · needs Dart ^3.11.0 and Flutter ≥ 3.41.0 | BSD-3-Clause | ✅ (Android SDK 24+, iOS 13.0+; the project is at minSdk 24 and iOS 13.0) | **No manifest or Info.plist entries are needed** because `canLaunchUrl` is not used (Android `<queries>` and iOS `LSApplicationQueriesSchemes` apply only to it). **No `CALL_PHONE` or `SEND_SMS`**: the merged debug manifest was checked and adds none (only the existing debug `INTERNET`). The plugin declares one non-exported `WebViewActivity`; the app never launches in-app web views. **Needs the build setting recorded below** | Owner, 20 Nov 2026 (Step 5.1) |
 
 **Exact pins:** `flutter pub add` wrote exact versions. They are kept on purpose: upgrades happen only as a reviewed change.
 
@@ -25,6 +26,10 @@ Not chosen directly; they come with the packages above and are locked in `pubspe
 | `go_router` | `logging` 1.3.0, `cupertino_ui` 1.0.2, `material_ui` 1.2.0, `flutter_web_plugins` (SDK) |
 
 `flutter_web_plugins` is an SDK library that `go_router` always imports; it does **not** add the web platform (the project has only `android/` and `ios/`).
+
+| Brought in by | Packages (all locked in `pubspec.lock`, verified 20 Nov 2026: 10 additions, no existing package changed, SDK constraints unchanged) |
+|---|---|
+| `url_launcher` | `url_launcher_android` 6.3.35 (needs Dart ^3.12.0 and Flutter ≥ 3.44.0, i.e. exactly the pinned Flutter at its minimum), `url_launcher_ios` 6.4.2, `url_launcher_platform_interface` 2.3.2, `plugin_platform_interface` 2.1.8, and the `url_launcher_linux` 3.2.3, `url_launcher_macos` 3.2.6, `url_launcher_windows` 3.1.6, `url_launcher_web` 2.4.3 and `web` 1.1.1 implementations. The last five are **not used**: the project has only `android/` and `ios/`, and no platform is added. |
 
 ## Bundled assets
 
@@ -47,7 +52,16 @@ Only these five weights are bundled, matching the design system's type scale. Th
 |---|---|---|
 | `clock` (Dart team) | Not added. ADR-001 named it as a candidate for the injected clock. A two-method interface in `lib/core/clock.dart` (`SystemClock`, `FixedClock`) covers the need without a dependency. | Phase 3 Step 6, 17 Nov 2026 |
 
+## Build configuration exceptions
+
+Hard rule 8 forbids Gradle/Kotlin workarounds unless a reproduced failure proves them necessary. One is recorded, **approved by the owner on 20 Nov 2026**.
+
+| Setting | Where | Why |
+|---|---|---|
+| `kotlin.incremental=false` | `android/gradle.properties` | **Evidence:** after adding `url_launcher`, `flutter build apk --debug` failed three times, including after stopping the Gradle daemon, in `:url_launcher_android:compileDebugKotlin` with `IllegalArgumentException: this and base files have different roots: C:\Users\…\Pub\Cache\hosted\pub.dev\url_launcher_android-6.3.35\… and D:\Thanawia_app\…`. The Kotlin incremental compiler cannot relate source files on two drives (pub cache on `C:`, project on `D:`). The follow-on errors in the log ("storage already registered", "could not close incremental caches") are consequences. **Fix check:** the same build with the equivalent command-line argument `--android-project-arg=kotlin.incremental=false` succeeded. **Cost:** slower incremental Kotlin builds. **Scope:** this is the only Gradle setting changed. It can be removed if the pub cache and the project ever share a drive. |
+
 ## Verification log
 
 - **14 Nov 2026 approval / 17 Nov 2026 install:** `flutter pub add … --dry-run` resolved all planned packages against Flutter 3.44.6 / Dart 3.12.2 with exit code 0 before anything was installed.
 - **Generated localization code** (`lib/l10n/generated/`) is committed, so the project analyzes and builds on a fresh clone without running `flutter gen-l10n` first. Regenerate with `flutter gen-l10n` after editing `app_en.arb`.
+- **20 Nov 2026 (Step 5.1):** `url_launcher` 6.3.3 resolved against Flutter 3.44.6 / Dart 3.12.2 (`pub add --dry-run`, then the real add). `pubspec.lock` gained 10 packages and lost or changed none. An Android debug APK builds with the setting above, and its merged manifest contains no `CALL_PHONE` or `SEND_SMS`. Adding or resolving a plugin makes the tool regenerate `lib/l10n/generated/` with CRLF line endings; the committed files stay LF, so they are restored (or re-normalized after `flutter gen-l10n`) before every commit.
