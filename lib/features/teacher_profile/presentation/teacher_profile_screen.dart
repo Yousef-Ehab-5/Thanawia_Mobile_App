@@ -54,6 +54,9 @@ class TeacherProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
+  /// Where the action bar is, so messages float above it (D-1).
+  final ActionBarAnchor _anchor = ActionBarAnchor();
+
   TeacherProfileRequest get _request =>
       TeacherProfileRequest(widget.teacherId, widget.location);
 
@@ -72,7 +75,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     final ok = await ref
         .read(teacherProfileProvider(_request).notifier)
         .refresh();
-    if (!ok) messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (!ok) showAppSnackBar(messenger, message, above: _anchor);
   }
 
   Future<void> _chooseLocation(TeacherProfileData data) async {
@@ -141,7 +144,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         .read(teacherProfileProvider(_request).notifier)
         .openContact(chosen);
     if (outcome == LaunchOutcome.failed) {
-      messenger.showSnackBar(SnackBar(content: Text(chosen.failureMessage)));
+      showAppSnackBar(messenger, chosen.failureMessage, above: _anchor);
     }
   }
 
@@ -156,7 +159,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         .read(teacherProfileProvider(_request).notifier)
         .openDirections(destination);
     if (outcome == LaunchOutcome.failed && failure != null) {
-      messenger.showSnackBar(SnackBar(content: Text(failure)));
+      showAppSnackBar(messenger, failure, above: _anchor);
     }
   }
 
@@ -240,6 +243,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
 
   Widget _loaded(BuildContext context, TeacherProfileData data) {
     return AppActionBarPlacement(
+      anchor: _anchor,
       bar: _actionBar(data.actions),
       contentBuilder: (context, barAtEnd) => RefreshIndicator(
         onRefresh: _refresh,

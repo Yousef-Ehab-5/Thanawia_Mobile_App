@@ -39,6 +39,9 @@ class StudyFormScreen extends ConsumerStatefulWidget {
 }
 
 class _StudyFormScreenState extends ConsumerState<StudyFormScreen> {
+  /// Where the action bar is, so a failure message floats above it (D-1).
+  final ActionBarAnchor _anchor = ActionBarAnchor();
+
   /// One focus target per field: after a failed Continue, the first missing
   /// field takes the focus (S03 §6.3).
   final Map<StudyField, FocusNode> _focus = {
@@ -96,16 +99,20 @@ class _StudyFormScreenState extends ConsumerState<StudyFormScreen> {
           }
         }
       case StudySubmitKind.failed:
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.studyPreferencesSaveFailed)),
+        // Above the action bar, so Continue / Save changes can be pressed again
+        // at once (D-1).
+        showAppSnackBar(
+          messenger,
+          l10n.studyPreferencesSaveFailed,
+          above: _anchor,
         );
       case StudySubmitKind.saved:
         // Onboarding: the gate sees complete details and moves on to the page
         // the student was heading for. Study preferences: back, with a message.
         if (_mode == StudyFormMode.edit) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.studyPreferencesUpdated)),
-          );
+          // The message belongs to the screen we go back to, so it is not tied
+          // to this screen's bar (and opening Study preferences again clears it).
+          showAppSnackBar(messenger, l10n.studyPreferencesUpdated);
           _back();
         }
       case StudySubmitKind.ignored:
@@ -155,6 +162,7 @@ class _StudyFormScreenState extends ConsumerState<StudyFormScreen> {
               child: data == null
                   ? _loading(l10n)
                   : AppActionBarPlacement(
+                      anchor: _anchor,
                       bar: AppActionBar(
                         primary: AppBarAction(
                           label: _mode == StudyFormMode.onboarding

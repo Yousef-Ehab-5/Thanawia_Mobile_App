@@ -52,6 +52,9 @@ class CenterProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
+  /// Where the action bar is, so messages float above it (D-1).
+  final ActionBarAnchor _anchor = ActionBarAnchor();
+
   CenterProfileRequest get _request =>
       CenterProfileRequest(widget.centerId, widget.branchId);
 
@@ -70,7 +73,7 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
     final ok = await ref
         .read(centerProfileProvider(_request).notifier)
         .refresh();
-    if (!ok) messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (!ok) showAppSnackBar(messenger, message, above: _anchor);
   }
 
   Future<void> _chooseBranch(CenterProfileData data) async {
@@ -137,7 +140,7 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
         .read(centerProfileProvider(_request).notifier)
         .openContact(chosen);
     if (outcome == LaunchOutcome.failed) {
-      messenger.showSnackBar(SnackBar(content: Text(chosen.failureMessage)));
+      showAppSnackBar(messenger, chosen.failureMessage, above: _anchor);
     }
   }
 
@@ -152,7 +155,7 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
         .read(centerProfileProvider(_request).notifier)
         .openDirections(destination);
     if (outcome == LaunchOutcome.failed && failure != null) {
-      messenger.showSnackBar(SnackBar(content: Text(failure)));
+      showAppSnackBar(messenger, failure, above: _anchor);
     }
   }
 
@@ -251,6 +254,7 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
     CenterProfileNotifier notifier,
   ) {
     return AppActionBarPlacement(
+      anchor: _anchor,
       bar: _actionBar(data.actions),
       contentBuilder: (context, barAtEnd) => RefreshIndicator(
         onRefresh: _refresh,
