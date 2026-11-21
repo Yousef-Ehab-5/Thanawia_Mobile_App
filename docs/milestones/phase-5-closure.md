@@ -5,7 +5,7 @@
 | Phase | 5 (PRD §13; `docs/decisions/phase-5-plan.md`) |
 | Branch | `phase-5-discovery-completion`; local only, not merged, not pushed |
 | Step | 5.6, verification and Gate 2 evidence, 20 Nov 2026 |
-| Status | **Verified on the emulator and by automated tests. Awaiting the owner's Gate 2 and final Phase 5 approval. Phase 5 is NOT marked approved.** Three defects are reported (§6) and **no production code was changed in this step**. Physical Android and iOS checks are **PENDING** (§8). |
+| Status | **Verified on the emulator and by automated tests. The three defects reported at Step 5.6 (§6) were corrected on 21 Nov 2026 (§11). Awaiting the owner's final Gate 2 and Phase 5 approval. Phase 5 is NOT marked approved.** Physical Android and iOS checks are **PENDING**, deferred to Phase 11 and not waived (§8). |
 
 Everything runs on the labelled demo data, except the student's own study details, which are stored on the device.
 
@@ -107,9 +107,9 @@ Saved **outside the repository** in `D:\Thanawia_review\phase5\` (40 files, not 
 | Bundled catalog works offline | ✅ Test with every listings request failing (Step 5.4), and by hand: onboarding completed on the emulator in **airplane mode** |
 | Valid preferences survive restart | ✅ Widget journey C (fake storage) and **by hand on the emulator with the real `SharedPreferences`**, three times in this phase |
 
-## 6. Confirmed defects (reported before any production change)
+## 6. Confirmed defects (reported at Step 5.6, before any production change)
 
-**No production code was changed in Step 5.6.** Each needs the owner's decision.
+**No production code was changed in Step 5.6.** The owner authorized the three corrections on 21 Nov 2026; their results are in §11 (D-1, D-2 and D-3 are now fixed, with evidence). The table below is the report as it stood at `f0bd898`.
 
 | ID | Severity | Defect | Evidence | Proposed fix (needs approval) |
 |---|---|---|---|---|
@@ -151,6 +151,56 @@ Saved **outside the repository** in `D:\Thanawia_review\phase5\` (40 files, not 
 - **Phase 11 and 12:** `integration_test`, crash monitoring, the device matrix, store identity (D2), iOS builds.
 - Merging `phase-5-discovery-completion` and publishing to GitHub: owner decision (D9).
 
-## 10. Proposed closure decision
+## 10. Proposed closure decision (as proposed at Step 5.6)
 
 Approve Gate 2 and close Phase 5 **with these conditions**: (1) D-1 is fixed in a short follow-up before Phase 6 (a decision is needed on its design), D-2 and D-3 at the owner's choice; (2) the physical-device and iOS items stay **PENDING** and appear in the Phase 11 checklist, not waived; (3) the branch stays local until the owner decides on merging and D9. Alternatively, hold the closure until D-1 and a physical-device pass are done.
+
+## 11. Corrections after Gate 2 review (21 Nov 2026)
+
+The owner accepted the Step 5.6 verification and authorized fixing D-1, D-2 and D-3 in one cycle. **Branch `phase-5-discovery-completion`, local commits only.** No package, no native or Android configuration change, no change to the PRD, the owner documents or the reference images.
+
+### 11.1 What changed
+
+| ID | Before | After | How |
+|---|---|---|---|
+| **D-1** snackbar over the action bar | A failure message sat exactly over **Continue / Save changes** (and over Contact / Directions), so the student could not retry for about 4 s. "Study preferences updated" stayed over **Save changes** if the screen was reopened quickly. Evidence: `D:\Thanawia_review\phase5\15_defect_snackbar_covers_save_button_393dp.png` | The message floats **above the bar's real position** (fixed, or at the end of the content). Retry works at once. A new message replaces the old one, a message about the bar goes with its screen, and opening a screen with a bar clears a stale message. Still an ordinary snackbar for screen readers. Evidence: `final\F11`, `F12` (emulator, reopen scenario) and `final\R_test_render_failed_save_snackbar_above_Continue_*` (test renders) | `ActionBarAnchor` (owned by the screen's `State`) lets `showAppSnackBar` read the laid-out bar when a message is shown, so it follows text size, safe area, keyboard and the T-3 placement; no fixed margin. Used by onboarding, Study preferences, Teacher profile and Center profile |
+| **D-2** chip layout shift | Choosing a chip added the check icon, widened the chip, re-wrapped rows and moved everything below (about 128 px at 393 dp). Evidence: `02a_…`, `03_…` | A chip has the **same width selected and unselected**; nothing moves. The check mark stays visible when selected. Evidence: `final\F01`–`F07` | `AppChoiceChip` keeps the check's room (18 + 4 dp) in both states: the check on the left when selected, the same room split on both sides of the label when not. Design system G0-18 |
+| **D-3** repeated caption | Study preferences showed "You can change this later in Study preferences." | Only onboarding shows it. Evidence: `final\F10` (0 matches in the accessibility tree) | One condition in the shared form; S03 §5, §12 and a new §18 document the two contexts |
+
+### 11.2 Verification (21 Nov 2026)
+
+| Check | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed .` | 195 files, 0 changed |
+| `flutter analyze` | No issues found |
+| `flutter test` (whole suite) | **1565 passed, 0 failed** (1516 before, plus 49 new) |
+| `flutter build apk --debug` | Built |
+| `flutter build apk --release` | Built (40.3 MB) |
+| Release guard | The release APK installed on the emulator does not start; logcat: `Bad state: No production data source yet (Phase 7). Release builds never use demo data (DS-9).` Demo and release-guard tests pass |
+| Launcher harness isolation | 88 policy, tool and demo tests pass; `check_apk.py` on the release APK: marker, fictional number and call/SMS permission strings **NOWHERE/NONE** |
+| Permissions | Release manifest declares **no** permission except the app's own AndroidX `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (no change; still no `INTERNET`, to be added deliberately in Phase 7). No phone-like string or harness marker in the release APK. No secret patterns in tracked files |
+| Owner documents and reference images | Unchanged |
+
+**New tests (49):**
+- `test/design_system/action_bar_snackbar_test.dart` (15): the message above a fixed bar and above an end-of-content bar at 393/360/320 dp, scrolled in and out of view, with a bottom safe area, with the keyboard open, replacement, dismissal when the screen leaves, a message for the next screen kept, a stale message cleared, live-region semantics.
+- `test/features/snackbar_clearance_test.dart` (18): failed save on onboarding (message above Continue, immediate retry succeeds), repeated failures (one message, always above the bar), failed save in Study preferences then back, **successful save then reopening Study preferences at once** (no stale message, Save changes free and working), and a Directions failure with an immediate retry on the Center and Teacher profiles; each at the three sizes. With the clearance switched off 24 of the 33 D-1 tests fail.
+- `test/design_system/choice_chip_stability_test.dart` (14): equal width selected and unselected (short and long labels), choosing every chip of a group moves nothing at the three sizes, the study form's grade, system and track chips and sections stay put, the check mark only when selected, selection semantics, 48-dp tap size and keyboard selection. Eleven fail on the previous chip.
+- `test/features/onboarding/study_form_screen_test.dart` (2 added): onboarding keeps the caption, Study preferences does not.
+
+### 11.3 Emulator evidence (Pixel_8 AVD, 1080 × 2400, debug build, demo data)
+
+Updated screenshots are in `D:\Thanawia_review\phase5\final\` (the earlier set and its index are untouched in `D:\Thanawia_review\phase5\`; `final\INDEX.md` lists the new files). Walked by hand at 393 dp / 100%, 360 dp / 130% and 320 dp / 200%: chips selected and unselected (grade, system, track, "Not decided yet"), validation errors, Study preferences without the caption, **save then reopen at once** (no snackbar over Save changes), Center profile with Available classes, branch switch, expanded classes, Contact and Directions disabled, long Baccalaureate track names.
+
+**Not reproducible by hand:** a *failed save* or a *failed Directions hand-off* cannot be provoked on the emulator (storage does not fail, and every runtime listing is a demo with disabled actions). Those two states are shown by the widget-test renders `R_test_render_failed_save_snackbar_above_Continue_*` (real screens and Inter font; icons show as boxes there only because the test environment has no icon font) and proven by the geometry tests above.
+
+### 11.4 Remaining known issues
+
+- At 320 dp / 200% the reserved check room can make the longest label ("Egyptian Baccalaureate") wrap to two lines inside its chip where it fitted before. Nothing is truncated and the chip stays a 48-dp target. It is the cost of D-2's stable width.
+- On a 393-dp phone the three grade chips now sit on two rows (Secondary 1 and 2, then Secondary 3) in every state, because three chips with the reserved room do not fit one row.
+- A snackbar whose bar is very high on the screen (a tall end-of-content bar scrolled to the top) keeps its ordinary place at the bottom, where it cannot cover the bar.
+- Teachers, Available classes and Weekly schedule are still repetitive by design (F8-6); not changed.
+- Everything in §7 and §8 still applies. **Physical Android (Call, WhatsApp, maps hand-off, TalkBack) is deferred to Phase 11, not waived. iOS is not verified (decision D7).**
+
+### 11.5 Proposed closure decision
+
+D-1, D-2 and D-3 are fixed and verified. Approve Gate 2 and close Phase 5 with the conditions that (1) the physical-device and iOS items stay PENDING on the Phase 11 checklist, and (2) the branch stays local until the owner decides on merging and D9. The final decision is the owner's.
