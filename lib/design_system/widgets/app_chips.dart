@@ -31,6 +31,12 @@ class AppChoiceChip extends StatelessWidget {
   /// readers treat the group like radio buttons.
   final bool singleChoice;
 
+  static const double _checkSize = 18;
+  static const double _checkGap = AppSpacing.s4;
+
+  /// The room the check mark takes: kept in every state.
+  static const double _checkRoom = _checkSize + _checkGap;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -64,16 +70,22 @@ class AppChoiceChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // The check mark's room (icon + gap) is kept in both states, so
+                // choosing a chip never changes its width and nothing around it
+                // moves (D-2): selected, the check sits on the left; unselected,
+                // the same room is split evenly on both sides of the label.
                 if (selected) ...[
-                  Icon(Icons.check, size: 18, color: text),
-                  const SizedBox(width: AppSpacing.s4),
-                ],
+                  Icon(Icons.check, size: _checkSize, color: text),
+                  const SizedBox(width: _checkGap),
+                ] else
+                  const SizedBox(width: _checkRoom / 2),
                 Flexible(
                   child: Text(
                     label,
                     style: context.appText.labelMedium.copyWith(color: text),
                   ),
                 ),
+                if (!selected) const SizedBox(width: _checkRoom / 2),
               ],
             ),
           ),
