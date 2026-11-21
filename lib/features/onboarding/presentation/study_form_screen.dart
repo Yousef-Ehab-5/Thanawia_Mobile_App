@@ -357,7 +357,9 @@ class _StudyFormScreenState extends ConsumerState<StudyFormScreen> {
             data.systemChoices,
             (key) => _announce(_notifier.selectSystem(key)),
           ),
-          caption(l10n.systemChangeLaterCaption),
+          // Onboarding only: on Study preferences the caption would repeat the
+          // name of the screen it is on (D-3).
+          if (onboarding) caption(l10n.systemChangeLaterCaption),
           if (data.systemHint != null) hint(data.systemHint!),
           if (data.systemError != null) error(data.systemError!),
         ]),

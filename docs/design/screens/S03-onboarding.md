@@ -156,7 +156,7 @@ Rules that follow:
 |---|---|---|
 | Title and intro | `display`, `bodyLarge` | First run only. S03b uses the detail bar titled "Study preferences", no intro. The intro mentions only grade and area (§10). |
 | Grade | Choice chips, single select | Always present, first. |
-| Education system | Choice chips (design system §7.6), single select | The **two real systems are always shown. The status chip "Not decided yet" is shown only when Secondary 1 is selected**, so it is **never offered for Secondary 2 or 3** and never appears before a grade is chosen (§7). Caption: "You can change this later in Study preferences." |
+| Education system | Choice chips (design system §7.6), single select | The **two real systems are always shown. The status chip "Not decided yet" is shown only when Secondary 1 is selected**, so it is **never offered for Secondary 2 or 3** and never appears before a grade is chosen (§7). Caption **on S03 (first run) only**: "You can change this later in Study preferences." **S03b does not show it** (correction D-3, 21 Nov 2026): on the screen named "Study preferences" it would repeat its own name |
 | Academic track | Choice chips, single select | **Only when a definite system and a grade are chosen and that pair has tracks (§3.1).** Absent otherwise (not disabled). |
 | Secondary 1 note | `caption` | When Secondary 1 is selected: "Secondary 1 has no track to choose." |
 | Area | Selector with label "Area" (design system §7.13); "Choose area" while empty | Opens the existing choice sheet with the three pilot areas. |
@@ -282,7 +282,7 @@ Details are checked in **dependency order: grade → system choice → track →
 - Headings: the title and "Education system", "Grade", "Academic track", "Area".
 - Each chip group is one group of mutually exclusive options. Each chip is announced **"{label}, selected"** or **"{label}, not selected, {n} of {total}"**; "Not decided yet" is announced like any chip and appears (and is announced as a new option) only when Secondary 1 is selected. 48-dp hit areas.
 - When a section appears, changes, or a chip appears or disappears, the change is announced (§7.1). Errors are announced and take the focus.
-- Reading order (the S3-17 field order): title, intro, Grade, Education system (+caption and hint), Academic track (+note and hint), Area, privacy line, button. (The Secondary 1 note sits at the Academic track position, where the track would be.)
+- Reading order (the S3-17 field order): title, intro, Grade, Education system (+caption on S03 only, and hint), Academic track (+note and hint), Area, privacy line, button. (The Secondary 1 note sits at the Academic track position, where the track would be.)
 - The selector reads "Area: Choose area. Double-tap to choose." or "Area: Shoubra, Cairo. Double-tap to change."
 - 320 dp wide and text up to 200%: chips wrap, the selector value wraps below its label (T-2), the sheet opens at full height at large text, the bar moves to the end of the content when taller than 35% of the screen (T-3). Long names ("Engineering and Computer Science") wrap and are never truncated. Contrast follows the design system (≥ 4.5:1); errors use icon + text.
 
@@ -295,7 +295,7 @@ Details are checked in **dependency order: grade → system choice → track →
 | `studyPreferencesTitle` | Study preferences |
 | `systemHeading` / `gradeHeading` / `trackHeading` / `areaHeading` | Education system / Grade / Academic track / Area |
 | `systemNotDecidedYet` | Not decided yet |
-| `systemChangeLaterCaption` | You can change this later in Study preferences. |
+| `systemChangeLaterCaption` | You can change this later in Study preferences. (S03 only, not S03b) |
 | `noTrackForGrade` | {grade} has no track to choose. |
 | `trackOptionsChangedHint` / `trackOptionsChangedAnnouncement` | Your track options changed. Choose your academic track. / Track options changed. Choose your academic track. |
 | `systemClearedHint` | “Not decided yet” is only for Secondary 1. Choose your education system. |
@@ -409,3 +409,10 @@ How the approved spec was built; nothing here changes it.
 - **Tests:** the shared harness holds the gate open (`StudyGate.ready`) so that screen tests can use partial fixtures; every test of the gate, onboarding and Study preferences passes `realGate: true` and runs the real device repository on a fake storage. No fixture is an app default: the running app starts empty.
 - **Not yet verified on a physical device.** Emulator evidence is recorded in the Step 5.5 report.
 
+## 18. Corrections after Gate 2 review (21 Nov 2026)
+
+Owner-authorized corrections to the Step 5.4 build; the approved rules, catalog, persistence and routes are unchanged.
+
+- **D-3, caption:** the Education system caption "You can change this later in Study preferences." shows on **S03 only**. S03b, which is itself the Study preferences screen, does not show it (§5, §12).
+- **D-2, chips:** the choice chips keep the check icon's room in every state (design system G0-18), so choosing a grade, system or track no longer moves any chip or section. On a 393-dp phone the three grade chips now sit on two rows (Secondary 1 and 2, then Secondary 3) before and after a choice.
+- **D-1, messages:** the save-failure message ("We couldn't save your choices. Try again.") floats above Continue and Save changes (G0-19), so the student can retry at once. "Study preferences updated" belongs to the Profile screen that follows, and is cleared if Study preferences is opened again.

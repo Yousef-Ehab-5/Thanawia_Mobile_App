@@ -129,6 +129,14 @@ void main() {
       expect(storage.writes, isEmpty, reason: 'nothing is saved by opening');
     });
 
+    testWidgets('keeps the guidance on first run (D-3)', (tester) async {
+      await _start(tester, FakeStudyStorage());
+      expect(
+        find.text('You can change this later in Study preferences.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the sections come in order: grade, system, area', (
       tester,
     ) async {
@@ -508,6 +516,21 @@ void main() {
   });
 
   group('Study preferences from the Profile tab (S03b)', () {
+    testWidgets('does not repeat the onboarding caption on its own screen '
+        '(D-3)', (tester) async {
+      await _start(tester, FakeStudyStorage(_completeRecord));
+      await _openProfileTab(tester);
+      await _tap(tester, find.text('Study preferences'));
+      expect(find.byType(StudyFormScreen), findsOneWidget);
+      expect(
+        find.text('You can change this later in Study preferences.'),
+        findsNothing,
+      );
+      // The rest of the section is unchanged.
+      expect(find.text('Education system'), findsOneWidget);
+      expect(find.text('Thanaweya Amma'), findsWidgets);
+    });
+
     testWidgets('the Profile row summarizes the saved details', (tester) async {
       await _start(tester, FakeStudyStorage(_completeRecord));
       await _openProfileTab(tester);
