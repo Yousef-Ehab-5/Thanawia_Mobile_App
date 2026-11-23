@@ -2,200 +2,298 @@
 
 | | |
 |---|---|
-| Status | **PLANNING ONLY. Draft 1 (23 Nov 2026) for the owner's review.** Nothing here is approved. No code, dependency, backend change or amendment to `CLAUDE.md` or the PRD has been made. |
-| Branch | `phase-b-registration-booking-planning`, created from `phase-5-discovery-completion` (`54a9823`). Phase 5 is unchanged, unmerged and **still awaits its own final Gate 2 approval; this document is not that approval.** Local only, not pushed. |
-| Owner direction (23 Nov 2026) | Choose option C: support **annual center registration** completed in the app; **booking a place in a specific teacher's group**; **in-person and online**; **verified seat availability**; **Saved replaced by Schedule** (Home / Explore / Schedule / Profile); **confirmed booked sessions appear in Schedule**; **lecture reminders and booking-change notifications**. Ratings, reviews, experience claims and video lessons stay out. The rule against fabricated data stays. |
-| What the owner did **not** say | That fulfillment agreements or payment arrangements exist. **D1 is not confirmed** and nothing in this plan confirms it. Online payments are **out of this phase** (§8). |
-| Companion documents | Gate 1 specs `R1`–`R6` in `docs/design/screens/` · proposed amendments in `docs/decisions/phase-b-document-amendments.md` · the reference image supplied with the request (visual direction only) |
+| Status | **PLANNING ONLY. Draft 2 (23 Nov 2026).** The owner approved the **product direction and the roadmap** and decided RB-1 to RB-5, RB-7, RB-9, RB-16, RB-18 and RB-19 with the conditions in §0. **The remaining RB decisions are open (§13). D1 is open. Real bookings are disabled until fulfillment is established. The governing-document amendments are not applied and nothing is implemented.** |
+| Branch | `phase-b-registration-booking-planning`, from `phase-5-discovery-completion` (`54a9823`). **Phase 5 remains unapproved and unmerged**; this plan is not Phase 5 Gate 2 approval. Local only, not pushed. |
+| Owner direction (23 Nov 2026) | Annual center registration completed in the app; booking a place in a specific teacher's group; in person and online; verified seat availability; Saved replaced by Schedule (**Home / Explore / Schedule / Profile**); confirmed booked sessions in Schedule; lecture reminders and booking-change notifications. Ratings, reviews, experience claims and video lessons stay out. The rule against fabricated data stays. **Build and review the demo experience first, then connect real services; Books and Ordering follow Phase B.** |
+| What this plan does **not** claim | That any center agreement, fulfillment arrangement or payment arrangement exists. **D1 stays open** (§14). Online payments are outside Phase B (§8). |
+| Companion documents | Gate 1 drafts `R1`–`R6` in `docs/design/screens/` · `phase-b-document-amendments.md` (proposed, not applied) |
+
+## 0. Owner decisions of 23 Nov 2026
+
+| ID | Decision | Owner's conditions, and where they are specified |
+|---|---|---|
+| Direction and roadmap (RB-19) | **Approved:** demo experience first, then real services; Books and Ordering after Phase B | §9 |
+| RB-1 | **Approved:** registrations and bookings are confirmed **manually by center staff**, never automatically | §4 |
+| RB-2 | **Approved:** in-app staff screens. **Any operator fallback must stay authenticated, scoped and audited** | R6 §8: operator functions require an authenticated operator account (MFA), take an explicit center scope, record the reason and the source, and are never run with a service-role key from the app |
+| RB-3 | **Approved as a configurable pilot default (48 h).** Show the expiry clearly; **release expired holds even if the cleanup job is delayed** | §4.2 and §5.4: the hold end is shown everywhere; availability and every status read treat an expired hold as released **at read time**; the job only records the cancellation |
+| RB-4 | **Approved for the pilot, provided the exact deadline is shown before booking; clarify monthly renewals and courses already started** | §5A.4: the deadline is computed per booking period and shown on the group card, the summary and the review |
+| RB-5 | **Approved:** "confirm now, fee due at the center". **Confirmation and payment status stay separate** | §4.3: two independent fields; the pilot uses this policy only; the alternative "confirm after fee received" is **not** part of the pilot unless the owner approves it later (RB-5b) |
+| RB-7 | **Approved:** monthly and course bookings; **single-lecture bookings disabled by default**; **define exactly which dates and sessions each booking includes** | §5A |
+| RB-9 | **Approved:** minimal registration fields, review before submission, **no national ID** | R3 §3 |
+| RB-16 | **Approved:** a written center agreement is required before real bookings are enabled | §3, §14 |
+| RB-18 | **Approved:** online groups without a center need a designated representative | R6 §2 |
+
+**Points the owner asked to resolve in the specifications** (all resolved in this draft, pending the owner's review): (1) seat availability: §5; (2) registration correction, rejection and resubmission: §4.1; (3) booking periods: §5A; (4) demo simulation: §10; (5) what the dependencies mean: §9.
 
 ## 1. What exists today (inspected)
 
 | Area | Today | Gap for Phase B |
 |---|---|---|
 | Discovery | Home, Explore, Teacher profile, Center profile (Available classes, branch selector), Contact, Directions, onboarding, Study preferences. All on labelled **demo** data behind repository interfaces; release builds refuse demo data (DS-9). | Redesign of the two profiles (R1, R2) |
-| Data model | `Offering` (teacher, location, subject, grades, **group label**, price, slots, verification) is the closest thing to a "group". `Price` has `PriceUnit.perSession / perMonth`. `Branch`, `BranchProfile`, `CenterProfile` read models. | No academic year, **no capacity or seat count**, no registration, no booking, no start date, no course scope, no online platform field |
-| Navigation | Tabs **Home / Explore / Saved / Profile**. Saved is a placeholder (favorites planned for Phase 8). | Replace Saved with Schedule |
-| Backend and accounts | None. Phases 7 (Supabase) and 8 (accounts) are not started. | Registration and booking **need an account and a server**: seats cannot be verified or protected from overbooking on the device |
-| Notifications | None. No local or push notification package. | New dependencies (verification needed), permissions, Apple account for iOS push (D7) |
-| Admin | PRD §9: owner uses the Supabase dashboard; **no center or teacher accounts or dashboards in V1** (PRD §4, §5.3). | A minimal center-staff workflow (R6) |
-| Rules that block this today | CLAUDE.md rule 3 and PRD §5.3 (booking, notifications and dashboards are out of V1); PRD FR-4 (no seat counts without a verification record); PRD §1 positioning ("not a booking system in V1"); D1 | Amendments (see the amendments document); FR-4 is **kept** and extended, not weakened |
+| Data model | `Offering` (teacher, location, subject, grades, **group label**, price, slots, verification) is the closest thing to a group. `Price` has `PriceUnit.perSession / perMonth`. | No academic year, **no capacity or quota**, no periods, no registration, no booking, no online platform field |
+| Navigation | Tabs Home / Explore / **Saved** / Profile. Saved is a placeholder. | Replace Saved with Schedule |
+| Backend and accounts | None (Phases 7 and 8 not started). | Registration and booking need an account and a server (§9) |
+| Notifications | None. | New dependencies (verification), permissions, Apple account for iOS push (D7) |
+| Admin | PRD §9: the owner uses the Supabase dashboard; no center or teacher accounts or dashboards in V1 | A minimal center-staff workflow (R6) |
+| Rules that block this today | CLAUDE.md rule 3 and PRD §5.3; PRD §1 positioning; PRD FR-4; D1 | Amendments (summary in the amendments document, not applied). FR-4 is **kept** and extended |
 
 ## 2. Product scope of Phase B
 
-**In scope**
-1. **Annual center registration**: a student's record for one center and one academic year, completed in the app, reviewed by center staff (R3).
-2. **Booking a place in a group** of a teacher, in person (at a center branch) or online, with **verified seat availability** (R2, R4).
-3. **Registration inside booking:** a student who is not yet registered at the center can complete the registration during the booking flow; a student already registered (pending or confirmed) for that center and year **never fills the form again** (R3 §6, R4 §5).
-4. **Schedule tab** replaces Saved: confirmed booked sessions by date; pending requests shown separately and never as confirmed (R5).
-5. **Notifications:** lecture reminders and booking-change notifications (R5), promised in the UI **only where implemented**.
-6. **Center-staff workflow:** approve or reject registrations, manage and verify capacity, confirm or reject bookings (R6).
-7. **Redesigned Center and Teacher profiles** following the reference (R1, R2), *including* the registration card, tabs, group selection and booking summary.
+**In scope:** annual center registration (R3) · group booking in person and online with verified availability (R2, R4) · registration inside the booking flow, never asked twice · Schedule tab of confirmed sessions (R5) · lecture reminders and booking-change notifications (R5) · minimal center-staff workflow (R6) · redesigned Center and Teacher profiles (R1, R2) · a complete, clearly labelled **demo simulation** (§10).
 
-**Out of scope (unchanged)**: ratings, reviews, experience claims, video lessons ("Watch a sample lesson"), online payments and refunds, wallets, QR attendance, teacher self-service accounts and dashboards beyond the minimal staff workflow, chat, books and ordering (other phases), Arabic UI, web.
+**Out of scope:** ratings, reviews, experience claims, video lessons, **online payments and refunds** (§8), wallets, QR attendance, teacher self-service beyond the representative role, chat, cross-group time-conflict detection (PRD §5.3), books and ordering (after Phase B), Arabic UI, web.
 
-## 3. Principles carried over (non-negotiable)
+## 3. Principles (non-negotiable)
 
-1. **No fabricated data.** No invented seats, registrations, bookings, confirmations, fees or reminders. A number of seats is shown **only** when it is backed by a capacity verification record that is fresh (§6.2). Demo flows are isolated, labelled **Demo**, and never reach release builds.
-2. **No fake success.** An action is shown as done only after the server has accepted it. A request is "Pending", never "Confirmed", until a center decides.
-3. **Server-enforced rules.** Statuses, capacity and "who may decide" are enforced by the database and RPCs, not by the UI (CLAUDE.md rule 7, PRD FR-14).
-4. **Approval gates.** Each major screen has a Gate 1 spec before code and Gate 2 screenshots before merge.
-5. **Architecture A1** (feature-first MVVM, Riverpod, repositories behind interfaces, demo and Supabase implementations, injected clock, money in piasters, Africa/Cairo) is unchanged.
+1. **No fabricated data.** A number of seats is shown only when it is backed by a fresh verification record **and** the inventory model of §5 makes the number true. Demo flows are isolated, labelled **Demo**, and never reach release builds.
+2. **No fake success.** Done means the server accepted it. A request is `pending` until a center decides.
+3. **Server-enforced rules** (CLAUDE.md rule 7, PRD FR-14): statuses, seats, periods and "who may decide" live in the database and RPCs.
+4. **Approval gates** for every major screen (Gate 1 spec, Gate 2 screenshots).
+5. **Architecture A1** is unchanged.
+6. **No real booking is enabled for any center** until its written agreement exists and the per-center and per-group flags are switched on (RB-16, §14).
 
 ## 4. Statuses
 
-### 4.1 Registration (one per student, center and academic year)
+### 4.1 Registration (one active record per student, center and academic year)
 
-| Status | Meaning | Student sees | Seat effect |
-|---|---|---|---|
-| *(none)* | Never submitted | "Not registered" and the registration action | none |
-| **pending** | Submitted; waiting for the center | "Registration pending" | none |
-| **confirmed** | The center approved it | "Registered for {year}" | none |
-| **rejected** | The center declined it, with a reason | "Registration not approved" + reason + contact | releases any booking waiting on it |
-| **canceled** | Withdrawn by the student or by the center | "Registration canceled" | cancels bookings that depend on it |
-| *(derived)* **expired** | The academic year has ended | "Registered for {past year}" and a new-year action | none |
+Statuses (as approved): **pending, confirmed, rejected, canceled**; *expired* is derived when the year ends. A **correction flag** and **versions** support corrections without adding statuses.
 
-Transitions: `submit → pending`; `pending → confirmed | rejected | canceled`; `confirmed → canceled`. `rejected` and `canceled` are final for that record; the student may submit a **new** registration if the center is still open (one active record per student, center and year, enforced by a partial unique index).
-
-### 4.2 Booking (one per student and group, per scope and period)
-
-| Status | Meaning | Student sees | Seat effect |
-|---|---|---|---|
-| **pending** | Requested; **holds a seat** until the center decides or the hold ends (default 48 h, RB-3) | "Awaiting confirmation" | holds 1 seat |
-| **confirmed** | The center confirmed; sessions appear in Schedule | "Confirmed" | consumes 1 seat |
-| **rejected** | The center declined, with a reason; or the registration it depends on was rejected | "Not confirmed" + reason | releases the seat |
-| **canceled** | By the student (allowed window, RB-4), by the center (with a reason), or **automatically when a pending hold times out** (reason "no decision in time") | "Canceled" + who and why | releases the seat |
-| *(derived)* **completed** | The booked period has ended | in a "Past" list | none |
-
-Transitions: `request → pending`; `pending → confirmed | rejected | canceled`; `confirmed → canceled`. **A booking can be confirmed only when the student's registration for that center and year is `confirmed`** (checked by the server at confirmation). A booking may be *requested* while the registration is `pending` (it then waits and is shown as "Awaiting registration approval"); if the registration is rejected or canceled, the booking is rejected or canceled with that reason.
-
-### 4.3 Fees and confirmation (no payment processing)
-
-Fees are **collected by the center outside the app** in this phase. The app records a **fee status** set only by center staff:
-
-| Fee status | Meaning | Rule |
+| Status | Meaning | Student sees |
 |---|---|---|
-| `not_applicable` | The center charges no registration fee | none |
-| `due` | A fee is required and not yet marked received | Shown as "Fee due at the center: EGP X" |
-| `received` | Staff marked it received (date, by whom) | Shown as "Fee received at the center on {date}" |
+| *(none)* | Never submitted | "Not registered" |
+| **pending** | Submitted; waiting for the center | "Registration pending" (with "Correction requested" when the flag is set) |
+| **confirmed** | Approved by center staff | "Registered for {year}" |
+| **rejected** | Declined, with a reason | "Registration not approved" + reason |
+| **canceled** | Withdrawn by the student, or by the center with a reason | "Registration canceled" |
 
-Each **center chooses one policy** (decision RB-5, proposed default **A**):
-- **A, confirm now, fee due at the center:** the registration can be confirmed while the fee is `due`; the student is told to pay at the center. Simplest, no money flow in the app.
-- **B, confirm after the fee is received:** the registration stays `pending` ("Awaiting fee") until staff mark it `received`, then staff confirm. Safer for the center, slower for the student.
+**Duplicates are impossible:** a partial unique index allows only one `pending` or `confirmed` record per student, center and year; the server also refuses a second submit ("You're already registered").
 
-The app **never** says "paid" unless staff marked `received`, and never takes money. Booking prices (per session, month or course) are **information**: confirmation reserves the seat; payment is arranged with the center. Online payments are a later, separate phase (§8).
+**Viewing and correcting a pending application** (decision for the owner's review, RB-21):
+1. **View:** the student opens the application at any time (R3d): every submitted value, the version, the dates, the status.
+2. **Edit while pending:** the student may edit any field; **each save creates a new version** (v1, v2 …) and keeps the status `pending`. Staff are notified that the application was **updated**. The decision always records **which version** it decided; if a student saves while staff are deciding, the server refuses the decision on the old version ("This application was updated. Review the latest version.") so nothing is approved or rejected on stale data.
+3. **Return for correction:** staff may **return an application for correction** with a message. This sets the **correction flag** (status stays `pending`); the student is notified, edits and presses **Resubmit for review**, which clears the flag and notifies staff. While the flag is set staff cannot confirm (they may still reject or cancel).
+4. **Cancel:** the student may withdraw a pending application (status `canceled`); a new application can then be submitted.
+5. **Rejection is final for that record.** The student sees the reason. **Resubmission** creates a **new application** prefilled from the rejected one for correction and review, linked to it (`previous_registration_id`), allowed while the registration window is open and while the number of applications for that center and year is below a limit (default **3**, configurable, RB-21); after that "Contact the center". The rejected record stays in the history; the duplicate rule is unaffected because a rejected record is not active.
+6. **Corrections after confirmation:** the student may edit **contact fields** (phones, school, note) directly (versioned, the center sees the change); **name, grade, system and track** are corrected through **Request a correction** (a message with the proposed values) that **staff apply** with an audit entry and a notification to the student (R6 §4.1).
+7. **Cancel a confirmed registration:** allowed; the effect on bookings is shown before confirming (plan §4.2).
 
-## 5. Seat availability and overbooking prevention
+### 4.2 Booking (one per student, group and **booking period**)
 
-### 5.1 What "verified seat availability" means
-- Each group has a **capacity** entered by authorized staff, with a **verification record** (who, when, how).
-- A seat count is displayed **only** while that record is fresh (default **14 days**, RB-11). After that the card says **"Seat availability not confirmed. Ask the center."** and booking is **disabled** for that group (the safe default).
-- `seats left = verified capacity − (confirmed bookings + pending bookings whose hold has not ended)`. It is **derived**, never stored as a second copy (ADR-001), and computed by the server inside a function that also enforces the rules.
-- A full group shows **"Full"** and cannot be booked. No waitlist in the first release (RB-6).
+Statuses: **pending, confirmed, rejected, canceled**; *completed* is derived when the period has ended; *expired hold* is derived at read time (below).
 
-### 5.2 How overbooking is prevented (server side, defence in depth)
-1. **One RPC to request a booking** (`request_booking`), running in a single transaction that **locks the group row** (`SELECT … FOR UPDATE`), re-reads capacity and the current seat consumers **under the lock**, checks the rules (group open, capacity record fresh, no duplicate booking, registration state), and only then inserts. Two simultaneous requests for the last seat are serialized: exactly one wins.
-2. **Confirmation re-checks under the same lock** (`decide_booking`), so staff cannot confirm more than the capacity even with stale screens.
-3. **Capacity changes are guarded:** capacity cannot be lowered below the seats already consumed.
-4. **Constraints as the last line:** a partial unique index prevents the same student holding two active bookings for the same group, scope and period; a constraint trigger rejects an insert that would exceed capacity even if a future code path bypassed the RPC.
-5. **Holds expire** (default 48 h): availability treats expired holds as free **at read time**, so correctness does not depend on a scheduled job; a job (`pg_cron`, or an Edge Function if cron is unavailable) then records the cancellation and notifies the student.
-6. **Idempotency:** each request carries a client-generated key (unique per user), so a retry after a network failure never double-books.
-7. **Tests:** a concurrency test fires N parallel requests for K seats and requires exactly K successes; RLS tests prove students cannot write statuses or read others' rows; property tests cover every status transition; the app test fakes cover the "someone took the last seat" response (R4 §8).
+| Status | Meaning | Seat effect |
+|---|---|---|
+| **pending** | Requested; **holds a seat in that period** until a center decides or the hold ends | holds 1 |
+| **confirmed** | Confirmed by center staff; the period's sessions appear in Schedule | consumes 1 |
+| **rejected** | Declined with a reason, or its registration was rejected or canceled | releases |
+| **canceled** | By the student (inside the deadline, §5A.4), by the center (reason shown), or by hold expiry | releases |
 
-The client never decides availability: it shows what the server last returned and handles a "just filled" answer gracefully.
+**Holds (RB-3):** the hold ends at the **earlier** of *request time + hold hours* (default 48, configurable per center within 12–72) and *the period's join deadline*. The **end time is shown** on the group summary, the review, the result and the booking details ("Held until Mon 7 Dec, 6:00 PM"). **An expired hold is released at read time:** availability and every status read treat it as free and show it as "Expired", **whether or not the cleanup job has run**; staff cannot confirm an expired hold ("This request expired"); the job (cron, or a scheduled function) afterwards records `canceled (reason: hold expired)` and notifies the student. Correctness never depends on the job.
 
-## 6. Backend changes (outline; detailed design belongs to Phase 7 and step B7)
+**Registration dependency:** a booking can be confirmed only when the student's registration for that center and year is `confirmed`. It may be *requested* while the registration is `pending` (shown as "Awaiting registration approval"). If the registration is rejected or canceled, the booking is rejected or canceled with that reason. For an online group without a center (RB-18) the group's record says whether registration is required.
 
-New tables (names provisional): `academic_years`; `center_registration_settings` (per center and year: open window, fee amount and policy, required fields, text shown to students); `registrations` (student, center, year, status, fee status, form snapshot, decided by/at, reason); `class_groups` (extends or wraps an offering: capacity, scope, billing unit, start/end dates, `accepts_bookings`, online platform and joining method); `capacity_verifications`; `group_sessions` (derived occurrences, or generated on demand, in Africa/Cairo); `bookings` (student, group, scope, period or session date, status, hold expiry, idempotency key, reason, decided by/at); `booking_events` and `registration_events` (insert-only audit trail); `notification_outbox`, `device_tokens`, `reminder_preferences`; `staff_roles` extended with a **center scope**.
+### 4.3 Fees: confirmation and payment status are separate (RB-5)
 
-New RPCs (all `SECURITY DEFINER` with a fixed `search_path`, input validation, no raw SQL from clients): `submit_registration`, `cancel_registration`, `decide_registration`, `mark_registration_fee`, `request_booking`, `cancel_booking`, `decide_booking`, `set_group_capacity`, `group_availability`.
+Two independent fields: **`status`** (the table above) and **`fee_status`** (`not_applicable`, `due`, `received`). **Pilot policy: confirm now, fee due at the center.** A registration or booking is confirmed on the center's decision alone; the fee field is information that staff update when they receive money **outside the app**. The app shows "Fee due at the center: EGP X" and "Fee received at the center on {date}" (only when staff set it), **never "paid" otherwise**, and never takes money. No status is derived from the fee. The alternative "confirm after the fee is received" is **not in the pilot**; it needs a new owner decision (RB-5b) because it would link the two fields. Booking prices (per lecture, month or course) are information; payment is arranged with the center.
+
+## 5. Seat availability (resolves owner point 1)
+
+### 5.1 The problem
+A capacity number, even verified, does not prove availability: students may enroll **directly or offline**, through **other channels**, and staff may change things. Showing "8 seats left" would then be false. The app therefore shows a **count only for a pool that Thanawia can account for completely**.
+
+### 5.2 Two inventory models (per group and booking period; the center chooses in its agreement)
+
+**Model Q: Thanawia seat quota (proposed default).**
+- The center **allocates a quota of N seats per booking period to Thanawia**, in the written agreement and in the staff screen (`thanawia_quota`). Direct, phone, walk-in and other-channel enrollments are **outside** this allocation by definition; they never reduce it and the app never tries to count them.
+- `seats available through Thanawia = quota − (confirmed Thanawia bookings + live holds)`.
+- **What is shown:** "**{n} seats available through Thanawia**" (never "seats left in the class", never the center's total). When it reaches 0: "**No seats left through Thanawia**" with **Contact center** (the center may still have places through other channels; the app does not say the class is full).
+- Staff may raise the quota at any time and lower it **down to the seats already consumed**, never below; each change is recorded (who, when, old and new value) and is the quota's **verification record**.
+
+**Model S: shared inventory (optional, only after the owner approves it, RB-20).**
+- One pool for all channels. **Every non-Thanawia enrollment must be recorded in the staff screen** ("Record direct enrollment": a count or a roster entry, date, reason). `seats left = capacity − (direct enrollments + confirmed Thanawia bookings + live holds)`.
+- The center total is shown (as "{n} seats left in this class") **only while the inventory has been reconciled**: staff confirm "all direct enrollments are recorded" (an **inventory check**) within **7 days**. Otherwise: "Seat availability not confirmed" and booking is disabled.
+- Reductions of capacity are refused below enrollments plus holds; every change is audited.
+
+**Both models:** a number is shown only with a **fresh verification** (quota confirmation within 14 days in Model Q, inventory check within 7 days in Model S, RB-11); otherwise "Seat availability not confirmed", booking disabled, **Contact center** offered. The count is always labelled "as of {time loaded}" and re-checked by the server at submit.
+
+### 5.3 What the student sees
+
+| Situation | Model Q | Model S |
+|---|---|---|
+| Fresh, seats remain | "{n} seats available through Thanawia" | "{n} seats left" |
+| Fresh, none remain | "No seats left through Thanawia" + Contact | "Full" |
+| Not fresh | "Seat availability not confirmed" | same |
+| Booking closed, ended, or not enabled | the reason | the reason |
+
+### 5.4 Overbooking prevention (server side, per booking period)
+1. **`request_booking`** runs in one transaction: it **locks the booking-period row** (`SELECT … FOR UPDATE`), re-reads the quota or capacity, the consumers and the holds (treating expired holds as free), checks the rules (group open, period joinable, verification fresh, no duplicate or overlapping booking, registration state) and only then inserts. Two requests for the last seat are serialized: exactly one wins.
+2. **`decide_booking`** re-checks under the same lock; a stale screen cannot overbook; an **expired hold cannot be confirmed**.
+3. **Quota, capacity and direct-enrollment changes** take the same lock and are refused if they would leave consumed seats above the new limit.
+4. **Constraints:** a partial unique index (one active booking per student, group and period), an **exclusion constraint** against overlapping periods of the same group for one student, and a constraint trigger that rejects an insert exceeding the quota or capacity.
+5. **Idempotency keys** make a retry after a lost response safe.
+6. **Tests:** a concurrency test (N parallel requests, K seats, exactly K successes, also with confirmations and capacity edits racing), RLS tests, transition property tests, hold-expiry tests **with the cleanup job disabled**, and app tests for "someone took the last seat".
+
+## 5A. Booking periods (resolves owner point 3 and RB-7)
+
+### 5A.1 A seat is reserved for a **booking period**
+A group offers **booking periods**, published by the center (`group_periods`), each with a **kind**, exact dates and its own quota or capacity. **A seat belongs to one period.** Availability, duplicate checks and overlap checks always use the period.
+
+| Kind | What it is | Pilot |
+|---|---|---|
+| **Month** | One calendar month: the sessions of the group that fall between the 1st and the last day of that month | **Enabled** |
+| **Course** | One defined course: first session to last session, with an explicit list | **Enabled** |
+| **Single lecture** | One session on one date, from a separate **drop-in quota** | **Disabled by default**; the center enables it per group; the drop-in quota is separate, so period bookings and drop-ins never share a count |
+
+### 5A.2 Exactly which dates and sessions a booking includes
+- A period has an **explicit session list** generated from the group's weekly slots in **Africa/Cairo**, within the period's start and end dates, **minus session exceptions** staff record (holidays, canceled sessions) **plus added make-up sessions**. The list is stored with the period.
+- The booking **includes every session on that list as it stands when the booking is confirmed**. The review and the booking details show the **count, the first and last dates, and the full list** ("8 sessions: Sun 6 Dec, Tue 8 Dec, …").
+- If staff later change a session (cancel, move, add), the change is applied to confirmed bookings, the student is **notified** (R5), the Schedule updates, and the booking's price is unchanged; the app does not handle refunds or credits (arranged with the center).
+- A **monthly** booking covers only that month's sessions; the next month is a different period and a different booking.
+
+### 5A.3 Joining, renewals and overlap
+- **Joining deadline:** each period has `joinable_until`, default the **first session's start**. After it, the period is "Booking closed". A center may set a later date to allow late joining; the review then states "You join {n} of {m} sessions" and the center must publish the price for that case (no automatic proration). Pilot default: late joining **off**.
+- **Renewals:** there is **no automatic renewal**. A month's **next period opens for booking** at `opens_at` (default 14 days before it starts) as a new booking request, with a **Renew** shortcut for a student with a confirmed booking in the current period. Pilot default: **no renewal priority** (first requests first); a short priority window for current students is an option for the owner (RB-22).
+- **Overlap rules** (server): one active booking per student, group and period; **no two active bookings of the same group for one student with overlapping dates** (for example a month and a course covering the same days); bookings in **different groups** may overlap in time (cross-group conflict detection is out of scope, PRD §5.3).
+- **Availability and every check use the applicable period:** a full January does not affect December; a drop-in never consumes period seats.
+
+### 5A.4 Cancellation (RB-4) and its exact deadline
+- **Pending request:** the student may cancel at any time (the hold is released).
+- **Confirmed booking, in the app, per period:** until **24 hours before that period's first session** (the **exact date and time is computed and shown** on the group summary, the review and the booking details: "You can cancel in the app until Sat 5 Dec, 4:00 PM"). If the first session is moved, the deadline moves and the student is told.
+- **Monthly renewals:** each month's booking is separate. Cancelling the **next** month's booking before its own deadline does not touch the current month. **Once a period has started, it cannot be cancelled in the app** ("Contact the center"); other months are unaffected.
+- **Courses already started:** cannot be cancelled in the app; before the start, the 24-hour rule applies.
+- **Single lecture (when enabled):** until 24 hours before that session.
+- **After the deadline:** only the center can cancel (staff action, reason required). **Refunds, credits and fees are not handled in the app** and the screens say so. A center may set a **longer** deadline, never a shorter one than the pilot rule without the owner's approval.
+
+## 6. Backend changes (outline; detailed design in step B7)
+
+New tables (names provisional): `academic_years`; `center_registration_settings` (window, fee amount, text, hold hours, attempt limit, enabled flag); `registrations`, `registration_versions`, `registration_events`; `class_groups` (offering extension: scope kinds allowed, online platform and joining method, `inventory_model` Q or S, `accepts_bookings`, `requires_registration`); **`group_periods`** (kind, start and end, `joinable_until`, `opens_at`, `thanawia_quota` or `capacity`, `drop_in_quota`) with **`period_sessions`** and **`session_exceptions`**; `quota_verifications` and `inventory_checks` (who, when, value); `direct_enrollments` (Model S only: count or roster entry, date, reason, who); `bookings` (student, group, period, status, hold end, idempotency key, reason, decided by/at), `booking_events`; `notification_outbox`, `activity_items`, `device_tokens`, `reminder_preferences`; `staff_roles` with a **center scope** (and group scope for representatives).
+
+New RPCs (`SECURITY DEFINER`, fixed `search_path`, validated input, no raw SQL from clients): `submit_registration`, `edit_registration` (new version), `resubmit_registration`, `cancel_registration`, `decide_registration` (names the version), `return_for_correction`, `apply_correction`, `request_booking`, `cancel_booking`, `decide_booking`, `set_period_quota`, `record_direct_enrollment` (Model S), `record_inventory_check`, `set_session_exception`, `period_availability`, plus the audited `operator_*` functions of R6 §8.
 
 ### 6.1 Access control (RLS summary)
 
 | Who | May | May not |
 |---|---|---|
-| Guest | Read published listings and `group_availability` (seat count only when verified and fresh) | See any registration, booking or student data |
-| Student (signed in) | Read and cancel **only their own** registrations, bookings, preferences and notifications; call the submit/request RPCs | Write any status column directly; read another student; decide anything |
-| Center staff (`staff_roles` with `center_id`) | Read registrations and bookings of **their center only**; decide them through RPCs; set and verify capacity; mark fees | Read another center's data; change a decided status except through allowed transitions; grant roles |
-| Teacher representative (RB-18, optional) | Same as staff but only for named teacher groups | Anything outside those groups |
-| Operator (owner) | Dashboard access with MFA for corrections; every change audited | Use the service-role key in the app or repo |
+| Guest | Read published listings and `period_availability` (only a count that is allowed to be shown) | See any registration, booking or student data |
+| Student (signed in) | Read and edit-through-RPC **only their own** registrations, bookings, preferences and notifications | Write any status column directly; read another student; decide anything |
+| Center staff (`staff_roles` with `center_id`) | Read registrations and bookings **of their center**; decide through RPCs; manage quota, sessions and direct enrollments; mark fees | Read another center; change a decided status outside the allowed transitions; grant roles |
+| Representative (RB-18) | The same, but only for **named groups** | Anything outside them |
+| Operator (owner) | Audited `operator_*` functions in an authenticated session with MFA, **scoped to a named center**, each recording reason and source | Direct table edits; the service-role key in the app or repository |
 
-Staff roles are granted **only** through the table, never through sign-up or client code (CLAUDE.md rule 7). Students' contact details are visible to a center **only** through the registration form they chose to submit, with the consent shown in R3.
+Roles are granted only through `staff_roles` (CLAUDE.md rule 7). Students' contact details are visible to a center only through the registration they submitted, with the consent of R3.
 
 ### 6.2 Data protection
-Students are minors in most cases. The registration form collects the minimum (R3 §3), shows what is shared and with whom, requires a parent or guardian contact for under-18 students, supports **account deletion** (personal data removed; booking and seat history kept only in anonymized form), and needs a **privacy policy review** before any real data is collected (RB-9). This plan is not legal advice.
+Minimum data, consent text with version and time, parent or guardian contact for under-18 students, account deletion (personal fields removed, anonymized history kept for counts), and a **privacy-policy review before any real data is collected** (RB-9). This plan is not legal advice.
 
-## 7. Minimum center and admin workflow (summary; full spec in R6)
+## 7. Center-staff workflow (summary; full spec in R6)
 
-Centers do not have accounts today. The minimum needed for the product to work is a **role-gated center-staff mode** with three queues: **Registrations** (approve, reject with reason, mark fee), **Bookings** (confirm, reject with reason, cancel), and **Groups and capacity** (set and verify capacity, open or close a group, see the roster). Proposed default (RB-2): these are **in-app screens behind `staff_roles`** (no web platform), hidden from everyone else; as a **pilot fallback** the operator can act on a center's behalf through audited SQL functions in the Supabase dashboard (never direct table edits). This amends PRD §5.3's "no center dashboards" and §9; it is the smallest workflow that lets a request ever become confirmed.
+Role-gated in-app **Staff** area: **Registrations** (approve, reject, return for correction, apply correction, mark fee), **Bookings** (confirm, reject, cancel), **Groups and periods** (quota or capacity, inventory checks, direct enrollments in Model S, session exceptions, open or close). Decisions are manual (RB-1). The operator fallback is authenticated, scoped and audited (§0, R6 §8). This amends PRD §5.3 and §9 only as far as R6 describes.
 
 ## 8. Online payments are separate
+Not in Phase B. Only the fee **status** is recorded (§4.3). A later "Payments" phase would need a provider and merchant account, refunds and receipts, a payment state machine **next to** the existing statuses (not inside them), reconciliation, and legal and tax advice. The separation of `status` and `fee_status` is designed so that this can be added **without changing any approved status**.
 
-Not in Phase B. The first release records **fee status only**. A later phase ("Payments") would need: a payment provider and Egyptian merchant account, refunds and receipts, PCI scope decisions, a payment state machine added next to the booking statuses, reconciliation, and legal and tax advice. Booking and registration statuses are designed so that "payment received" can be added as a condition **without changing the existing statuses** (a new fee/payment status next to them, §4.3).
+## 9. Steps, dependencies and order (resolves owner point 5)
 
-## 9. Steps, sizes and order
+### 9.1 What "B7 and later need Phase 7 and Phase 8" means
 
-Sizes: S ≈ days, M ≈ 1–2 weeks, L ≈ 3+ weeks, for one developer plus review gates (estimates, not commitments).
+| Prerequisite | What it provides | Which Phase B work needs it |
+|---|---|---|
+| **Phase 7: backend foundation** | A Supabase project (dev and later production), the migration pipeline and CLI (needs the owner's approval), the `supabase_flutter` dependency (needs verification and approval), the **base schema** (centers, branches, teachers, offerings, schedule slots, verification records, audit log, `staff_roles`) with public-read RLS, the Supabase listings repository, git-ignored configuration, and a database test harness | **B7** adds the registration, booking, period and quota tables and RPCs **on top of** these tables (foreign keys to centers, offerings and `staff_roles`, the same migration and test pipeline, the same verification records). Without them B7 has nothing to attach to |
+| **Phase 8: accounts** | Sign-up and sign-in (email and password, email verification, reset), sessions, the profile and student record, `auth.uid()` for RLS, the sign-in gate in the app, account deletion | **B7** (registrations and bookings belong to a user and every RLS rule uses `auth.uid()`), **B8** (staff are signed-in users with a role), **B9** (device tokens and notifications belong to a user), and the **sign-in step** of the registration and booking flows |
+| **D7 and an Apple Developer account** | iOS push (APNs), cloud macOS builds | **B9** push on iOS |
+| **Dependency approvals** | A local-notifications package, a timezone package, a push service plugin, each verified under CLAUDE.md rule 5 | **B9** (and the verification research can happen earlier, as documents only) |
+| **RB-16 written agreements** | A signed agreement per pilot center | **B10** and enabling any real booking |
 
-| Step | Content | Specs | Depends on | Size |
+### 9.2 What can proceed before them
+**B1 to B6** need **none** of the above: domain models, pure rules (statuses, seat math for both models, periods and session lists, deadlines), repository **interfaces**, **Demo implementations**, all screens R1 to R5 and the **staff screens R6 on demo data**, the **demo simulation** (§10), the Schedule tab, the pure reminder-planning rules and their in-app preview, and a **shared repository contract test suite** that the Supabase implementations must later pass. Also possible without Phase 7 or 8, as **documents only**: the SQL design (DDL, RLS policies, RPCs) and the database test plan, and the dependency-verification research. **Nothing in B1 to B6 sends anything real, schedules a real notification or needs an account.**
+
+### 9.3 Steps (sizes are estimates, not commitments)
+
+| Step | Content | Specs | Needs | Size |
 |---|---|---|---|---|
-| **B0** | This planning and Gate 1 specs, amendments proposed | R1–R6, amendments | Owner direction | done when approved |
-| **B1** | Domain models, pure rules (statuses, seat math, session generation, fee policy), repository **interfaces**, **Demo** implementations (labelled, isolated), unit tests | R3 §4, R4 §6, plan §4–5 | B0 approved | M |
-| **B2** | Navigation: Saved → Schedule tab (empty and signed-out states), route and l10n changes, favorites relocated (RB-13) | R5 §2 | B0 | S |
-| **B3** | Center profile v2: tabs, registration card, class cards, sticky action (UI on Demo data) | R1 | B1, Gate 0 amendment for new components | M |
-| **B4** | Teacher profile v2: In person / Online, group selection, booking summary, sticky "Book your seat" | R2 | B1, B3 components | M |
-| **B5** | Registration flow and booking flow screens (on Demo data, with sign-in gate stub) | R3, R4 | B3, B4 | L |
-| **B6** | Schedule tab content, local lecture reminders (dependency verification: local notifications, timezone) | R5 | B1, B2 | M |
-| **B7** | Backend: migrations, RLS, RPCs, concurrency and RLS tests, Supabase repositories for B1 interfaces | plan §5–6 | Phase 7 foundation, Phase 8 auth | L |
-| **B8** | Center-staff workflow | R6 | B7 | L |
-| **B9** | Booking-change notifications: in-app activity list, then push (FCM, APNs) | R5 §5 | B7, D7, Apple account | M |
-| **B10** | Hardening and **pilot readiness**: end-to-end tests, accessibility, device matrix, written agreement with each pilot center, privacy review | all | B8, B9 | M |
+| **B0** | Planning and Gate 1 specs; amendments proposed | R1–R6 | Owner direction | in progress |
+| **B1** | Domain models, pure rules (statuses, both seat models, periods and sessions, deadlines, hold expiry at read time), repository **interfaces**, **Demo implementations**, contract test suite | plan §4–5A | B0 approved | M |
+| **B2** | Navigation: Saved → Schedule, route and l10n changes, favorites relocation (RB-13) | R5 §2 | B0 | S |
+| **B3** | Center profile v2 (tabs, registration card, class cards) on demo data | R1 | B1, Gate 0 components | M |
+| **B4** | Teacher profile v2 (format, group selection, period and deadline summary) on demo data | R2 | B1, B3 | M |
+| **B5** | Registration and booking flows on demo data, with the **demo simulation** controls | R3, R4 | B3, B4 | L |
+| **B6** | Schedule tab, reminder planning rules and in-app preview, activity list, demo staff screens | R5, R6 (demo) | B1, B2, B5 | M |
+| **Gate** | **Demo review by the owner** (Gate 2 screenshots, emulator walk-through of the whole journey in demo mode) | all | B6 | S |
+| **B7** | Backend: migrations, RLS, RPCs, concurrency and RLS tests, Supabase repositories passing the contract suite | plan §5–6 | **Phase 7, Phase 8** | L |
+| **B8** | Real staff workflow connected | R6 | B7 | M |
+| **B9** | Real notifications: local reminder adapter, in-app activity, push | R5 §5 | B7, D7, Apple account, dependency approvals | M |
+| **B10** | Hardening and **pilot readiness**: end-to-end tests, accessibility, device matrix, **written agreement with each pilot center**, privacy review, per-center enabling | all | B8, B9, §14 | M |
 
-**Proposed order against the existing roadmap (owner decision RB-19):** Phase 5 closes → **B1–B6 on Demo data** (as Milestone 1 was) → Phase 7 backend (with B7) → Phase 8 accounts (without favorites first) → **B8, B9** → Phase 9 data workflow → B10 → Phase 11–12. **Books (Phase 6) and Ordering (Phase 10)** move after Phase B unless you decide otherwise. Nothing in B1–B6 submits anything real: demo flows are labelled and release builds still refuse demo data.
+**Approved order:** Phase 5 closes → **B1–B6 (demo)** → owner demo review → Phase 7 (with B7) → Phase 8 → B8, B9 → Phase 9 → B10 → Phases 11–12. **Books (Phase 6) and Ordering (Phase 10) follow Phase B.**
 
-## 10. Demo flows (prototype data) without fake transactions
+## 10. Demo simulation (resolves owner point 4)
 
-- Demo repositories run an **in-memory state machine** so every screen and state can be reviewed (pending, confirmed, rejected, canceled, full, not confirmed).
-- Every demo screen carries the **"Demo" label**, and a submission ends in a **"Demo only: nothing was sent to a center"** result, never a confirmation presented as real. Reminders and notifications are **not scheduled** for demo bookings.
-- Demo capacity is fictional and flagged `isDemo`; the same release guard and policy tests apply; no real phone numbers or fees.
+The **complete** journey is demonstrable **locally**: sign-in stub → registration (form, review, submit) → pending → simulated decision → booking (group, period, review, submit) → pending → simulated decision → Schedule with sessions → reminder preview → cancellation, rejection, hold expiry, correction request and resubmission.
+
+- **Local simulation only.** The demo repositories (`DemoRegistrationRepository`, `DemoBookingRepository`, `DemoScheduleRepository`, `DemoNotificationService`) keep state **in memory** (debug builds may keep it in a clearly named demo store on the device). They import **no network, Supabase or messaging code**; a policy test fails the build if they do.
+- **Visible everywhere.** Every demo screen carries a **Demo** banner: "**Demo simulation: nothing is sent and no money is collected.**" Demo registrations, bookings and sessions carry the **Demo** chip; the result screens say "**Demo only: nothing was sent to a center.**"
+- **Simulated decisions** come from a **Demo controls** panel (available only in debug and demo builds, labelled): confirm, reject with a reason, request a correction, cancel by the center, expire a hold, change a session, advance the demo clock. They exist so that every status and state can be reviewed; they are **not** a staff tool and are unreachable in release builds (guarded by `kReleaseMode`, the existing release guard and tests).
+- **No real notifications.** The demo `NotificationService` **never calls the operating system**. Reminders and booking-change notifications appear as **in-app "Demo notification" items** (Activity and a preview banner), never as phone notifications.
+- **No money.** No payment screen, field, button or flow exists; fees appear as labelled demo text.
+- **Isolation:** `isDemo` on every record; release builds refuse demo repositories (DS-9); demo records can never be synced; demo Schedule items never schedule reminders.
 
 ## 11. Risks
 
 | Risk | Mitigation |
 |---|---|
-| Promising something no center honors | No booking is enabled for a center without a written agreement (RB-16) and a per-center feature flag |
-| Stale or wrong seat counts | Verified capacity with freshness; "not confirmed" state disables booking; derived counts under lock |
-| Centers do not respond | Hold expiry (RB-3), SLA reminder to the operator, clear "pending" copy, Contact button always available |
-| Minors' personal data | Minimum fields, consent text, deletion, privacy review before launch |
-| Scope growth (staff tool, notifications, payments) | Minimal staff workflow only; payments excluded; each step gated |
-| Notification delivery limits (OS battery rules, iOS needs an Apple account) | Local reminders first; in-app activity list as the reliable record; push after D7 |
-| Complexity of per-session seats for single-lecture bookings | Per-group flag, default off; a separate seat quota for drop-ins (RB-7) |
+| Promising something no center honors | No real booking without a written agreement (RB-16) and per-center and per-group flags; demo only until then |
+| Wrong seat counts | Model Q counts only Thanawia's own allocation; Model S shows a total only when reconciled; freshness rules; "not confirmed" state |
+| Centers do not respond | Hold expiry shown and released at read time, SLA reminder to the operator, Contact always available |
+| Minors' personal data | Minimum fields, consent, deletion, privacy review before real data |
+| Scope growth | Minimal staff workflow, no payments, gated steps |
+| Notification delivery limits | In-app activity is the reliable record; local reminders first; push after D7 |
+| Period and session complexity | Explicit stored session lists; exceptions are staff actions with notifications; single lecture off by default |
 
-## 12. Decisions needed from the owner
+## 12. Gate and approvals
 
-The full list, with proposed defaults, is in **§13**. Until they are answered, B1 can start only after you approve the plan and the amendments; B7 and later cannot start without RB-1 to RB-5, RB-9 and RB-16.
+Every major screen R1 to R6 needs its Gate 1 approval before code. B1 may start only when the owner approves **this plan, the remaining RB decisions (§13), and the governing-document amendments**. B7 onward additionally need §9.1.
 
-## 13. Fulfillment and product decisions (RB-1 to RB-19)
+## 13. Decisions
 
-`RB-n` decisions belong to registration, booking and Schedule. **D1 (book fulfillment) is unchanged and still open.** None of these is decided; the proposed default is what I would build if you accept it.
+### 13.1 Decided by the owner (23 Nov 2026): see §0
+RB-1, RB-2, RB-3, RB-4, RB-5, RB-7, RB-9, RB-16, RB-18, RB-19 and the roadmap.
 
-| ID | Decision | Proposed default | Needed by |
-|---|---|---|---|
-| **RB-1** | Who confirms registrations and bookings | **Center staff, manually.** Never automatic. | B1 |
-| **RB-2** | Staff tooling | **In-app staff mode behind `staff_roles`** (R6); operator fallback through audited SQL functions for the first pilot | B8 |
-| **RB-3** | How long a pending booking holds a seat | **48 hours**, then auto-cancel with notification; registrations do not expire but the operator is reminded after 72 h | B1 |
-| **RB-4** | Cancellation by the student | Pending: any time. Confirmed: up to **24 h before the first session of the period**; later, contact the center. No refunds handled in the app. | B1 |
-| **RB-5** | How a registration fee affects confirmation | **Policy A:** confirm now, fee due at the center, per-center switch to **B** (confirm after fee received). No payment in the app. | B1, B8 |
-| **RB-6** | Waitlist when a group is full | **None** in the first release ("Full") | B4 |
-| **RB-7** | Booking scopes at launch | **Monthly package and full course** at launch; **single lecture** modeled but enabled **per group**, default **off** | B1 |
-| **RB-8** | Academic year and registration window | A center-defined year (for example 2026–2027) with open and close dates; one registration per center and year | B1 |
-| **RB-9** | Registration form fields and consent | Student name, grade/system/track and area (from Study preferences), parent or guardian name and phone (required under 18), optional student phone, optional school, optional note; **no national ID, no photo**; explicit consent to share with that center. Privacy review before real data | B5 |
-| **RB-10** | Who may register and book | **Signed-in users only** (email and password, PRD FR-9); a parent may act for a student; guests browse freely | B5 |
-| **RB-11** | When a seat count may be shown | Only with a capacity verification **newer than 14 days**; otherwise "Seat availability not confirmed" and booking disabled | B1 |
-| **RB-12** | Notification channels | **Local lecture reminders** (default 1 hour before, options 30 min / 3 h / off) in B6; **booking-change notifications** as an in-app activity list plus push in B9 | B6, B9 |
-| **RB-13** | Where favorites live now that Saved is replaced | **Profile → "Saved teachers and centers"** (Phase 8); the bookmark on profiles stays hidden until then | B2 |
-| **RB-14** | What Schedule shows | **Confirmed** sessions only on the calendar list; **pending** requests in a separate "Awaiting confirmation" section; rejected and canceled in "Past and canceled" | B2 |
-| **RB-15** | Registering on behalf of a student | One account holder may mark "I am the student" or "I am the parent"; one student profile per account in this phase | B5 |
-| **RB-16** | Pilot centers and written agreements | **No center is enabled** until it has agreed in writing to honor confirmed bookings, answer within a stated time and keep capacity current. A per-center `registration_enabled` and per-group `accepts_bookings` flag enforce this. **This is the fulfillment agreement D1 stands for; it does not exist yet.** | B10 |
-| **RB-17** | Problem and dispute contact | The center's verified Contact action plus a support email shown in Profile | B5 |
-| **RB-18** | Online groups taught by independent teachers (no center) | Bookable **only** when a designated representative (staff role scoped to those groups) can confirm; otherwise shown as information with Contact | B8 |
-| **RB-19** | Roadmap order and Books | As in §9: B1–B6 on Demo data first; Books and Ordering after Phase B | before B1 |
+### 13.2 Remaining decisions with proposed defaults (all open)
+
+| ID | Decision | Proposed default |
+|---|---|---|
+| **RB-5b** | "Confirm after the fee is received" as a per-center option | **Not in the pilot** (keeps confirmation and payment separate). Revisit only on request |
+| **RB-6** | Waitlist when no seats remain | **None** in the first release |
+| **RB-8** | Academic year and registration window | A center-defined year (for example 2026–2027) with open and close dates; one registration per center and year |
+| **RB-10** | Who may register and book | **Signed-in accounts only** (email and password); a parent may act for a student; guests browse freely |
+| **RB-11** | Verification freshness | Quota confirmation: **14 days**; inventory check (Model S): **7 days**; otherwise "Seat availability not confirmed" |
+| **RB-12** | Notification channels and timing | Local lecture reminders (default **1 hour before**, options 30 min, 3 h, off) and booking-change notifications as an in-app activity list plus push |
+| **RB-13** | Where favorites live now that Saved is replaced | **Profile → "Saved teachers and centers"** (Phase 8); the bookmark stays hidden until then |
+| **RB-14** | What Schedule shows | **Confirmed** sessions on the dated list; **pending** requests under "Awaiting confirmation"; rejected and canceled under "Past and canceled" |
+| **RB-15** | Registering on behalf of a student | One account holder marks "I am the student" or "I am the parent"; one student profile per account |
+| **RB-17** | Problem and dispute contact | The center's verified Contact action plus a support email in Profile |
+| **RB-20** | **Seat inventory model** | **Model Q (Thanawia seat quota) for every group in the pilot.** Model S (shared inventory) only if a center asks and the owner approves it |
+| **RB-21** | Registration corrections and resubmission | Edit while pending (versioned); staff "Return for correction"; rejection final with a new linked application, up to **3 applications per student, center and year**; contact fields editable after confirmation, name or grade through "Request a correction" |
+| **RB-22** | Booking-period rules | Calendar-month periods and defined courses; joining closes at the **first session**; **no automatic renewal**; next month opens **14 days** before it starts; **no renewal priority**; cancellation until **24 h before the period's first session**, none in the app once a period has started |
+| **RB-23** | Demo simulation controls | Available in debug and demo builds only, labelled, with the controls of §10 |
+
+## 14. D1 fulfillment: the exact questions still needing the owner's answer
+
+**D1 stays open. Real registration and booking stay disabled until these are answered and a center signs an agreement.** (D1 originally covered book fulfillment; it is extended here to cover registration and booking, and the book questions are kept as D1-B.)
+
+### D1-A: registration and booking at a center
+1. **Which center or centers will be the first pilot, and who is the named contact at each?** (Horizon Learning Center in the demo data is fictional.)
+2. **Will each center accept to confirm manually** and **within what time** (proposed: **24 hours**, with decisions at least daily)? Who at the center will use the staff screens (names and number of people)?
+3. **How will the center allocate seats to Thanawia?** Per group and period, **how many seats** (Model Q), and **will the center honor every confirmed booking even if its other channels fill the class**? (This is the guarantee the student relies on.)
+4. **Which groups, teachers and periods** (months, courses) will be offered for booking, and **who publishes and keeps the schedule and prices current**?
+5. **How is the registration fee collected** (at the center, cash, another method) and **is it refundable**? Does any class fee (monthly or course) exist and how is it collected? Confirmed: Thanawia handles **no money**.
+6. **What happens when a center cancels a session or a whole group** (make-up, credit, refund) and who tells the student? (The app notifies; the remedy is the center's.)
+7. **What is the cancellation rule the center accepts** (the pilot proposes 24 hours before a period's first session, none in the app after it starts)? Any longer deadline?
+8. **Who is responsible for the student data** the center receives (the center's own obligations), **and who will review the privacy notice and consent text** (legal review)? How long may the center keep the data?
+9. **What is the support route** when a student and a center disagree (RB-17)?
+10. **Are there online groups without a center?** If yes, **who is the designated representative** for each teacher (RB-18)?
+11. **Who signs the written agreement for Thanawia**, and **will the app name the pilot centers** (public listing of "bookings enabled")?
+12. **What is the pilot size and start date** (number of centers, groups and students) and **how will it be measured** (the success metrics in PRD §14)?
+
+### D1-B: books (unchanged, for Phase 10, after Phase B)
+Pickup, cash on delivery or both; delivery areas; fees; cancellations and returns; who fulfils orders.

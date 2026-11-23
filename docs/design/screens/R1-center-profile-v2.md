@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **DRAFT for the owner's Gate 1 review (23 Nov 2026). Not approved. No code.** |
+| Status | **DRAFT 2 for the owner's Gate 1 review (23 Nov 2026), updated with the owner's decisions of 23 Nov (plan §0). Not approved. No code.** |
 | Supersedes | S08 (Center profile) and the F8 amendment **in part**, only if approved: the layout, the tabs and the sticky action. Branch selector, Contact, Directions, verified data and demo rules of S08 are kept. |
 | Based on | The owner's reference image (visual direction) · `phase-b-plan.md` · S08, F8, S07-S08 addendum · design system · PRD FR-1, FR-4, FR-13 |
 | Depends on | R3 (registration), R4 (booking), plan §4–§5 (statuses, seats), new Gate 0 components (§12) |
@@ -46,7 +46,7 @@ Short text in the registration card and again in the registration flow:
 │     [ Start registration ]                              │ outlined button
 └─────────────────────────────────────────────────────────┘
 ```
-The fee line appears only when the center's settings record a fee, and says **who collects it** (policy A or B, plan §4.3): "paid at the center". The app never says the fee was paid unless staff marked it received.
+The fee line appears only when the center's settings record a fee, and says it is **collected by the center, outside the app** (pilot policy: confirm now, fee due at the center, plan §4.3): "paid at the center". The fee never changes the registration status; the app never says the fee was paid unless staff marked it received.
 
 ### 4.2 States (card and sticky bar change together; both open the same flow, R3)
 
@@ -54,9 +54,9 @@ The fee line appears only when the center's settings record a fee, and says **wh
 |---|---|---|---|
 | Signed out | Same card | "Start registration" opens **Sign in**, then returns here | "Register at this center" (opens Sign in first) |
 | Not registered, window open | Year, explanation, fee | **Start registration** | **Register at this center** |
-| Pending | "Registration pending" + date submitted + "The center will review your registration." + fee note if due | "View registration" | "View registration" (secondary style) |
+| Pending | "Registration pending" + date submitted + "The center will review your registration. You can edit it until then." + fee note if due. With the correction flag: "The center asked for a correction." | "View registration" (or "Correct and resubmit") | "View registration" (secondary style) |
 | Confirmed | "Registered for 2026–2027" (check icon) + fee status line if relevant | "View registration" | "Browse classes" (switches to Classes) |
-| Rejected | "Registration not approved" + the center's reason | "Contact center" · "Register again" if the window is open | "Register again" or "Contact center" |
+| Rejected | "Registration not approved" + the center's reason | "Contact center" · "Correct and resubmit" (a new, prefilled application) if the window is open and the attempt limit is not reached | "Correct and resubmit" or "Contact center" |
 | Canceled | "Registration canceled" | "Register again" if open | same |
 | Registration window closed | "Registration for 2026–2027 is closed" + dates | none | disabled with the reason |
 | Center not accepting registrations yet (no agreement, RB-16, or flag off) | "Online registration isn't available for this center yet." + "Contact the center" | none | none; the Contact bar remains |
@@ -71,20 +71,23 @@ The fee line appears only when the center's settings record a fee, and says **wh
 ┌────────────────────────────────────────────────────────┐
 │ ⚛  Physics · Mariam Adel  [Demo]                       │
 │    Secondary 3 · Sun & Tue · 4:00–5:30 PM              │
-│    📍 In person · Shoubra branch      [8 seats left]   │
-│    EGP 120 / lecture                  Select class ›   │
+│    📍 In person · Shoubra branch                       │
+│    Next period: Dec 2026 · 8 sessions                  │
+│    [8 seats available through Thanawia]                │
+│    EGP 800 / month                    Select class ›   │
 │    Schedule, price and seats last verified 8 Nov 2026  │
 └────────────────────────────────────────────────────────┘
 ```
 - **Format:** "In person · {branch}" or "Online · {platform}" (platform and joining method only when the group records them).
-- **Seats (§5.2):** "{n} seats left" (green), "Few seats left" is **not used** (no invented thresholds); "Full" (neutral, card dimmed, "Select class" disabled); "Seat availability not confirmed" when the capacity record is not fresh (card shows the reason, "Select class" disabled, Contact center offered).
-- **Price:** exact verified price with its **billing unit** ("/ lecture", "/ month", "/ course"); "Price not available" when unverified (as T-4).
+- **Next period:** the next **open booking period** of the group (a month or a course, with its session count, plan §5A); a group with no open period shows "Booking opens on {date}" or "Booking closed".
+- **Seats (§5.2):** under the **seat quota model** (plan §5.2, Model Q, the pilot default) the chip reads **"{n} seats available through Thanawia"** and, at zero, **"No seats left through Thanawia"** with **Contact center** (the app never says the class is full or shows the center's total, because other enrollments are not counted). Only a group on the optional **shared inventory** model (Model S, owner approval needed) may read "{n} seats left" or "Full", and only while reconciled. "Seat availability not confirmed" when the verification is not fresh (reason shown, "Select class" disabled, Contact center offered). No "few seats left" thresholds.
+- **Price:** exact verified price with its **billing unit** ("/ month", "/ course", and "/ lecture" only where single lectures are enabled); "Price not available" when unverified (as T-4).
 - **Select class** opens the **Teacher profile (R2)** with this group preselected (not the booking directly).
 - A note under the list: "Annual registration does not reserve a class seat. Choose a class to book a place."
 - **Empty:** "No classes listed at this branch yet" · "We're adding verified classes for this branch." (as F8). **Empty after filtering:** "No classes for {grade} at this branch" + "Show all grades".
 
 ### 5.2 Seat display rules (FR-4 extended)
-A number of seats is shown **only** when the group has a capacity verification no older than 14 days (RB-11), computed by the server (plan §5). Never a guess, never a cached number presented as live: the client shows the value it received with its load time; pull-to-refresh and re-opening reload it, and booking re-checks on the server.
+A number is shown **only** for a pool Thanawia can account for completely (plan §5): the center's **seat quota** for Thanawia, confirmed within 14 days, or a reconciled shared inventory (7 days). It is computed by the server, labelled "as of {time loaded}", never a guess and never a cached number presented as live; pull-to-refresh and re-opening reload it, and booking re-checks on the server.
 
 ## 6. Teachers tab
 The existing teacher rows of S08 (photo placeholder, name, subject, "From EGP X at this branch"), each opening the Teacher profile on this branch. Same ordering and "See all" rules as S08 §4.5. Empty: "No teachers listed at this branch yet."
@@ -105,7 +108,7 @@ Fixed at the bottom, or at the end of the content when taller than 35% of the sc
 - **Center or branch no longer listed:** the S08 rules (C-5) apply unchanged.
 
 ## 11. Accessibility
-Reading order: header, branch selector, Directions, Contact, registration card, tabs, tab content, sticky action. Tabs are a tab list ("Classes, tab, 1 of 3, selected"). Each class card is one item with a full sentence ("Physics, Mariam Adel, Secondary 3, Sunday and Tuesday 4:00 to 5:30 PM, in person, Shoubra branch, 8 seats left, 120 Egyptian pounds per lecture, last verified 8 November 2026. Demo listing."). Status changes (for example after registering) are announced. 48-dp targets; no truncation at 200% text.
+Reading order: header, branch selector, Directions, Contact, registration card, tabs, tab content, sticky action. Tabs are a tab list ("Classes, tab, 1 of 3, selected"). Each class card is one item with a full sentence ("Physics, Mariam Adel, Secondary 3, Sunday and Tuesday 4:00 to 5:30 PM, in person, Shoubra branch, December 2026 with 8 sessions, 8 seats available through Thanawia, 800 Egyptian pounds per month, last verified 8 November 2026. Demo listing."). Status changes (for example after registering) are announced. 48-dp targets; no truncation at 200% text.
 
 ## 12. New design-system components (Gate 0 amendment)
 Tab bar (3 tabs, underline selection), registration status card (pale blue, status icon), seat indicator chip, status badge (pending, confirmed, rejected, canceled, full) with icon + text (never color alone), grade filter dropdown button. All built from existing tokens.
@@ -116,7 +119,7 @@ Tab bar (3 tabs, underline selection), registration status card (pale blue, stat
 ## 14. Acceptance criteria
 1. Each state of §4.2 renders correctly and the card and sticky bar agree; both entry points open the same flow.
 2. No rating, review, experience, video or bookmark appears.
-3. Seats appear only with a fresh verified capacity; "Full" and "not confirmed" disable "Select class".
+3. Seat wording follows the inventory model ("{n} seats available through Thanawia" / "No seats left through Thanawia" for the quota model); a count appears only with a fresh verification; "not confirmed", closed and ended periods disable "Select class"; the center's total is never shown unless reconciled.
 4. Switching branches replaces classes, teachers, address, Directions and Contact together and leaves the registration card unchanged.
 5. A signed-in student already registered (pending or confirmed) is never asked to register again.
 6. Demo center: every label says Demo, actions are demo-only, nothing is sent.

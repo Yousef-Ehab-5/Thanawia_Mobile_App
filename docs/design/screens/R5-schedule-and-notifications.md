@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **DRAFT for the owner's Gate 1 review (23 Nov 2026). Not approved. No code.** |
+| Status | **DRAFT 2 for the owner's Gate 1 review (23 Nov 2026), updated with the owner's decisions of 23 Nov (plan §0). Not approved. No code.** |
 | Supersedes | S10 (Saved) as a **tab**, if approved. Favorites move (RB-13). |
 | Based on | `phase-b-plan.md` · R3, R4 · PRD FR-3 (Schedule display), FR-8, FR-12 · design system |
 
@@ -29,7 +29,7 @@ Tabs become **Home · Explore · Schedule · Profile** (calendar icon, label "Sc
  ┌ Physics · Mariam Adel · Dec monthly   [Pending]       │
  Past and canceled                               ← collapsed by default
 ```
-- **Confirmed sessions** are derived from confirmed bookings and their group's slots, grouped by date (Today, Tomorrow, then "Sun 29 Nov"), sorted by start time, in **12-hour Africa/Cairo** time (FR-3). A single-lecture booking shows its one date; monthly and course bookings show every session in the period. Sessions in the past move to "Past".
+- **Confirmed sessions** are the **stored session list of the booked period** (plan §5A.2), grouped by date (Today, Tomorrow, then "Sun 29 Nov"), sorted by start time, in **12-hour Africa/Cairo** time (FR-3). A monthly booking shows every session of that month; a course booking every session of the course; a single-lecture booking (disabled by default) its one date. If the center cancels, moves or adds a session, the list updates and the student is notified. Sessions in the past move to "Past".
 - **Pending** bookings and registrations appear **only** in "Awaiting confirmation" with their status badge and hold time; they are **never** shown as scheduled sessions and never trigger reminders.
 - **Rejected and canceled** items appear in "Past and canceled" with the reason.
 - Tapping an item opens its details (R4c or R3d). A session row for an **online** class shows the platform; the **joining link** appears **only for confirmed bookings** and only when the center provided one.
@@ -43,7 +43,7 @@ Tabs become **Home · Explore · Schedule · Profile** (calendar icon, label "Sc
 | Loading | Skeleton rows |
 | Error | "We couldn't load your schedule." · Try again; items last loaded are **not** shown as current |
 | Offline | "You're offline." · Try again; **already scheduled reminders still fire** (§6); the list says it may be out of date and shows when it was last loaded |
-| Demo build | Demo bookings only, every row labelled **Demo**; no reminders or notifications are scheduled for them |
+| Demo build | The simulated journey only (plan §10): demo bookings and sessions, every row labelled **Demo** and the banner "Demo simulation: nothing is sent and no money is collected."; **no reminder or notification is scheduled with the operating system**; reminders appear as in-app "Demo notification" previews in Activity |
 
 ## 5. Notifications
 
@@ -65,7 +65,7 @@ Tabs become **Home · Explore · Schedule · Profile** (calendar icon, label "Sc
 No payment, "reserved" or "paid" wording appears in any notification.
 
 ### 5.3 Reminder behavior (local)
-Default **1 hour before** each confirmed session, options 30 minutes, 3 hours, off (RB-12); set per booking and as a global default in Profile → Notifications. Reminders are **scheduled on the device from confirmed sessions**, rescheduled when a session changes, **removed when a booking is canceled or ends**, and **never created for pending, rejected or demo bookings**. They use Africa/Cairo time and survive restart. **The UI promises reminders only after they are implemented and tested (B6); before that, the "reminders" row of the reference is omitted.** Limits stated in Profile → Notifications: the phone's battery and notification settings can delay or block them.
+Default **1 hour before** each confirmed session, options 30 minutes, 3 hours, off (RB-12); set per booking and as a global default in Profile → Notifications. Reminders are **scheduled on the device from the confirmed bookings' session lists**, rescheduled when a session changes, **removed when a booking is canceled or ends**, and **never created for pending, rejected or demo bookings**. Until real bookings exist (B7+), only the **pure planning rules and the in-app preview** are built (B6); the operating-system adapter is built and verified with real notifications in B9. They use Africa/Cairo time and survive restart. **The UI promises reminders only after they are implemented and tested (B6); before that, the "reminders" row of the reference is omitted.** Limits stated in Profile → Notifications: the phone's battery and notification settings can delay or block them.
 
 ### 5.4 Permissions and settings
 Notification permission is requested **in context** (when the student first turns on a reminder or after a first confirmed booking), with a short reason, never at launch. If denied: Schedule shows "Notifications are off for Thanawia. Turn them on in your phone settings to get reminders." with an **Open settings** action; the in-app activity list still works. Profile → Notifications shows each channel (Reminders, Booking updates) and the timing.
@@ -81,9 +81,9 @@ Date headings are headings; each session row is one item with a full sentence ("
 
 ## 8. Acceptance criteria
 1. The tabs read Home / Explore / Schedule / Profile everywhere (routes, tests, labels, documents); Saved is gone; favorites have a defined home.
-2. Only confirmed bookings produce scheduled sessions; pending items appear only under "Awaiting confirmation"; rejected and canceled under "Past and canceled".
+2. Only confirmed bookings produce scheduled sessions, taken from the booked period's stored list; pending items appear only under "Awaiting confirmation"; rejected and canceled under "Past and canceled".
 3. Times follow FR-3 in Africa/Cairo; online joining links appear only for confirmed bookings.
-4. Reminders are scheduled only for confirmed, non-demo bookings, removed on cancel, never promised before implemented.
+4. Reminders are scheduled only for confirmed, non-demo bookings, removed on cancel, never promised before implemented; **the demo simulation never calls the operating system**.
 5. The notification wording of §5.2 is used; no payment or "reserved" wording.
 6. Permission is requested in context; denial is handled with Open settings; Activity works without push.
 7. Signed-out, empty, loading, error, offline and demo states exist.
