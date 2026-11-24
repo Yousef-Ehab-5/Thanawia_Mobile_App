@@ -253,6 +253,18 @@ Not in Phase B. Only the fee **status** is recorded (§4.3). A later "Payments" 
 - **Unchanged:** Contact, Directions, profile navigation, study preferences, the first-run gate, the release guard. No package, permission, native configuration, notification or backend was added.
 - **Side effect to note:** "Schedule" is a longer label than "Saved", so at 200% system text on a 393 dp phone the bar now uses its accessible icon-only mode (G0-8, labels kept for screen readers). The adaptive rule is unchanged; one expectation in `app_bottom_navigation_test.dart` moved accordingly.
 
+### 9.2c Accounts on a real backend (B7, first slice; 24 Nov 2026)
+
+On the owner's instruction (24 Nov 2026) the first real backend piece was built ahead of the other B steps: **student accounts on Supabase**. The Flutter app is connected to a hosted Supabase project and a real account was created.
+
+- **What exists:** `AuthRepository` (interface) with `DemoAuthRepository` (in memory, used by tests and by builds without server settings) and `SupabaseAuthRepository`; Sign in and Create account screens (names, date of birth, email, password, area, system, grade, branch); the account's profile replaces the device-stored study details (`AccountProfileRepository`); a sign-in gate in the router; Sign out in Profile. Pure rules: `lib/data/auth/account_rules.dart`.
+- **Database** (`supabase/migrations`): reference tables for the study choices; `student_profiles` (one row per student, created by a trigger in the same step as the account); Row Level Security (a student reads only their own row and changes only area, system, grade and branch); database rules for age (10 to 30) and for which branch each system and grade allows. Migrations: `…000001_accounts`, `…000002_reference_table_grants` (corrective) and `…000003_account_hardening`, **all three applied** on the hosted project (owner-reported, 25 Nov 2026). Their SQL tests and the read-only `supabase/checks/hosted_state_check.sql` are still to be run and reported (`supabase/README.md`, T1 to T6). The migrations were run in the SQL editor, so the hosted migration history is empty; the reconciliation rules are in `supabase/README.md`.
+- **Corrective fix:** the first migration created access policies but not the SELECT privilege on the reference tables, so a study-details update failed inside the validation trigger. Recorded in `…000002`.
+- **Package:** `supabase_flutter` 2.18.3, verified in `docs/decisions/dependencies.md`. Only the publishable key is in the app, from the git-ignored `env/supabase.json`.
+- **Security review:** `docs/decisions/accounts-security-review.md` (findings, what was fixed, what remains).
+- **Still demo:** teachers, centers, registrations, bookings and the Schedule remain the local simulation. The simulated records now reset when another account signs in or out.
+- **Not done (planned as the authentication completion phase, awaiting owner approval):** `docs/decisions/auth-completion-plan.md` covers encrypted session storage, password-reset and email-confirmation deep links, account deletion, the release `INTERNET` permission, Supabase integration tests, email-enumeration protection, attack protection, and the privacy requirements for minors. The real catalog and bookings (B7 continues) are separate.
+
 ### 9.3 Steps (sizes are estimates, not commitments)
 
 | Step | Content | Specs | Needs | Size |
