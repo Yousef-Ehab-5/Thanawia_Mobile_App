@@ -199,7 +199,19 @@ void main() {
       final manifest = File(
         'android/app/src/main/AndroidManifest.xml',
       ).readAsStringSync();
-      expect(manifest, isNot(contains('android:scheme')));
+      // No package-visibility entries for schemes (`<queries>` is for outbound
+      // canLaunchUrl checks, which the app never makes).
+      final queries = RegExp(
+        r'<queries>.*?</queries>',
+        dotAll: true,
+      ).allMatches(manifest).map((m) => m.group(0)!).join();
+      expect(queries, isNot(contains('android:scheme')));
+      // The only scheme in the manifest is the app's own, inbound sign-in link
+      // (an intent filter, not a visibility entry): thanawia://auth-callback.
+      final schemes = RegExp(
+        r'android:scheme="([^"]+)"',
+      ).allMatches(manifest).map((m) => m.group(1)).toList();
+      expect(schemes, ['thanawia']);
       final plist = File('ios/Runner/Info.plist').readAsStringSync();
       expect(plist, isNot(contains('LSApplicationQueriesSchemes')));
     });

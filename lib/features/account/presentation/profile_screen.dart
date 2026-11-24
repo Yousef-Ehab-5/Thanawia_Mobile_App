@@ -218,6 +218,31 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.s8),
+              AppCard(
+                onTap: () =>
+                    unawaited(context.push(RoutePaths.deleteAccountPath)),
+                semanticLabel: 'Delete account',
+                child: Row(
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.delete_outline,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.s12),
+                    Expanded(
+                      child: Text(
+                        'Delete account',
+                        style: text.titleMedium.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
             const SizedBox(height: AppSpacing.s8),
             Align(

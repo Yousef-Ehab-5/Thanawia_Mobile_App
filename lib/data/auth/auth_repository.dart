@@ -19,6 +19,12 @@ enum AuthRefusal {
   /// The password does not meet the server's rules.
   weakPassword,
 
+  /// The new password is the same as the old one.
+  samePassword,
+
+  /// The check that proves a person (CAPTCHA) was not completed or was refused.
+  captchaFailed,
+
   /// The email address is not valid.
   invalidEmail,
 
@@ -30,6 +36,16 @@ enum AuthRefusal {
 
   /// The server refused the details (for example an invalid study choice).
   invalidData,
+}
+
+/// What an email link did when it opened the app (shown as a short message).
+enum AuthLinkEvent {
+  /// The link confirmed the email and signed the student in.
+  emailConfirmed,
+
+  /// The link could not be used (expired, already used, or opened on another
+  /// phone than the one that asked for it).
+  linkFailed,
 }
 
 /// The result of signing up or signing in.
@@ -98,6 +114,32 @@ abstract interface class AuthRepository {
 
   /// Saves new study details to the signed-in student's profile.
   Future<Result<StudentAccount>> updateStudy(StudentPreferences study);
+
+  /// What the email links did, as short events (the screens show a message).
+  Stream<AuthLinkEvent> linkEvents();
+
+  /// Whether the student opened a password-reset link and has not yet chosen a
+  /// new password. While true the app shows only the new-password screen: the
+  /// reset link gave a session, but the student has not proven anything more
+  /// than owning the mailbox, so the app does not open as if signed in.
+  bool get inPasswordRecovery;
+
+  /// Emits whenever [inPasswordRecovery] changes.
+  Stream<bool> passwordRecoveryChanges();
+
+  /// Sets a new password during a reset (or for the signed-in student).
+  /// `Ok(null)` means done; `Ok(refusal)` means the server refused it.
+  Future<Result<AuthRefusal?>> updatePassword(String newPassword);
+
+  /// Sends the confirmation email again. Like [sendPasswordReset] it does not
+  /// reveal whether the address has an account: `Ok(null)` is returned either
+  /// way, except for `tooManyAttempts`.
+  Future<Result<AuthRefusal?>> resendConfirmation(String email);
+
+  /// Deletes the signed-in student's account and profile for good, after
+  /// checking [password] again. `Ok(null)` means deleted and signed out;
+  /// `Ok(invalidCredentials)` means the password was wrong.
+  Future<Result<AuthRefusal?>> deleteAccount({required String password});
 }
 
 /// The auth repository. Throws until `bootstrap.dart` (or a test) overrides it.
@@ -123,6 +165,34 @@ class CurrentAccountNotifier extends Notifier<StudentAccount?> {
     });
     ref.onDispose(() => unawaited(subscription.cancel()));
     return repository.current;
+  }
+}
+
+/// Short messages about email links (confirmed, failed). Empty when accounts
+/// are off.
+final authLinkEventsProvider = StreamProvider<AuthLinkEvent>((ref) {
+  if (!ref.watch(authRequiredProvider)) return const Stream.empty();
+  return ref.watch(authRepositoryProvider).linkEvents();
+});
+
+/// Whether the student is in the middle of a password reset (see
+/// [AuthRepository.inPasswordRecovery]). The router keeps them on the
+/// new-password screen while this is true.
+final passwordRecoveryProvider =
+    NotifierProvider<PasswordRecoveryNotifier, bool>(
+      PasswordRecoveryNotifier.new,
+    );
+
+class PasswordRecoveryNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    if (!ref.watch(authRequiredProvider)) return false;
+    final repository = ref.watch(authRepositoryProvider);
+    final subscription = repository.passwordRecoveryChanges().listen((value) {
+      state = value;
+    });
+    ref.onDispose(() => unawaited(subscription.cancel()));
+    return repository.inPasswordRecovery;
   }
 }
 

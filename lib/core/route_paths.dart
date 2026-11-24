@@ -106,6 +106,8 @@ abstract final class RoutePaths {
   static const String registrationsPath = '/registrations';
   static const String signInPath = '/sign-in';
   static const String signUpPath = '/sign-up';
+  static const String resetPasswordPath = '/reset-password';
+  static const String deleteAccountPath = '/delete-account';
 
   /// Names of the path parameters above.
   static const String registrationIdParam = 'registrationId';

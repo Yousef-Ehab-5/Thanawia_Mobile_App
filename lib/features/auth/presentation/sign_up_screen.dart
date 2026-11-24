@@ -126,20 +126,40 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           ),
           const SizedBox(height: AppSpacing.s16),
           Text(
-            'Confirm your email',
+            'Check your email',
             style: context.appText.titleLarge,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.s8),
+          // The same words for a new and for an existing address, so nobody can
+          // learn from this screen whether an account exists.
           Text(
-            'We sent a link to ${state.confirmEmail}. Open it, then come back '
-            'and sign in.',
+            'If ${state.confirmEmail} can be used for a new account, we have '
+            'sent it a message. Open the link in it to finish. Nothing '
+            'arrived? Check your spam folder, or send it again below.',
             style: context.appText.bodyMedium.copyWith(
               color: colors.textSecondary,
             ),
             textAlign: TextAlign.center,
           ),
+          if (state.resendMessage != null) ...[
+            const SizedBox(height: AppSpacing.s16),
+            AppMessageBanner(
+              message: state.resendMessage!,
+              tone: AppBannerTone.info,
+            ),
+          ],
           const SizedBox(height: AppSpacing.s24),
+          AppSecondaryButton(
+            label: state.canResend
+                ? 'Send it again'
+                : 'Sent. Try again in a minute',
+            expand: true,
+            onPressed: state.canResend && !state.resending
+                ? () => unawaited(notifier.resend())
+                : null,
+          ),
+          const SizedBox(height: AppSpacing.s12),
           AppPrimaryButton(
             label: 'Go to sign in',
             expand: true,

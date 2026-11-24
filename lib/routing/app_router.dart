@@ -8,7 +8,9 @@ import 'package:thanawia/data/auth/auth_repository.dart';
 import 'package:thanawia/data/models/book.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/display/selection.dart';
+import 'package:thanawia/features/account/presentation/delete_account_screen.dart';
 import 'package:thanawia/features/account/presentation/profile_screen.dart';
+import 'package:thanawia/features/auth/presentation/reset_password_screen.dart';
 import 'package:thanawia/features/auth/presentation/sign_in_screen.dart';
 import 'package:thanawia/features/auth/presentation/sign_up_screen.dart';
 import 'package:thanawia/features/booking/presentation/booking_detail_screen.dart';
@@ -61,9 +63,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final gateChanged = ValueNotifier<Object?>(ref.read(studyGateProvider));
   ref.listen(studyGateProvider, (_, next) => gateChanged.value = next);
   ref.listen(signedInAccountProvider, (_, next) => gateChanged.value = next);
+  // A password-reset link was opened (or the reset ended): re-run `redirect`.
+  ref.listen(passwordRecoveryProvider, (_, _) => gateChanged.value = Object());
 
   String? redirect(BuildContext context, GoRouterState state) {
     final location = state.uri;
+    // A reset link gave a session, but the student has not chosen a new
+    // password yet: the app shows only the new-password screen.
+    if (ref.read(passwordRecoveryProvider)) {
+      return location.path == RoutePaths.resetPasswordPath
+          ? null
+          : RoutePaths.resetPasswordPath;
+    }
+    if (location.path == RoutePaths.resetPasswordPath) {
+      // Nothing to reset: the screen is only reachable from a reset link.
+      return RoutePaths.homePath;
+    }
     // Accounts: nobody gets past the sign-in and create-account screens until
     // they are signed in; once signed in, those screens lead to Home.
     if (ref.read(authRequiredProvider)) {
@@ -259,6 +274,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.signUpPath,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.resetPasswordPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const ResetPasswordScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.deleteAccountPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const DeleteAccountScreen(),
       ),
       GoRoute(
         path: RoutePaths.staffPath,

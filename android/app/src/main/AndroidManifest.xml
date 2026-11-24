@@ -1,5 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sign-in and the student's profile talk to Supabase over the network. The
+         Flutter template adds this permission only to the debug and profile
+         manifests, so a release build would have no network without it. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android Auto Backup must not copy the app's data (the sign-in session) to
+         the student's Google account or restore it on another phone. -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Thanawia"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -23,6 +32,21 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Email links (confirmation and password reset) bring the student
+                 back with thanawia://auth-callback?code=... . The sign-in service
+                 reads them (supabase_flutter uses app_links), so Flutter's own
+                 deep-link routing is switched off below. Development scheme; the
+                 verified https App Link (autoVerify, on the Thanawia domain) is
+                 added before public release (authentication plan, step S10). -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="thanawia" android:host="auth-callback"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

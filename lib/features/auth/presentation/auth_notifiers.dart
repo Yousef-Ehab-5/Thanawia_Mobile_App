@@ -25,6 +25,9 @@ String _refusalText(AuthRefusal r) => switch (r) {
     'An account with this email already exists. Try signing in.',
   AuthRefusal.weakPassword =>
     'Use at least 8 characters with a letter and a number.',
+  AuthRefusal.samePassword => 'Choose a password you have not used before.',
+  AuthRefusal.captchaFailed =>
+    'Please complete the security check and try again.',
   AuthRefusal.invalidEmail => 'Enter a valid email address.',
   AuthRefusal.emailNotConfirmed =>
     'Please confirm your email first: open the link we sent you, then sign '
@@ -163,6 +166,9 @@ final class SignUpState {
     this.submitting = false,
     this.message,
     this.confirmEmail,
+    this.resending = false,
+    this.canResend = true,
+    this.resendMessage,
   });
 
   final String firstName;
@@ -178,8 +184,19 @@ final class SignUpState {
   final bool submitting;
   final String? message;
 
-  /// Set when the account was created but the email must be confirmed first.
+  /// Set when the email must be confirmed first. The screen then says, in the
+  /// same neutral words for a new and for an existing address, that a message
+  /// was sent **if** the address can be used (email-enumeration protection).
   final String? confirmEmail;
+
+  /// A "send again" request is in progress.
+  final bool resending;
+
+  /// False for a minute after a message was sent again.
+  final bool canResend;
+
+  /// What the last "send again" did.
+  final String? resendMessage;
 
   SignUpState copyWith({
     String? firstName,
@@ -194,6 +211,9 @@ final class SignUpState {
     String? message,
     bool clearMessage = false,
     String? confirmEmail,
+    bool? resending,
+    bool? canResend,
+    String? resendMessage,
   }) => SignUpState(
     firstName: firstName ?? this.firstName,
     secondName: secondName ?? this.secondName,
@@ -206,6 +226,9 @@ final class SignUpState {
     submitting: submitting ?? this.submitting,
     message: clearMessage ? null : (message ?? this.message),
     confirmEmail: confirmEmail ?? this.confirmEmail,
+    resending: resending ?? this.resending,
+    canResend: canResend ?? this.canResend,
+    resendMessage: resendMessage ?? this.resendMessage,
   );
 
   /// The branches the chosen system and grade offer (empty: no branch yet).
@@ -226,8 +249,50 @@ final signUpProvider =
 /// the branch consistent with the system and grade (a branch that no longer
 /// fits is cleared), and sends the form through [AuthRepository].
 class SignUpNotifier extends Notifier<SignUpState> {
+  Timer? _cooldown;
+
   @override
-  SignUpState build() => const SignUpState();
+  SignUpState build() {
+    ref.onDispose(() => _cooldown?.cancel());
+    return const SignUpState();
+  }
+
+  /// How long "send again" stays disabled after it was used.
+  static const Duration resendCooldown = Duration(seconds: 60);
+
+  /// Asks for the confirmation email again (once a minute at most).
+  Future<void> resend() async {
+    final email = state.confirmEmail;
+    if (email == null || state.resending || !state.canResend) return;
+    state = state.copyWith(resending: true);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .resendConfirmation(email);
+    if (!ref.mounted) return;
+    switch (result) {
+      case Err(:final failure):
+        state = state.copyWith(
+          resending: false,
+          resendMessage: _failureText(failure),
+        );
+      case Ok(value: final AuthRefusal refusal):
+        state = state.copyWith(
+          resending: false,
+          resendMessage: _refusalText(refusal),
+        );
+      case Ok():
+        state = state.copyWith(
+          resending: false,
+          canResend: false,
+          resendMessage:
+              'If this email can be used, we sent it another message.',
+        );
+        _cooldown?.cancel();
+        _cooldown = Timer(resendCooldown, () {
+          if (ref.mounted) state = state.copyWith(canResend: true);
+        });
+    }
+  }
 
   StudyCatalog get _catalog => ref.read(studyCatalogProvider);
 
@@ -360,5 +425,69 @@ class SignUpNotifier extends Notifier<SignUpState> {
         // Signed in: the router leads on to Home.
         state = state.copyWith(submitting: false);
     }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// New password (after a reset link)
+// ---------------------------------------------------------------------------
+
+/// The new-password screen's state.
+final class ResetPasswordState {
+  const ResetPasswordState({this.submitting = false, this.message});
+
+  final bool submitting;
+  final String? message;
+}
+
+final resetPasswordProvider =
+    NotifierProvider.autoDispose<ResetPasswordNotifier, ResetPasswordState>(
+      ResetPasswordNotifier.new,
+    );
+
+/// Sets the new password after the student opened the reset link. While the
+/// reset is pending the router shows only this screen; success ends the reset
+/// and the router then leads on to Home.
+class ResetPasswordNotifier extends Notifier<ResetPasswordState> {
+  @override
+  ResetPasswordState build() => const ResetPasswordState();
+
+  Future<void> submit({
+    required String password,
+    required String confirmation,
+  }) async {
+    if (state.submitting) return;
+    if (!isStrongPassword(password)) {
+      state = ResetPasswordState(
+        message: _refusalText(AuthRefusal.weakPassword),
+      );
+      return;
+    }
+    if (password != confirmation) {
+      state = const ResetPasswordState(
+        message: 'The two passwords are not the same.',
+      );
+      return;
+    }
+    state = const ResetPasswordState(submitting: true);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .updatePassword(password);
+    if (!ref.mounted) return;
+    switch (result) {
+      case Err(:final failure):
+        state = ResetPasswordState(message: _failureText(failure));
+      case Ok(value: final AuthRefusal refusal):
+        state = ResetPasswordState(message: _refusalText(refusal));
+      case Ok():
+        // Done: the reset ends and the router leads on.
+        state = const ResetPasswordState();
+    }
+  }
+
+  /// Leaves the reset without choosing a password: the session the link gave is
+  /// ended, so the student is signed out.
+  Future<void> cancel() async {
+    await ref.read(authRepositoryProvider).signOut();
   }
 }

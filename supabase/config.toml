@@ -1,0 +1,84 @@
+# Local Supabase stack for development and the automated integration tests
+# (authentication completion phase, S2). It is a SEPARATE, throw-away database on
+# this computer: it never touches the hosted project.
+#
+#   supabase start      # needs Docker Desktop (see docs/manual-verification-checklist.md, L1 to L3)
+#   supabase db reset   # replays supabase/migrations/* from an empty database
+#   supabase stop
+#
+# Written by hand (the CLI's `supabase init` was not available when this was
+# prepared), so the first `supabase start` may ask for a key to be renamed or
+# added for your CLI version; nothing here is a secret. The local keys the CLI
+# prints are for this local stack only.
+
+project_id = "thanawia"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+
+# The local mailbox: confirmation and reset emails land here, so the tests can
+# read the link. Web page and API on http://127.0.0.1:54324
+[inbucket]
+enabled = true
+port = 54324
+
+[auth]
+enabled = true
+# The development deep link. The hosted project needs the same entry under
+# Authentication -> URL Configuration -> Redirect URLs (checklist D1).
+site_url = "thanawia://auth-callback"
+additional_redirect_urls = ["thanawia://auth-callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+# OFF for development, like the hosted project. Turn it ON (and run the
+# mailbox tests in test/supabase_integration) before onboarding real students.
+enable_confirmations = false
+secure_password_change = false
+max_frequency = "1s"
+otp_length = 6
+# 15 minutes: the one-time link in an email does not stay valid for an hour.
+otp_expiry = 900
+
+[auth.email.template.confirmation]
+subject = "Confirm your Thanawia email"
+content_path = "./supabase/email-templates/confirm_signup.html"
+
+[auth.email.template.recovery]
+subject = "Choose a new Thanawia password"
+content_path = "./supabase/email-templates/recovery.html"
+
+# Rate limits mirrored from the production requirements (docs/decisions/auth-completion-plan.md §8).
+[auth.rate_limit]
+email_sent = 4
+sign_in_sign_ups = 30
+token_refresh = 150
+token_verifications = 30
+
+# CAPTCHA (Cloudflare Turnstile) is OFF locally. In the hosted project it is
+# turned on under Authentication -> Attack Protection with the Turnstile secret
+# key, which is never put in this file or in the repository.

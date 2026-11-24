@@ -30,6 +30,7 @@ Rules enforced **in the database** (nobody can bypass them, even with a modified
 | `20261124000001_accounts.sql` | Reference tables, `student_profiles`, triggers, security rules. **Never run it a second time**: it creates tables that already exist. | **Applied** in the SQL editor. `tests/accounts_test.sql` passed once, after the grant fix below |
 | `20261124000002_reference_table_grants.sql` | Corrective: grants SELECT on the five reference tables. The first migration created the access *policies* but forgot the *privilege*, so a student's study-details update failed inside the validation trigger (found by test 7). The owner first fixed `track_options` by hand. Safe to run any time (a grant that exists changes nothing) | **Applied** (25 Nov 2026, "Success. No rows returned") |
 | `20261124000003_account_hardening.sql` | Security review fixes: removes the student's private details from the account's user metadata after the profile is created (new accounts, and existing accounts that have a profile row), and stops app roles running the two trigger functions. One transaction. Undo: `rollbacks/20261124000003_rollback.sql` | **Applied** (25 Nov 2026, "Success. No rows returned"). The owner then created an account through the real app and confirmed its profile row exists and its targeted metadata is cleaned |
+| `20261125000004_delete_my_account.sql` | Account deletion: `delete_my_account()` deletes the caller's own account (and, by cascade, the profile and sessions) after a fresh sign-in. Takes no parameters; `EXECUTE` for signed-in users only. Test: `tests/delete_account_test.sql` (rolled back by itself). Undo: `rollbacks/20261125000004_rollback.sql` | **Written, NOT applied.** Apply it (checklist M4) when you want the app's Delete account button to work on the hosted project. **Rule from now on (decision A8):** every future table holding a student's data must cascade from the account; the test fails otherwise |
 
 Each later migration is a new file; an applied file is never edited.
 
@@ -49,6 +50,29 @@ The three migrations were run by pasting them into the **SQL editor**, not with 
 
    These commands only write history rows; they run no SQL from the files. They have **not been run**; the owner runs them (they need the owner's database password).
 4. The `rollbacks/` folder is outside `migrations/` on purpose: a migration tool must never run it.
+
+## Local test stack (automated integration tests)
+
+A throw-away Supabase on this computer, separate from the hosted project. It needs WSL2, Docker Desktop and the Supabase CLI (`docs/manual-verification-checklist.md`, L1 to L3), which are **not installed yet**, so the integration tests below are written but have **never been run**.
+
+```
+supabase start        # starts the stack from supabase/config.toml and prints a local URL and keys
+supabase db reset     # replays supabase/migrations from an empty database (proves they apply cleanly)
+
+# in PowerShell, with the local values printed by `supabase start`:
+$env:SUPABASE_TEST_URL = "http://127.0.0.1:54321"
+$env:SUPABASE_TEST_PUBLISHABLE_KEY = "<the local anon/publishable key>"
+flutter test test/supabase_integration --tags supabase
+
+# for the email-link tests, set enable_confirmations = true in supabase/config.toml,
+# run `supabase stop` then `supabase start`, and add:
+$env:SUPABASE_TEST_CONFIRM_EMAIL = "on"
+```
+
+- The tests **refuse to run against anything but a server on this computer** (or a separate test project named in `SUPABASE_TEST_ALLOW_HOST`); they can never touch the hosted development project.
+- Without the variables they skip, with the reason shown, so a plain `flutter test` stays green.
+- The same contract (`test/data/auth/auth_repository_contract.dart`) also runs on the in-memory Demo implementation in every `flutter test`.
+- The SQL tests in `tests/` can also be run on the local stack (`psql` against `postgresql://postgres:postgres@127.0.0.1:54322/postgres`).
 
 ## Steps for you (about 15 minutes)
 
@@ -101,12 +125,12 @@ One known limit: the access token issued by the sign-up request itself still car
 
 - Only the **publishable** key is in the app. `env/supabase.json` is ignored by git; if the secret/service_role key was ever pasted anywhere, rotate it in *Project Settings → API Keys*.
 - Turn on *Authentication → Attack Protection* (CAPTCHA and leaked-password protection) before real users.
-- Set the Auth *Site URL* and redirect URLs once deep links exist; until then confirmation and reset links do not return to the app.
+- Add `thanawia://auth-callback` under *Authentication → URL Configuration → Redirect URLs* (checklist D1) so confirmation and reset links return to the app (development scheme; verified https links are required before public release).
+- Paste the two email templates from `email-templates/` (checklist D2).
 
 ## Not done yet (honest list)
 
-- **Password reset** sends the email, but finishing the reset needs the app to handle the link (deep links). That is a later step.
-- **Email confirmation links** likewise need deep links before turning *Confirm email* on for real users.
-- **Account deletion** (required by the app stores) needs a server function; not built yet.
+- **The new app code is not yet proven against the hosted project:** password-reset and email-confirmation links, account deletion and encrypted storage were tested with the in-memory implementation and unit tests; the real-server tests need the local stack (checklist L1 to L3), and the hosted project needs D1, D2 and migration M4.
+- **Verified App Links and Universal Links** (needs the Thanawia domain), custom SMTP with Resend and **Confirm email on** are production-only items (checklist section E). Do not onboard real students before them.
 - **Release builds** still refuse to start because the teachers and centers are demo data. Real catalog tables come next.
 - **Support for changing a name or date of birth** goes through support for now.

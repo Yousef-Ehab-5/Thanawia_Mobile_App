@@ -16,4 +16,11 @@ abstract final class SupabaseConfig {
   /// Whether both values were given. Without them the app uses in-memory
   /// accounts (demo), which keep nothing after the app closes.
   static bool get isConfigured => url.isNotEmpty && publishableKey.isNotEmpty;
+
+  /// The **public** Cloudflare Turnstile site key. Empty: no CAPTCHA (development).
+  /// The Turnstile secret key is never in the app: it goes only in the Supabase
+  /// dashboard (Authentication → Attack Protection).
+  static const String turnstileSiteKey = String.fromEnvironment(
+    'TURNSTILE_SITE_KEY',
+  );
 }

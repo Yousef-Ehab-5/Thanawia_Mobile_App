@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/auth/account_rules.dart';
+import 'package:thanawia/data/auth/auth_links.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
+import 'package:thanawia/data/auth/captcha.dart';
 import 'package:thanawia/data/models/account.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/ids.dart';
@@ -21,27 +24,46 @@ import 'package:thanawia/data/profile/profile_repository.dart';
 /// valid profile. Every refusal the server can give is mapped to an
 /// [AuthRefusal]; offline and unexpected problems come back as [Err].
 final class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client) {
-    _stateSubscription = _client.auth.onAuthStateChange.listen((state) {
-      switch (state.event) {
-        case AuthChangeEvent.signedOut:
-          // A session that ended (expired, revoked, signed out elsewhere) signs
-          // the student out here too.
-          _set(null);
-        case AuthChangeEvent.signedIn:
-          // A session that began outside sign-in or sign-up here (for example
-          // by opening the email confirmation link): load its profile.
-          final user = state.session?.user;
-          if (user != null && _current == null && _busy == 0) {
-            unawaited(_adopt(user));
-          }
-        case _:
-          break;
-      }
-    });
+  SupabaseAuthRepository(this._client, {this._captcha = const NoCaptcha()}) {
+    _stateSubscription = _client.auth.onAuthStateChange.listen(
+      (state) {
+        switch (state.event) {
+          case AuthChangeEvent.signedOut:
+            // A session that ended (expired, revoked, signed out elsewhere)
+            // signs the student out here too.
+            _setRecovery(false);
+            _set(null);
+          case AuthChangeEvent.passwordRecovery:
+            // The student opened the reset link: hold the app on the
+            // new-password screen until they choose one.
+            _setRecovery(true);
+          case AuthChangeEvent.signedIn:
+            // A session that began outside sign-in or sign-up here (for example
+            // by opening the email confirmation link): load its profile.
+            final user = state.session?.user;
+            if (user != null && _current == null && _busy == 0) {
+              unawaited(_adopt(user));
+            }
+          case _:
+            break;
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        // Errors of links that could not be exchanged arrive on this stream.
+        if (isLinkFailure(error) && !_links.isClosed) {
+          _links.add(AuthLinkEvent.linkFailed);
+        }
+      },
+    );
   }
 
   final SupabaseClient _client;
+  final CaptchaProvider _captcha;
+
+  /// The underlying client, for the integration tests that hand it an email's
+  /// app link the way the operating system would.
+  @visibleForTesting
+  SupabaseClient get debugClient => _client;
   late final StreamSubscription<AuthState> _stateSubscription;
   final StreamController<StudentAccount?> _changes =
       StreamController<StudentAccount?>.broadcast();
@@ -50,6 +72,27 @@ final class SupabaseAuthRepository implements AuthRepository {
   /// How many sign-ins or sign-ups of this repository are in progress, so the
   /// session event they cause is not handled twice.
   int _busy = 0;
+
+  final StreamController<AuthLinkEvent> _links =
+      StreamController<AuthLinkEvent>.broadcast();
+  final StreamController<bool> _recoveryChanges =
+      StreamController<bool>.broadcast();
+  bool _recovery = false;
+
+  void _setRecovery(bool value) {
+    if (_recovery == value) return;
+    _recovery = value;
+    if (!_recoveryChanges.isClosed) _recoveryChanges.add(value);
+  }
+
+  @override
+  Stream<AuthLinkEvent> linkEvents() => _links.stream;
+
+  @override
+  bool get inPasswordRecovery => _recovery;
+
+  @override
+  Stream<bool> passwordRecoveryChanges() => _recoveryChanges.stream;
 
   /// Restores the session saved on the device, if any, before the first screen
   /// is shown. A session whose profile cannot be read leaves the student signed
@@ -67,6 +110,11 @@ final class SupabaseAuthRepository implements AuthRepository {
   Future<void> _adopt(User user) async {
     try {
       _set(await _loadProfile(user.id, user.email ?? ''));
+      // Opening the confirmation link signs the student in; a reset link does
+      // not count as a confirmation.
+      if (!_recovery && !_links.isClosed) {
+        _links.add(AuthLinkEvent.emailConfirmed);
+      }
     } on Object {
       // The profile could not be read: the student stays signed out of the app.
     }
@@ -94,6 +142,8 @@ final class SupabaseAuthRepository implements AuthRepository {
   Future<void> dispose() async {
     await _stateSubscription.cancel();
     await _changes.close();
+    await _links.close();
+    await _recoveryChanges.close();
   }
 
   @override
@@ -119,11 +169,17 @@ final class SupabaseAuthRepository implements AuthRepository {
       return const Ok(AuthRefused(AuthRefusal.invalidData));
     }
     final email = normalizeEmail(data.email);
+    final captchaToken = await _captcha.solve(CaptchaAction.signUp);
+    if (_captcha.enabled && captchaToken == null) {
+      return const Ok(AuthRefused(AuthRefusal.captchaFailed));
+    }
     _busy++;
     try {
       final response = await _client.auth.signUp(
         email: email,
         password: data.password,
+        emailRedirectTo: authRedirectUrl,
+        captchaToken: captchaToken,
         data: {
           'first_name': data.firstName.trim(),
           'second_name': data.secondName.trim(),
@@ -138,10 +194,10 @@ final class SupabaseAuthRepository implements AuthRepository {
       final user = response.user;
       if (response.session == null || user == null) {
         // With "Confirm email" on, the server answers an existing address with
-        // a user that has no identities (it does not reveal the account).
-        if (user != null && (user.identities?.isEmpty ?? false)) {
-          return const Ok(AuthRefused(AuthRefusal.emailTaken));
-        }
+        // a user that has no identities, which looks like a new sign-up. The app
+        // gives both the same neutral screen ("if this email can be used, we
+        // sent it a message"), so the answer never tells whether an account
+        // exists (email-enumeration protection).
         return Ok(NeedsEmailConfirmation(email));
       }
       return await _finish(user.id, email);
@@ -160,11 +216,16 @@ final class SupabaseAuthRepository implements AuthRepository {
     required String password,
   }) async {
     final key = normalizeEmail(email);
+    final captchaToken = await _captcha.solve(CaptchaAction.signIn);
+    if (_captcha.enabled && captchaToken == null) {
+      return const Ok(AuthRefused(AuthRefusal.captchaFailed));
+    }
     _busy++;
     try {
       final response = await _client.auth.signInWithPassword(
         email: key,
         password: password,
+        captchaToken: captchaToken,
       );
       final user = response.user;
       if (user == null) {
@@ -184,6 +245,7 @@ final class SupabaseAuthRepository implements AuthRepository {
   Future<Result<bool>> signOut() async {
     try {
       await _client.auth.signOut();
+      _setRecovery(false);
       _set(null);
       return const Ok(true);
     } on Object catch (e) {
@@ -193,8 +255,16 @@ final class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<Result<bool>> sendPasswordReset(String email) async {
+    final captchaToken = await _captcha.solve(CaptchaAction.passwordReset);
+    if (_captcha.enabled && captchaToken == null) {
+      return const Err(UnexpectedFailure('captcha'));
+    }
     try {
-      await _client.auth.resetPasswordForEmail(normalizeEmail(email));
+      await _client.auth.resetPasswordForEmail(
+        normalizeEmail(email),
+        redirectTo: authRedirectUrl,
+        captchaToken: captchaToken,
+      );
     } on AuthException catch (e) {
       // Rate limits are the only error worth telling; anything else would
       // reveal whether the address has an account.
@@ -206,6 +276,91 @@ final class SupabaseAuthRepository implements AuthRepository {
       return Err(_infrastructure(e));
     }
     return const Ok(true);
+  }
+
+  @override
+  Future<Result<AuthRefusal?>> updatePassword(String newPassword) async {
+    if (!isStrongPassword(newPassword)) {
+      return const Ok(AuthRefusal.weakPassword);
+    }
+    try {
+      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      _setRecovery(false);
+      return const Ok(null);
+    } on AuthException catch (e) {
+      if (e is AuthRetryableFetchException) return const Err(OfflineFailure());
+      return switch (e.code) {
+        'weak_password' => const Ok(AuthRefusal.weakPassword),
+        'same_password' => const Ok(AuthRefusal.samePassword),
+        'over_request_rate_limit' => const Ok(AuthRefusal.tooManyAttempts),
+        _ => Err(UnexpectedFailure(e.code ?? 'update_password')),
+      };
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    }
+  }
+
+  @override
+  Future<Result<AuthRefusal?>> resendConfirmation(String email) async {
+    try {
+      await _client.auth.resend(
+        type: OtpType.signup,
+        email: normalizeEmail(email),
+        emailRedirectTo: authRedirectUrl,
+      );
+      return const Ok(null);
+    } on AuthException catch (e) {
+      if (e is AuthRetryableFetchException) return const Err(OfflineFailure());
+      // Only a rate limit is worth telling; anything else would reveal whether
+      // the address has an account.
+      if (e.code == 'over_email_send_rate_limit' ||
+          e.code == 'over_request_rate_limit') {
+        return const Ok(AuthRefusal.tooManyAttempts);
+      }
+      return const Ok(null);
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    }
+  }
+
+  @override
+  Future<Result<AuthRefusal?>> deleteAccount({required String password}) async {
+    final account = _current;
+    if (account == null) return const Err(UnexpectedFailure('not signed in'));
+    _busy++;
+    try {
+      // Re-check the password: this also creates a fresh session, which the
+      // server function requires (it refuses a session older than 5 minutes).
+      await _client.auth.signInWithPassword(
+        email: normalizeEmail(account.email),
+        password: password,
+      );
+      await _client.rpc<void>('delete_my_account');
+    } on AuthException catch (e) {
+      if (e is AuthRetryableFetchException) return const Err(OfflineFailure());
+      if (e.code == 'invalid_credentials' ||
+          e.message.toLowerCase().contains('invalid login credentials')) {
+        return const Ok(AuthRefusal.invalidCredentials);
+      }
+      if (e.code == 'over_request_rate_limit') {
+        return const Ok(AuthRefusal.tooManyAttempts);
+      }
+      return Err(UnexpectedFailure(e.code ?? 'delete_account'));
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    } finally {
+      _busy--;
+    }
+    // The account is gone on the server. End the session on this phone only (a
+    // global sign-out would call the server about a user that no longer exists).
+    try {
+      await _client.auth.signOut(scope: SignOutScope.local);
+    } on Object {
+      // Nothing more to do: the stored session is dropped below either way.
+    }
+    _setRecovery(false);
+    _set(null);
+    return const Ok(null);
   }
 
   @override
@@ -286,6 +441,9 @@ final class SupabaseAuthRepository implements AuthRepository {
     if (code == 'weak_password') {
       return const Ok(AuthRefused(AuthRefusal.weakPassword));
     }
+    if (code == 'captcha_failed') {
+      return const Ok(AuthRefused(AuthRefusal.captchaFailed));
+    }
     if (code == 'invalid_credentials' ||
         message.contains('invalid login credentials')) {
       return const Ok(AuthRefused(AuthRefusal.invalidCredentials));
@@ -316,4 +474,37 @@ final class SupabaseAuthRepository implements AuthRepository {
     }
     return UnexpectedFailure(error.runtimeType.toString());
   }
+}
+
+/// Whether [error] (from the sign-in service's event stream) means an email
+/// link could not be used: an exchange that failed (wrong phone, no verifier,
+/// used or expired code) or a link that carried an error. Network and refresh
+/// problems are not link failures.
+bool isLinkFailure(Object error) {
+  if (error is AuthPKCEGrantCodeExchangeError) return true;
+  if (error is AuthRetryableFetchException) return false;
+  if (error is AuthException) {
+    const codes = {
+      'access_denied',
+      'otp_expired',
+      'flow_state_not_found',
+      'flow_state_expired',
+      'bad_code_verifier',
+      'validation_failed',
+    };
+    if (codes.contains(error.code) || codes.contains(error.statusCode)) {
+      return true;
+    }
+    // Some failures carry no code, only text (seen on a real device: opening a
+    // link on a phone that did not ask for it gives "Code verifier could not
+    // be found in local storage.").
+    final message = error.message.toLowerCase();
+    return message.contains('code verifier') ||
+        message.contains('invalid flow state') ||
+        message.contains('flow state') ||
+        message.contains('link is invalid') ||
+        message.contains('has expired') ||
+        message.contains('error in url');
+  }
+  return false;
 }

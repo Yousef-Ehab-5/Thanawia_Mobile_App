@@ -1,0 +1,7 @@
+# Tests that need a real Supabase server (the local test stack) are tagged
+# `supabase`. They skip themselves, with the reason, when no stack is configured,
+# so a plain `flutter test` stays green without Docker. See supabase/README.md.
+tags:
+  supabase:
+    # A server on this computer, a few emails: give it room.
+    timeout: 2x

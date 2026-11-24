@@ -2,11 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show FlutterAuthClientOptions, Supabase;
 
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/auth/auth_links.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
+import 'package:thanawia/data/auth/secure_auth_storage.dart';
 import 'package:thanawia/data/auth/supabase_auth_repository.dart';
 import 'package:thanawia/data/auth/supabase_config.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
@@ -82,10 +85,21 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
 /// `SUPABASE_PUBLISHABLE_KEY` were given to the build, in-memory otherwise.
 Future<AuthRepository> _createAuthRepository() async {
   if (SupabaseConfig.isConfigured) {
+    // The session and the PKCE verifiers live in the platform's secure store
+    // (Android Keystore, iOS Keychain), never in plain shared preferences; only
+    // our own redirect links are treated as sign-in links.
+    const store = FlutterSecretStore();
     await Supabase.initialize(
       url: SupabaseConfig.url,
       publishableKey: SupabaseConfig.publishableKey,
+      authOptions: FlutterAuthClientOptions(
+        localStorage: SecureSessionStorage(store),
+        pkceAsyncStorage: const SecureCodeVerifierStorage(store),
+        detectSessionInUriPredicate: isAuthCallbackUri,
+      ),
     );
+    // Older builds saved the session in a plain file: delete it (no migration).
+    await removeLegacyPlainSession();
     final repository = SupabaseAuthRepository(Supabase.instance.client);
     await repository.restore();
     return repository;
