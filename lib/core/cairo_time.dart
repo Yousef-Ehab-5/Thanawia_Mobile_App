@@ -20,6 +20,23 @@ Duration cairoUtcOffset(DateTime instant) => _isCairoSummerTime(instant.toUtc())
     ? const Duration(hours: 3)
     : const Duration(hours: 2);
 
+/// The instant (UTC) at which the Cairo wall clock reads [time] on [date].
+///
+/// Used for session starts and booking deadlines, which are Cairo times. At the
+/// two yearly changes of summer time a wall-clock time can be skipped or
+/// repeated; the offset in force an hour and a half earlier is used, which is
+/// correct for every ordinary class time.
+DateTime cairoInstant(CalendarDate date, ClockTime time) {
+  final wall = DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+    time.hour,
+    time.minute,
+  );
+  return wall.subtract(cairoUtcOffset(wall.subtract(const Duration(hours: 2))));
+}
+
 /// The calendar date in Cairo at [instant], whatever the device's time zone.
 CalendarDate cairoDateOf(DateTime instant) {
   final cairoWallClock = instant.toUtc().add(cairoUtcOffset(instant));

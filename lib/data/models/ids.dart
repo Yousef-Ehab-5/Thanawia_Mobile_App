@@ -31,3 +31,20 @@ extension type const EducationSystemId(String value) implements Object {}
 /// different systems can never share an ID. Stored on the device, so the values
 /// are permanent.
 extension type const AcademicTrackId(String value) implements Object {}
+
+/// Identifies the student who owns registrations and bookings. In this phase an
+/// account is a student account (parent-managed accounts are deferred), so the
+/// ID is the account's. The demo uses one simulated student.
+extension type const StudentId(String value) implements Object {}
+
+/// Identifies an [AcademicYear] of a center's registration.
+extension type const AcademicYearId(String value) implements Object {}
+
+/// Identifies a [Registration].
+extension type const RegistrationId(String value) implements Object {}
+
+/// Identifies a [BookingPeriod] (a month or a course of one group).
+extension type const PeriodId(String value) implements Object {}
+
+/// Identifies a [Booking].
+extension type const BookingId(String value) implements Object {}
