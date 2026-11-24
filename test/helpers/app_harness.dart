@@ -4,7 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/booking/booking_repository.dart';
+import 'package:thanawia/data/booking/schedule_repository.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
+import 'package:thanawia/data/demo/demo_booking_providers.dart';
+import 'package:thanawia/data/demo/demo_booking_repositories.dart';
+import 'package:thanawia/data/demo/demo_booking_world.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
@@ -17,6 +22,7 @@ import 'package:thanawia/data/models/grade.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/data/registration/registration_repository.dart';
 import 'package:thanawia/routing/study_gate.dart';
 
 import 'fake_external_launcher.dart';
@@ -35,8 +41,12 @@ List<Override> demoOverrides({
   ExternalLauncher? launcher,
   bool demoContent = true,
   bool realGate = false,
+  DemoBookingWorld? bookingWorld,
 }) {
   final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
+  // The labelled local simulation of registration, booking and Schedule (Phase B):
+  // in memory, sends nothing, one world behind the three Demo repositories.
+  final world = bookingWorld ?? DemoBookingWorld(clock: clock);
   return [
     clockProvider.overrideWithValue(clock),
     listingsRepositoryProvider.overrideWithValue(
@@ -48,6 +58,12 @@ List<Override> demoOverrides({
       profile ?? DemoProfileRepository(initial: studentFixture()),
     ),
     demoDataActiveProvider.overrideWithValue(demoContent),
+    demoBookingWorldProvider.overrideWithValue(world),
+    registrationRepositoryProvider.overrideWithValue(
+      DemoRegistrationRepository(world),
+    ),
+    bookingRepositoryProvider.overrideWithValue(DemoBookingRepository(world)),
+    scheduleRepositoryProvider.overrideWithValue(DemoScheduleRepository(world)),
     if (!realGate) studyGateProvider.overrideWithValue(StudyGate.ready),
     // A recording fake: no test ever opens a dialer, WhatsApp or maps.
     externalLauncherProvider.overrideWithValue(

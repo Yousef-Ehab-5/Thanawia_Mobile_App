@@ -5,6 +5,11 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/booking/booking_repository.dart';
+import 'package:thanawia/data/booking/schedule_repository.dart';
+import 'package:thanawia/data/demo/demo_booking_providers.dart';
+import 'package:thanawia/data/demo/demo_booking_repositories.dart';
+import 'package:thanawia/data/demo/demo_booking_world.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
@@ -12,6 +17,7 @@ import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/profile/device_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/data/profile/study_storage.dart';
+import 'package:thanawia/data/registration/registration_repository.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
@@ -70,6 +76,22 @@ List<Override> _dataSourceOverrides() {
       (ref) => DemoListingsRepository(clock: ref.watch(clockProvider)),
     ),
     demoDataActiveProvider.overrideWithValue(true),
+    // The labelled local simulation of registration, booking and Schedule
+    // (plan section 10): one in-memory world behind the three Demo repositories.
+    // It sends nothing anywhere and is left out of release builds with the rest
+    // of this branch.
+    demoBookingWorldProvider.overrideWith(
+      (ref) => DemoBookingWorld(clock: ref.watch(clockProvider)),
+    ),
+    registrationRepositoryProvider.overrideWith(
+      (ref) => DemoRegistrationRepository(ref.watch(demoBookingWorldProvider)),
+    ),
+    bookingRepositoryProvider.overrideWith(
+      (ref) => DemoBookingRepository(ref.watch(demoBookingWorldProvider)),
+    ),
+    scheduleRepositoryProvider.overrideWith(
+      (ref) => DemoScheduleRepository(ref.watch(demoBookingWorldProvider)),
+    ),
   ];
 }
 

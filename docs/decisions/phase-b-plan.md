@@ -228,6 +228,22 @@ Not in Phase B. Only the fee **status** is recorded (§4.3). A later "Payments" 
 ### 9.2 What can proceed before them
 **B1 to B6** need **none** of the above: domain models, pure rules (statuses, seat math for both models, periods and session lists, deadlines), repository **interfaces**, **Demo implementations**, all screens R1 to R5 and the **staff screens R6 on demo data**, the **demo simulation** (§10), the Schedule tab, the pure reminder-planning rules and their in-app preview, and a **shared repository contract test suite** that the Supabase implementations must later pass. Also possible without Phase 7 or 8, as **documents only**: the SQL design (DDL, RLS policies, RPCs) and the database test plan, and the dependency-verification research. **Nothing in B1 to B6 sends anything real, schedules a real notification or needs an account.**
 
+### 9.2a Step B1 status (24 Nov 2026)
+
+**B1 is built on branch `phase-b1-domain-and-demo` and awaits the owner's review.** It is the demo foundation only; nothing is wired into any screen and nothing real exists.
+
+| Part | Where | Notes |
+|---|---|---|
+| Calendar and Cairo civil-time helpers | `lib/core/calendar_math.dart`, `cairoInstant` in `lib/core/cairo_time.dart` | pure Dart |
+| Domain models | `lib/data/models/registration.dart`, `booking.dart`, `ids.dart` | registrations with versions, correction flag, fee as a separate status, configurable submission limit; booking periods with explicit session lists and a Thanawia seat quota; seat availability states; schedule snapshot |
+| Pure rules | `lib/data/registration/registration_rules.dart`, `lib/data/booking/booking_rules.dart` | expired holds released at read time in every check; quota freshness blocks only new bookings; per-period deadlines, overlap, renewal, sessions, Schedule |
+| Repository interfaces | `registration_repository.dart`, `booking_repository.dart`, `schedule_repository.dart` | refusals are normal outcomes inside `Ok` |
+| Demo implementation | `lib/data/demo/demo_booking_world.dart`, `demo_booking_repositories.dart`, `demo_booking_providers.dart` | one in-memory, labelled, fictional world with an advanceable clock and simulated staff controls; refused in release builds; wired only in the demo branch of `bootstrap.dart` |
+| Contract tests | `test/helpers/registration_booking_contract.dart`, run by `test/data/demo/demo_booking_contract_test.dart` | the Supabase implementations (B7) must pass the same suite |
+| Isolation policy tests | `test/policy/booking_isolation_test.dart` | the demo imports no network, storage, launcher or notification code; the domain is pure; the demo world is reachable only where demo builds are |
+
+**Deliberately not in B1:** any screen, route or tab change (B2 to B6), the Demo controls panel (UI), notifications (B6, B9), the shared-inventory model (RB-20: not built), real services (B7+). The demo's fictional center, quotas, fee and periods are placeholders for review, not claims about any real center; no pilot center, contact, quota, agreement, fee policy or launch date is invented (D1 stays open).
+
 ### 9.3 Steps (sizes are estimates, not commitments)
 
 | Step | Content | Specs | Needs | Size |
