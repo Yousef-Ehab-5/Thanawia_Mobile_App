@@ -15,6 +15,21 @@ Updated: 25 Nov 2026. Nothing below is claimed as passed. Tick a line only after
 
 Checked by Claude on 25 Nov 2026 (read-only requests with the publishable key, not a replacement for T1 to T6): the reference tables return 3, 2, 3, 8 and 13 rows to an anonymous caller, and `student_profiles` is refused to an anonymous caller ("permission denied").
 
+## A2. App checks that need a real account or a real email (hosted project, Android emulator or phone)
+
+Run after D1 (redirect URL) and, for the last two rows, after M4. Build with `flutter run --dart-define-from-file=env/supabase.json`.
+
+| # | Check | Expected | Result |
+|---|---|---|---|
+| A1 | Sign in, close the app completely, open it again | Still signed in (the session is read from the secure store) | pending |
+| A2 | While signed in, look at the app's files (`adb shell run-as com.example.thanawia ls shared_prefs`) | No file containing a Supabase session (`sb-...-auth-token`) | pending |
+| A3 | Sign in, then Forgot your password, use the link from the email **on the same phone** | The new-password screen opens; the app does not show Home until a new password is saved | pending |
+| A4 | Open the same reset link a second time | "That link could not be used..." message | pending |
+| A5 | With Confirm email still OFF: sign up with an address that already exists | Clear "already exists" message (development behaviour) | pending |
+| A6 | After M4 only: Profile → Delete account, wrong password, then the right one | "That password is not right."; then the account is deleted and Sign in opens; signing in with it fails; the row is gone from `student_profiles` | pending |
+
+Already seen by Claude on 25 Nov 2026 (Android emulator, hosted-mode build, no account used): the app starts with the secure-storage build, and a bogus `thanawia://auth-callback?code=...` link opened by the system reaches the app and shows "That link could not be used..." (screenshot `D:\Thanawia_reviewuth-completion-link-cannot-be-used.png`, outside the repository).
+
 ## B. Migrations for the authentication completion phase (applied only by you, in the SQL editor, one file at a time)
 
 | # | File | When | Notes |

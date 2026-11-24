@@ -9,6 +9,22 @@
 | Not in scope | Teachers, centers, bookings and payments on the backend (B7 and later); push notifications; parent-managed accounts; social sign-in; new UI beyond the screens named here. The four-interface roadmap is in `docs/decisions/ecosystem-roadmap.md` (proposal) |
 | Standing rules | Preserve the architecture (ADR-001), the approved UI and navigation, and the security model. No push, deploy, `docs/documents/` change, re-run of an applied migration or key exposure without explicit approval. **Email confirmation stays off for development only** and must be implemented, tested and **enabled before any real user**. **No real student is onboarded** until email verification, privacy and security requirements are met |
 
+## 0. Implementation status (25 Nov 2026, local branch `prototype-and-accounts`)
+
+| Step | Status | Evidence actually obtained |
+|---|---|---|
+| S1 manifest: `INTERNET`, backup off | Done | 6 policy tests passed |
+| S2 test stack and contract tests | **Partly:** contract suite passes on the Demo implementation; Supabase-tagged tests and `config.toml` written, **skipped** (no Docker, WSL2 or CLI on this machine) | 16 tests skipped with the reason shown; never run against a server |
+| S3 encrypted session storage | Done in code; app starts on the emulator with it | 14 unit tests passed; emulator launch. **Not yet confirmed with a real signed-in session**; iOS unverified |
+| S4 confirmation link, resend, neutral sign-up | Done in code and widget tests | Widget and contract tests passed; a bogus link on the emulator shows the failure message. **Real email end to end not run** |
+| S5 password-reset link and new-password screen | Done in code and widget tests | Widget tests passed; **real reset email not run** |
+| S6 enumeration protection | Done in the app and the Demo contract | Server answer unverified |
+| S7 account deletion | Done in the app; migration `20261125000004` written, **not applied**; SQL test written, **not run** | Demo contract and widget tests passed |
+| S8 attack protection | Prepared: CAPTCHA seam, `captcha_failed` mapping, local limits in `config.toml`. Turnstile widget and dashboard settings **not done** (need the owner's Cloudflare account and dashboard) | 1 unit test passed |
+| S9 privacy for minors | Requirements in §9; the written policy documents are **not done** (legal review needed) | none |
+| S10 verified App Links / Universal Links | **Not started** (needs the Thanawia domain) | none |
+| S11 production readiness | **Not started** | none |
+
 ## 1. Prerequisites (before step S1 starts)
 
 1. The owner reports the results of acceptance tests **T1 to T6** (`supabase/README.md`). None is claimed as passing until reported.
