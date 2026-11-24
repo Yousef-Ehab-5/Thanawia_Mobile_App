@@ -4,18 +4,33 @@ import 'package:go_router/go_router.dart';
 
 import 'package:thanawia/core/explore_link.dart';
 import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/auth/auth_repository.dart';
+import 'package:thanawia/data/models/book.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/features/account/presentation/profile_screen.dart';
+import 'package:thanawia/features/auth/presentation/sign_in_screen.dart';
+import 'package:thanawia/features/auth/presentation/sign_up_screen.dart';
+import 'package:thanawia/features/booking/presentation/booking_detail_screen.dart';
+import 'package:thanawia/features/booking/presentation/booking_review_screen.dart';
+import 'package:thanawia/features/booking/presentation/booking_widgets.dart';
+import 'package:thanawia/features/booking/presentation/center_classes_section.dart';
+import 'package:thanawia/features/books/presentation/books_screen.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
 import 'package:thanawia/features/explore/presentation/explore_screen.dart';
 import 'package:thanawia/features/home/presentation/home_screen.dart';
+import 'package:thanawia/features/notifications/presentation/notifications_screen.dart';
 import 'package:thanawia/features/onboarding/presentation/study_form_notifier.dart';
 import 'package:thanawia/features/onboarding/presentation/study_form_screen.dart';
+import 'package:thanawia/features/registration/presentation/center_registration_card.dart';
+import 'package:thanawia/features/registration/presentation/registration_screen.dart';
+import 'package:thanawia/features/registration/presentation/registration_status_screen.dart';
 import 'package:thanawia/features/schedule/presentation/schedule_screen.dart';
+import 'package:thanawia/features/staff/presentation/staff_screen.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_routes.dart';
 import 'package:thanawia/routing/app_shell.dart';
+import 'package:thanawia/routing/prototype_sections.dart';
 import 'package:thanawia/routing/route_not_found_page.dart';
 import 'package:thanawia/routing/study_gate.dart';
 
@@ -41,13 +56,25 @@ import 'package:thanawia/routing/study_gate.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-  // go_router re-runs `redirect` when this notifies: the gate changed.
-  final gateChanged = ValueNotifier<StudyGate>(ref.read(studyGateProvider));
+  // go_router re-runs `redirect` when this notifies: the gate changed, or the
+  // student signed in or out.
+  final gateChanged = ValueNotifier<Object?>(ref.read(studyGateProvider));
   ref.listen(studyGateProvider, (_, next) => gateChanged.value = next);
+  ref.listen(signedInAccountProvider, (_, next) => gateChanged.value = next);
 
   String? redirect(BuildContext context, GoRouterState state) {
-    final gate = ref.read(studyGateProvider);
     final location = state.uri;
+    // Accounts: nobody gets past the sign-in and create-account screens until
+    // they are signed in; once signed in, those screens lead to Home.
+    if (ref.read(authRequiredProvider)) {
+      final atAuth =
+          location.path == RoutePaths.signInPath ||
+          location.path == RoutePaths.signUpPath;
+      final signedIn = ref.read(signedInAccountProvider) != null;
+      if (!signedIn) return atAuth ? null : RoutePaths.signInPath;
+      if (atAuth) return RoutePaths.homePath;
+    }
+    final gate = ref.read(studyGateProvider);
     final atWelcome = location.path == RoutePaths.welcomePath;
     if (gate == StudyGate.ready) {
       return atWelcome
@@ -59,6 +86,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     if (atWelcome) return null;
     return RoutePaths.welcome(from: location.toString());
   }
+
+  final sections = ref.read(prototypeSectionsProvider);
 
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -86,7 +115,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => const HomeScreen(),
+                builder: (context, state) => HomeScreen(
+                  extraSection: sections ? const BooksHomeCard() : null,
+                ),
               ),
             ],
           ),
@@ -125,27 +156,126 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.teacherPattern,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => TeacherProfileScreen(
-          teacherId: TeacherId(
+        builder: (context, state) {
+          final teacherId = TeacherId(
             state.pathParameters[RoutePaths.teacherIdParam]!,
-          ),
-          location: parseLocationQuery(
-            state.uri.queryParameters[RoutePaths.locationQuery],
-          ),
-        ),
+          );
+          final group = state.uri.queryParameters[RoutePaths.groupQuery];
+          return TeacherProfileScreen(
+            teacherId: teacherId,
+            location: parseLocationQuery(
+              state.uri.queryParameters[RoutePaths.locationQuery],
+            ),
+            bookingSection: sections
+                ? TeacherBookingSection(
+                    teacherId: teacherId,
+                    groupId: group == null || group.isEmpty
+                        ? null
+                        : OfferingId(group),
+                  )
+                : null,
+          );
+        },
       ),
       GoRoute(
         path: RoutePaths.centerPattern,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) {
           final branch = state.uri.queryParameters[RoutePaths.branchQuery];
+          final centerId = CenterId(
+            state.pathParameters[RoutePaths.centerIdParam]!,
+          );
           return CenterProfileScreen(
-            centerId: CenterId(state.pathParameters[RoutePaths.centerIdParam]!),
+            centerId: centerId,
+            registrationCard: sections
+                ? CenterRegistrationCard(centerId: centerId)
+                : null,
+            bookableClasses: sections
+                ? CenterClassesSection(centerId: centerId)
+                : null,
             branchId: branch == null || branch.isEmpty
                 ? null
                 : BranchId(branch),
           );
         },
+      ),
+      // Prototype pages above the tabs: registration, booking, notifications,
+      // staff console and books.
+      GoRoute(
+        path: RoutePaths.registerPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final edit = state.uri.queryParameters['edit'];
+          return RegistrationScreen(
+            centerId: CenterId(state.pathParameters[RoutePaths.centerIdParam]!),
+            registrationId: edit == null || edit.isEmpty
+                ? null
+                : RegistrationId(edit),
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.registrationsPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const RegistrationsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.registrationPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => RegistrationStatusScreen(
+          registrationId: RegistrationId(
+            state.pathParameters[RoutePaths.registrationIdParam]!,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.bookPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => BookingReviewScreen(
+          groupId: OfferingId(state.pathParameters[RoutePaths.groupIdParam]!),
+          periodId: PeriodId(state.pathParameters[RoutePaths.periodIdParam]!),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.bookingPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => BookingDetailScreen(
+          bookingId: BookingId(
+            state.pathParameters[RoutePaths.bookingIdParam]!,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.notificationsPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.signInPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.signUpPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.staffPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const StaffScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.booksPath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const BooksScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.bookPagePattern,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => BookScreen(
+          bookId: BookId(state.pathParameters[RoutePaths.bookIdParam]!),
+        ),
       ),
     ],
     errorBuilder: (context, state) => const RouteNotFoundPage(),

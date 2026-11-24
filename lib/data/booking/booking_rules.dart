@@ -55,6 +55,10 @@ enum BookingRefusal {
 
   /// The student already holds a booking of the same group whose dates overlap.
   overlapping,
+
+  /// A session of this period overlaps in time with a session of another class
+  /// the student already holds (a different teacher, the same hours).
+  timeConflict,
 }
 
 /// The result of requesting a booking.

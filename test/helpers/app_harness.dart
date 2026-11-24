@@ -4,14 +4,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/auth/auth_repository.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
+import 'package:thanawia/data/booking/group_directory_repository.dart';
+import 'package:thanawia/data/booking/notifications_repository.dart';
 import 'package:thanawia/data/booking/schedule_repository.dart';
+import 'package:thanawia/data/booking/staff_repository.dart';
+import 'package:thanawia/data/books/books_repository.dart';
+import 'package:thanawia/data/catalog/subject_scope.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_booking_providers.dart';
 import 'package:thanawia/data/demo/demo_booking_repositories.dart';
 import 'package:thanawia/data/demo/demo_booking_world.dart';
+import 'package:thanawia/data/demo/demo_books_repository.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
+import 'package:thanawia/data/demo/demo_staff_repositories.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/external_launcher.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
@@ -21,8 +29,10 @@ import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/grade.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/subject.dart';
+import 'package:thanawia/data/profile/account_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/data/registration/registration_repository.dart';
+import 'package:thanawia/routing/prototype_sections.dart';
 import 'package:thanawia/routing/study_gate.dart';
 
 import 'fake_external_launcher.dart';
@@ -43,20 +53,38 @@ List<Override> demoOverrides({
   bool realGate = false,
   DemoBookingWorld? bookingWorld,
   ScheduleRepository? schedule,
+  bool prototypeSections = false,
+  AuthRepository? accounts,
+  bool subjectScope = false,
 }) {
   final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
   // The labelled local simulation of registration, booking and Schedule (Phase B):
   // in memory, sends nothing, one world behind the three Demo repositories.
   final world = bookingWorld ?? DemoBookingWorld(clock: clock);
   return [
+    prototypeSectionsProvider.overrideWithValue(prototypeSections),
+    subjectScopeProvider.overrideWithValue(subjectScope),
+    // Accounts: only when a test passes an auth repository. The student must
+    // then sign in, exactly as in the app; their details come from the account.
+    if (accounts != null) ...[
+      authRepositoryProvider.overrideWithValue(accounts),
+      authRequiredProvider.overrideWithValue(true),
+      accountScopeProvider.overrideWith(
+        (ref) => ref.watch(currentAccountProvider)?.id,
+      ),
+    ],
     clockProvider.overrideWithValue(clock),
     listingsRepositoryProvider.overrideWithValue(
       listings ?? DemoListingsRepository(clock: clock),
     ),
     profileRepositoryProvider.overrideWithValue(
       // A COMPLETE profile is an explicit fixture here, never an app default:
-      // the running app starts empty and shows onboarding (S03 §13.1).
-      profile ?? DemoProfileRepository(initial: studentFixture()),
+      // the running app starts empty and shows onboarding (S03 §13.1). With
+      // accounts, the profile is the signed-in student's account.
+      profile ??
+          (accounts != null
+              ? AccountProfileRepository(accounts)
+              : DemoProfileRepository(initial: studentFixture())),
     ),
     demoDataActiveProvider.overrideWithValue(demoContent),
     demoBookingWorldProvider.overrideWithValue(world),
@@ -67,6 +95,14 @@ List<Override> demoOverrides({
     scheduleRepositoryProvider.overrideWithValue(
       schedule ?? DemoScheduleRepository(world),
     ),
+    groupDirectoryRepositoryProvider.overrideWithValue(
+      DemoGroupDirectoryRepository(world),
+    ),
+    notificationsRepositoryProvider.overrideWithValue(
+      DemoNotificationsRepository(world),
+    ),
+    staffRepositoryProvider.overrideWithValue(DemoStaffRepository(world)),
+    booksRepositoryProvider.overrideWithValue(const DemoBooksRepository()),
     if (!realGate) studyGateProvider.overrideWithValue(StudyGate.ready),
     // A recording fake: no test ever opens a dialer, WhatsApp or maps.
     externalLauncherProvider.overrideWithValue(

@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/models/booking.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/design_system/theme/theme_context.dart';
+import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_badges.dart';
+import 'package:thanawia/design_system/widgets/app_buttons.dart';
+import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_page.dart';
+import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/proto_format.dart';
+import 'package:thanawia/features/booking/presentation/booking_notifiers.dart';
+import 'package:thanawia/features/booking/presentation/booking_widgets.dart';
+
+/// One booking (R4/R5, prototype): its status in words, the period's sessions,
+/// what happens next, and cancel where the rules allow it.
+class BookingDetailScreen extends ConsumerWidget {
+  const BookingDetailScreen({required this.bookingId, super.key});
+
+  final BookingId bookingId;
+
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/schedule');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(bookingDetailProvider(bookingId));
+    final notifier = ref.read(bookingDetailProvider(bookingId).notifier);
+    return switch (state) {
+      BookingDetailLoading() => AppPage(
+        title: 'Booking',
+        onBack: () => _back(context),
+        children: const [
+          AppLoadingRegion(
+            semanticLabel: 'Loading booking',
+            child: SizedBox(height: 240),
+          ),
+        ],
+      ),
+      BookingDetailFailed(:final notFound) => AppPage(
+        title: 'Booking',
+        onBack: () => _back(context),
+        children: [
+          AppStateView(
+            icon: Icons.error_outline,
+            title: notFound ? 'Booking not found' : 'Something went wrong',
+            message: 'We couldn\'t load this booking.',
+            actionLabel: notFound ? 'Back' : 'Try again',
+            actionStyle: AppStateActionStyle.primary,
+            onAction: notFound
+                ? () => _back(context)
+                : () => unawaited(notifier.retry()),
+          ),
+        ],
+      ),
+      BookingDetailLoaded() => _loaded(context, state, notifier),
+    };
+  }
+
+  Widget _loaded(
+    BuildContext context,
+    BookingDetailLoaded state,
+    BookingDetailNotifier notifier,
+  ) {
+    final d = state.details;
+    final b = d.booking;
+    final p = d.period;
+    final s = state.summary;
+    final (text, tone) = switch (d.view) {
+      BookingView.awaiting => (
+        d.awaitingRegistration
+            ? 'Waiting for your registration to be approved, then the center '
+                  'decides on this booking.'
+            : 'The center will confirm your booking. Your place is held until '
+                  '${fmtInstant(b.holdEndsAt)}.',
+        AppBannerTone.info,
+      ),
+      BookingView.confirmed => (
+        'Confirmed. Your sessions are in your Schedule.',
+        AppBannerTone.success,
+      ),
+      BookingView.rejected => (
+        b.reason ?? 'The center did not approve this booking.',
+        AppBannerTone.error,
+      ),
+      BookingView.canceled => (
+        b.reason ?? 'This booking was canceled.',
+        AppBannerTone.warning,
+      ),
+      BookingView.expired => (
+        'The center didn\'t answer in time, so the request expired and the '
+            'seat was released. You can request again if seats remain.',
+        AppBannerTone.warning,
+      ),
+      BookingView.completed => ('This period is complete.', AppBannerTone.info),
+    };
+    final cancelable =
+        d.view == BookingView.awaiting || d.view == BookingView.confirmed;
+    return AppPage(
+      title: 'Booking',
+      onBack: () => _back(context),
+      children: [
+        AppHeading(s?.title ?? 'Your class', subtitle: s?.whereLabel),
+        const SizedBox(height: AppSpacing.s12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppStatusBadge(
+            label: bookingViewLabel(d.view),
+            tone: bookingTone(d.view),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s12),
+        AppMessageBanner(message: text, tone: tone),
+        const SizedBox(height: AppSpacing.s12),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(scopeTitle(p), style: context.appText.titleMedium),
+              const SizedBox(height: AppSpacing.s8),
+              AppKeyValue('Sessions', sessionsLabel(p)),
+              if (s != null) AppKeyValue('Days and times', fmtSlots(s.slots)),
+              AppKeyValue('Price', priceLabel(p)),
+              AppKeyValue('Requested', fmtInstant(b.requestedAt)),
+              if (cancelable)
+                AppKeyValue(
+                  'Cancel in the app until',
+                  fmtInstant(d.cancelDeadline),
+                ),
+              Theme(
+                data: Theme.of(
+                  context,
+                ).copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(
+                    'See all ${d.sessions.length} sessions',
+                    style: context.appText.labelLarge,
+                  ),
+                  children: [
+                    for (final session in d.sessions)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Text(
+                            '${fmtDate(session.date)} · '
+                            '${fmtRange(session.start, session.end)}',
+                            style: context.appText.bodyMedium,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (state.message != null) ...[
+          const SizedBox(height: AppSpacing.s12),
+          AppMessageBanner(
+            message: state.message!,
+            tone: AppBannerTone.warning,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.s16),
+        if (s != null)
+          AppSecondaryButton(
+            label: 'View teacher',
+            expand: true,
+            onPressed: () =>
+                unawaited(context.push(RoutePaths.teacher(s.teacherId.value))),
+          ),
+        if (cancelable) ...[
+          const SizedBox(height: AppSpacing.s12),
+          AppPrimaryButton(
+            label: 'Cancel booking',
+            expand: true,
+            loading: state.busy,
+            onPressed: () => unawaited(notifier.cancel()),
+          ),
+        ],
+        if (d.view == BookingView.expired ||
+            d.view == BookingView.canceled ||
+            d.view == BookingView.rejected) ...[
+          const SizedBox(height: AppSpacing.s12),
+          AppPrimaryButton(
+            label: 'Book again',
+            expand: true,
+            onPressed: () => unawaited(
+              context.push(RoutePaths.book(b.groupId.value, b.periodId.value)),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

@@ -39,7 +39,18 @@ import 'package:thanawia/l10n/generated/app_localizations.dart';
 /// profile (T-3): fixed at the bottom, or at the end of the content when it
 /// would take more than 35% of the screen.
 class CenterProfileScreen extends ConsumerStatefulWidget {
-  const CenterProfileScreen({required this.centerId, this.branchId, super.key});
+  const CenterProfileScreen({
+    required this.centerId,
+    this.branchId,
+    this.registrationCard,
+    this.bookableClasses,
+    super.key,
+  });
+
+  /// The registration card and the bookable classes, built by the router so
+  /// this feature never imports another (ADR-001).
+  final Widget? registrationCard;
+  final Widget? bookableClasses;
 
   final CenterId centerId;
 
@@ -278,6 +289,8 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
                   onToggleTeachers: notifier.toggleTeachers,
                   onToggleClasses: notifier.toggleClasses,
                   onOpenTeacher: (route) => unawaited(context.push(route)),
+                  registrationCard: widget.registrationCard,
+                  bookableClasses: widget.bookableClasses,
                 ),
               ),
             ),

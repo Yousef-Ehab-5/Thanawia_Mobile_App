@@ -48,7 +48,7 @@ class ProfileContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppSpacing.s4),
-          _Hero(photoA11y: data.photoA11y),
+          _Hero(photoA11y: data.photoA11y, name: data.name),
           const SizedBox(height: AppSpacing.s16),
           _NameAndSubtitle(data: data),
           if (about != null) ...[
@@ -135,9 +135,12 @@ class _Heading extends StatelessWidget {
 /// portraits are authorized (D6) it is the neutral placeholder; the layout is
 /// the same either way.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.photoA11y});
+  const _Hero({required this.photoA11y, required this.name});
 
   final String photoA11y;
+
+  /// The teacher's name, which the illustrated portrait is drawn from.
+  final String name;
 
   @override
   Widget build(BuildContext context) {
@@ -147,9 +150,13 @@ class _Hero extends StatelessWidget {
       image: true,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadii.medium),
-        child: const AspectRatio(
+        child: AspectRatio(
           aspectRatio: 2,
-          child: AppPhotoPlaceholder(icon: Icons.person_outline, iconSize: 48),
+          child: AppPhotoPlaceholder(
+            icon: Icons.person_outline,
+            iconSize: 48,
+            seed: name,
+          ),
         ),
       ),
     );

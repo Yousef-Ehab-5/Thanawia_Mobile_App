@@ -8,6 +8,7 @@ import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_photo.dart';
 import 'package:thanawia/design_system/widgets/app_price.dart';
 import 'package:thanawia/design_system/widgets/app_section_view.dart';
 import 'package:thanawia/design_system/widgets/app_selector.dart';
@@ -158,13 +159,13 @@ void main() {
     ) async {
       setPhoneScreen(tester, widthDp: 393);
       await tester.pumpWidget(_app(_list()));
-      final photo = tester.getRect(find.byIcon(Icons.person_outline));
+      final photo = tester.getRect(find.byType(AppPhotoPlaceholder));
       final name = tester.getRect(find.text('Ahmed Hossam'));
       expect(name.left, greaterThan(photo.right), reason: 'side by side');
       final photoBox = tester.getSize(
         find
             .ancestor(
-              of: find.byIcon(Icons.person_outline),
+              of: find.byType(AppPhotoPlaceholder),
               matching: find.byType(SizedBox),
             )
             .first,
@@ -178,7 +179,7 @@ void main() {
       final photoBox = tester.getSize(
         find
             .ancestor(
-              of: find.byIcon(Icons.person_outline),
+              of: find.byType(AppPhotoPlaceholder),
               matching: find.byType(SizedBox),
             )
             .first,
@@ -191,7 +192,7 @@ void main() {
       setPhoneScreen(tester, widthDp: 320, textScale: 2);
       await tester.pumpWidget(_app(_list()));
       expect(tester.takeException(), isNull);
-      final photo = tester.getRect(find.byIcon(Icons.person_outline));
+      final photo = tester.getRect(find.byType(AppPhotoPlaceholder));
       final name = tester.getRect(find.text('Ahmed Hossam'));
       expect(name.top, greaterThanOrEqualTo(photo.bottom));
     });
@@ -253,7 +254,7 @@ void main() {
         final photo = tester.getSize(
           find
               .ancestor(
-                of: find.byIcon(Icons.person_outline).first,
+                of: find.byType(AppPhotoPlaceholder).first,
                 matching: find.byType(SizedBox),
               )
               .first,

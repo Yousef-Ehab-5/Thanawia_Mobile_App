@@ -200,9 +200,10 @@ class AppTeacherGridCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const AppPhotoPlaceholder(
+                AppPhotoPlaceholder(
                   icon: Icons.person_outline,
                   radius: 0,
+                  seed: name,
                 ),
                 if (label != null)
                   PositionedDirectional(
@@ -259,7 +260,7 @@ class AppTeacherListCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
-        photo: const AppPhotoPlaceholder(icon: Icons.person_outline),
+        photo: AppPhotoPlaceholder(icon: Icons.person_outline, seed: name),
         photoWidth: size,
         photoHeight: size,
         body: Column(
@@ -326,10 +327,11 @@ class AppTeacherRowCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
-        photo: const AppPhotoPlaceholder(
+        photo: AppPhotoPlaceholder(
           icon: Icons.person_outline,
           iconSize: 24,
           radius: AppRadii.small,
+          seed: name,
         ),
         photoWidth: 88,
         photoHeight: 64,
@@ -392,9 +394,10 @@ class AppCenterCoverCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const AppPhotoPlaceholder(
+                AppPhotoPlaceholder(
                   icon: Icons.apartment_outlined,
                   radius: 0,
+                  seed: name,
                 ),
                 if (label != null)
                   PositionedDirectional(
@@ -452,7 +455,7 @@ class AppCenterListCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
-        photo: const AppPhotoPlaceholder(icon: Icons.apartment_outlined),
+        photo: AppPhotoPlaceholder(icon: Icons.apartment_outlined, seed: name),
         photoWidth: size,
         photoHeight: size,
         body: Column(

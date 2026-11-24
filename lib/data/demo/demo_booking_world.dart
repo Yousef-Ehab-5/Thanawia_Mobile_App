@@ -19,11 +19,16 @@ import 'package:thanawia/data/booking/booking_rules.dart'
         CancelRefused,
         ConfirmRefusal,
         RegistrationGate;
+import 'package:thanawia/data/booking/conflict_rules.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_data_set.dart';
 import 'package:thanawia/data/demo/demo_guard.dart';
+import 'package:thanawia/data/demo/prototype_demo_data.dart';
 import 'package:thanawia/data/models/booking.dart';
+import 'package:thanawia/data/models/branch.dart';
+import 'package:thanawia/data/models/education_center.dart';
+import 'package:thanawia/data/models/group_summary.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/models/registration.dart';
@@ -155,6 +160,21 @@ final class DemoBookingWorld {
       fee: Money.pounds(150),
       isDemo: true,
     );
+    // Prototype centers (only present in the prototype data set): one takes
+    // registrations with a small fee, one does not take them in the app yet.
+    for (final c in _data.centers) {
+      if (c.id == DemoIds.horizon) continue;
+      final takes = c.id != PrototypeIds.deltaHub;
+      _policies[c.id] = RegistrationPolicy(
+        centerId: c.id,
+        year: year,
+        enabled: takes,
+        opensOn: CalendarDate(startYear, 8, 1),
+        closesOn: CalendarDate(startYear + 1, 1, 31),
+        fee: takes ? Money.pounds(100) : null,
+        isDemo: true,
+      );
+    }
 
     final centerOfBranch = {for (final b in _data.branches) b.id: b.centerId};
     for (final offering in _data.offerings) {
@@ -166,7 +186,7 @@ final class DemoBookingWorld {
       _configs[offering.id] = GroupBookingConfig(
         groupId: offering.id,
         centerId: center,
-        bookingsEnabled: true,
+        bookingsEnabled: center != PrototypeIds.deltaHub,
         requiresRegistration: center != null,
         hasConfirmingParty: !withoutRepresentative,
         isDemo: true,
@@ -199,6 +219,16 @@ final class DemoBookingWorld {
     );
     _month(DemoIds.omarOnline, m1, quota: 5, pounds: 900);
     _month(DemoIds.ahmedOnline, m1, quota: 5, pounds: 900);
+
+    // Any other group of the data set (the prototype's extra teachers) gets
+    // two open months, so the journey works for every teacher.
+    var extra = 0;
+    for (final o in _data.offerings) {
+      if (_periods.values.any((p) => p.groupId == o.id)) continue;
+      final pounds = 600 + 50 * extra++;
+      _month(o.id, m1, quota: 6, pounds: pounds);
+      _month(o.id, m2, quota: 6, pounds: pounds);
+    }
   }
 
   Offering _offering(OfferingId id) =>
@@ -634,6 +664,15 @@ final class DemoBookingWorld {
       now: _now,
     );
     if (refusal != null) return BookingRefused(refusal);
+    // Two classes of different teachers at the same hours cannot both be
+    // attended: refused. (Back-to-back classes are allowed; the screens warn.)
+    final clashes = findConflicts(
+      candidate: period.sessions,
+      held: _heldSessions(excluding: period.id),
+    );
+    if (clashes.any((c) => c.kind == ConflictKind.overlap)) {
+      return const BookingRefused(BookingRefusal.timeConflict);
+    }
     final created = rules.newBooking(
       id: BookingId(_next('booking')),
       studentId: DemoStudent.id,
@@ -647,6 +686,15 @@ final class DemoBookingWorld {
     _bookingKeys[request.idempotencyKey] = created.id;
     return BookingRequested(created);
   }
+
+  /// The sessions of the student's other live bookings (pending requests whose
+  /// hold has not ended and confirmed bookings), for the clash check.
+  List<(BookingId, List<PeriodSession>)> _heldSessions({PeriodId? excluding}) =>
+      [
+        for (final b in _mineBookings)
+          if (rules.holdsSeat(b, _now) && b.periodId != excluding)
+            (b.id, b.sessions ?? _periods[b.periodId]!.sessions),
+      ];
 
   BookingDetails _details(Booking booking) {
     final period = _periods[booking.periodId]!;
@@ -1048,6 +1096,66 @@ final class DemoBookingWorld {
       isDemo: p.isDemo,
     );
   }
+
+  /// Every group the world can book.
+  List<OfferingId> get groupIds => List.unmodifiable(_configs.keys);
+
+  /// Center names by ID.
+  Map<CenterId, String> centerNames() => {
+    for (final c in _data.centers) c.id: c.name,
+  };
+
+  /// What the student sees to recognise [id] in a list (names only).
+  GroupSummary? groupSummary(OfferingId id) {
+    final offering = _data.offerings.where((o) => o.id == id).firstOrNull;
+    if (offering == null) return null;
+    final teacher = _data.teachers.firstWhere(
+      (t) => t.id == offering.teacherId,
+    );
+    final subject = _data.subjects.firstWhere(
+      (s) => s.id == offering.subjectId,
+    );
+    final grades = [
+      for (final g in _data.grades)
+        if (offering.gradeIds.contains(g.id)) g.name,
+    ];
+    final location = offering.location;
+    Branch? branch;
+    EducationCenter? center;
+    String? area;
+    if (location is BranchLocation) {
+      branch = _data.branches.firstWhere((b) => b.id == location.branchId);
+      center = _data.centers.firstWhere((c) => c.id == branch!.centerId);
+      area = _data.areas.where((a) => a.id == branch!.areaId).firstOrNull?.name;
+    }
+    return GroupSummary(
+      groupId: id,
+      teacherId: teacher.id,
+      teacherName: teacher.name,
+      subjectName: subject.name,
+      gradeNames: grades.join(', '),
+      slots: offering.slots,
+      isOnline: location is OnlineLocation,
+      groupLabel: offering.groupLabel,
+      centerId: center?.id,
+      centerName: center?.name,
+      branchId: branch?.id,
+      branchName: branch?.name,
+      areaName: area,
+    );
+  }
+
+  /// Summaries of every bookable group.
+  List<GroupSummary> groupSummaries() => [
+    for (final id in _configs.keys) ?groupSummary(id),
+  ];
+
+  /// Every period of every group with its seats, soonest first.
+  List<(OfferingId, PeriodOffer)> allOffers() => [
+    for (final id in _configs.keys)
+      for (final offer in group(id)?.offers ?? const <PeriodOffer>[])
+        (id, offer),
+  ];
 
   /// The period ids of [groupId], soonest first (for the demo controls and
   /// tests).

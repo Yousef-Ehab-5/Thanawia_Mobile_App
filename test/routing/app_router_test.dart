@@ -253,13 +253,14 @@ void main() {
           expect(
             presses,
             switch (label) {
-              'Profile' => 3,
-              'Schedule' => 2,
+              'Profile' => 8,
+              'Schedule' => 3,
               _ => 1,
             },
             reason:
-                'page content first (Profile: Study preferences and the licenses '
-                'link; Schedule: its Explore teachers button), then the tabs',
+                'page content first (Profile: its six rows and the licenses link; '
+                'Schedule: the bell and its Explore teachers button), then the '
+                'tabs',
           );
         }
         expect(
@@ -542,7 +543,7 @@ void main() {
   });
 
   testWidgets('Profile links to the open-source licenses page', (tester) async {
-    setPhoneScreen(tester, widthDp: 393);
+    setPhoneScreen(tester, widthDp: 393, heightDp: 1600);
     await _startApp(tester);
 
     await tester.tap(_tab('Profile', 4));

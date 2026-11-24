@@ -13,6 +13,9 @@ abstract final class RoutePaths {
   /// profile: a branch ID, or [onlineLocation].
   static const String locationQuery = 'location';
 
+  /// Query parameter naming the class group to preselect on a teacher profile.
+  static const String groupQuery = 'group';
+
   /// Query parameter naming the branch to select on a center profile.
   static const String branchQuery = 'branch';
 
@@ -81,19 +84,60 @@ abstract final class RoutePaths {
   }
 
   /// A teacher profile, optionally with a location pre-selected.
-  static String teacher(String teacherId, {String? location}) => _path(
-    'teachers',
-    teacherId,
-    location == null ? null : {locationQuery: location},
-  );
+  static String teacher(String teacherId, {String? location, String? group}) =>
+      _path('teachers', teacherId, {
+        locationQuery: ?location,
+        groupQuery: ?group,
+      });
 
   /// A center profile, optionally with a branch pre-selected.
   static String center(String centerId, {String? branch}) =>
       _path('centers', centerId, branch == null ? null : {branchQuery: branch});
 
+  // Prototype pages (registration, booking, notifications, staff, books).
+  static const String registerPattern = '/centers/:centerId/register';
+  static const String registrationPattern = '/registrations/:registrationId';
+  static const String bookPattern = '/book/:groupId/:periodId';
+  static const String bookingPattern = '/bookings/:bookingId';
+  static const String notificationsPath = '/notifications';
+  static const String staffPath = '/staff';
+  static const String booksPath = '/books';
+  static const String bookPagePattern = '/books/:bookId';
+  static const String registrationsPath = '/registrations';
+  static const String signInPath = '/sign-in';
+  static const String signUpPath = '/sign-up';
+
+  /// Names of the path parameters above.
+  static const String registrationIdParam = 'registrationId';
+  static const String groupIdParam = 'groupId';
+  static const String periodIdParam = 'periodId';
+  static const String bookingIdParam = 'bookingId';
+  static const String bookIdParam = 'bookId';
+
+  /// The registration flow of a center, or the edit of [registrationId].
+  static String register(String centerId, {String? registrationId}) {
+    final path = '/centers/${Uri.encodeComponent(centerId)}/register';
+    return registrationId == null
+        ? path
+        : '$path?${Uri(queryParameters: {'edit': registrationId}).query}';
+  }
+
+  /// One registration's status page.
+  static String registration(String id) => _path('registrations', id, null);
+
+  /// The review-and-request page for one period of one group.
+  static String book(String groupId, String periodId) =>
+      '/book/${Uri.encodeComponent(groupId)}/${Uri.encodeComponent(periodId)}';
+
+  /// One booking's page.
+  static String booking(String id) => _path('bookings', id, null);
+
+  /// One book's page.
+  static String bookPage(String id) => _path('books', id, null);
+
   static String _path(String section, String id, Map<String, String>? query) {
     final path = '/$section/${Uri.encodeComponent(id)}';
-    if (query == null) return path;
+    if (query == null || query.isEmpty) return path;
     return '$path?${Uri(queryParameters: query).query}';
   }
 }

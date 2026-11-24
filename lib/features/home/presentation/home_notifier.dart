@@ -7,6 +7,7 @@ import 'package:thanawia/core/collection_equality.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/section_state.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/catalog/subject_scope.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
@@ -179,8 +180,9 @@ final class HomeState {
 ///   per-session price in that area ("From …" only if prices differ).
 /// - *Centers:* centers with a published branch in the area, most recently
 ///   verified first then by name, the first two.
-/// - *Subjects:* all subjects in curriculum order (filtering by grade needs
-///   the real grade/subject list, decision D8).
+/// - *Subjects:* the subjects of the student's branch in curriculum order
+///   (`subject_scope.dart`, a first draft until decision D8); every subject
+///   when the student has no branch.
 final homeNotifierProvider =
     NotifierProvider.autoDispose<HomeNotifier, HomeState>(HomeNotifier.new);
 
@@ -316,6 +318,14 @@ class HomeNotifier extends Notifier<HomeState> {
 
   // --- applying results ----------------------------------------------------
 
+  /// Whether the student's branch includes [subject] (every subject when the
+  /// student has no branch, or the narrowing is off).
+  bool _inScope(SubjectId subject) {
+    if (!ref.read(subjectScopeProvider)) return true;
+    final scope = subjectsFor(_preferences);
+    return scope == null || scope.contains(subject);
+  }
+
   void _applyReference(Result<(List<Area>, List<Subject>)> result) {
     switch (result) {
       case Ok(value: (final areas, final subjects)):
@@ -334,11 +344,12 @@ class HomeNotifier extends Notifier<HomeState> {
           subjects: SectionState.fromResult(
             Ok([
               for (final subject in subjects)
-                SubjectTileData(
-                  id: subject.id,
-                  name: subject.name,
-                  iconKey: subject.iconKey,
-                ),
+                if (_inScope(subject.id))
+                  SubjectTileData(
+                    id: subject.id,
+                    name: subject.name,
+                    iconKey: subject.iconKey,
+                  ),
             ]),
           ),
         );

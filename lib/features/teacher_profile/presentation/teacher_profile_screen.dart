@@ -40,8 +40,13 @@ class TeacherProfileScreen extends ConsumerStatefulWidget {
   const TeacherProfileScreen({
     required this.teacherId,
     this.location,
+    this.bookingSection,
     super.key,
   });
+
+  /// The "Book a class" section (prototype), built by the router so this
+  /// feature never imports another (ADR-001).
+  final Widget? bookingSection;
 
   final TeacherId teacherId;
 
@@ -259,10 +264,16 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                 AppSpacing.sectionGap,
               ),
               child: _centered(
-                ProfileContent(
-                  data: data,
-                  onChooseLocation: () => unawaited(_chooseLocation(data)),
-                  onOpenCenter: (route) => unawaited(context.push(route)),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ProfileContent(
+                      data: data,
+                      onChooseLocation: () => unawaited(_chooseLocation(data)),
+                      onOpenCenter: (route) => unawaited(context.push(route)),
+                    ),
+                    ?widget.bookingSection,
+                  ],
                 ),
               ),
             ),

@@ -23,7 +23,11 @@ import 'package:thanawia/l10n/generated/app_localizations.dart';
 /// This View only renders [HomeState] and forwards taps to [HomeNotifier]
 /// (ADR-001). The Books section is added in Phase 6 (S04 H-3).
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({this.extraSection, super.key});
+
+  /// A section shown under the lists (the study books, prototype), built by
+  /// the router so this feature never imports another (ADR-001).
+  final Widget? extraSection;
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -163,6 +167,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         HomeSubjectTiles(state: home.subjects),
                         const SizedBox(height: AppSpacing.sectionGap),
                         ..._body(context, l10n, home, notifier),
+                        ?widget.extraSection,
                       ],
                     ),
                   ),

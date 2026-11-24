@@ -30,8 +30,17 @@ class CenterContent extends StatelessWidget {
     required this.onToggleTeachers,
     required this.onToggleClasses,
     required this.onOpenTeacher,
+    this.registrationCard,
+    this.bookableClasses,
     super.key,
   });
+
+  /// The annual-registration card (prototype), placed under the address.
+  final Widget? registrationCard;
+
+  /// The bookable classes (prototype). When given, it replaces the older
+  /// "Available classes" list.
+  final Widget? bookableClasses;
 
   final CenterProfileData data;
 
@@ -64,7 +73,7 @@ class CenterContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppSpacing.s4),
-          _Cover(coverA11y: data.coverA11y),
+          _Cover(coverA11y: data.coverA11y, name: data.name),
           const SizedBox(height: AppSpacing.s16),
           _Name(data: data),
           if (selected != null) ...[
@@ -103,6 +112,11 @@ class CenterContent extends StatelessWidget {
                 ),
               ),
             ],
+            if (registrationCard != null) ...[
+              const SizedBox(height: AppSpacing.sectionGap),
+              registrationCard!,
+            ],
+            ?bookableClasses,
             const SizedBox(height: AppSpacing.sectionGap),
             _TeachersSection(
               teachers: selected.teachers,
@@ -110,13 +124,15 @@ class CenterContent extends StatelessWidget {
               onToggle: onToggleTeachers,
               onOpenTeacher: onOpenTeacher,
             ),
-            const SizedBox(height: AppSpacing.sectionGap),
-            _ClassesSection(
-              classes: selected.classes,
-              expanded: classesExpanded,
-              onToggle: onToggleClasses,
-              onOpenTeacher: onOpenTeacher,
-            ),
+            if (bookableClasses == null) ...[
+              const SizedBox(height: AppSpacing.sectionGap),
+              _ClassesSection(
+                classes: selected.classes,
+                expanded: classesExpanded,
+                onToggle: onToggleClasses,
+                onOpenTeacher: onOpenTeacher,
+              ),
+            ],
             const SizedBox(height: AppSpacing.sectionGap),
             _ScheduleSection(slots: selected.slots),
             if (selected.lastVerifiedLabel != null) ...[
@@ -151,9 +167,12 @@ class CenterContent extends StatelessWidget {
 /// The cover, 3:1 at the full content width with radius 12 (S08 §4.2): the
 /// neutral placeholder until covers are authorized (D6).
 class _Cover extends StatelessWidget {
-  const _Cover({required this.coverA11y});
+  const _Cover({required this.coverA11y, required this.name});
 
   final String coverA11y;
+
+  /// The center's name, which the illustrated building is drawn from.
+  final String name;
 
   @override
   Widget build(BuildContext context) {
@@ -163,11 +182,12 @@ class _Cover extends StatelessWidget {
       image: true,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadii.medium),
-        child: const AspectRatio(
+        child: AspectRatio(
           aspectRatio: 3,
           child: AppPhotoPlaceholder(
             icon: Icons.apartment_outlined,
             iconSize: 48,
+            seed: name,
           ),
         ),
       ),

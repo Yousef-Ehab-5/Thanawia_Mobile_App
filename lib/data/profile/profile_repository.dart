@@ -115,6 +115,12 @@ final studentPreferencesProvider =
       StudentPreferencesNotifier.new,
     );
 
+/// The ID of the signed-in account whose details these are, or `null` when the
+/// app runs without accounts (tests, device-only storage). The composition root
+/// overrides it with the account; when it changes (sign in, sign out) the study
+/// details are read again for the new student.
+final accountScopeProvider = Provider<String?>((ref) => null);
+
 class StudentPreferencesNotifier extends AsyncNotifier<StudentPreferences> {
   StudyLoad _loaded = const StudyLoad(StudentPreferences());
 
@@ -126,6 +132,8 @@ class StudentPreferencesNotifier extends AsyncNotifier<StudentPreferences> {
 
   @override
   Future<StudentPreferences> build() async {
+    // Reading it makes the details reload for another student.
+    ref.watch(accountScopeProvider);
     _loaded = await ref.read(profileRepositoryProvider).load();
     return _loaded.preferences;
   }

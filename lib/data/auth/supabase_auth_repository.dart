@@ -1,0 +1,319 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia/data/auth/account_rules.dart';
+import 'package:thanawia/data/auth/auth_repository.dart';
+import 'package:thanawia/data/models/account.dart';
+import 'package:thanawia/data/models/education_system.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/profile/profile_repository.dart';
+
+/// The real [AuthRepository], on Supabase: the sign-in system keeps the email
+/// and the (hashed) password, and the student's profile is a row in the
+/// `student_profiles` table, protected by Row Level Security so a student can
+/// reach only their own row (see `supabase/migrations`).
+///
+/// The profile row is created **by the database** when the account is created,
+/// from the details sent with the sign-up, so there is never an account without a
+/// valid profile. Every refusal the server can give is mapped to an
+/// [AuthRefusal]; offline and unexpected problems come back as [Err].
+final class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository(this._client) {
+    _stateSubscription = _client.auth.onAuthStateChange.listen((state) {
+      switch (state.event) {
+        case AuthChangeEvent.signedOut:
+          // A session that ended (expired, revoked, signed out elsewhere) signs
+          // the student out here too.
+          _set(null);
+        case AuthChangeEvent.signedIn:
+          // A session that began outside sign-in or sign-up here (for example
+          // by opening the email confirmation link): load its profile.
+          final user = state.session?.user;
+          if (user != null && _current == null && _busy == 0) {
+            unawaited(_adopt(user));
+          }
+        case _:
+          break;
+      }
+    });
+  }
+
+  final SupabaseClient _client;
+  late final StreamSubscription<AuthState> _stateSubscription;
+  final StreamController<StudentAccount?> _changes =
+      StreamController<StudentAccount?>.broadcast();
+  StudentAccount? _current;
+
+  /// How many sign-ins or sign-ups of this repository are in progress, so the
+  /// session event they cause is not handled twice.
+  int _busy = 0;
+
+  /// Restores the session saved on the device, if any, before the first screen
+  /// is shown. A session whose profile cannot be read leaves the student signed
+  /// out of the app (the saved session is not deleted).
+  Future<void> restore() async {
+    final user = _client.auth.currentUser;
+    if (user == null) return;
+    try {
+      _current = await _loadProfile(user.id, user.email ?? '');
+    } on Object {
+      _current = null;
+    }
+  }
+
+  Future<void> _adopt(User user) async {
+    try {
+      _set(await _loadProfile(user.id, user.email ?? ''));
+    } on Object {
+      // The profile could not be read: the student stays signed out of the app.
+    }
+  }
+
+  /// Loads the profile of a student who just got a session. If it cannot be
+  /// read, the session is dropped again, so the app never holds a session it
+  /// cannot show a profile for (the student simply signs in again).
+  Future<Result<AuthOutcome>> _finish(String id, String email) async {
+    try {
+      final account = await _loadProfile(id, email);
+      _set(account);
+      return Ok(SignedIn(account));
+    } on Object catch (e) {
+      try {
+        await _client.auth.signOut();
+      } on Object {
+        // Nothing more can be done offline.
+      }
+      return Err(_infrastructure(e));
+    }
+  }
+
+  /// Stops listening (tests and hot restarts).
+  Future<void> dispose() async {
+    await _stateSubscription.cancel();
+    await _changes.close();
+  }
+
+  @override
+  StudentAccount? get current => _current;
+
+  @override
+  Stream<StudentAccount?> changes() => _changes.stream;
+
+  void _set(StudentAccount? account) {
+    _current = account;
+    if (!_changes.isClosed) _changes.add(account);
+  }
+
+  @override
+  Future<Result<AuthOutcome>> signUp(SignUpData data) async {
+    final study = data.study;
+    final system = study.systemChoice;
+    final born = data.dateOfBirth;
+    if (system is! DecidedSystem ||
+        born == null ||
+        study.areaId == null ||
+        study.gradeId == null) {
+      return const Ok(AuthRefused(AuthRefusal.invalidData));
+    }
+    final email = normalizeEmail(data.email);
+    _busy++;
+    try {
+      final response = await _client.auth.signUp(
+        email: email,
+        password: data.password,
+        data: {
+          'first_name': data.firstName.trim(),
+          'second_name': data.secondName.trim(),
+          'last_name': data.lastName.trim(),
+          'date_of_birth': _dateText(born),
+          'area_id': study.areaId!.value,
+          'system_id': system.id.value,
+          'grade_id': study.gradeId!.value,
+          'track_id': study.trackId?.value ?? '',
+        },
+      );
+      final user = response.user;
+      if (response.session == null || user == null) {
+        // With "Confirm email" on, the server answers an existing address with
+        // a user that has no identities (it does not reveal the account).
+        if (user != null && (user.identities?.isEmpty ?? false)) {
+          return const Ok(AuthRefused(AuthRefusal.emailTaken));
+        }
+        return Ok(NeedsEmailConfirmation(email));
+      }
+      return await _finish(user.id, email);
+    } on AuthException catch (e) {
+      return _fromAuthException(e);
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    } finally {
+      _busy--;
+    }
+  }
+
+  @override
+  Future<Result<AuthOutcome>> signIn({
+    required String email,
+    required String password,
+  }) async {
+    final key = normalizeEmail(email);
+    _busy++;
+    try {
+      final response = await _client.auth.signInWithPassword(
+        email: key,
+        password: password,
+      );
+      final user = response.user;
+      if (user == null) {
+        return const Ok(AuthRefused(AuthRefusal.invalidCredentials));
+      }
+      return await _finish(user.id, key);
+    } on AuthException catch (e) {
+      return _fromAuthException(e);
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    } finally {
+      _busy--;
+    }
+  }
+
+  @override
+  Future<Result<bool>> signOut() async {
+    try {
+      await _client.auth.signOut();
+      _set(null);
+      return const Ok(true);
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    }
+  }
+
+  @override
+  Future<Result<bool>> sendPasswordReset(String email) async {
+    try {
+      await _client.auth.resetPasswordForEmail(normalizeEmail(email));
+    } on AuthException catch (e) {
+      // Rate limits are the only error worth telling; anything else would
+      // reveal whether the address has an account.
+      if (e.code == 'over_email_send_rate_limit' ||
+          e.code == 'over_request_rate_limit') {
+        return const Err(UnexpectedFailure('rate'));
+      }
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    }
+    return const Ok(true);
+  }
+
+  @override
+  Future<Result<StudentAccount>> updateStudy(StudentPreferences study) async {
+    final account = _current;
+    final system = study.systemChoice;
+    if (account == null ||
+        system is! DecidedSystem ||
+        study.areaId == null ||
+        study.gradeId == null) {
+      return const Err(UnexpectedFailure('not signed in or incomplete'));
+    }
+    try {
+      await _client
+          .from('student_profiles')
+          .update({
+            'area_id': study.areaId!.value,
+            'system_id': system.id.value,
+            'grade_id': study.gradeId!.value,
+            'track_id': study.trackId?.value,
+          })
+          .eq('id', account.id);
+      final updated = await _loadProfile(account.id, account.email);
+      _set(updated);
+      return Ok(updated);
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    }
+  }
+
+  Future<StudentAccount> _loadProfile(String id, String email) async {
+    final row = await _client
+        .from('student_profiles')
+        .select()
+        .eq('id', id)
+        .single();
+    return _accountFromRow(row, id, email);
+  }
+
+  StudentAccount _accountFromRow(
+    Map<String, dynamic> row,
+    String id,
+    String email,
+  ) {
+    final trackId = row['track_id'] as String?;
+    return StudentAccount(
+      id: id,
+      email: email,
+      firstName: row['first_name'] as String,
+      secondName: row['second_name'] as String,
+      lastName: row['last_name'] as String,
+      dateOfBirth: CalendarDate.fromDateTime(
+        DateTime.parse(row['date_of_birth'] as String),
+      ),
+      study: StudentPreferences(
+        areaId: AreaId(row['area_id'] as String),
+        gradeId: GradeId(row['grade_id'] as String),
+        systemChoice: DecidedSystem(
+          EducationSystemId(row['system_id'] as String),
+        ),
+        trackId: trackId == null ? null : AcademicTrackId(trackId),
+      ),
+    );
+  }
+
+  String _dateText(CalendarDate d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  Result<AuthOutcome> _fromAuthException(AuthException e) {
+    final code = e.code ?? '';
+    final message = e.message.toLowerCase();
+    if (e is AuthRetryableFetchException) return const Err(OfflineFailure());
+    if (code == 'user_already_exists' || code == 'email_exists') {
+      return const Ok(AuthRefused(AuthRefusal.emailTaken));
+    }
+    if (code == 'weak_password') {
+      return const Ok(AuthRefused(AuthRefusal.weakPassword));
+    }
+    if (code == 'invalid_credentials' ||
+        message.contains('invalid login credentials')) {
+      return const Ok(AuthRefused(AuthRefusal.invalidCredentials));
+    }
+    if (code == 'email_not_confirmed') {
+      return const Ok(AuthRefused(AuthRefusal.emailNotConfirmed));
+    }
+    if (code == 'over_request_rate_limit' ||
+        code == 'over_email_send_rate_limit') {
+      return const Ok(AuthRefused(AuthRefusal.tooManyAttempts));
+    }
+    if (code == 'email_address_invalid' || code == 'validation_failed') {
+      return const Ok(AuthRefused(AuthRefusal.invalidEmail));
+    }
+    // The database refused the profile details (a trigger or constraint).
+    if (message.contains('database error')) {
+      return const Ok(AuthRefused(AuthRefusal.invalidData));
+    }
+    return Err(UnexpectedFailure(code));
+  }
+
+  Failure _infrastructure(Object error) {
+    final text = error.toString();
+    if (text.contains('SocketException') ||
+        text.contains('Failed host lookup') ||
+        text.contains('ClientException')) {
+      return const OfflineFailure();
+    }
+    return UnexpectedFailure(error.runtimeType.toString());
+  }
+}
