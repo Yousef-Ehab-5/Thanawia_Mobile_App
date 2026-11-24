@@ -131,11 +131,11 @@ Size 24 dp by default (20 in meta rows, 28 in subject tiles), color `navy` unles
 | Schedule | Calendar | `Icons.calendar_today_outlined` | ✅ |
 | Contact | Chat bubble with dots | `Icons.sms_outlined` | ✅ |
 | Directions | Navigation arrow | `Icons.near_me_outlined` | ✅ |
-| Save / saved | Bookmark | `Icons.bookmark_border` / `Icons.bookmark` | ✅ |
+| Save / saved | *(Withdrawn 24 Nov 2026: the bookmark is removed from the product)* | | ✅ |
 | Filter | Sliders | `Icons.tune` | ✅ |
 | Open / dropdown | Chevrons | `Icons.chevron_right` / `Icons.expand_more` | ✅ |
 | Back | Arrow | `Icons.arrow_back` (platform-adaptive in app) | ✅ |
-| Tabs (G0-11) | Home / compass / bookmark / person, outlined | `Icons.home_outlined` · `Icons.explore_outlined` · `Icons.bookmark_border` · `Icons.person_outline`. **Outlined in both states**, as in the 17 Nov references; the selected tab is shown by the gray pill, blue color and SemiBold label | ✅ |
+| Tabs (G0-11) | Home / compass / calendar / person, outlined (Schedule replaces Saved, 24 Nov 2026; the code follows in step B2) | `Icons.home_outlined` · `Icons.explore_outlined` · `Icons.calendar_today_outlined` · `Icons.person_outline`. **Outlined in both states**, as in the 17 Nov references; the selected tab is shown by the gray pill, blue color and SemiBold label | ✅ |
 | Email / password / show | Envelope / lock / eye | `Icons.mail_outline` · `Icons.lock_outline` · `Icons.visibility_outlined` | ✅ |
 
 Subject icons are resolved by one design-system widget (`SubjectIcon(subject)`), so built-in icons and the custom atom are used the same way everywhere and are hidden from screen readers when a text label is next to them. If more custom glyphs are needed later, I'll propose a verified icon package instead (separate approval).
@@ -169,7 +169,7 @@ Sizes are dp. "Hit" = minimum tap area. Every interactive component has default,
 | **Secondary (outlined)** | Height 48, radius 12, 1.5-dp `primary` border, label `button` `primary`, white fill | "Directions", alternatives |
 | **Tonal** | Height 40 visual (hit 48), radius 12, fill `primarySoft`, label `labelLarge` navy, leading icon | "Filter" |
 | **Text / link** | `labelLarge` `primary`, no fill, hit 48 | "See all", "Forgot password?", "Create an account" |
-| **Icon button** | 48 × 48 hit, icon 24 navy | Back, bookmark, clear search |
+| **Icon button** | 48 × 48 hit, icon 24 navy | Back, clear search |
 
 ### 7.2 Text field
 Label above (`labelLarge` navy, 8 below) · field height 48 · radius 12 · fill `surface` · border 1-dp `borderStrong` · leading icon 20 `textSecondary` · input `bodyLarge` navy · placeholder `bodyLarge` `textSecondary`.
@@ -234,10 +234,10 @@ Height 48, white, 1-dp `border`, radius 12. Left segment "Branch" (`labelLarge` 
 
 ### 7.15 Top bars
 - **Brand bar** (Home): min height 56. Brand mark (book icon 28 `primary` + `brand` wordmark navy) left. **Location selector** right: pin 20 `primary` + area `labelLarge` navy + `expand_more` 20, no background, hit 48. When both don't fit on one line (small phones, large text), the location selector **wraps below** the brand mark; the area name is never truncated.
-- **Title bar** (Explore, Saved, Profile): large `display` title in the content (as in Explore), no separate bar title.
-- **Detail bar, Teacher profile** (as reference): min height 56, back and bookmark icon buttons, **no title**.
-- **Detail bar, Center profile** (as reference): back button · **title "Center profile"** (22/28 ExtraBold navy, same metrics as `brand`), left-aligned after the back button · bookmark. At large text the title wraps and the bar grows; it is never truncated.
-- Bookmark becomes filled `primary` when saved, with a short "Saved" confirmation message.
+- **Title bar** (Explore, Schedule, Profile): large `display` title in the content (as in Explore), no separate bar title.
+- **Detail bar, Teacher profile** (as reference): min height 56, back icon button (the bookmark is removed), **no title**.
+- **Detail bar, Center profile** (as reference): back button · **title "Center profile"** (22/28 ExtraBold navy, same metrics as `brand`), left-aligned after the back button. At large text the title wraps and the bar grows; it is never truncated.
+- *(Withdrawn: there is no bookmark.)*
 
 ### 7.16 Bottom navigation (floating, amendment G0-11)
 A **rounded white floating container** (pill, radius full) with a **1-dp `border`** and the shared subtle shadow (`AppShadows.subtle`), **inset 16 dp from the screen sides and 8 dp above the bottom safe area**. Minimum height 64; 6-dp inner padding. Four equal items: icon 24 above `caption` label.
@@ -245,7 +245,7 @@ A **rounded white floating container** (pill, radius full) with a **1-dp `border
 - Active: a **light-gray pill** (`surfaceMuted`, radius full) fills the tab behind the icon and label; icon and label in `primary`, label SemiBold. `primary` on `surfaceMuted` is 4.73:1.
 - Inactive: **dark (navy) outlined icons** and navy labels, no pill.
 - Icons are outlined in both states (§5); the selected tab is shown by the pill (shape), the color and the label weight, never color alone.
-- Labels: Home · Explore · Saved · Profile. Announced as tabs.
+- Labels: Home · Explore · Schedule · Profile. Announced as tabs.
 - **Adaptive layout (final G0-8, owner decision 13 Nov 2026).** Text scaling is **never limited**.
   - **Labelled mode (default):** used whenever every label fits on one line inside its tab slot (slot width − 8 dp) at the current text size.
   - **Icon-only mode:** used when any label would not fit (e.g. 320 dp at 200%). All four tabs switch together; modes are never mixed.
@@ -402,5 +402,6 @@ Visual source: the owner's references in `docs/design/references/`. Only the cha
 | **G0-17** | **Offering card (Phase 5, Step 5.5):** one card per class (offering) on the Center profile's "Available classes" section: the standard card surface (§7.10), the teacher in `titleMedium` with the Demo chip and a chevron, the subject in `primary`, then info rows (20-dp icon, `bodyMedium`) for grades, group and each slot, the price tag (§7.12) or the dashed "Price not available" line (S07 §4.7), and the verified line. The whole card is one tap target and one screen-reader item. Built only from existing components, tokens and icons; no new colors or sizes | ✅ Built from the approved F8 layout (owner, 19 Nov 2026) |
 | **G0-18** | **Choice chip layout stability (Phase 5, correction D-2, 21 Nov 2026):** the room of the check icon is reserved in selected and unselected chips alike (§7.6). The selected chip keeps its visible check mark; its semantics, 48-dp tap area and keyboard behavior are unchanged. No color, size or token changes, but every choice chip is 22 dp wider than before when unselected (so, for example, the three grade chips wrap onto two rows on a 393-dp phone in every state instead of changing rows when one is chosen) | ✅ Approved by the owner (21 Nov 2026) |
 | **G0-19** | **Snackbar above the action bar (Phase 5, correction D-1, 21 Nov 2026):** on screens with an action bar (onboarding, Study preferences, Teacher profile, Center profile) a message floats **above the bar's actual position**, read from the laid-out bar when the message is shown: fixed or at the end of the content (T-3), any text size, safe area and keyboard. A new message replaces the previous one; a message about the bar goes with the screen; and opening a screen with a bar clears a stale message of the previous screen. It stays an ordinary snackbar for screen readers. Implemented by `ActionBarAnchor` and `showAppSnackBar` with `AppActionBarPlacement`; a message for the screen that follows (for example "Study preferences updated") is not tied to the bar | ✅ Approved by the owner (21 Nov 2026) |
+| **G0-20** | **Phase B components (approved as a list, 24 Nov 2026; each component's visual spec is approved with the Gate 1 of the screen that first uses it, R1 to R6):** tab bar (3 tabs), segmented control (In person / Online), selectable group card (radio, 2-dp selected border), booking-period selector (radio rows with session count, seats and deadline), session list (dated rows, expandable), registration status card, status badge (pending, confirmed, rejected, canceled, expired; icon plus text, never color alone), seat indicator chip, grade filter button, booking summary card, form field group with inline errors and a consent checkbox, version and history list, date heading and session row (Schedule), demo banner and demo controls panel (debug and demo builds only). Built from existing tokens; the bottom-navigation Saved tab becomes **Schedule** (calendar icon) and the bookmark is removed | ✅ Approved as a list by the owner (24 Nov 2026) |
 | **G0-13** | **Subject tiles: Arabic and Biology icons, icon keys, scrolling row with scroll bar** (§7.7, S04 H-8; approved 18 Nov 2026, Phase 4 Step 4.2 revision) | ✅ Approved |
 | **G0-11** | **Floating bottom navigation over content** (§7.16): rounded white container, subtle border and shadow, dark outlined inactive icons, blue active icon and label, light-gray pill behind the selected tab; content padded so the last item scrolls above the bar. 48-dp targets, safe areas and large text (G0-8) are preserved | ✅ Approved |

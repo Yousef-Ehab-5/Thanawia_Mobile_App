@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **DRAFT 2 for the owner's Gate 1 review (23 Nov 2026), updated with the owner's decisions of 23 Nov (plan §0). Not approved. No code.** |
+| Status | **DRAFT 3 for the owner's Gate 1 review (24 Nov 2026), updated with the owner's decisions of 23 and 24 Nov (plan §0). Not approved. No code beyond the B1 demo foundation.** |
 | Based on | `phase-b-plan.md` §3–§5 · R2 (group selection), R3 (registration), R5 (Schedule) |
 | Screens | R4a Review booking · R4b Result · R4c Booking details · (registration steps reuse R3) |
 
@@ -64,7 +64,7 @@ Shows group, scope, period, price and unit, status badge (icon + text), requeste
 **Renewals and courses already started:** each month is a separate booking with its own deadline; there is **no automatic renewal**. **Renew** (on a confirmed month, from the day the next month opens, default 14 days before it starts) opens the next period's review as a **new request**. Canceling the next month never touches the current one. Once a period has started it cannot be canceled in the app; a course that has started likewise. Canceling always asks for confirmation and states the effect ("Your place for {period} will be released"). Refunds and fees are not handled in the app (the screen says so, RB-4).
 
 ## 7. Unavailable and blocked states
-Not enabled for this center or group (no written agreement, RB-16; no designated representative, RB-18): "Online booking isn't available for this class yet" + Contact; **real bookings stay disabled until fulfillment is established (D1)**. Registration window closed or rejected: explained with the matching action. Quota not confirmed, no seats through Thanawia or period closed: shown in R2 and the button is disabled. Student's grade not allowed: server refusal with its message.
+Not enabled for this center or group (no written agreement, RB-16; no designated representative, RB-18): "Online booking isn't available for this class yet" + Contact; **real bookings stay disabled until fulfillment is established (D1)**. Registration window closed or rejected: explained with the matching action. Quota not confirmed, no seats through Thanawia or period closed: shown in R2 and the button is disabled. **A stale or missing quota confirmation blocks new requests only; it never hides or changes a confirmed booking, its sessions or its Schedule entries.** Student's grade not allowed: server refusal with its message.
 
 ## 8. Concurrency and "someone took the last seat"
 The client may show an older count; **only the server decides** (plan §5.4, per booking period, under a lock; expired holds count as free at read time). A refusal because the period's seats ran out is a normal result (R4b), not an error: the period updates, the selection clears, the student is offered other periods or groups, nothing is half-created. After a network failure the same idempotency key is reused, so the student never ends up with two bookings.
@@ -82,7 +82,7 @@ Skeleton for the review and details; offline disables submit with a reason; "We 
 The review is a plain list with headings; the pending button announces "Sending"; results are announced; status badges carry text and icon; focus returns to the result heading; 48-dp targets; 200% text wraps; sticky action rules and snackbars above the bar as elsewhere.
 
 ## 13. Acceptance criteria
-1. A booking is created only on the server's acceptance, as `pending`; no screen calls it confirmed, booked or paid before a center confirms it (and "paid" never). The hold end is shown and an expired hold is released at read time.
+1. A booking is created only on the server's acceptance, as `pending`; no screen calls it confirmed, booked or paid before a center confirms it (and "paid" never). The hold end is shown; an expired hold is **excluded from availability and from every booking and confirmation check at read time**, shown as **Expired** (never as awaiting) and not confirmable, even before cleanup has run.
 2. A student with a pending or confirmed registration never sees the registration form again; one without it is guided through R3 inside the flow, and the booking waits for approval.
 3. Periods that are closed, not open, not confirmed or without seats cannot be submitted; seats that run out during the flow return the "no seats left through Thanawia" result with nothing created; availability and overlap checks use the applicable period.
 4. A retry after a lost response never creates a second booking.

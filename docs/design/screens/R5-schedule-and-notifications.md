@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| Status | **DRAFT 2 for the owner's Gate 1 review (23 Nov 2026), updated with the owner's decisions of 23 Nov (plan §0). Not approved. No code.** |
-| Supersedes | S10 (Saved) as a **tab**, if approved. Favorites move (RB-13). |
+| Status | **DRAFT 3 for the owner's Gate 1 review (24 Nov 2026), updated with the owner's decisions of 23 and 24 Nov (plan §0). Not approved. No code beyond the B1 demo foundation.** |
+| Supersedes | S10 (Saved) is **withdrawn** (owner decision, 24 Nov 2026). |
 | Based on | `phase-b-plan.md` · R3, R4 · PRD FR-3 (Schedule display), FR-8, FR-12 · design system |
 
 ## 1. Purpose
 One place to see **what the student has confirmed**, **what is waiting for a center**, and **what needs attention**, with lecture reminders and booking-change notifications **only where they truly work**.
 
 ## 2. Navigation change
-Tabs become **Home · Explore · Schedule · Profile** (calendar icon, label "Schedule"). The route `/saved` and the Saved placeholder are removed. Favorites (Phase 8) are reached from **Profile → "Saved teachers and centers"** (RB-13); the bookmark on profiles stays hidden until then. The bottom navigation rules (floating bar, labelled or icon-only by width, keyboard traversal, back behavior) are unchanged. PRD §8 and the reference "Saved" are amended accordingly (amendments document).
+Tabs become **Home · Explore · Schedule · Profile** (calendar icon, label "Schedule"). The route `/saved` and the Saved placeholder are removed. **There is no Saved list, bookmark or favorites feature anywhere in the planned experience** (owner decision on RB-13, 24 Nov 2026): the bookmark and Saved are removed, favorites are not relocated into Profile, and Phase 8 no longer includes them. The bottom navigation rules (floating bar, labelled or icon-only by width, keyboard traversal, back behavior) are unchanged. PRD §8 and the reference "Saved" are amended accordingly (amendments document).
 
 ## 3. Layout
 ```
@@ -30,6 +30,8 @@ Tabs become **Home · Explore · Schedule · Profile** (calendar icon, label "Sc
  Past and canceled                               ← collapsed by default
 ```
 - **Confirmed sessions** are the **stored session list of the booked period** (plan §5A.2), grouped by date (Today, Tomorrow, then "Sun 29 Nov"), sorted by start time, in **12-hour Africa/Cairo** time (FR-3). A monthly booking shows every session of that month; a course booking every session of the course; a single-lecture booking (disabled by default) its one date. If the center cancels, moves or adds a session, the list updates and the student is notified. Sessions in the past move to "Past".
+- **An expired hold is never shown as awaiting.** A pending request whose hold has ended is shown as **"Expired"** (derived at read time, whether or not the cleanup job has run), leaves "Awaiting confirmation" for "Past and canceled" with **Request again**, and appears in no count of pending items.
+- **Expired verification never hides confirmed bookings:** a stale seat-quota confirmation blocks only **new** requests (R2, R4); confirmed bookings, their sessions and their Schedule entries are unaffected.
 - **Pending** bookings and registrations appear **only** in "Awaiting confirmation" with their status badge and hold time; they are **never** shown as scheduled sessions and never trigger reminders.
 - **Rejected and canceled** items appear in "Past and canceled" with the reason.
 - Tapping an item opens its details (R4c or R3d). A session row for an **online** class shows the platform; the **joining link** appears **only for confirmed bookings** and only when the center provided one.
@@ -80,7 +82,7 @@ Local reminders need a notification package and timezone handling; push needs a 
 Date headings are headings; each session row is one item with a full sentence ("Today, 4:00 to 5:30 PM, Physics with Mariam Adel, in person, Horizon, Shoubra branch, confirmed"); status uses icon and text; the Activity list announces new items; Schedule empty and signed-out states have clear actions; 200% text wraps; the floating navigation never covers the last row.
 
 ## 8. Acceptance criteria
-1. The tabs read Home / Explore / Schedule / Profile everywhere (routes, tests, labels, documents); Saved is gone; favorites have a defined home.
+1. The tabs read Home / Explore / Schedule / Profile everywhere (routes, tests, labels, documents); Saved and the bookmark are gone from the product and no favorites feature remains.
 2. Only confirmed bookings produce scheduled sessions, taken from the booked period's stored list; pending items appear only under "Awaiting confirmation"; rejected and canceled under "Past and canceled".
 3. Times follow FR-3 in Africa/Cairo; online joining links appear only for confirmed bookings.
 4. Reminders are scheduled only for confirmed, non-demo bookings, removed on cancel, never promised before implemented; **the demo simulation never calls the operating system**.

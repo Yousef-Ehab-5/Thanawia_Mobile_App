@@ -68,6 +68,19 @@ Why `display/`: Home and Explore (and both profiles) must show the same teacher 
 
 Also added in the same step: `ProfileRepository` (the student's area and grade; in-memory demo implementation, device storage in Phase 5) with the shared `studentPreferencesProvider`; and `SectionState` / `OfflineStatus` in `core/`.
 
+## Amendment A1.3 (Phase B, approved by the owner 23 and 24 Nov 2026)
+
+Registration, booking, Schedule and notifications (plan: `phase-b-plan.md`) follow Architecture A1 unchanged. What is added:
+
+| Area | Decision |
+|---|---|
+| Repositories | **Interfaces** `RegistrationRepository`, `BookingRepository`, `ScheduleRepository` in `lib/data/registration/` and `lib/data/booking/`, each with a `Demo…` implementation (Phase B step B1) and a `Supabase…` implementation (step B7). `FavoritesRepository` is **withdrawn** (favorites are removed from the product). Domain refusals (not enabled, window closed, duplicate, no seats, not confirmed, joining closed, overlap) are **normal outcomes inside `Ok`** (sealed `…Outcome` types), not `Failure`s; `Failure` stays for infrastructure problems. |
+| Pure rules | Status transitions, hold expiry **at read time**, seat availability for the **Thanawia seat-quota model**, verification freshness, join and cancellation deadlines, session-list generation, overlap checks and submission limits are **pure functions** in `lib/data/registration/` and `lib/data/booking/` (no Flutter, no I/O), mirrored by the server, which is authoritative. They take the injected `Clock`; Cairo civil time comes from `core/cairo_time.dart`. |
+| Demo isolation | Demo implementations share one in-memory **`DemoBookingWorld`** with an advanceable `DemoClock` and a labelled controls surface (simulated staff decisions). They import **no network, Supabase, launcher or notification code** (a policy test enforces it), call `ensureDemoDataAllowed`, and are unreachable in release builds (DS-9). The demo student is a labelled simulated student, never an account. |
+| Contract tests | One shared test suite, `registrationBookingContract`, runs against every implementation; the Supabase implementations must pass it unchanged. |
+| Notifications | A `NotificationService` interface (reminder planning, activity items, push registration) arrives with step B6 and its adapters in B9, each with a fake; the demo never calls the operating system. |
+| Staff | A `staff` feature behind a role provider that is only a UI hint; the server enforces roles (RLS and RPCs). |
+
 ## Alternatives rejected
 
 - **Repositories inside each feature:** forces feature-to-feature imports or duplicated data code.

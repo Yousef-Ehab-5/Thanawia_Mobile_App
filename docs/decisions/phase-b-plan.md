@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **PLANNING ONLY. Draft 2 (23 Nov 2026).** The owner approved the **product direction and the roadmap** and decided RB-1 to RB-5, RB-7, RB-9, RB-16, RB-18 and RB-19 with the conditions in §0. **The remaining RB decisions are open (§13). D1 is open. Real bookings are disabled until fulfillment is established. The governing-document amendments are not applied and nothing is implemented.** |
+| Status | **Draft 3 (24 Nov 2026). The owner approved the product direction, the roadmap and every RB decision with the conditions in §0; the governing-document amendments were applied on 24 Nov 2026; step B1 (demo foundation) is authorized.** **D1 (all of D1-A and D1-B) is open. Real bookings are disabled until fulfillment is established; the authorization covers local demo development only.** |
 | Branch | `phase-b-registration-booking-planning`, from `phase-5-discovery-completion` (`54a9823`). **Phase 5 remains unapproved and unmerged**; this plan is not Phase 5 Gate 2 approval. Local only, not pushed. |
 | Owner direction (23 Nov 2026) | Annual center registration completed in the app; booking a place in a specific teacher's group; in person and online; verified seat availability; Saved replaced by Schedule (**Home / Explore / Schedule / Profile**); confirmed booked sessions in Schedule; lecture reminders and booking-change notifications. Ratings, reviews, experience claims and video lessons stay out. The rule against fabricated data stays. **Build and review the demo experience first, then connect real services; Books and Ordering follow Phase B.** |
 | What this plan does **not** claim | That any center agreement, fulfillment arrangement or payment arrangement exists. **D1 stays open** (§14). Online payments are outside Phase B (§8). |
@@ -22,6 +22,25 @@
 | RB-9 | **Approved:** minimal registration fields, review before submission, **no national ID** | R3 §3 |
 | RB-16 | **Approved:** a written center agreement is required before real bookings are enabled | §3, §14 |
 | RB-18 | **Approved:** online groups without a center need a designated representative | R6 §2 |
+
+### Decisions of 24 Nov 2026
+
+| ID | Decision | Owner's conditions, and where they are specified |
+|---|---|---|
+| RB-5b | **Approved:** no "confirm after fee received" policy in the pilot | §4.3 |
+| RB-6 | **Approved:** no waitlist initially | §5.3 |
+| RB-8 | **Approved:** center-defined academic year and registration window | §6 |
+| RB-11 | **Approved:** the freshness thresholds (14 days quota confirmation) | **Expired verification blocks *new* bookings; it never hides existing confirmed bookings or their schedules** (§5.2) |
+| RB-12 | **Approved:** reminder default **1 hour before**, options 30 minutes, 3 hours, off, plus an in-app activity list | B1–B6 demonstrate them **locally without real notifications**; push is a later integration subject to §9.1 (R5 §5) |
+| RB-13 | **Changed: Saved and the bookmark are removed from the planned experience.** Favorites are **not** relocated into Profile | Navigation is **Home / Explore / Schedule / Profile**; Phase 8 no longer includes favorites (R5 §2) |
+| RB-10, RB-15 | **Changed: student accounts first.** Registrations and bookings are **student-owned**; **parent-managed accounts are deferred** until verified relationships, permissions and whose details appear on each booking are defined. "Parent" is never an access choice | Real flows need authentication; **the demo uses a clearly labelled simulated student** (R3 §2, §10) |
+| RB-14 | **Approved:** confirmed sessions in Schedule; pending requests in a separate "Awaiting confirmation" section | R5 §3 |
+| RB-17 | **Approved:** center Contact and app support. **No live support email is invented** | Profile shows an app-support entry only when a verified support contact exists (RB-17 stays open for the contact itself) |
+| RB-20 | **Approved:** Thanawia seat quotas for every pilot group | §5.2 Model Q only; Model S is not built |
+| RB-21 | **Approved with a change:** versioned pending applications and audited corrections; **the permanent limit of 3 is replaced by a configurable submission limit and a staff-assisted retry path**; students are never permanently blocked from correcting a legitimate application | §4.1 item 5, R3 §6.4, R6 §4.1 |
+| RB-22 | **Approved:** calendar-month periods, no renewal priority, next month opens 14 days ahead; **enrollment and cancellation deadlines are clearly shown** | §5A |
+| RB-23 | **Approved:** demo controls only in debug and demo builds | §10 |
+| Booking expiry | **Expired holds are excluded consistently from availability and from every booking and confirmation check, even before cleanup runs; the UI shows them as Expired, not as awaiting confirmation** | §4.2, §5.4, R4, R5 |
 
 **Points the owner asked to resolve in the specifications** (all resolved in this draft, pending the owner's review): (1) seat availability: §5; (2) registration correction, rejection and resubmission: §4.1; (3) booking periods: §5A; (4) demo simulation: §10; (5) what the dependencies mean: §9.
 
@@ -73,7 +92,7 @@ Statuses (as approved): **pending, confirmed, rejected, canceled**; *expired* is
 2. **Edit while pending:** the student may edit any field; **each save creates a new version** (v1, v2 …) and keeps the status `pending`. Staff are notified that the application was **updated**. The decision always records **which version** it decided; if a student saves while staff are deciding, the server refuses the decision on the old version ("This application was updated. Review the latest version.") so nothing is approved or rejected on stale data.
 3. **Return for correction:** staff may **return an application for correction** with a message. This sets the **correction flag** (status stays `pending`); the student is notified, edits and presses **Resubmit for review**, which clears the flag and notifies staff. While the flag is set staff cannot confirm (they may still reject or cancel).
 4. **Cancel:** the student may withdraw a pending application (status `canceled`); a new application can then be submitted.
-5. **Rejection is final for that record.** The student sees the reason. **Resubmission** creates a **new application** prefilled from the rejected one for correction and review, linked to it (`previous_registration_id`), allowed while the registration window is open and while the number of applications for that center and year is below a limit (default **3**, configurable, RB-21); after that "Contact the center". The rejected record stays in the history; the duplicate rule is unaffected because a rejected record is not active.
+5. **Rejection is final for that record.** The student sees the reason. **Resubmission** creates a **new application** prefilled from the rejected one for correction and review, linked to it (`previous_registration_id`), allowed while the registration window is open and while the student's submissions for that center and year are below the center's **configurable submission limit** (a center setting, default 3; RB-21). **There is no permanent block:** at the limit the student can send a **retry request** and staff can **allow another submission** (audited, notified), after which the student corrects and resubmits. The rejected record stays in the history; the duplicate rule is unaffected because a rejected record is not active.
 6. **Corrections after confirmation:** the student may edit **contact fields** (phones, school, note) directly (versioned, the center sees the change); **name, grade, system and track** are corrected through **Request a correction** (a message with the proposed values) that **staff apply** with an audit entry and a notification to the student (R6 §4.1).
 7. **Cancel a confirmed registration:** allowed; the effect on bookings is shown before confirming (plan §4.2).
 
@@ -88,7 +107,7 @@ Statuses: **pending, confirmed, rejected, canceled**; *completed* is derived whe
 | **rejected** | Declined with a reason, or its registration was rejected or canceled | releases |
 | **canceled** | By the student (inside the deadline, §5A.4), by the center (reason shown), or by hold expiry | releases |
 
-**Holds (RB-3):** the hold ends at the **earlier** of *request time + hold hours* (default 48, configurable per center within 12–72) and *the period's join deadline*. The **end time is shown** on the group summary, the review, the result and the booking details ("Held until Mon 7 Dec, 6:00 PM"). **An expired hold is released at read time:** availability and every status read treat it as free and show it as "Expired", **whether or not the cleanup job has run**; staff cannot confirm an expired hold ("This request expired"); the job (cron, or a scheduled function) afterwards records `canceled (reason: hold expired)` and notifies the student. Correctness never depends on the job.
+**Holds (RB-3):** the hold ends at the **earlier** of *request time + hold hours* (default 48, configurable per center within 12–72) and *the period's join deadline*. The **end time is shown** on the group summary, the review, the result and the booking details ("Held until Mon 7 Dec, 6:00 PM"). **An expired hold is released at read time:** availability, duplicate and overlap checks, the request and confirmation checks and every status read treat it as free and show it as **"Expired" (never as awaiting confirmation)**, **whether or not the cleanup job has run**; staff cannot confirm an expired hold ("This request expired"); the job (cron, or a scheduled function) afterwards records `canceled (reason: hold expired)` and notifies the student. Correctness never depends on the job.
 
 **Registration dependency:** a booking can be confirmed only when the student's registration for that center and year is `confirmed`. It may be *requested* while the registration is `pending` (shown as "Awaiting registration approval"). If the registration is rejected or canceled, the booking is rejected or canceled with that reason. For an online group without a center (RB-18) the group's record says whether registration is required.
 
@@ -113,6 +132,8 @@ A capacity number, even verified, does not prove availability: students may enro
 - One pool for all channels. **Every non-Thanawia enrollment must be recorded in the staff screen** ("Record direct enrollment": a count or a roster entry, date, reason). `seats left = capacity − (direct enrollments + confirmed Thanawia bookings + live holds)`.
 - The center total is shown (as "{n} seats left in this class") **only while the inventory has been reconciled**: staff confirm "all direct enrollments are recorded" (an **inventory check**) within **7 days**. Otherwise: "Seat availability not confirmed" and booking is disabled.
 - Reductions of capacity are refused below enrollments plus holds; every change is audited.
+
+**Expired verification (RB-11):** a stale or missing quota confirmation blocks **new** bookings for that period; it **never hides or changes existing confirmed bookings, their sessions or the Schedule**.
 
 **Both models:** a number is shown only with a **fresh verification** (quota confirmation within 14 days in Model Q, inventory check within 7 days in Model S, RB-11); otherwise "Seat availability not confirmed", booking disabled, **Contact center** offered. The count is always labelled "as of {time loaded}" and re-checked by the server at submit.
 
@@ -213,7 +234,7 @@ Not in Phase B. Only the fee **status** is recorded (§4.3). A later "Payments" 
 |---|---|---|---|---|
 | **B0** | Planning and Gate 1 specs; amendments proposed | R1–R6 | Owner direction | in progress |
 | **B1** | Domain models, pure rules (statuses, both seat models, periods and sessions, deadlines, hold expiry at read time), repository **interfaces**, **Demo implementations**, contract test suite | plan §4–5A | B0 approved | M |
-| **B2** | Navigation: Saved → Schedule, route and l10n changes, favorites relocation (RB-13) | R5 §2 | B0 | S |
+| **B2** | Navigation: Saved → Schedule; **remove Saved and the bookmark entirely** (no favorites, RB-13); route and l10n changes | R5 §2 | B0 | S |
 | **B3** | Center profile v2 (tabs, registration card, class cards) on demo data | R1 | B1, Gate 0 components | M |
 | **B4** | Teacher profile v2 (format, group selection, period and deadline summary) on demo data | R2 | B1, B3 | M |
 | **B5** | Registration and booking flows on demo data, with the **demo simulation** controls | R3, R4 | B3, B4 | L |
@@ -228,7 +249,7 @@ Not in Phase B. Only the fee **status** is recorded (§4.3). A later "Payments" 
 
 ## 10. Demo simulation (resolves owner point 4)
 
-The **complete** journey is demonstrable **locally**: sign-in stub → registration (form, review, submit) → pending → simulated decision → booking (group, period, review, submit) → pending → simulated decision → Schedule with sessions → reminder preview → cancellation, rejection, hold expiry, correction request and resubmission.
+The **complete** journey is demonstrable **locally**: a clearly labelled **simulated student** (no account, no sign-in) → registration (form, review, submit) → pending → simulated decision → booking (group, period, review, submit) → pending → simulated decision → Schedule with sessions → reminder preview → cancellation, rejection, hold expiry, correction request and resubmission.
 
 - **Local simulation only.** The demo repositories (`DemoRegistrationRepository`, `DemoBookingRepository`, `DemoScheduleRepository`, `DemoNotificationService`) keep state **in memory** (debug builds may keep it in a clearly named demo store on the device). They import **no network, Supabase or messaging code**; a policy test fails the build if they do.
 - **Visible everywhere.** Every demo screen carries a **Demo** banner: "**Demo simulation: nothing is sent and no money is collected.**" Demo registrations, bookings and sessions carry the **Demo** chip; the result screens say "**Demo only: nothing was sent to a center.**"
@@ -255,29 +276,15 @@ Every major screen R1 to R6 needs its Gate 1 approval before code. B1 may start 
 
 ## 13. Decisions
 
-### 13.1 Decided by the owner (23 Nov 2026): see §0
-RB-1, RB-2, RB-3, RB-4, RB-5, RB-7, RB-9, RB-16, RB-18, RB-19 and the roadmap.
+### 13.1 Decided by the owner (23 and 24 Nov 2026): see §0
+Direction, roadmap, RB-1 to RB-5, RB-5b, RB-6 to RB-23 (with the changes to RB-10, RB-13, RB-15 and RB-21 and the booking-expiry rule), as recorded in §0. **No RB decision is open.**
 
-### 13.2 Remaining decisions with proposed defaults (all open)
-
-| ID | Decision | Proposed default |
-|---|---|---|
-| **RB-5b** | "Confirm after the fee is received" as a per-center option | **Not in the pilot** (keeps confirmation and payment separate). Revisit only on request |
-| **RB-6** | Waitlist when no seats remain | **None** in the first release |
-| **RB-8** | Academic year and registration window | A center-defined year (for example 2026–2027) with open and close dates; one registration per center and year |
-| **RB-10** | Who may register and book | **Signed-in accounts only** (email and password); a parent may act for a student; guests browse freely |
-| **RB-11** | Verification freshness | Quota confirmation: **14 days**; inventory check (Model S): **7 days**; otherwise "Seat availability not confirmed" |
-| **RB-12** | Notification channels and timing | Local lecture reminders (default **1 hour before**, options 30 min, 3 h, off) and booking-change notifications as an in-app activity list plus push |
-| **RB-13** | Where favorites live now that Saved is replaced | **Profile → "Saved teachers and centers"** (Phase 8); the bookmark stays hidden until then |
-| **RB-14** | What Schedule shows | **Confirmed** sessions on the dated list; **pending** requests under "Awaiting confirmation"; rejected and canceled under "Past and canceled" |
-| **RB-15** | Registering on behalf of a student | One account holder marks "I am the student" or "I am the parent"; one student profile per account |
-| **RB-17** | Problem and dispute contact | The center's verified Contact action plus a support email in Profile |
-| **RB-20** | **Seat inventory model** | **Model Q (Thanawia seat quota) for every group in the pilot.** Model S (shared inventory) only if a center asks and the owner approves it |
-| **RB-21** | Registration corrections and resubmission | Edit while pending (versioned); staff "Return for correction"; rejection final with a new linked application, up to **3 applications per student, center and year**; contact fields editable after confirmation, name or grade through "Request a correction" |
-| **RB-22** | Booking-period rules | Calendar-month periods and defined courses; joining closes at the **first session**; **no automatic renewal**; next month opens **14 days** before it starts; **no renewal priority**; cancellation until **24 h before the period's first session**, none in the app once a period has started |
-| **RB-23** | Demo simulation controls | Available in debug and demo builds only, labelled, with the controls of §10 |
+### 13.2 What stays open
+**D1-A and D1-B (§14)**, and the contact for app support (RB-17: no support email is invented), the written agreements (RB-16), the privacy review (RB-9), the dependency approvals (§9.1) and D7. These block live activation, not local demo implementation.
 
 ## 14. D1 fulfillment: the exact questions still needing the owner's answer
+
+**Status, 24 Nov 2026: all D1-A and D1-B answers remain open.** No pilot center, contact, quota, agreement, fee policy or launch date is invented anywhere in the project: they block **live activation**, not local demo implementation. Demo data is fictional, flagged `isDemo`, labelled, and never reaches release builds.
 
 **D1 stays open. Real registration and booking stay disabled until these are answered and a center signs an agreement.** (D1 originally covered book fulfillment; it is extended here to cover registration and booking, and the book questions are kept as D1-B.)
 

@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Status | **Approved: Gate 1** (14 Nov 2026). C-1 to C-4, C-6 and C-7 approved; **C-5 approved with an owner modification** (applied in §4.4 and §7). |
+| Phase B note (24 Nov 2026) | **Superseded in part by R1** (layout, tabs, group or class selection, registration and booking) once R1 passes Gate 1. Contact, Directions, verification, branch rules and demo safety stay in force. **The bookmark is removed from the product** (Saved and favorites are withdrawn); wherever this document mentions the bookmark or Saved, read "removed". |
 | Milestone | M1 (Home → Explore → Teacher profile → **Center profile**) |
 | Based on | Approved design system (Gate 0) · approved Home (S04), Explore (S05) and Teacher profile (S07) specs · reference image *Horizon Learning Center Profile* · PRD F7, F9, F10, FR-1…FR-4, FR-6, FR-7, FR-13 · demo safety DS-1…DS-9 |
 | Preview | `docs/design/preview/S08-center-profile-preview.html`: switch branch, expand teachers, open the branch sheet, switch state, width and text size; `?switchtest=1` runs the branch-switch test |

@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Status | **Approved: Gate 1** (14 Nov 2026). T-1, T-2, T-3, T-5 and T-7 approved; **T-4 and T-6 approved with owner modifications** (applied below). |
+| Phase B note (24 Nov 2026) | **Superseded in part by R2** (layout, tabs, group or class selection, registration and booking) once R2 passes Gate 1. Contact, Directions, verification, branch rules and demo safety stay in force. **The bookmark is removed from the product** (Saved and favorites are withdrawn); wherever this document mentions the bookmark or Saved, read "removed". |
 | Milestone | M1 (Home → Explore → **Teacher profile** → Center profile) |
 | Based on | Approved design system (Gate 0) · approved Home (S04) and Explore (S05) specs · reference image *Thanawia teacher discovery mobile screens*, phone 4 (Teacher profile) · PRD F6, F9, F10, FR-1…FR-4, FR-6, FR-7, FR-13 · demo safety DS-1…DS-9 |
 | Preview | `docs/design/preview/S07-teacher-profile-preview.html`: switch teacher, location, state, width and text size; open the location sheet |

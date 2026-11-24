@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **DRAFT 2 for the owner's Gate 1 review (23 Nov 2026), updated with the owner's decisions of 23 Nov (plan §0). Not approved. No code.** |
+| Status | **DRAFT 3 for the owner's Gate 1 review (24 Nov 2026), updated with the owner's decisions of 23 and 24 Nov (plan §0). Not approved. No code.** |
 | Supersedes | S08 (Center profile) and the F8 amendment **in part**, only if approved: the layout, the tabs and the sticky action. Branch selector, Contact, Directions, verified data and demo rules of S08 are kept. |
 | Based on | The owner's reference image (visual direction) · `phase-b-plan.md` · S08, F8, S07-S08 addendum · design system · PRD FR-1, FR-4, FR-13 |
 | Depends on | R3 (registration), R4 (booking), plan §4–§5 (statuses, seats), new Gate 0 components (§12) |
@@ -23,7 +23,7 @@ A student sees what a center offers, whether registration is open, what they hav
 | Class card: subject, teacher, time, seats, branch and format, price/unit, "Select class" | **Kept**; seats only when verified (§5.2) |
 | "Annual registration does not reserve a class seat" | **Kept** (plain wording, §3) |
 | Sticky "Register at this center" | **Kept**, changes with the student's state (§4.2) |
-| Bookmark and share icons | **Left out** (bookmark: no Saved until Phase 8; share: not in V1) |
+| Bookmark and share icons | **Left out** (Saved and the bookmark are removed from the product, 24 Nov 2026; share: not in V1) |
 | Branch selector | **Added back** (the reference omitted it; FR-1 requires it): under the name, as in S08 |
 
 ## 3. Registration versus booking (explained in the screen)

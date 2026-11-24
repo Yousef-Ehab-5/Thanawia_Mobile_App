@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **DRAFT 2 for the owner's Gate 1 review (23 Nov 2026), updated with the owner's decisions of 23 Nov (plan §0, §5A). Not approved. No code.** |
+| Status | **DRAFT 3 for the owner's Gate 1 review (24 Nov 2026), updated with the owner's decisions of 23 and 24 Nov (plan §0, §5A). Not approved. No code.** |
 | Supersedes | S07 (Teacher profile) **in part**, only if approved: the location card and schedule/price blocks become a group picker with a booking summary. Header, About, verified data, Contact, Directions and demo rules of S07 are kept. |
 | Based on | The owner's reference image · `phase-b-plan.md` · S07, S07-S08 addendum · R3, R4 · FR-1, FR-4, FR-13 |
 
