@@ -309,7 +309,7 @@ void main() {
 
     testWidgets('leaving and returning keeps Home as it was', (tester) async {
       final (container, _) = await _home(tester);
-      await tester.tap(_tab('Saved', 3));
+      await tester.tap(_tab('Schedule', 3));
       await tester.pumpAndSettle();
       await tester.tap(_tab('Home', 1));
       await tester.pumpAndSettle();

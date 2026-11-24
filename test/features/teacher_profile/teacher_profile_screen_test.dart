@@ -215,7 +215,7 @@ void main() {
         expect(find.byType(AppBottomNavigation), findsNothing);
         expect(find.byTooltip('Back'), findsOneWidget);
         expect(find.text('Teacher profile'), findsNothing);
-        // The bookmark waits for accounts and favorites (T-1).
+        // Saved and favorites were removed from the product (RB-13).
         expect(find.byIcon(Icons.bookmark_border), findsNothing);
         expect(find.byIcon(Icons.bookmark), findsNothing);
         expect(find.byIcon(Icons.bookmark_outline), findsNothing);

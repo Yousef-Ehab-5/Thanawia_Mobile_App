@@ -5,14 +5,14 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 
 /// The bar at the top of a profile page (S07 §4.1, S08 §4.1): a back arrow
-/// (48-dp target) on the left and an optional [trailing] action such as the
-/// bookmark on the right. The teacher profile has **no title** (reference,
+/// (48-dp target) on the left and an optional [trailing] action on the right
+/// (none is used today). The teacher profile has **no title** (reference,
 /// G0-4 #3); the center profile keeps its title "Center profile" ([title], in
 /// the brand style), which wraps at large text and is never truncated: the bar
 /// then grows beyond 56 dp.
 ///
-/// The bookmark is left out in Milestone 1 (T-1): until accounts and favorites
-/// exist it would lead to an unbuilt screen.
+/// There is **no bookmark**: Saved and favorites were removed from the product
+/// (owner decision RB-13, 24 Nov 2026).
 class AppDetailBar extends StatelessWidget {
   const AppDetailBar({
     required this.backLabel,
@@ -30,7 +30,7 @@ class AppDetailBar extends StatelessWidget {
   /// heading: the page heading is the name below.
   final String? title;
 
-  /// A right-hand action, e.g. the bookmark button; `null` shows nothing.
+  /// A right-hand action; `null` shows nothing.
   final Widget? trailing;
 
   /// The bar's height.

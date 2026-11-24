@@ -861,7 +861,7 @@ void main() {
       await tester.tap(_segment('Centers', 2));
       await tester.pumpAndSettle();
       await _applyFilters(tester, ['Math'], show: 'Show 1 center');
-      await tester.tap(_tab('Saved', 3));
+      await tester.tap(_tab('Schedule', 3));
       await tester.pumpAndSettle();
       await tester.tap(_tab('Explore', 2));
       await tester.pumpAndSettle();

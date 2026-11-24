@@ -11,7 +11,7 @@ import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import '../helpers/app_fonts.dart';
 import '../helpers/screen_size.dart';
 
-const _labels = ['Home', 'Explore', 'Saved', 'Profile'];
+const _labels = ['Home', 'Explore', 'Schedule', 'Profile'];
 
 const _items = [
   AppBottomNavigationItem(
@@ -25,9 +25,9 @@ const _items = [
     label: 'Explore',
   ),
   AppBottomNavigationItem(
-    icon: Icons.bookmark_border,
-    selectedIcon: Icons.bookmark,
-    label: 'Saved',
+    icon: Icons.calendar_today_outlined,
+    selectedIcon: Icons.calendar_today_outlined,
+    label: 'Schedule',
   ),
   AppBottomNavigationItem(
     icon: Icons.person_outline,
@@ -66,11 +66,13 @@ void main() {
       );
     }
 
-    // Same results as the approved Gate 0 preview.
+    // The Gate 0 preview results, with "Schedule" in place of "Saved".
     const expected = <(double, double, AppBottomNavigationMode)>[
       (393, 1, AppBottomNavigationMode.labelled),
       (393, 1.3, AppBottomNavigationMode.labelled),
-      (393, 2, AppBottomNavigationMode.labelled),
+      // "Schedule" is longer than the old "Saved" label, so at 200% text it
+      // no longer fits on one line and the bar uses its accessible icon-only mode.
+      (393, 2, AppBottomNavigationMode.iconOnly),
       (360, 1, AppBottomNavigationMode.labelled),
       (360, 1.3, AppBottomNavigationMode.labelled),
       (360, 2, AppBottomNavigationMode.iconOnly),
@@ -97,7 +99,7 @@ void main() {
       expect(find.text(label), findsOneWidget);
     }
 
-    await tester.tap(find.text('Saved'));
+    await tester.tap(find.text('Schedule'));
     expect(taps, [2]);
 
     final explore = tester.getSemantics(
@@ -119,8 +121,8 @@ void main() {
     for (final label in _labels) {
       expect(find.text(label), findsNothing, reason: 'labels hidden');
     }
-    expect(find.bySemanticsLabel('Saved, tab, 3 of 4'), findsOneWidget);
-    expect(find.byTooltip('Saved'), findsOneWidget);
+    expect(find.bySemanticsLabel('Schedule, tab, 3 of 4'), findsOneWidget);
+    expect(find.byTooltip('Schedule'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Profile, tab, 4 of 4'));
     expect(taps, [3]);

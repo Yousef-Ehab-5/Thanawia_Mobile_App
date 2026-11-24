@@ -12,7 +12,7 @@ import 'package:thanawia/features/explore/presentation/explore_screen.dart';
 import 'package:thanawia/features/home/presentation/home_screen.dart';
 import 'package:thanawia/features/onboarding/presentation/study_form_notifier.dart';
 import 'package:thanawia/features/onboarding/presentation/study_form_screen.dart';
-import 'package:thanawia/features/saved/presentation/saved_screen.dart';
+import 'package:thanawia/features/schedule/presentation/schedule_screen.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_routes.dart';
 import 'package:thanawia/routing/app_shell.dart';
@@ -20,13 +20,13 @@ import 'package:thanawia/routing/route_not_found_page.dart';
 import 'package:thanawia/routing/study_gate.dart';
 
 /// The app's single router, provided through Riverpod (ADR-001) so it can later read
-/// app state (for example sign-in for the Saved tab) and be replaced in tests.
+/// app state (for example sign-in for the Schedule tab) and be replaced in tests.
 ///
 /// Structure:
 /// ```text
 /// root navigator
 /// ├── tab shell (StatefulShellRoute.indexedStack): one navigator + state per tab
-/// │   ├── /home      ├── /explore      ├── /saved      └── /profile
+/// │   ├── /home      ├── /explore      ├── /schedule      └── /profile
 /// │   (pages pushed inside a tab keep the bottom navigation visible)
 /// └── detail pages: top-level routes on the root navigator,
 ///     /teachers/:teacherId and /centers/:centerId, open ABOVE the tab bar
@@ -103,8 +103,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.saved,
-                builder: (context, state) => const SavedScreen(),
+                path: AppRoutes.schedule,
+                builder: (context, state) => const ScheduleScreen(),
               ),
             ],
           ),

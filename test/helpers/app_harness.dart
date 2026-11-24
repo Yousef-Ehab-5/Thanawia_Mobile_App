@@ -42,6 +42,7 @@ List<Override> demoOverrides({
   bool demoContent = true,
   bool realGate = false,
   DemoBookingWorld? bookingWorld,
+  ScheduleRepository? schedule,
 }) {
   final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
   // The labelled local simulation of registration, booking and Schedule (Phase B):
@@ -63,7 +64,9 @@ List<Override> demoOverrides({
       DemoRegistrationRepository(world),
     ),
     bookingRepositoryProvider.overrideWithValue(DemoBookingRepository(world)),
-    scheduleRepositoryProvider.overrideWithValue(DemoScheduleRepository(world)),
+    scheduleRepositoryProvider.overrideWithValue(
+      schedule ?? DemoScheduleRepository(world),
+    ),
     if (!realGate) studyGateProvider.overrideWithValue(StudyGate.ready),
     // A recording fake: no test ever opens a dialer, WhatsApp or maps.
     externalLauncherProvider.overrideWithValue(

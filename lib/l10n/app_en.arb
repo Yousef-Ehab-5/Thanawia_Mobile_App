@@ -16,9 +16,67 @@
   "@navExplore": {
     "description": "Bottom navigation tab label: Explore (search teachers and centers)."
   },
-  "navSaved": "Saved",
-  "@navSaved": {
-    "description": "Bottom navigation tab label: Saved (favorites)."
+  "navSchedule": "Schedule",
+  "@navSchedule": {
+    "description": "Bottom navigation tab label: Schedule (the student's classes and booking requests; it replaced Saved)."
+  },
+  "scheduleTitle": "Schedule",
+  "@scheduleTitle": {
+    "description": "Heading of the Schedule tab."
+  },
+  "scheduleDemoBanner": "Demo build. No booking, reminder or notification is active, and nothing is sent.",
+  "@scheduleDemoBanner": {
+    "description": "Banner on the Schedule tab in demo builds, so the interim screen never implies live bookings or reminders."
+  },
+  "scheduleEmptyTitle": "Nothing scheduled yet",
+  "@scheduleEmptyTitle": {
+    "description": "Title of the Schedule tab while the student has no classes or requests."
+  },
+  "scheduleEmptyBody": "Booking a place in a class isn't available in the app yet. Classes you book will appear here once it is.",
+  "@scheduleEmptyBody": {
+    "description": "Explanation on the Schedule tab's interim empty state. It must not promise a date or imply that booking or reminders work today."
+  },
+  "scheduleLoadingA11y": "Loading your schedule",
+  "@scheduleLoadingA11y": {
+    "description": "Screen-reader announcement while the Schedule tab loads."
+  },
+  "scheduleExploreAction": "Explore teachers",
+  "@scheduleExploreAction": {
+    "description": "Button on the Schedule empty state that opens Explore."
+  },
+  "scheduleErrorTitle": "We couldn't load your schedule.",
+  "@scheduleErrorTitle": {
+    "description": "Title when the Schedule could not be loaded."
+  },
+  "scheduleSummaryUpcoming": "{count, plural, =1{1 upcoming session} other{{count} upcoming sessions}}",
+  "@scheduleSummaryUpcoming": {
+    "description": "Interim Schedule summary: confirmed sessions that have not happened yet.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "scheduleSummaryAwaiting": "{count, plural, =1{1 request awaiting a center's decision} other{{count} requests awaiting a center's decision}}",
+  "@scheduleSummaryAwaiting": {
+    "description": "Interim Schedule summary: bookings and registrations waiting for a center.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "scheduleSummaryPast": "{count, plural, =1{1 past or canceled item} other{{count} past or canceled items}}",
+  "@scheduleSummaryPast": {
+    "description": "Interim Schedule summary: finished, canceled, rejected or expired items.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
   },
   "navProfile": "Profile",
   "@navProfile": {
@@ -44,7 +102,7 @@
   },
   "placeholderMessage": "This screen will be built in the next phase.",
   "@placeholderMessage": {
-    "description": "Temporary text on the Home, Explore, Saved and Profile placeholder pages during Phase 3. Removed in Phase 4."
+    "description": "Temporary text on the Profile page until the account screens are built."
   },
   "pageNotFoundTitle": "Page not found",
   "@pageNotFoundTitle": {

@@ -118,11 +118,71 @@ abstract class AppLocalizations {
   /// **'Explore'**
   String get navExplore;
 
-  /// Bottom navigation tab label: Saved (favorites).
+  /// Bottom navigation tab label: Schedule (the student's classes and booking requests; it replaced Saved).
   ///
   /// In en, this message translates to:
-  /// **'Saved'**
-  String get navSaved;
+  /// **'Schedule'**
+  String get navSchedule;
+
+  /// Heading of the weekly schedule on the teacher profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get scheduleTitle;
+
+  /// Banner on the Schedule tab in demo builds, so the interim screen never implies live bookings or reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo build. No booking, reminder or notification is active, and nothing is sent.'**
+  String get scheduleDemoBanner;
+
+  /// Title of the Schedule tab while the student has no classes or requests.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing scheduled yet'**
+  String get scheduleEmptyTitle;
+
+  /// Explanation on the Schedule tab's interim empty state. It must not promise a date or imply that booking or reminders work today.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking a place in a class isn\'t available in the app yet. Classes you book will appear here once it is.'**
+  String get scheduleEmptyBody;
+
+  /// Screen-reader announcement while the Schedule tab loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your schedule'**
+  String get scheduleLoadingA11y;
+
+  /// Button on the Schedule empty state that opens Explore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore teachers'**
+  String get scheduleExploreAction;
+
+  /// Title when the Schedule could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t load your schedule.'**
+  String get scheduleErrorTitle;
+
+  /// Interim Schedule summary: confirmed sessions that have not happened yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 upcoming session} other{{count} upcoming sessions}}'**
+  String scheduleSummaryUpcoming(int count);
+
+  /// Interim Schedule summary: bookings and registrations waiting for a center.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 request awaiting a center\'s decision} other{{count} requests awaiting a center\'s decision}}'**
+  String scheduleSummaryAwaiting(int count);
+
+  /// Interim Schedule summary: finished, canceled, rejected or expired items.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 past or canceled item} other{{count} past or canceled items}}'**
+  String scheduleSummaryPast(int count);
 
   /// Bottom navigation tab label: Profile (account and settings).
   ///
@@ -136,7 +196,7 @@ abstract class AppLocalizations {
   /// **'{label}, tab, {position} of {count}'**
   String navTabA11y(String label, int position, int count);
 
-  /// Temporary text on the Home, Explore, Saved and Profile placeholder pages during Phase 3. Removed in Phase 4.
+  /// Temporary text on the Profile page until the account screens are built.
   ///
   /// In en, this message translates to:
   /// **'This screen will be built in the next phase.'**
@@ -1172,12 +1232,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing schedule and price for {location}'**
   String locationChangedA11y(String location);
-
-  /// Heading of the weekly schedule on the teacher profile.
-  ///
-  /// In en, this message translates to:
-  /// **'Schedule'**
-  String get scheduleTitle;
 
   /// Subheading of one class group when a location has several.
   ///

@@ -21,7 +21,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navExplore => 'Explore';
 
   @override
-  String get navSaved => 'Saved';
+  String get navSchedule => 'Schedule';
+
+  @override
+  String get scheduleTitle => 'Schedule';
+
+  @override
+  String get scheduleDemoBanner =>
+      'Demo build. No booking, reminder or notification is active, and nothing is sent.';
+
+  @override
+  String get scheduleEmptyTitle => 'Nothing scheduled yet';
+
+  @override
+  String get scheduleEmptyBody =>
+      'Booking a place in a class isn\'t available in the app yet. Classes you book will appear here once it is.';
+
+  @override
+  String get scheduleLoadingA11y => 'Loading your schedule';
+
+  @override
+  String get scheduleExploreAction => 'Explore teachers';
+
+  @override
+  String get scheduleErrorTitle => 'We couldn\'t load your schedule.';
+
+  @override
+  String scheduleSummaryUpcoming(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count upcoming sessions',
+      one: '1 upcoming session',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scheduleSummaryAwaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests awaiting a center\'s decision',
+      one: '1 request awaiting a center\'s decision',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scheduleSummaryPast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count past or canceled items',
+      one: '1 past or canceled item',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get navProfile => 'Profile';
@@ -684,9 +740,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String locationChangedA11y(String location) {
     return 'Showing schedule and price for $location';
   }
-
-  @override
-  String get scheduleTitle => 'Schedule';
 
   @override
   String offeringHeading(String group, String grades) {

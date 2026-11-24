@@ -51,7 +51,7 @@ void main() {
 
     const tabs = [
       ('Explore', 2, '/explore'),
-      ('Saved', 3, '/saved'),
+      ('Schedule', 3, '/schedule'),
       ('Profile', 4, '/profile'),
       ('Home', 1, '/home'),
     ];
@@ -80,7 +80,7 @@ void main() {
         .pixels;
     expect(scrolled, greaterThan(0));
 
-    await tester.tap(_tab('Saved', 3));
+    await tester.tap(_tab('Schedule', 3));
     await tester.pumpAndSettle();
     await tester.tap(_tab('Explore', 2));
     await tester.pumpAndSettle();
@@ -97,7 +97,7 @@ void main() {
       setPhoneScreen(tester, widthDp: 393);
       final container = await _startApp(tester);
 
-      await tester.tap(_tab('Saved', 3));
+      await tester.tap(_tab('Schedule', 3));
       await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();
@@ -168,7 +168,7 @@ void main() {
 
       for (final (label, position) in const [
         ('Explore', 2),
-        ('Saved', 3),
+        ('Schedule', 3),
         ('Profile', 4),
         ('Home', 1),
       ]) {
@@ -183,7 +183,7 @@ void main() {
     const tabs = [
       ('Home', 1, '/home'),
       ('Explore', 2, '/explore'),
-      ('Saved', 3, '/saved'),
+      ('Schedule', 3, '/schedule'),
       ('Profile', 4, '/profile'),
     ];
 
@@ -206,9 +206,9 @@ void main() {
       await tester.pump();
     }
 
-    /// Opens Saved, a page with nothing focusable, with no focus anywhere.
+    /// Opens Schedule, a page with nothing focusable, with no focus anywhere.
     Future<void> startOnEmptyPage(WidgetTester tester) async {
-      await tester.tap(_tab('Saved', 3));
+      await tester.tap(_tab('Schedule', 3));
       await tester.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
@@ -230,7 +230,7 @@ void main() {
       return -1;
     }
 
-    // Saved has nothing focusable; Home and Explore have their own controls and
+    // Schedule has one button; Home and Explore have their own controls and
     // Profile has two links. The navigation must be reachable from all of them.
     for (final (label, position, path) in tabs) {
       testWidgets('Tab reaches the navigation from $label', (tester) async {
@@ -252,9 +252,14 @@ void main() {
         } else {
           expect(
             presses,
-            label == 'Profile' ? 3 : 1,
+            switch (label) {
+              'Profile' => 3,
+              'Schedule' => 2,
+              _ => 1,
+            },
             reason:
-                'page content first (Profile: Study preferences and the licenses link), then the tabs',
+                'page content first (Profile: Study preferences and the licenses '
+                'link; Schedule: its Explore teachers button), then the tabs',
           );
         }
         expect(
@@ -296,14 +301,14 @@ void main() {
         await press(tester, LogicalKeyboardKey.tab);
         forward.add(focusedTab(tester));
       }
-      expect(forward, ['Home', 'Explore', 'Saved', 'Profile']);
+      expect(forward, ['Home', 'Explore', 'Schedule', 'Profile']);
 
       final backward = <String?>[];
       for (var i = 0; i < 3; i++) {
         await shiftTab(tester);
         backward.add(focusedTab(tester));
       }
-      expect(backward, ['Saved', 'Explore', 'Home']);
+      expect(backward, ['Schedule', 'Explore', 'Home']);
     });
 
     for (final (keyName, key) in [
@@ -318,15 +323,15 @@ void main() {
         await startOnEmptyPage(tester);
         await tabIntoNavigation(tester); // Home tab
         await press(tester, LogicalKeyboardKey.tab); // Explore
-        await press(tester, LogicalKeyboardKey.tab); // Saved
-        expect(focusedTab(tester), 'Saved');
+        await press(tester, LogicalKeyboardKey.tab); // Schedule
+        expect(focusedTab(tester), 'Schedule');
         await tester.sendKeyEvent(key);
         await tester.pumpAndSettle();
         expect(
           container.read(appRouterProvider).state.matchedLocation,
-          '/saved',
+          '/schedule',
         );
-        expect(_isSelected(tester, _tab('Saved', 3)), isTrue);
+        expect(_isSelected(tester, _tab('Schedule', 3)), isTrue);
       });
     }
 

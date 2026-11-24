@@ -5,9 +5,9 @@ abstract final class AppRoutes {
   /// Tab destinations (one branch each in the tab shell).
   static const String home = '/home';
   static const String explore = '/explore';
-  static const String saved = '/saved';
+  static const String schedule = '/schedule';
   static const String profile = '/profile';
 
   /// Tab paths in bottom-navigation order.
-  static const List<String> tabs = [home, explore, saved, profile];
+  static const List<String> tabs = [home, explore, schedule, profile];
 }

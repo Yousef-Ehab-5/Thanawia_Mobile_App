@@ -13,7 +13,7 @@ import 'package:thanawia/routing/app_keyboard_traversal.dart';
 /// - Tapping the current tab returns that tab to its first page, and tells the
 ///   page ([tabReselectProvider]) so Home and Explore can scroll to the top.
 /// - **Android back:** inside a tab, back pops that tab's pages first (go_router).
-///   On the first page of Explore, Saved or Profile, back switches to Home. On
+///   On the first page of Explore, Schedule or Profile, back switches to Home. On
 ///   Home, back leaves the app.
 /// - **Keyboard:** Tab / Shift+Tab move through the page's content and the
 ///   bottom navigation, which the shell registers with [AppKeyboardTraversal]
@@ -115,9 +115,9 @@ class _AppShellState extends State<AppShell> {
                 label: l10n.navExplore,
               ),
               AppBottomNavigationItem(
-                icon: Icons.bookmark_border,
-                selectedIcon: Icons.bookmark_border,
-                label: l10n.navSaved,
+                icon: Icons.calendar_today_outlined,
+                selectedIcon: Icons.calendar_today_outlined,
+                label: l10n.navSchedule,
               ),
               AppBottomNavigationItem(
                 icon: Icons.person_outline,

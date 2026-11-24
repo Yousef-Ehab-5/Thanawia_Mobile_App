@@ -244,6 +244,15 @@ Not in Phase B. Only the fee **status** is recorded (§4.3). A later "Payments" 
 
 **Deliberately not in B1:** any screen, route or tab change (B2 to B6), the Demo controls panel (UI), notifications (B6, B9), the shared-inventory model (RB-20: not built), real services (B7+). The demo's fictional center, quotas, fee and periods are placeholders for review, not claims about any real center; no pilot center, contact, quota, agreement, fee policy or launch date is invented (D1 stays open).
 
+### 9.2b Step B2 status (24 Nov 2026)
+
+**B1 was approved by the owner on 24 Nov 2026. B2 is built on branch `phase-b2-navigation-and-schedule-tab` and awaits the owner's review.**
+
+- **Tabs** are Home / Explore / Schedule / Profile (`/schedule`, calendar icon). The Saved screen, `/saved` route, `navSaved` string and bookmark icon are gone from `lib/`; `/saved` is now "Page not found". No favorites feature or relocation exists. A policy test (`test/policy/saved_removed_test.dart`) keeps them out.
+- **Schedule is an interim screen** (the grouped list is B6 and needs R5's approval first). It loads through `ScheduleRepository` and shows loading, error / offline with Try again, and an honest empty state ("Nothing scheduled yet. Booking a place in a class isn't available in the app yet.") with an Explore teachers button. In demo builds a banner says no booking, reminder or notification is active and nothing is sent. If demo bookings exist (only after B5), it shows plain counts (upcoming / awaiting / past); expired holds are never counted as awaiting.
+- **Unchanged:** Contact, Directions, profile navigation, study preferences, the first-run gate, the release guard. No package, permission, native configuration, notification or backend was added.
+- **Side effect to note:** "Schedule" is a longer label than "Saved", so at 200% system text on a 393 dp phone the bar now uses its accessible icon-only mode (G0-8, labels kept for screen readers). The adaptive rule is unchanged; one expectation in `app_bottom_navigation_test.dart` moved accordingly.
+
 ### 9.3 Steps (sizes are estimates, not commitments)
 
 | Step | Content | Specs | Needs | Size |

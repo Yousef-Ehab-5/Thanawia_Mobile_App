@@ -135,7 +135,7 @@ Size 24 dp by default (20 in meta rows, 28 in subject tiles), color `navy` unles
 | Filter | Sliders | `Icons.tune` | ✅ |
 | Open / dropdown | Chevrons | `Icons.chevron_right` / `Icons.expand_more` | ✅ |
 | Back | Arrow | `Icons.arrow_back` (platform-adaptive in app) | ✅ |
-| Tabs (G0-11) | Home / compass / calendar / person, outlined (Schedule replaces Saved, 24 Nov 2026; the code follows in step B2) | `Icons.home_outlined` · `Icons.explore_outlined` · `Icons.calendar_today_outlined` · `Icons.person_outline`. **Outlined in both states**, as in the 17 Nov references; the selected tab is shown by the gray pill, blue color and SemiBold label | ✅ |
+| Tabs (G0-11) | Home / compass / calendar / person, outlined (Schedule replaces Saved, 24 Nov 2026; built in step B2) | `Icons.home_outlined` · `Icons.explore_outlined` · `Icons.calendar_today_outlined` · `Icons.person_outline`. **Outlined in both states**, as in the 17 Nov references; the selected tab is shown by the gray pill, blue color and SemiBold label | ✅ |
 | Email / password / show | Envelope / lock / eye | `Icons.mail_outline` · `Icons.lock_outline` · `Icons.visibility_outlined` | ✅ |
 
 Subject icons are resolved by one design-system widget (`SubjectIcon(subject)`), so built-in icons and the custom atom are used the same way everywhere and are hidden from screen readers when a text label is next to them. If more custom glyphs are needed later, I'll propose a verified icon package instead (separate approval).

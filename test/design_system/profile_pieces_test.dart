@@ -84,12 +84,12 @@ void main() {
             backLabel: 'Back',
             onBack: () {},
             title: 'Center profile',
-            trailing: const Icon(Icons.bookmark_border),
+            trailing: const Icon(Icons.more_horiz),
           ),
         ),
       );
       expect(
-        tester.getRect(find.byIcon(Icons.bookmark_border)).right,
+        tester.getRect(find.byIcon(Icons.more_horiz)).right,
         greaterThan(300),
       );
     });
