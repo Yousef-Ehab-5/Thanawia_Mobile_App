@@ -1,0 +1,112 @@
+# Thanawia backend (Supabase): accounts
+
+This folder holds the database. Supabase is a service that gives you, in one place:
+
+- **PostgreSQL**: the database that stores the tables (students, areas, grades...).
+- **Auth**: the sign-in system. It stores emails and **hashed** passwords in its own protected table.
+- **Row Level Security (RLS)**: rules inside the database that decide who may read or change each row.
+
+The app talks to it with the Flutter package `supabase_flutter`, using only a **public (publishable) key**. That key is safe to put in the app because RLS, not the key, protects the data.
+
+## What the first migration creates
+
+`migrations/20261124000001_accounts.sql`:
+
+| Table | What it holds |
+|---|---|
+| `areas`, `education_systems`, `grades`, `academic_tracks`, `track_options` | The study choices (the same values as the app's catalog). `track_options` says which branches each system and grade offers. Anyone can read them; nobody can change them from the app. |
+| `student_profiles` | One row per student: first, second and last name, date of birth, area, system, grade, branch. Created automatically when the account is created. |
+
+Rules enforced **in the database** (nobody can bypass them, even with a modified app):
+
+- age between 10 and 30; names 2 to 40 characters;
+- a branch is required exactly when the system and grade have branches, and must belong to them (Thanaweya Amma: Secondary 2 has Literary or Scientific, Secondary 3 has Literary, Science or Mathematics; Egyptian Baccalaureate: Secondary 2 and 3 have the four branches; Secondary 1 has none);
+- a student reads only their own profile, and can change only area, system, grade and branch (names and date of birth are fixed after sign-up).
+
+## Migrations, in order
+
+| File | What it does | Hosted project status (owner-reported) |
+|---|---|---|
+| `20261124000001_accounts.sql` | Reference tables, `student_profiles`, triggers, security rules. **Never run it a second time**: it creates tables that already exist. | **Applied** in the SQL editor. `tests/accounts_test.sql` passed once, after the grant fix below |
+| `20261124000002_reference_table_grants.sql` | Corrective: grants SELECT on the five reference tables. The first migration created the access *policies* but forgot the *privilege*, so a student's study-details update failed inside the validation trigger (found by test 7). The owner first fixed `track_options` by hand. Safe to run any time (a grant that exists changes nothing) | **Applied** (25 Nov 2026, "Success. No rows returned") |
+| `20261124000003_account_hardening.sql` | Security review fixes: removes the student's private details from the account's user metadata after the profile is created (new accounts, and existing accounts that have a profile row), and stops app roles running the two trigger functions. One transaction. Undo: `rollbacks/20261124000003_rollback.sql` | **Applied** (25 Nov 2026, "Success. No rows returned"). The owner then created an account through the real app and confirmed its profile row exists and its targeted metadata is cleaned |
+
+Each later migration is a new file; an applied file is never edited.
+
+## Local files against the hosted project (reconciliation)
+
+The three migrations were run by pasting them into the **SQL editor**, not with the Supabase CLI. The editor does not write to the project's migration history table (`supabase_migrations.schema_migrations`), so the hosted project does not "know" that these three files were applied. Nothing is wrong with the data; only the bookkeeping differs. Rules until the CLI is adopted:
+
+1. **Never re-run an applied file.** The status table above is the record of what ran.
+2. **The repository is the source of truth for the schema.** Run `checks/hosted_state_check.sql` (read-only) to confirm that the hosted project matches what the repository says; it also reports whether the history table is empty.
+3. **When the Supabase CLI is introduced** (the automated-tests step of the authentication completion phase), link it to the project and mark the three files as already applied, **before** any `supabase db push`, so the CLI does not try to run them again:
+
+   ```
+   supabase link --project-ref <your project ref>
+   supabase migration repair --status applied 20261124000001 20261124000002 20261124000003
+   supabase migration list      # local and remote columns should now match
+   ```
+
+   These commands only write history rows; they run no SQL from the files. They have **not been run**; the owner runs them (they need the owner's database password).
+4. The `rollbacks/` folder is outside `migrations/` on purpose: a migration tool must never run it.
+
+## Steps for you (about 15 minutes)
+
+1. **Create a project.** Go to <https://supabase.com>, sign up, choose *New project*. Pick a region close to Egypt (for example Frankfurt), set a strong database password and save it in a password manager. (The free plan is enough for development. Note: free projects pause after a week without use.)
+2. **Create the tables.** In the project, open *SQL Editor*, paste the whole of `migrations/20261124000001_accounts.sql`, and press *Run*. It should say "Success".
+3. **Run the database tests.** Paste `tests/accounts_test.sql` into a new query and run it. Look for the notice "tests passed". If anything fails, send me the message. (These tests were written without a database to run them on, so a failure here is likely a small mistake in the test, and it is useful to know.)
+4. **Auth settings.** *Authentication → Sign In / Providers → Email*:
+   - *Confirm email*: turn it **off** while developing, so a new account can sign in at once. Turn it **on** before real users (the app already handles the "confirm your email" screen).
+   - *Minimum password length*: set to **8**.
+5. **Copy the keys.** *Project Settings → API Keys*: copy the **Project URL** and the **Publishable key** (older projects call it "anon"). **Never** copy or use the `service_role` / secret key in the app.
+6. **Put them in a git-ignored file.** Copy `env/example.json` to `env/supabase.json` and fill in the two values. This file is ignored by git, so it is never committed.
+7. **Run the app against it.**
+
+   ```
+   flutter run --dart-define-from-file=env/supabase.json
+   ```
+
+   Without that flag the app still works, but accounts live only in memory and disappear when the app closes.
+
+## Acceptance tests still to be run (status of 25 Nov 2026)
+
+Reported by the owner so far: migrations 2 and 3 returned "Success. No rows returned"; one account created through the real app after migration 3 has its profile row and cleaned metadata. **Not yet reported** (so not claimed here as passing):
+
+| # | Test | Where | Expected |
+|---|---|---|---|
+| T1 | `tests/accounts_test.sql` again, after migration 3 | SQL editor | notice "tests passed" |
+| T2 | `tests/accounts_hardening_test.sql` (never run) | SQL editor | notice "hardening tests passed" |
+| T3 | `checks/hosted_state_check.sql` (never run) | SQL editor | every row `ok` (rows 100 and 101 are information) |
+| T4 | An account created **before** migration 3: User Metadata has no names, date of birth or study ids, and its `student_profiles` row is intact | Dashboard | clean metadata, profile present |
+| T5 | In the app: sign out, sign in, change the area in Profile, restart the app | Emulator | still signed in, the new area is kept, and it shows in `student_profiles` |
+| T6 | In the app: wrong password | Emulator | "Wrong email or password." |
+
+If any fail, send me the exact output. T1, T2 and T3 were written without a database to run them on, so a failure may be a mistake in the test and not in the migration.
+
+## After the hardening migration
+
+Order used: `20261124000002_...sql`, `20261124000003_...sql`, then the tests above. Check *Authentication → Users → (an older user) → User Metadata*: the names and date of birth should be gone (the profile row in *student_profiles* still has them). The SQL tests insert users directly, so only a real sign-up proves that Supabase's own sign-in service does not write the details back: the owner reported that check as done for one new account on 25 Nov 2026 (profile present, targeted metadata cleaned).
+
+If sign-up ever fails after the third migration, run `rollbacks/20261124000003_rollback.sql` and tell me the error message.
+
+One known limit: the access token issued by the sign-up request itself still carries the details until it is refreshed (about an hour). Every later token is clean.
+
+## What to check after the first run
+
+- Create an account in the app, then in Supabase open *Table Editor → student_profiles*: your row should be there with the names and study details.
+- *Authentication → Users* shows the email (the password is never visible).
+- Sign out and sign in again.
+
+## Security notes (from the review of 24 Nov 2026; full list in `docs/decisions/accounts-security-review.md`)
+
+- Only the **publishable** key is in the app. `env/supabase.json` is ignored by git; if the secret/service_role key was ever pasted anywhere, rotate it in *Project Settings → API Keys*.
+- Turn on *Authentication → Attack Protection* (CAPTCHA and leaked-password protection) before real users.
+- Set the Auth *Site URL* and redirect URLs once deep links exist; until then confirmation and reset links do not return to the app.
+
+## Not done yet (honest list)
+
+- **Password reset** sends the email, but finishing the reset needs the app to handle the link (deep links). That is a later step.
+- **Email confirmation links** likewise need deep links before turning *Confirm email* on for real users.
+- **Account deletion** (required by the app stores) needs a server function; not built yet.
+- **Release builds** still refuse to start because the teachers and centers are demo data. Real catalog tables come next.
+- **Support for changing a name or date of birth** goes through support for now.
