@@ -105,17 +105,28 @@ begin
   if n <> 1 then raise exception 'another profile was deleted'; end if;
 
   -- The rule for future tables (decision A8): every table in public that
-  -- references the account must cascade when the account is deleted. Add an
-  -- approved exception to the list below only with the owner's decision.
+  -- references the account must cascade when the account is deleted. The only
+  -- exceptions are authorship and link columns that must SURVIVE the deletion
+  -- (the teacher listing and who approved what stay; the reference is cleared):
+  -- each is listed here by table.column and must be "on delete set null". Add an
+  -- exception only with the owner's decision.
   select count(*) into n
     from pg_constraint c
     join pg_class t on t.oid = c.conrelid
     join pg_namespace s on s.oid = t.relnamespace
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
    where c.contype = 'f'
      and s.nspname = 'public'
      and c.confrelid = 'auth.users'::regclass
-     and c.confdeltype <> 'c'
-     and t.relname not in (/* approved exceptions: none */ '');
+     and not (
+       c.confdeltype = 'c'
+       or (c.confdeltype = 'n'
+           and (t.relname || '.' || a.attname) in (
+             'teachers.account_id',
+             'teacher_center_affiliations.requested_by',
+             'teacher_center_affiliations.decided_by',
+             'role_grants.granted_by'))
+     );
   if n <> 0 then
     raise exception 'a table references auth.users without on delete cascade';
   end if;

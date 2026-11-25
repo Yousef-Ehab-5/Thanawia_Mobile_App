@@ -1,0 +1,632 @@
+{
+ "areas": [
+  {
+   "governorate": "Cairo",
+   "id": "ain-shams",
+   "name": "Ain Shams",
+   "sort_order": 3
+  },
+  {
+   "governorate": "Cairo",
+   "id": "shoubra",
+   "name": "Shoubra",
+   "sort_order": 1
+  },
+  {
+   "governorate": "Qalyubia",
+   "id": "shoubra-el-kheima",
+   "name": "Shoubra El Kheima",
+   "sort_order": 2
+  }
+ ],
+ "branches": [
+  {
+   "address": "Demo address \u00b7 Ain Shams, Cairo",
+   "area_id": "ain-shams",
+   "center_id": "demo-center-delta",
+   "id": "demo-branch-delta-ain-shams",
+   "is_demo": true,
+   "name": "Ain Shams branch",
+   "opening_information": null,
+   "sort_order": 1,
+   "status": "published",
+   "verified_on": "2026-11-12"
+  },
+  {
+   "address": "Demo address \u00b7 Ain Shams, Cairo",
+   "area_id": "ain-shams",
+   "center_id": "demo-center-horizon",
+   "id": "demo-branch-horizon-ain-shams",
+   "is_demo": true,
+   "name": "Ain Shams branch",
+   "opening_information": null,
+   "sort_order": 2,
+   "status": "published",
+   "verified_on": "2026-11-05"
+  },
+  {
+   "address": "Demo address \u00b7 Shoubra, Cairo",
+   "area_id": "shoubra",
+   "center_id": "demo-center-horizon",
+   "id": "demo-branch-horizon-shoubra",
+   "is_demo": true,
+   "name": "Shoubra branch",
+   "opening_information": null,
+   "sort_order": 1,
+   "status": "published",
+   "verified_on": "2026-11-09"
+  },
+  {
+   "address": "Demo address \u00b7 Shoubra El Kheima, Qalyubia",
+   "area_id": "shoubra-el-kheima",
+   "center_id": "demo-center-nile",
+   "id": "demo-branch-nile-kheima",
+   "is_demo": true,
+   "name": "Shoubra El Kheima branch",
+   "opening_information": null,
+   "sort_order": 2,
+   "status": "published",
+   "verified_on": "2026-11-12"
+  },
+  {
+   "address": "Demo address \u00b7 Shoubra, Cairo",
+   "area_id": "shoubra",
+   "center_id": "demo-center-nile",
+   "id": "demo-branch-nile-shoubra",
+   "is_demo": true,
+   "name": "Shoubra branch",
+   "opening_information": null,
+   "sort_order": 1,
+   "status": "published",
+   "verified_on": "2026-11-12"
+  }
+ ],
+ "centers": [
+  {
+   "cover_path": null,
+   "description": "A quiet study space with supervised revision sessions.",
+   "id": "demo-center-delta",
+   "is_demo": true,
+   "name": "Delta Study Hub",
+   "status": "published"
+  },
+  {
+   "cover_path": null,
+   "description": "Subject specialists and small-group classes for secondary-school students.",
+   "id": "demo-center-horizon",
+   "is_demo": true,
+   "name": "Horizon Learning Center",
+   "status": "published"
+  },
+  {
+   "cover_path": null,
+   "description": "Small classes and weekly practice tests for secondary-school students.",
+   "id": "demo-center-nile",
+   "is_demo": true,
+   "name": "Nile Academy",
+   "status": "published"
+  }
+ ],
+ "contact_channels": [],
+ "grades": [
+  {
+   "id": "secondary-1",
+   "level": 1,
+   "name": "Secondary 1"
+  },
+  {
+   "id": "secondary-2",
+   "level": 2,
+   "name": "Secondary 2"
+  },
+  {
+   "id": "secondary-3",
+   "level": 3,
+   "name": "Secondary 3"
+  }
+ ],
+ "offerings": [
+  {
+   "branch_id": "demo-branch-horizon-ain-shams",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-ahmed-ain-shams",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 25000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-05",
+   "schedule_slots": [
+    {
+     "day": "saturday",
+     "end_time": "16:00:00",
+     "start_time": "14:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "math",
+   "teacher_id": "demo-teacher-ahmed-hossam",
+   "verified_on": "2026-11-05"
+  },
+  {
+   "branch_id": null,
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-ahmed-online",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 90000,
+   "price_unit": "per_month",
+   "price_verified_on": "2026-11-05",
+   "schedule_slots": [
+    {
+     "day": "saturday",
+     "end_time": "21:30:00",
+     "start_time": "20:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "math",
+   "teacher_id": "demo-teacher-ahmed-hossam",
+   "verified_on": "2026-11-05"
+  },
+  {
+   "branch_id": "demo-branch-horizon-shoubra",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-ahmed-shoubra",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 25000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-05",
+   "schedule_slots": [
+    {
+     "day": "tuesday",
+     "end_time": "18:00:00",
+     "start_time": "16:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "math",
+   "teacher_id": "demo-teacher-ahmed-hossam",
+   "verified_on": "2026-11-05"
+  },
+  {
+   "branch_id": "demo-branch-nile-shoubra",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-heba-nile-shoubra",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-1"
+    },
+    {
+     "grade_id": "secondary-2"
+    },
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 15000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-12",
+   "schedule_slots": [
+    {
+     "day": "wednesday",
+     "end_time": "18:00:00",
+     "start_time": "16:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "arabic",
+   "teacher_id": "demo-teacher-heba-tarek",
+   "verified_on": "2026-11-12"
+  },
+  {
+   "branch_id": "demo-branch-nile-kheima",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-khaled-nile-kheima",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-1"
+    },
+    {
+     "grade_id": "secondary-2"
+    }
+   ],
+   "price_piasters": 18000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-12",
+   "schedule_slots": [
+    {
+     "day": "sunday",
+     "end_time": "18:00:00",
+     "start_time": "16:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "biology",
+   "teacher_id": "demo-teacher-khaled-samir",
+   "verified_on": "2026-11-12"
+  },
+  {
+   "branch_id": "demo-branch-horizon-shoubra",
+   "center_handles_inquiries": false,
+   "group_label": "Regular group",
+   "id": "demo-offering-mariam-shoubra-regular",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-1"
+    },
+    {
+     "grade_id": "secondary-2"
+    },
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 20000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-08",
+   "schedule_slots": [
+    {
+     "day": "monday",
+     "end_time": "19:00:00",
+     "start_time": "17:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "english",
+   "teacher_id": "demo-teacher-mariam-adel",
+   "verified_on": "2026-11-08"
+  },
+  {
+   "branch_id": "demo-branch-horizon-shoubra",
+   "center_handles_inquiries": false,
+   "group_label": "Revision group",
+   "id": "demo-offering-mariam-shoubra-revision",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 25000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-08",
+   "schedule_slots": [
+    {
+     "day": "wednesday",
+     "end_time": "20:00:00",
+     "start_time": "18:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "english",
+   "teacher_id": "demo-teacher-mariam-adel",
+   "verified_on": "2026-11-08"
+  },
+  {
+   "branch_id": null,
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-omar-online",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 20000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-10",
+   "schedule_slots": [
+    {
+     "day": "thursday",
+     "end_time": "21:00:00",
+     "start_time": "19:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "physics",
+   "teacher_id": "demo-teacher-omar-nabil",
+   "verified_on": "2026-11-10"
+  },
+  {
+   "branch_id": "demo-branch-horizon-shoubra",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-omar-shoubra",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-2"
+    },
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 20000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-10",
+   "schedule_slots": [
+    {
+     "day": "sunday",
+     "end_time": "20:00:00",
+     "start_time": "18:00:00",
+     "valid_from": null,
+     "valid_until": null
+    },
+    {
+     "day": "tuesday",
+     "end_time": "19:00:00",
+     "start_time": "17:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "physics",
+   "teacher_id": "demo-teacher-omar-nabil",
+   "verified_on": "2026-11-10"
+  },
+  {
+   "branch_id": "demo-branch-delta-ain-shams",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-sara-delta-ain-shams",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 24000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-12",
+   "schedule_slots": [
+    {
+     "day": "tuesday",
+     "end_time": "14:00:00",
+     "start_time": "12:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "chemistry",
+   "teacher_id": "demo-teacher-sara-mostafa",
+   "verified_on": "2026-11-12"
+  },
+  {
+   "branch_id": "demo-branch-nile-shoubra",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-sara-nile-shoubra",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-2"
+    },
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 22000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-12",
+   "schedule_slots": [
+    {
+     "day": "monday",
+     "end_time": "19:00:00",
+     "start_time": "17:00:00",
+     "valid_from": null,
+     "valid_until": null
+    },
+    {
+     "day": "thursday",
+     "end_time": "19:00:00",
+     "start_time": "17:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "chemistry",
+   "teacher_id": "demo-teacher-sara-mostafa",
+   "verified_on": "2026-11-12"
+  },
+  {
+   "branch_id": null,
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-sara-online",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 80000,
+   "price_unit": "per_month",
+   "price_verified_on": "2026-11-12",
+   "schedule_slots": [
+    {
+     "day": "friday",
+     "end_time": "21:00:00",
+     "start_time": "19:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "chemistry",
+   "teacher_id": "demo-teacher-sara-mostafa",
+   "verified_on": "2026-11-12"
+  },
+  {
+   "branch_id": "demo-branch-delta-ain-shams",
+   "center_handles_inquiries": false,
+   "group_label": null,
+   "id": "demo-offering-youssef-delta",
+   "is_demo": true,
+   "offering_grades": [
+    {
+     "grade_id": "secondary-3"
+    }
+   ],
+   "price_piasters": 23000,
+   "price_unit": "per_session",
+   "price_verified_on": "2026-11-12",
+   "schedule_slots": [
+    {
+     "day": "saturday",
+     "end_time": "14:00:00",
+     "start_time": "12:00:00",
+     "valid_from": null,
+     "valid_until": null
+    }
+   ],
+   "status": "published",
+   "subject_id": "physics",
+   "teacher_id": "demo-teacher-youssef-fathy",
+   "verified_on": "2026-11-12"
+  }
+ ],
+ "subjects": [
+  {
+   "curriculum_order": 5,
+   "icon_key": "quill",
+   "id": "arabic",
+   "name": "Arabic"
+  },
+  {
+   "curriculum_order": 6,
+   "icon_key": "microscope",
+   "id": "biology",
+   "name": "Biology"
+  },
+  {
+   "curriculum_order": 2,
+   "icon_key": "flask",
+   "id": "chemistry",
+   "name": "Chemistry"
+  },
+  {
+   "curriculum_order": 4,
+   "icon_key": "book",
+   "id": "english",
+   "name": "English"
+  },
+  {
+   "curriculum_order": 3,
+   "icon_key": "calculator",
+   "id": "math",
+   "name": "Math"
+  },
+  {
+   "curriculum_order": 1,
+   "icon_key": "atom",
+   "id": "physics",
+   "name": "Physics"
+  }
+ ],
+ "teachers": [
+  {
+   "about": "A math teacher preparing Secondary 3 students with structured practice and past-exam problem sets.",
+   "id": "demo-teacher-ahmed-hossam",
+   "is_demo": true,
+   "main_subject_id": "math",
+   "name": "Ahmed Hossam",
+   "photo_path": null,
+   "status": "published"
+  },
+  {
+   "about": "An Arabic teacher focused on grammar, reading and writing for secondary-school students.",
+   "id": "demo-teacher-heba-tarek",
+   "is_demo": true,
+   "main_subject_id": "arabic",
+   "name": "Heba Tarek",
+   "photo_path": null,
+   "status": "published"
+  },
+  {
+   "about": "A biology teacher using diagrams and short quizzes to make revision easier.",
+   "id": "demo-teacher-khaled-samir",
+   "is_demo": true,
+   "main_subject_id": "biology",
+   "name": "Khaled Samir",
+   "photo_path": null,
+   "status": "published"
+  },
+  {
+   "about": "An English teacher who helps secondary-school students build grammar, reading and exam-writing confidence.",
+   "id": "demo-teacher-mariam-adel",
+   "is_demo": true,
+   "main_subject_id": "english",
+   "name": "Mariam Adel",
+   "photo_path": null,
+   "status": "published"
+  },
+  {
+   "about": "A physics teacher for secondary school students, focused on simplifying concepts and building strong problem-solving skills.",
+   "id": "demo-teacher-omar-nabil",
+   "is_demo": true,
+   "main_subject_id": "physics",
+   "name": "Omar Nabil",
+   "photo_path": null,
+   "status": "published"
+  },
+  {
+   "about": "A chemistry teacher who turns reactions and equations into clear steps students can repeat in the exam.",
+   "id": "demo-teacher-sara-mostafa",
+   "is_demo": true,
+   "main_subject_id": "chemistry",
+   "name": "Sara Mostafa",
+   "photo_path": null,
+   "status": "published"
+  },
+  {
+   "about": "A physics teacher running supervised revision groups.",
+   "id": "demo-teacher-youssef-fathy",
+   "is_demo": true,
+   "main_subject_id": "physics",
+   "name": "Youssef Fathy",
+   "photo_path": null,
+   "status": "published"
+  }
+ ]
+}
