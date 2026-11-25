@@ -17,6 +17,22 @@ abstract final class SupabaseConfig {
   /// accounts (demo), which keep nothing after the app closes.
   static bool get isConfigured => url.isNotEmpty && publishableKey.isNotEmpty;
 
+  /// Where the catalog (teachers, centers, offerings) comes from:
+  /// `auto` (default): the Supabase database when it is configured, the
+  /// fictional demo data otherwise; `demo`: always the demo data.
+  static const String catalogSource = String.fromEnvironment(
+    'CATALOG_SOURCE',
+    defaultValue: 'auto',
+  );
+
+  /// Development only: the address of a database REST API to read the catalog
+  /// from instead of the Supabase project (for example a local PostgREST on the
+  /// development computer, see `supabase/local-postgres/README.md`). Empty: not
+  /// used. It carries no key; only public (published) rows are readable.
+  static const String catalogRestUrl = String.fromEnvironment(
+    'CATALOG_REST_URL',
+  );
+
   /// The **public** Cloudflare Turnstile site key. Empty: no CAPTCHA (development).
   /// The Turnstile secret key is never in the app: it goes only in the Supabase
   /// dashboard (Authentication → Attack Protection).

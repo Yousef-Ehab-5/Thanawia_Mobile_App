@@ -43,7 +43,7 @@ Order is a proposal: E0 → E3-min → E1 and E2 (in the order the pilot needs) 
    | `center_staff` / `center_owner` | **one center** (representatives: named groups) | Run that center's registrations, bookings, groups, quotas; owners also invite and remove staff |
    | `thanawia_admin` (and narrower operator roles later) | platform, or a named capability | Verify teachers and centers, support, audit; **every action logged** |
 
-   The existing hard-rule-7 table name `staff_roles` is kept until the owner decides (E-D1) whether to generalize it to a `role_grants` table.
+   **Decided (25 Nov 2026, engineering decision under the autonomous-delivery rule): one general `role_grants` table** (migration `20261125000005_education_catalog.sql`), which is the `staff_roles` of `CLAUDE.md` hard rule 7. See `docs/decisions/education-catalog.md`.
 3. **Teachers at multiple centers.** The teacher and the center are separate records joined by an **affiliation** (teacher, center, status, who approved, when). A teacher sees and edits only what belongs to an **active** affiliation, per center. The two sides own different data: the teacher owns biography and qualifications; the center owns schedule, price and seat quota for its groups. Changes that affect both need both sides' agreement (open question E-D5).
 4. **Center-specific isolation.** Every center-scoped table carries the center id. Row Level Security allows a row only to members of that center. There is no query that spans centers except for Thanawia admins, and that access is audited.
 5. **Server-enforced authorization.**
@@ -63,7 +63,7 @@ Order is a proposal: E0 → E3-min → E1 and E2 (in the order the pilot needs) 
 
 | ID | Decision | Options | Recommendation | Consequence |
 |---|---|---|---|---|
-| E-D1 | Role table | Keep `staff_roles` for staff only and add a teacher table; or one general `role_grants` | One general role-grants table, with `staff_roles` kept as a compatible name or view | Simpler policies and audit; a small migration of the staff table |
+| E-D1 | Role table | Keep `staff_roles` for staff only and add a teacher table; or one general `role_grants` | One general role-grants table | **DECIDED and built (25 Nov 2026): `role_grants`** |
 | E-D2 | Portal technology and platform | Flutter web; a separate web app; role sections in the mobile app | Decide at E0; prefer the option that needs the fewest new platforms to secure | Needs an amendment of hard rules 3 and 8; affects hiring and hosting |
 | E-D3 | Who approves a new teacher | Thanawia only; Thanawia plus the first affiliated center | Thanawia verifies identity and credentials; the center approves the affiliation | Slower onboarding, higher trust |
 | E-D4 | Can a person be a student and a teacher on one account | Yes with separate scopes; no, separate accounts | Yes, with separate scopes and an explicit context switch | One login; more careful deletion and privacy rules |

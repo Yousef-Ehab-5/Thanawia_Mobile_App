@@ -3,10 +3,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show FlutterAuthClientOptions, Supabase;
+    show FlutterAuthClientOptions, PostgrestClient, Supabase;
 
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/auth/auth_links.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
 import 'package:thanawia/data/auth/secure_auth_storage.dart';
@@ -18,6 +19,8 @@ import 'package:thanawia/data/booking/notifications_repository.dart';
 import 'package:thanawia/data/booking/schedule_repository.dart';
 import 'package:thanawia/data/booking/staff_repository.dart';
 import 'package:thanawia/data/books/books_repository.dart';
+import 'package:thanawia/data/catalog/catalog_rows.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/demo/demo_auth_repository.dart';
 import 'package:thanawia/data/demo/demo_booking_providers.dart';
 import 'package:thanawia/data/demo/demo_booking_repositories.dart';
@@ -29,6 +32,9 @@ import 'package:thanawia/data/demo/prototype_demo_data.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
+import 'package:thanawia/data/listings/supabase_listings_repository.dart';
+import 'package:thanawia/data/models/account.dart';
+import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/profile/account_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/data/registration/registration_repository.dart';
@@ -108,7 +114,61 @@ Future<AuthRepository> _createAuthRepository() async {
     'No Supabase configuration: accounts are in memory and are lost when the '
     'app closes. Run with --dart-define-from-file=env/supabase.json.',
   );
+  // Development convenience (never in release builds, which refuse to start with
+  // demo data): start the in-memory demo student already signed in, so the
+  // catalog screens can be reached without filling in the sign-up form.
+  if (const bool.fromEnvironment('DEV_SIGNED_IN_DEMO') && !kReleaseMode) {
+    return DemoAuthRepository(
+      clock: const SystemClock(),
+      signedIn: StudentAccount(
+        id: 'dev-demo-student',
+        email: 'demo.student@example.test',
+        firstName: 'Mariam',
+        secondName: 'Adel',
+        lastName: 'Hassan',
+        dateOfBirth: CalendarDate(2010, 5, 3),
+        study: const StudentPreferences(
+          areaId: shoubraArea,
+          gradeId: secondary3,
+          systemChoice: DecidedSystem(thanaweyaAmma),
+          trackId: taScience,
+        ),
+      ),
+    );
+  }
   return DemoAuthRepository(clock: const SystemClock());
+}
+
+/// The catalog repository: Supabase (or a development REST address) when
+/// configured, the demo data otherwise. Which one is in use is printed once.
+ListingsRepository _createListingsRepository(Clock clock) {
+  DemoListingsRepository demo() =>
+      DemoListingsRepository(clock: clock, data: prototypeDemoData());
+  if (SupabaseConfig.catalogSource == 'demo') {
+    debugPrint('Catalog: fictional demo data (CATALOG_SOURCE=demo).');
+    return demo();
+  }
+  if (SupabaseConfig.catalogRestUrl.isNotEmpty) {
+    debugPrint(
+      'Catalog: database REST API at ${SupabaseConfig.catalogRestUrl}.',
+    );
+    return SupabaseListingsRepository(
+      source: SupabaseCatalogSource(
+        PostgrestClient(SupabaseConfig.catalogRestUrl),
+      ),
+      clock: clock,
+    );
+  }
+  if (SupabaseConfig.isConfigured) {
+    debugPrint('Catalog: Supabase database.');
+    return SupabaseListingsRepository(
+      source: SupabaseCatalogSource(Supabase.instance.client.rest),
+      clock: clock,
+      images: const CatalogImageUrls(SupabaseConfig.url),
+    );
+  }
+  debugPrint('Catalog: fictional demo data (no Supabase configuration).');
+  return demo();
 }
 
 /// Chooses the repositories. Screens never know which data source is used.
@@ -126,11 +186,11 @@ List<Override> _dataSourceOverrides() {
     );
   }
   return [
+    // Teachers, centers and offerings: the real database when Supabase is
+    // configured (published records only, enforced by row level security), the
+    // fictional demo data otherwise or when CATALOG_SOURCE=demo.
     listingsRepositoryProvider.overrideWith(
-      (ref) => DemoListingsRepository(
-        clock: ref.watch(clockProvider),
-        data: prototypeDemoData(),
-      ),
+      (ref) => _createListingsRepository(ref.watch(clockProvider)),
     ),
     demoDataActiveProvider.overrideWithValue(true),
     // The labelled local simulation of registration, booking and Schedule

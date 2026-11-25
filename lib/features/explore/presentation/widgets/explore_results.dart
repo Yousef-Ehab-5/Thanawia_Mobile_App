@@ -167,6 +167,7 @@ class ExploreResultsSliver extends StatelessWidget {
 
   Widget _card(AppLocalizations l10n, ExploreItem item) => switch (item) {
     TeacherItem(:final card) => AppTeacherListCard(
+      imageUrl: card.photoUrl,
       name: card.name,
       subject: card.subject,
       areaLabel: card.areaLabel,
@@ -184,6 +185,7 @@ class ExploreResultsSliver extends StatelessWidget {
       onTap: () => onOpen(card.route),
     ),
     CenterItem(:final card) => AppCenterListCard(
+      imageUrl: card.coverUrl,
       name: card.name,
       areaLabel: card.areaLabel,
       branchCountLabel: card.branchCountLabel,

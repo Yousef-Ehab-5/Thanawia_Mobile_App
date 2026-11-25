@@ -73,7 +73,11 @@ class CenterContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppSpacing.s4),
-          _Cover(coverA11y: data.coverA11y, name: data.name),
+          _Cover(
+            coverA11y: data.coverA11y,
+            name: data.name,
+            coverUrl: data.coverUrl,
+          ),
           const SizedBox(height: AppSpacing.s16),
           _Name(data: data),
           if (selected != null) ...[
@@ -167,7 +171,10 @@ class CenterContent extends StatelessWidget {
 /// The cover, 3:1 at the full content width with radius 12 (S08 §4.2): the
 /// neutral placeholder until covers are authorized (D6).
 class _Cover extends StatelessWidget {
-  const _Cover({required this.coverA11y, required this.name});
+  const _Cover({required this.coverA11y, required this.name, this.coverUrl});
+
+  /// The cover photograph's web address, or null.
+  final String? coverUrl;
 
   final String coverA11y;
 
@@ -184,10 +191,13 @@ class _Cover extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.medium),
         child: AspectRatio(
           aspectRatio: 3,
-          child: AppPhotoPlaceholder(
-            icon: Icons.apartment_outlined,
-            iconSize: 48,
-            seed: name,
+          child: AppPhoto(
+            url: coverUrl,
+            placeholder: AppPhotoPlaceholder(
+              icon: Icons.apartment_outlined,
+              iconSize: 48,
+              seed: name,
+            ),
           ),
         ),
       ),

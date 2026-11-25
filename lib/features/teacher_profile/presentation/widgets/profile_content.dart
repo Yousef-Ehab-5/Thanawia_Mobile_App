@@ -48,7 +48,11 @@ class ProfileContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: AppSpacing.s4),
-          _Hero(photoA11y: data.photoA11y, name: data.name),
+          _Hero(
+            photoA11y: data.photoA11y,
+            name: data.name,
+            photoUrl: data.photoUrl,
+          ),
           const SizedBox(height: AppSpacing.s16),
           _NameAndSubtitle(data: data),
           if (about != null) ...[
@@ -135,7 +139,10 @@ class _Heading extends StatelessWidget {
 /// portraits are authorized (D6) it is the neutral placeholder; the layout is
 /// the same either way.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.photoA11y, required this.name});
+  const _Hero({required this.photoA11y, required this.name, this.photoUrl});
+
+  /// The portrait's web address, or null.
+  final String? photoUrl;
 
   final String photoA11y;
 
@@ -152,10 +159,13 @@ class _Hero extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.medium),
         child: AspectRatio(
           aspectRatio: 2,
-          child: AppPhotoPlaceholder(
-            icon: Icons.person_outline,
-            iconSize: 48,
-            seed: name,
+          child: AppPhoto(
+            url: photoUrl,
+            placeholder: AppPhotoPlaceholder(
+              icon: Icons.person_outline,
+              iconSize: 48,
+              seed: name,
+            ),
           ),
         ),
       ),

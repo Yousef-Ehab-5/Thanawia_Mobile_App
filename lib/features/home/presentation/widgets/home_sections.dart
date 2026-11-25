@@ -365,6 +365,7 @@ class _SingleTeacherCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final price = data.price;
     return AppTeacherListCard(
+      imageUrl: data.photoUrl,
       name: data.name,
       subject: data.subject,
       areaLabel: data.areaLabel,
@@ -393,6 +394,7 @@ class _TeacherCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final price = data.price;
     return AppTeacherGridCard(
+      imageUrl: data.photoUrl,
       name: data.name,
       subject: data.subject,
       areaLabel: data.areaLabel,
@@ -498,6 +500,7 @@ class _CenterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppCenterCoverCard(
+      imageUrl: data.coverUrl,
       name: data.name,
       branchLine: data.branchLine,
       demoLabel: data.isDemo ? l10n.demoChip : null,

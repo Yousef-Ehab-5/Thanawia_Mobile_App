@@ -1,6 +1,6 @@
 # Manual verification checklist (single list of what only the owner can do)
 
-Updated: 25 Nov 2026. Nothing below is claimed as passed. Tick a line only after you have run it and seen the result; send me the output of any line that fails. These items never block unrelated local development.
+Updated: 25 Nov 2026 (owner's confirmations recorded the same day). **The owner said the Supabase setup and manual verification are complete, but did not list individual results, so no individual test below is marked as passed.** Nothing below is claimed as passed unless a row says so. Tick a line only after you have run it and seen the result; send me the output of any line that fails. These items never block unrelated local development.
 
 ## A. Hosted Supabase checks (accounts, migrations 1 to 3)
 
@@ -34,14 +34,14 @@ Already seen by Claude on 25 Nov 2026 (Android emulator, hosted-mode build, no a
 
 | # | File | When | Notes |
 |---|---|---|---|
-| M4 | `supabase/migrations/20261125000004_delete_my_account.sql` | After the app code that uses it is merged to your satisfaction | Adds `delete_my_account()`. Rollback: `supabase/rollbacks/20261125000004_rollback.sql`. Test: `supabase/tests/delete_account_test.sql` (rolled back by itself) |
+| M4 | `supabase/migrations/20261125000004_delete_my_account.sql` | **Applied (owner-confirmed 25 Nov 2026)**; its test `delete_account_test.sql` result was not itemised, so it stays pending | Adds `delete_my_account()`. Rollback: `supabase/rollbacks/20261125000004_rollback.sql`. Test: `supabase/tests/delete_account_test.sql` (rolled back by itself) |
 
 ## C. Dashboard settings (Supabase project; record the old value before changing)
 
 | # | Setting | Value | Needed for |
 |---|---|---|---|
-| D1 | Authentication → URL Configuration → Redirect URLs | add `thanawia://auth-callback` | Confirmation and reset links in development |
-| D2 | Authentication → Email templates | paste the files in `supabase/email-templates/` | Thanawia wording for confirmation and reset emails |
+| D1 | Authentication → URL Configuration → Redirect URLs | add `thanawia://auth-callback` | Confirmation and reset links in development. **Done (owner-confirmed 25 Nov 2026)** |
+| D2 | Authentication → Email templates | paste the files in `supabase/email-templates/` | Thanawia wording for confirmation and reset emails. **Deferred (owner, 25 Nov 2026): with the Resend and domain setup** |
 | D3 | Authentication → Sign In / Providers → Email → Minimum password length | 8 | Matches the app |
 | D4 | Authentication → Attack Protection | CAPTCHA with Cloudflare Turnstile (needs your Turnstile site key and secret), leaked-password protection if the plan allows | Production |
 | D5 | Authentication → Rate Limits | review sign-up, sign-in, token-refresh and email limits | Production |
@@ -56,6 +56,22 @@ Already seen by Claude on 25 Nov 2026 (Android emulator, hosted-mode build, no a
 | L3 | Install the Supabase CLI (release binary or a Windows package manager; not `npm install -g`) | Then `supabase start` in the project folder runs the local stack used by the integration tests (`docs/decisions/auth-completion-plan.md` §2) |
 
 Until L1 to L3 are done, the Supabase integration tests are written and ready but are **skipped**, and the Demo implementation runs the same contract in `flutter test`.
+
+## F. Real Education Catalog (hosted project, all in the SQL editor; one file at a time)
+
+Do these in order when you want the app to read the catalog from the hosted project. Nothing here deletes real data; step F3 deletes only synthetic rows (`is_demo`).
+
+| # | Action | Where | Expected | Result |
+|---|---|---|---|---|
+| F1 | Run `supabase/migrations/20261125000005_education_catalog.sql` (creates the catalog tables, security rules, the photo buckets) | SQL editor | "Success. No rows returned" | pending |
+| F2 | Run `supabase/tests/catalog_test.sql` (rolls itself back) | SQL editor | notice "catalog tests passed" | pending |
+| F3 | Run `supabase/seed/dev_demo_catalog.sql` (synthetic development teachers, centers and offerings, all `is_demo = true`; safe to repeat). **Development project only. Never on a production database.** | SQL editor | "Success" | pending |
+| F4 | Run `supabase/checks/hosted_state_check.sql` again, and in *Table Editor* open `teachers`, `centers`, `offerings`: rows are there and flagged `is_demo` | Dashboard | `ok` rows; 7 teachers, 3 centers, 13 offerings | pending |
+| F5 | Check *Storage*: buckets `teacher-photos` and `center-photos` exist and are **public** | Dashboard | two public buckets | pending |
+| F6 | Optional, to see real photographs: upload a JPEG/PNG under 2 MB into `teacher-photos` named `<teacher id>/portrait.jpg` (for example `demo-teacher-omar-nabil/portrait.jpg`), then set that teacher's `photo_path` to `demo-teacher-omar-nabil/portrait.jpg`. Use a picture you have the right to use; do not upload real people's photos as demo teachers | Dashboard | the photograph shows in the app; the illustration shows if it cannot load | pending |
+| F7 | In the app (built with `env/supabase.json`): Home, Explore and a teacher profile show the same records as the table editor; turn the phone's network off and reopen: "You're offline" with Try again | Emulator | as described | pending |
+
+To remove the synthetic data later: `supabase/seed/remove_dev_demo_catalog.sql` (deletes only `is_demo` rows). Undo the whole migration (development only, destructive): `supabase/rollbacks/20261125000005_rollback.sql`.
 
 ## E. Production-only items (tracked here, not blocking development)
 

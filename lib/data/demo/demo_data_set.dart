@@ -1,3 +1,4 @@
+import 'package:thanawia/data/catalog/catalog_snapshot.dart';
 import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/branch.dart';
 import 'package:thanawia/data/models/education_center.dart';
@@ -67,6 +68,18 @@ final class DemoDataSet {
     branches: branches ?? this.branches,
     teachers: teachers ?? this.teachers,
     offerings: offerings ?? this.offerings,
+  );
+
+  /// The same records as a neutral [CatalogSnapshot] (what the listings
+  /// repositories read).
+  CatalogSnapshot toSnapshot() => CatalogSnapshot(
+    subjects: subjects,
+    grades: grades,
+    areas: areas,
+    centers: centers,
+    branches: branches,
+    teachers: teachers,
+    offerings: offerings,
   );
 
   void _validate() {

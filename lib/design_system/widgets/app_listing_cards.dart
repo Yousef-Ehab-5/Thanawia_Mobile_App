@@ -117,6 +117,7 @@ class _PhotoBesideText extends StatelessWidget {
 /// the card is only as tall as its content.
 class AppTeacherGridCard extends StatelessWidget {
   const AppTeacherGridCard({
+    this.imageUrl,
     required this.name,
     required this.subject,
     required this.semanticLabel,
@@ -127,6 +128,9 @@ class AppTeacherGridCard extends StatelessWidget {
     this.fillHeight = false,
     super.key,
   });
+
+  /// The photograph's web address (shown over the illustration), or null.
+  final String? imageUrl;
 
   final String name;
   final String subject;
@@ -200,10 +204,14 @@ class AppTeacherGridCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                AppPhotoPlaceholder(
-                  icon: Icons.person_outline,
+                AppPhoto(
+                  url: imageUrl,
                   radius: 0,
-                  seed: name,
+                  placeholder: AppPhotoPlaceholder(
+                    icon: Icons.person_outline,
+                    radius: 0,
+                    seed: name,
+                  ),
                 ),
                 if (label != null)
                   PositionedDirectional(
@@ -228,6 +236,7 @@ class AppTeacherGridCard extends StatelessWidget {
 /// R-4).
 class AppTeacherListCard extends StatelessWidget {
   const AppTeacherListCard({
+    this.imageUrl,
     required this.name,
     required this.subject,
     required this.semanticLabel,
@@ -239,6 +248,9 @@ class AppTeacherListCard extends StatelessWidget {
     this.demoLabel,
     super.key,
   });
+
+  /// The photograph's web address (shown over the illustration), or null.
+  final String? imageUrl;
 
   final String name;
   final String subject;
@@ -260,7 +272,13 @@ class AppTeacherListCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
-        photo: AppPhotoPlaceholder(icon: Icons.person_outline, seed: name),
+        photo: AppPhoto(
+          url: imageUrl,
+          placeholder: AppPhotoPlaceholder(
+            icon: Icons.person_outline,
+            seed: name,
+          ),
+        ),
         photoWidth: size,
         photoHeight: size,
         body: Column(
@@ -303,6 +321,7 @@ class AppTeacherListCard extends StatelessWidget {
 /// (T-4).
 class AppTeacherRowCard extends StatelessWidget {
   const AppTeacherRowCard({
+    this.imageUrl,
     required this.name,
     required this.subject,
     required this.semanticLabel,
@@ -311,6 +330,9 @@ class AppTeacherRowCard extends StatelessWidget {
     this.demoLabel,
     super.key,
   });
+
+  /// The photograph's web address (shown over the illustration), or null.
+  final String? imageUrl;
 
   final String name;
   final String subject;
@@ -327,11 +349,15 @@ class AppTeacherRowCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
-        photo: AppPhotoPlaceholder(
-          icon: Icons.person_outline,
-          iconSize: 24,
+        photo: AppPhoto(
+          url: imageUrl,
           radius: AppRadii.small,
-          seed: name,
+          placeholder: AppPhotoPlaceholder(
+            icon: Icons.person_outline,
+            iconSize: 24,
+            radius: AppRadii.small,
+            seed: name,
+          ),
         ),
         photoWidth: 88,
         photoHeight: 64,
@@ -365,6 +391,7 @@ class AppTeacherRowCard extends StatelessWidget {
 /// ("Shoubra branch · 2 branches") with a pin (design system §7.9).
 class AppCenterCoverCard extends StatelessWidget {
   const AppCenterCoverCard({
+    this.imageUrl,
     required this.name,
     required this.branchLine,
     required this.semanticLabel,
@@ -372,6 +399,9 @@ class AppCenterCoverCard extends StatelessWidget {
     this.demoLabel,
     super.key,
   });
+
+  /// The photograph's web address (shown over the illustration), or null.
+  final String? imageUrl;
 
   final String name;
   final String branchLine;
@@ -394,10 +424,14 @@ class AppCenterCoverCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                AppPhotoPlaceholder(
-                  icon: Icons.apartment_outlined,
+                AppPhoto(
+                  url: imageUrl,
                   radius: 0,
-                  seed: name,
+                  placeholder: AppPhotoPlaceholder(
+                    icon: Icons.apartment_outlined,
+                    radius: 0,
+                    seed: name,
+                  ),
                 ),
                 if (label != null)
                   PositionedDirectional(
@@ -430,6 +464,7 @@ class AppCenterCoverCard extends StatelessWidget {
 /// §7.9, S05 §4.6).
 class AppCenterListCard extends StatelessWidget {
   const AppCenterListCard({
+    this.imageUrl,
     required this.name,
     required this.areaLabel,
     required this.branchCountLabel,
@@ -439,6 +474,9 @@ class AppCenterListCard extends StatelessWidget {
     this.demoLabel,
     super.key,
   });
+
+  /// The photograph's web address (shown over the illustration), or null.
+  final String? imageUrl;
 
   final String name;
   final String areaLabel;
@@ -455,7 +493,13 @@ class AppCenterListCard extends StatelessWidget {
       onTap: onTap,
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
-        photo: AppPhotoPlaceholder(icon: Icons.apartment_outlined, seed: name),
+        photo: AppPhoto(
+          url: imageUrl,
+          placeholder: AppPhotoPlaceholder(
+            icon: Icons.apartment_outlined,
+            seed: name,
+          ),
+        ),
         photoWidth: size,
         photoHeight: size,
         body: Column(

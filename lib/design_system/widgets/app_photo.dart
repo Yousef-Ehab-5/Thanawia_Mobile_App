@@ -66,6 +66,51 @@ class AppPhotoPlaceholder extends StatelessWidget {
 }
 
 /// A stable number from a string (FNV-1a), so a name always draws the same.
+/// A photograph from a public web address (a teacher's portrait or a center's
+/// cover in Supabase Storage), drawn over the illustrated [placeholder].
+///
+/// The placeholder is what the student sees when there is no photograph, while
+/// the photograph loads, and if it cannot be loaded (offline, deleted, blocked),
+/// so a missing image never leaves a hole or an error in the layout. Only
+/// `https` addresses are loaded.
+class AppPhoto extends StatelessWidget {
+  const AppPhoto({
+    required this.placeholder,
+    this.url,
+    this.radius = AppRadii.medium,
+    super.key,
+  });
+
+  /// The photograph's address, or `null` for none.
+  final String? url;
+
+  /// Shown when there is no photograph, while it loads, and on any error.
+  final Widget placeholder;
+
+  /// The corner radius of the photograph (match the placeholder's).
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final address = url;
+    if (address == null || !address.startsWith('https://')) return placeholder;
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: SizedBox.expand(
+          child: Image.network(
+            address,
+            fit: BoxFit.cover,
+            loadingBuilder: (context, child, progress) =>
+                progress == null ? child : placeholder,
+            errorBuilder: (context, error, stackTrace) => placeholder,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 int _hash(String seed) {
   var h = 0x811c9dc5;
   for (final unit in seed.codeUnits) {

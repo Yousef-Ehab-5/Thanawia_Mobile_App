@@ -151,6 +151,18 @@ DemoDataSet prototypeDemoData() {
         ],
         verification: verified,
       ),
+      // A teacher at a second center: Sara teaches at Nile Academy and at Delta
+      // (Ain Shams). The catalog stores this as two active assignments.
+      Offering(
+        id: const OfferingId('demo-offering-sara-delta-ain-shams'),
+        teacherId: PrototypeIds.sara,
+        location: const BranchLocation(PrototypeIds.deltaAinShams),
+        subjectId: DemoIds.chemistry,
+        gradeIds: const [DemoIds.secondary3],
+        price: perSession(240),
+        slots: [slot(Weekday.tuesday, ClockTime(12), ClockTime(14))],
+        verification: verified,
+      ),
       Offering(
         id: const OfferingId('demo-offering-sara-online'),
         teacherId: PrototypeIds.sara,

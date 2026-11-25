@@ -4,4 +4,8 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- DEBUG BUILDS ONLY: lets the app read the catalog from a local database
+         REST API on the development computer (http://10.0.2.2:3000, see
+         supabase/local-postgres/README.md). Release builds use only https. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>
