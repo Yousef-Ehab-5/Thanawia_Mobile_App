@@ -163,7 +163,7 @@ class ProfileScreen extends ConsumerWidget {
             row(
               icon: Icons.menu_book_outlined,
               title: 'Study books',
-              subtitle: 'Browse books for your grade',
+              subtitle: 'Browse study books by subject',
               path: RoutePaths.booksPath,
             ),
             if (demo) ...[

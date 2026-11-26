@@ -308,7 +308,7 @@ class BooksHomeCard extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.sectionGap),
       child: AppCard(
         onTap: () => unawaited(context.push(RoutePaths.booksPath)),
-        semanticLabel: 'Study books. Browse books for your grade.',
+        semanticLabel: 'Study books. Browse study books by subject.',
         child: Row(
           children: [
             Icon(

@@ -6,12 +6,12 @@ Updated: 25 Nov 2026 (owner's confirmations recorded the same day). **The owner 
 
 | # | Check | Where | Expected | Result |
 |---|---|---|---|---|
-| T1 | Run `supabase/tests/accounts_test.sql` again (after migration 3) | SQL editor | notice "tests passed" | pending |
-| T2 | Run `supabase/tests/accounts_hardening_test.sql` (never run) | SQL editor | notice "hardening tests passed" | pending |
-| T3 | Run `supabase/checks/hosted_state_check.sql` (read-only) | SQL editor | every row `ok` (rows 100 and 101 are information) | pending |
-| T4 | Open an account created **before** migration 3: User Metadata | Dashboard → Authentication → Users | no names, date of birth or study ids; `student_profiles` row still present | pending |
-| T5 | In the app: sign out, sign in, change the area in Profile, restart the app | Emulator | still signed in; new area kept and visible in `student_profiles` | pending |
-| T6 | In the app: sign in with a wrong password | Emulator | "Wrong email or password." | pending |
+| T1 | Run `supabase/tests/accounts_test.sql` again (after migration 3) | SQL editor | notice "tests passed" | tests passed |
+| T2 | Run `supabase/tests/accounts_hardening_test.sql` (never run) | SQL editor | notice "hardening tests passed" | passed |
+| T3 | Run `supabase/checks/hosted_state_check.sql` (read-only) | SQL editor | every row `ok` (rows 100 and 101 are information) | DONE |
+| T4 | Open an account created **before** migration 3: User Metadata | Dashboard → Authentication → Users | no names, date of birth or study ids; `student_profiles` row still present | DONE |
+| T5 | In the app: sign out, sign in, change the area in Profile, restart the app | Emulator | still signed in; new area kept and visible in `student_profiles` | DONE |
+| T6 | In the app: sign in with a wrong password | Emulator | "Wrong email or password." | DONE |
 
 Checked by Claude on 25 Nov 2026 (read-only requests with the publishable key, not a replacement for T1 to T6): the reference tables return 3, 2, 3, 8 and 13 rows to an anonymous caller, and `student_profiles` is refused to an anonymous caller ("permission denied").
 
@@ -63,13 +63,13 @@ Do these in order when you want the app to read the catalog from the hosted proj
 
 | # | Action | Where | Expected | Result |
 |---|---|---|---|---|
-| F1 | Run `supabase/migrations/20261125000005_education_catalog.sql` (creates the catalog tables, security rules, the photo buckets) | SQL editor | "Success. No rows returned" | pending |
-| F2 | Run `supabase/tests/catalog_test.sql` (rolls itself back) | SQL editor | notice "catalog tests passed" | pending |
-| F3 | Run `supabase/seed/dev_demo_catalog.sql` (synthetic development teachers, centers and offerings, all `is_demo = true`; safe to repeat). **Development project only. Never on a production database.** | SQL editor | "Success" | pending |
-| F4 | Run `supabase/checks/hosted_state_check.sql` again, and in *Table Editor* open `teachers`, `centers`, `offerings`: rows are there and flagged `is_demo` | Dashboard | `ok` rows; 7 teachers, 3 centers, 13 offerings | pending |
-| F5 | Check *Storage*: buckets `teacher-photos` and `center-photos` exist and are **public** | Dashboard | two public buckets | pending |
+| F1 | Run `supabase/migrations/20261125000005_education_catalog.sql` (creates the catalog tables, security rules, the photo buckets) | SQL editor | "Success. No rows returned" | applied by the owner (26 Nov, 13:24 UTC, from the logs) |
+| F2 | Run `supabase/tests/catalog_test.sql` (rolls itself back) | SQL editor | notice "catalog tests passed" | not run by Claude on hosted (run by the owner on 26 Nov; result not in the logs) |
+| F3 | Run `supabase/seed/dev_demo_catalog.sql` (synthetic development teachers, centers and offerings, all `is_demo = true`; safe to repeat). **Development project only. Never on a production database.** | SQL editor | "Success" | **done by Claude, 26 Nov 2026** (inserts only, the table was verified empty first): 3 centers, 5 branches, 7 teachers, 8 assignments, 13 offerings, 20 grade links, 15 slots; 0 non-demo rows |
+| F4 | Run `supabase/checks/hosted_state_check.sql` again, and in *Table Editor* open `teachers`, `centers`, `offerings`: rows are there and flagged `is_demo` | Dashboard | `ok` rows; 7 teachers, 3 centers, 13 offerings | verified by Claude with SQL (counts above) |
+| F5 | Check *Storage*: buckets `teacher-photos` and `center-photos` exist and are **public** | Dashboard | two public buckets | verified by Claude with SQL: both public, 2 MB, images only |
 | F6 | Optional, to see real photographs: upload a JPEG/PNG under 2 MB into `teacher-photos` named `<teacher id>/portrait.jpg` (for example `demo-teacher-omar-nabil/portrait.jpg`), then set that teacher's `photo_path` to `demo-teacher-omar-nabil/portrait.jpg`. Use a picture you have the right to use; do not upload real people's photos as demo teachers | Dashboard | the photograph shows in the app; the illustration shows if it cannot load | pending |
-| F7 | In the app (built with `env/supabase.json`): Home, Explore and a teacher profile show the same records as the table editor; turn the phone's network off and reopen: "You're offline" with Try again | Emulator | as described | pending |
+| F7 | In the app (built with `env/supabase.json`): Home, Explore and a teacher profile show the same records as the table editor; turn the phone's network off and reopen: "You're offline" with Try again | Emulator | as described | **passed, 26 Nov 2026** (Claude, emulator, hosted project): Home, Explore, search, filters, teacher and center profiles; offline shows the offline state and recovers with Try again |
 
 To remove the synthetic data later: `supabase/seed/remove_dev_demo_catalog.sql` (deletes only `is_demo` rows). Undo the whole migration (development only, destructive): `supabase/rollbacks/20261125000005_rollback.sql`.
 
@@ -79,9 +79,9 @@ To remove the synthetic data later: `supabase/seed/remove_dev_demo_catalog.sql` 
 
 | # | Action | Expected | Result |
 |---|---|---|---|
-| G1 | After section F: run `supabase/migrations/20261126000006_registration_booking.sql` | "Success. No rows returned" | pending |
-| G2 | Run `supabase/tests/registration_booking_test.sql` and `supabase/tests/delete_account_test.sql` again (both roll back) | notices "registration and booking tests passed" and "delete account tests passed" | pending |
-| G3 | Optional, development only: run `supabase/seed/dev_demo_booking.sql` (demo policies, demo group settings, one demo period per in-person demo group for next month; safe to repeat) | "Success"; *Table Editor → booking_periods* shows demo periods | pending |
+| G1 | After section F: run `supabase/migrations/20261126000006_registration_booking.sql` | "Success. No rows returned" | applied by the owner (26 Nov, 13:24 UTC) |
+| G2 | Run `supabase/tests/registration_booking_test.sql` and `supabase/tests/delete_account_test.sql` again (both roll back) | notices "registration and booking tests passed" and "delete account tests passed" | **passed on hosted, 26 Nov 2026** (Claude via MCP, rolled back, no test data left): registration and booking test, delete account test |
+| G3 | Optional, development only: run `supabase/seed/dev_demo_booking.sql` (demo policies, demo group settings, one demo period per in-person demo group for next month; safe to repeat) | "Success"; *Table Editor → booking_periods* shows demo periods | **done by Claude, 26 Nov 2026**: 3 policies, 10 group settings (no real group open), 10 December 2026 periods, 54 sessions |
 
 The race tests need two simultaneous connections and run on the local PostgreSQL only (`supabase/local-postgres/concurrency_test.py`); they are not for the hosted project.
 
@@ -91,13 +91,15 @@ The race tests need two simultaneous connections and run on the local PostgreSQL
 
 | # | Action | Expected | Result |
 |---|---|---|---|
-| H1 | After G1 to G3: run `supabase/migrations/20261126000007_registration_workflow.sql` | "Success. No rows returned" | pending |
-| H2 | Run `supabase/tests/registration_booking_test.sql` again (updated for the new function signatures; rolls back) | notice "registration and booking tests passed" | pending |
-| H3 | Run `supabase/tests/delete_account_test.sql` again (rolls back) | notice "delete account tests passed" | pending |
-| H4 | Optional, development only, **demo centers only**: make your own test account an operator of the fictional demo centers so you can approve in the app's Center staff console. In the SQL editor, replace `YOUR-ACCOUNT-ID` with your id from *Authentication → Users*: `insert into public.role_grants (account_id, role, center_id) select 'YOUR-ACCOUNT-ID', 'center_owner', c.id from public.centers c where c.is_demo;` | "Success. 3 rows" (one per demo center). Never run it for a real center | pending |
-| H5 | Build against the hosted project with the server functions: `flutter run --dart-define-from-file=env/supabase.json --dart-define=BOOKING_SOURCE=server` and sign in with that account | the debug log prints "Registration and booking: database functions (BOOKING_SOURCE=server)."; the banners read "Test: … development database … fictional centers" | pending |
-| H6 | In the app: open a demo teacher → Book a class → a group → a period → Review booking → "Register at … first" → fill in and send → Profile → Prototype tools → Center staff console → Confirm → back to the review → Request this booking → console → Confirm → Schedule tab shows the sessions → open the booking → Cancel booking → confirm | each step as described; after the cancel, the period shows its seats back (for example 10 again) | pending |
+| H1 | After G1 to G3: run `supabase/migrations/20261126000007_registration_workflow.sql` | "Success. No rows returned" | applied by the owner (26 Nov, 13:25 UTC); a second run at 13:44 stopped at its first statement and changed nothing. Function bodies verified identical to the repository |
+| H2 | Run `supabase/tests/registration_booking_test.sql` again (updated for the new function signatures; rolls back) | notice "registration and booking tests passed" | **passed on hosted, 26 Nov 2026** (Claude via MCP, rolled back) |
+| H3 | Run `supabase/tests/delete_account_test.sql` again (rolls back) | notice "delete account tests passed" | **passed on hosted, 26 Nov 2026** (Claude via MCP, rolled back) |
+| H4 | Optional, development only, **demo centers only**: make your own test account an operator of the fictional demo centers so you can approve in the app's Center staff console. In the SQL editor, replace `YOUR-ACCOUNT-ID` with your id from *Authentication → Users*: `insert into public.role_grants (account_id, role, center_id) select 'YOUR-ACCOUNT-ID', 'center_owner', c.id from public.centers c where c.is_demo;` | "Success. 3 rows" (one per demo center). Never run it for a real center | **done for a disposable development account only** (`thanawia.dev.operator1@example.com`, demo centers only); the owner's account has no grant |
+| H5 | Build against the hosted project with the server functions: `flutter run --dart-define-from-file=env/supabase.json --dart-define=BOOKING_SOURCE=server` and sign in with that account | the debug log prints "Registration and booking: database functions (BOOKING_SOURCE=server)."; the banners read "Test: … development database … fictional centers" | **passed, 26 Nov 2026** (Claude, emulator) |
+| H6 | In the app: open a demo teacher → Book a class → a group → a period → Review booking → "Register at … first" → fill in and send → Profile → Prototype tools → Center staff console → Confirm → back to the review → Request this booking → console → Confirm → Schedule tab shows the sessions → open the booking → Cancel booking → confirm | each step as described; after the cancel, the period shows its seats back (for example 10 again) | **passed, 26 Nov 2026** (Claude, emulator, two disposable accounts: student and operator); seats 10 → 9 → 10 confirmed in the database |
 | H7 | Optional: remove your operator grant afterwards: `delete from public.role_grants where account_id = 'YOUR-ACCOUNT-ID' and center_id in (select id from public.centers where is_demo);` | "Success" | pending |
+
+Hosted state after 26 Nov 2026 (Claude, via the Supabase MCP connector, development project only): schema compared item by item with a local database built from the migrations (columns, constraints, indexes, policies, triggers, RLS, grants and function bodies: identical); migration history recorded for versions 1 to 8 without rerunning any; migration 8 (`20261126000008_reference_table_privileges.sql`) applied; both seeds loaded; development accounts `thanawia.dev.student1@example.com` and `thanawia.dev.operator1@example.com` (passwords kept outside the repository; disposable; delete them whenever you like from *Authentication → Users*).
 
 Tests run locally (26 Nov 2026, local PostgreSQL 17.2 + PostgREST 12.2.3 on this computer, **not hosted**): all five SQL test files, the race tests, the shared registration and booking contract against the Supabase repositories (34 tests), the student isolation tests (4), and the emulator journey of H6 against the local database (screenshots in the milestone report).
 
