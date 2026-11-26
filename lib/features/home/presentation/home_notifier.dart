@@ -354,7 +354,21 @@ class HomeNotifier extends Notifier<HomeState> {
           ),
         );
       case Err(:final failure):
-        state = state.copyWith(subjects: SectionError(failure));
+        // The areas are bundled with the app (S3-18), so the area pill still
+        // names the student's area when the subjects cannot be loaded (found
+        // offline on the emulator: it read "Choose area").
+        final areas = ref.read(studyCatalogProvider).areas;
+        final formatters = ref.read(displayFormattersProvider);
+        final chosen = areas.where((a) => a.id == _preferences.areaId);
+        state = state.copyWith(
+          areas: [
+            for (final area in areas)
+              AreaOption(id: area.id, label: formatters.areaLabel(area)),
+          ],
+          areaLabel: chosen.isEmpty ? null : formatters.areaLabel(chosen.first),
+          areaName: chosen.isEmpty ? null : chosen.first.name,
+          subjects: SectionError(failure),
+        );
     }
   }
 

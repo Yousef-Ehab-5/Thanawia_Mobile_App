@@ -108,7 +108,10 @@ Future<AuthRepository> _createAuthRepository() async {
     );
     // Older builds saved the session in a plain file: delete it (no migration).
     await removeLegacyPlainSession();
-    final repository = SupabaseAuthRepository(Supabase.instance.client);
+    final repository = SupabaseAuthRepository(
+      Supabase.instance.client,
+      profileStore: store,
+    );
     await repository.restore();
     return repository;
   }

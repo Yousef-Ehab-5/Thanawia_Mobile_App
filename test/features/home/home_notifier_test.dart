@@ -277,6 +277,9 @@ void main() {
       final home = await _settled(_container(_with(listings: listings)));
       expect(home.subjects, isA<SectionError<List<SubjectTileData>>>());
       expect(home.teachers, isA<SectionData<List<TeacherCardData>>>());
+      // The bundled areas still name the student's area (not "Choose area").
+      expect(home.areaLabel, isNotNull);
+      expect(home.areas, isNotEmpty);
     });
 
     test('there is no "saved on this device" state: nothing is cached', () {

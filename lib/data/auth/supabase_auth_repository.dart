@@ -1,14 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/auth/account_rules.dart';
 import 'package:thanawia/data/auth/auth_links.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
 import 'package:thanawia/data/auth/captcha.dart';
+import 'package:thanawia/data/auth/secure_auth_storage.dart' show SecretStore;
 import 'package:thanawia/data/models/account.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/ids.dart';
@@ -24,7 +25,13 @@ import 'package:thanawia/data/profile/profile_repository.dart';
 /// valid profile. Every refusal the server can give is mapped to an
 /// [AuthRefusal]; offline and unexpected problems come back as [Err].
 final class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client, {this._captcha = const NoCaptcha()}) {
+  SupabaseAuthRepository(
+    this._client, {
+    this._captcha = const NoCaptcha(),
+    SecretStore? profileStore,
+    // A named parameter cannot be private, so it cannot initialize the field.
+    // ignore: prefer_initializing_formals
+  }) : _profileStore = profileStore {
     _stateSubscription = _client.auth.onAuthStateChange.listen(
       (state) {
         switch (state.event) {
@@ -59,6 +66,12 @@ final class SupabaseAuthRepository implements AuthRepository {
 
   final SupabaseClient _client;
   final CaptchaProvider _captcha;
+
+  /// Where the last profile read is kept (the platform's secure store), so a
+  /// student with a saved session opens the app signed in even offline, and
+  /// without waiting for the network. `null` keeps nothing (tests).
+  final SecretStore? _profileStore;
+  static const String _profileKey = 'thanawia.profile.v1';
 
   /// The underlying client, for the integration tests that hand it an email's
   /// app link the way the operating system would.
@@ -100,10 +113,71 @@ final class SupabaseAuthRepository implements AuthRepository {
   Future<void> restore() async {
     final user = _client.auth.currentUser;
     if (user == null) return;
+    // The profile saved on this phone for this account opens the app at once,
+    // online or not (found on the emulator: an offline start showed the
+    // sign-in screen although the session was valid); the server's copy
+    // replaces it in the background.
+    final saved = await _savedProfile(user.id, user.email ?? '');
+    if (saved != null) {
+      _current = saved;
+      unawaited(_refreshProfile(user));
+      return;
+    }
     try {
       _current = await _loadProfile(user.id, user.email ?? '');
     } on Object {
       _current = null;
+    }
+  }
+
+  /// Reads the server's profile after an offline-capable start. A profile that
+  /// no longer exists (the account was deleted elsewhere) signs the student
+  /// out here; a network problem keeps the saved copy.
+  Future<void> _refreshProfile(User user) async {
+    try {
+      final fresh = await _loadProfile(user.id, user.email ?? '');
+      if (_current?.id == user.id) _set(fresh);
+    } on PostgrestException catch (e) {
+      // PGRST116: no row (the profile is gone with its account).
+      if (e.code == 'PGRST116' && _current?.id == user.id) {
+        await _forgetProfile();
+        _set(null);
+      }
+    } on Object {
+      // Offline or unexpected: keep the saved profile until the next start.
+    }
+  }
+
+  Future<StudentAccount?> _savedProfile(String id, String email) async {
+    final store = _profileStore;
+    if (store == null) return null;
+    try {
+      final raw = await store.read(_profileKey);
+      if (raw == null) return null;
+      final saved = jsonDecode(raw) as Map<String, dynamic>;
+      if (saved['id'] != id) return null;
+      return _accountFromRow(saved['row'] as Map<String, dynamic>, id, email);
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _rememberProfile(String id, Map<String, dynamic> row) async {
+    try {
+      await _profileStore?.write(
+        _profileKey,
+        jsonEncode({'id': id, 'row': row}),
+      );
+    } on Object {
+      // Keeping a copy is a convenience; the server stays the source of truth.
+    }
+  }
+
+  Future<void> _forgetProfile() async {
+    try {
+      await _profileStore?.delete(_profileKey);
+    } on Object {
+      // Nothing more to do.
     }
   }
 
@@ -154,6 +228,8 @@ final class SupabaseAuthRepository implements AuthRepository {
 
   void _set(StudentAccount? account) {
     _current = account;
+    // Signed out, deleted or expired: the saved profile goes with the session.
+    if (account == null) unawaited(_forgetProfile());
     if (!_changes.isClosed) _changes.add(account);
   }
 
@@ -397,7 +473,9 @@ final class SupabaseAuthRepository implements AuthRepository {
         .select()
         .eq('id', id)
         .single();
-    return _accountFromRow(row, id, email);
+    final account = _accountFromRow(row, id, email);
+    await _rememberProfile(id, row);
+    return account;
   }
 
   StudentAccount _accountFromRow(
