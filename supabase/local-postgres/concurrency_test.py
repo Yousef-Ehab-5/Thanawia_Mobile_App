@@ -188,8 +188,13 @@ def main():
                 "select id from public.academic_years where current_date between starts_on and ends_on"
             ).fetchone()[0]
             subs = [as_student(students[2]) for _ in range(6)]
-            answers = race([(c, "select public.submit_registration('cc-center', %s, '{}', true)", (year,))
-                            for c in subs])
+            form = json.dumps({"student_name": "Race Student", "grade_id": "secondary-3",
+                               "area_id": "shoubra", "guardian_name": "Race Guardian",
+                               "guardian_phone": "01012345678"})
+            # Six different submissions (different keys) at the same instant.
+            answers = race([(c, "select public.submit_registration('cc-center', %s, 'consent-v1', %s)",
+                             (form, f"cc-reg-key-{i:04d}")) for i, c in enumerate(subs)])
+            del year
             active = conn.execute(
                 "select count(*) from public.registrations where center_id = 'cc-center' "
                 "and status in ('pending', 'confirmed')").fetchone()[0]

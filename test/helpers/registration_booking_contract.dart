@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
@@ -146,13 +148,14 @@ String _key() => 'contract-key-${_keys++}';
 /// harness for every test.
 void registrationBookingContract(
   String implementation,
-  ContractHarness Function() build,
-) {
-  group('registration and booking contract: $implementation', () {
+  FutureOr<ContractHarness> Function() build, {
+  String? skip,
+}) {
+  group('registration and booking contract: $implementation', skip: skip, () {
     late ContractHarness h;
     late ContractScenario s;
-    setUp(() {
-      h = build();
+    setUp(() async {
+      h = await build();
       s = h.scenario;
     });
 

@@ -38,6 +38,17 @@ end;
 $$;
 create function rb_test.year() returns text
 language sql stable as $$ select current_setting('rb.year') $$;
+-- A complete registration form, and a fresh idempotency key.
+create function rb_test.form() returns jsonb
+language sql stable as $$
+  select '{"student_name":"Test Student","grade_id":"secondary-3","area_id":"shoubra",
+           "guardian_name":"Test Guardian","guardian_phone":"01012345678"}'::jsonb
+$$;
+create function rb_test.key() returns text
+language sql volatile as $$ select gen_random_uuid()::text $$;
+-- The current version of a registration (read past row security: test helper).
+create function rb_test.version(r uuid) returns integer
+language sql stable security definer as $$ select version from public.registrations where id = r $$;
 grant execute on all functions in schema rb_test to anon, authenticated;
 
 -- Act as a signed-in person.
@@ -169,21 +180,21 @@ begin
   end if;
 
   -- Registration rules.
-  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '{"school":"X"}', false)$q$);
+  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.form(), '', rb_test.key())$q$);
   if j ->> 'reason' is distinct from 'consent_missing' then raise exception 'consent: %', j; end if;
-  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '"not an object"', true)$q$);
+  j := rb_test.call($q$select public.submit_registration('rb-center-a', '"not an object"'::jsonb, 'consent-v1', rb_test.key())$q$);
   if j ->> 'reason' is distinct from 'invalid_form' then raise exception 'form: %', j; end if;
-  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '{"school":"X"}', true)$q$);
+  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.form(), 'consent-v1', rb_test.key())$q$);
   if j ->> 'outcome' is distinct from 'accepted' then raise exception 'submit: %', j; end if;
   perform set_config('rb.reg_s1', j ->> 'registration_id', true);
-  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '{"school":"X"}', true)$q$);
+  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.form(), 'consent-v1', rb_test.key())$q$);
   if j ->> 'reason' is distinct from 'already_active' then raise exception 'one active: %', j; end if;
   if rb_test.count_of($q$select count(*) from public.registrations
        where status = 'pending' and fee_status = 'due' and fee_piasters = 10000$q$) <> 1 then
     raise exception 'the registration is not pending with its fee due';
   end if;
   -- The registration window of center B is closed.
-  j := rb_test.call($q$select public.submit_registration('rb-center-b', rb_test.year(), '{}', true)$q$);
+  j := rb_test.call($q$select public.submit_registration('rb-center-b', rb_test.form(), 'consent-v1', rb_test.key())$q$);
   if j ->> 'reason' is distinct from 'window_closed' then raise exception 'window: %', j; end if;
 
   -- A pending registration may request a booking.
@@ -217,12 +228,12 @@ begin
 
   -- s2 takes the last seat; s3 finds none.
   perform rb_test.as_user('s2');
-  perform rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '{}', true)$q$);
+  perform rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.form(), 'consent-v1', rb_test.key())$q$);
   j := rb_test.call($q$select public.request_booking('rb-p-main', 'key-s2-main')$q$);
   if j ->> 'outcome' is distinct from 'requested' then raise exception 's2: %', j; end if;
   perform set_config('rb.book_s2', j ->> 'booking_id', true);
   perform rb_test.as_user('s3');
-  perform rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '{}', true)$q$);
+  perform rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.form(), 'consent-v1', rb_test.key())$q$);
   j := rb_test.call($q$select public.request_booking('rb-p-main', 'key-s3-main')$q$);
   if j ->> 'reason' is distinct from 'no_seats' then raise exception 'expected no_seats: %', j; end if;
 
@@ -271,7 +282,7 @@ begin
 
   -- Another center's owner, or a student, cannot decide (same answer as missing).
   perform rb_test.as_user('staff_b');
-  j := rb_test.call(format('select public.decide_registration(%L, true)', current_setting('rb.reg_s1')));
+  j := rb_test.call(format('select public.decide_registration(%L, true, rb_test.version(%L))', current_setting('rb.reg_s1'), current_setting('rb.reg_s1')));
   if j ->> 'reason' is distinct from 'not_found' then raise exception 'B decided A: %', j; end if;
   if rb_test.count_of($q$select count(*) from public.bookings b join public.booking_periods p on p.id = b.period_id
        where p.offering_id = 'rb-group-a'$q$) <> 0 then
@@ -292,9 +303,9 @@ begin
   j := rb_test.call(format('select public.decide_booking(%L, true)', current_setting('rb.book_s1')));
   if j ->> 'reason' is distinct from 'registration_not_confirmed' then raise exception 'gate: %', j; end if;
   -- Rejecting needs a reason.
-  j := rb_test.call(format('select public.decide_registration(%L, false, %L)', current_setting('rb.reg_s1'), '  '));
+  j := rb_test.call(format('select public.decide_registration(%L, false, rb_test.version(%L), %L)', current_setting('rb.reg_s1'), current_setting('rb.reg_s1'), '  '));
   if j ->> 'reason' is distinct from 'reason_required' then raise exception 'reason: %', j; end if;
-  j := rb_test.call(format('select public.decide_registration(%L, true)', current_setting('rb.reg_s1')));
+  j := rb_test.call(format('select public.decide_registration(%L, true, rb_test.version(%L))', current_setting('rb.reg_s1'), current_setting('rb.reg_s1')));
   if j ->> 'status' is distinct from 'confirmed' then raise exception 'confirm reg: %', j; end if;
   j := rb_test.call(format('select public.decide_booking(%L, true)', current_setting('rb.book_s1')));
   if j ->> 'status' is distinct from 'confirmed' then raise exception 'confirm booking: %', j; end if;
@@ -362,10 +373,10 @@ begin
   perform rb_test.as_user('s3');
   perform rb_test.call(format('select public.cancel_registration(%L)',
     (select id from public.registrations where status = 'confirmed' limit 1)));
-  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '{}', true)$q$);
+  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.form(), 'consent-v1', rb_test.key())$q$);
   if j ->> 'outcome' is distinct from 'accepted' then raise exception 'second submission: %', j; end if;
   perform rb_test.call(format('select public.cancel_registration(%L)', j ->> 'registration_id'));
-  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.year(), '{}', true)$q$);
+  j := rb_test.call($q$select public.submit_registration('rb-center-a', rb_test.form(), 'consent-v1', rb_test.key())$q$);
   if j ->> 'reason' is distinct from 'submission_limit_reached' then raise exception 'limit: %', j; end if;
   reset role;
 

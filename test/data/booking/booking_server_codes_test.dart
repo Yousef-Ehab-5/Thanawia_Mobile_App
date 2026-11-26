@@ -8,16 +8,30 @@ import 'package:thanawia/data/booking/booking_server_codes.dart';
 // code the SQL can return is understood here, and no app mapping refers to a code
 // the SQL never returns.
 
-final _sql = File(
-  'supabase/migrations/20261126000006_registration_booking.sql',
-).readAsStringSync();
+// Both migrations; a function recreated by the later one is read from there.
+final _migrations = [
+  File(
+    'supabase/migrations/20261126000007_registration_workflow.sql',
+  ).readAsStringSync(),
+  File(
+    'supabase/migrations/20261126000006_registration_booking.sql',
+  ).readAsStringSync(),
+];
 
-/// The SQL text of one function.
+/// The SQL text of one function (its latest definition).
 String _function(String name) {
-  final start = _sql.indexOf('create function public.$name(');
-  expect(start, isNonNegative, reason: 'function $name not found');
-  final end = _sql.indexOf('\$\$;', _sql.indexOf('\$\$', start) + 2);
-  return _sql.substring(start, end);
+  for (final sql in _migrations) {
+    for (final head in [
+      'create function public.$name(',
+      'create or replace function public.$name(',
+    ]) {
+      final start = sql.indexOf(head);
+      if (start < 0) continue;
+      final end = sql.indexOf('\$\$;', sql.indexOf('\$\$', start) + 2);
+      return sql.substring(start, end);
+    }
+  }
+  fail('function $name not found');
 }
 
 /// Every `'reason', '<code>'` in a function's source.
@@ -56,6 +70,12 @@ void main() {
       ..._reasons(_function('submit_registration')),
       ..._reasons(_function('cancel_registration')),
       ..._reasons(_function('decide_registration')),
+      ..._reasons(_function('edit_registration')),
+      ..._reasons(_function('update_registration_contact')),
+      ..._reasons(_function('request_registration_correction')),
+      ..._reasons(_function('return_registration_for_correction')),
+      ..._reasons(_function('apply_registration_correction')),
+      ..._reasons(_function('grant_submission_retry')),
     };
     expect(codes, containsAll(['already_active', 'window_closed']));
     for (final code in codes) {

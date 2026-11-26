@@ -45,6 +45,8 @@ def run_text(conn, sql, label):
     if status in (psycopg.pq.ExecStatus.FATAL_ERROR, psycopg.pq.ExecStatus.BAD_RESPONSE):
         msg = result.error_message.decode("utf-8", "replace").strip()
         print(f"FAIL {label}\n  {msg}")
+        # Leave the connection usable for the next file.
+        conn.pgconn.exec_(b"rollback")
         return False
     print(f"ok   {label}")
     return True
@@ -64,6 +66,8 @@ def reset():
     ok = run_file(conn, os.path.join(ROOT, "supabase/local-postgres/stubs.sql"))
     for path in sorted(glob.glob(os.path.join(ROOT, "supabase/migrations/*.sql"))):
         ok = run_file(conn, path) and ok
+    # Local test support (movable clock, contract scenarios). Never a migration.
+    ok = run_file(conn, os.path.join(ROOT, "supabase/local-postgres/test_support.sql")) and ok
     return conn, ok
 
 

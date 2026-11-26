@@ -13,6 +13,15 @@ import 'package:thanawia/data/launch/external_launcher.dart';
 /// root says otherwise, so production can never show the caption by accident.
 final demoDataActiveProvider = Provider<bool>((ref) => false);
 
+/// Where registrations and bookings go: the labelled local simulation, or the
+/// database functions (BOOKING_SOURCE=server). Chosen by the composition root.
+enum BookingBackend { simulation, database }
+
+/// The simulation unless `bootstrap.dart` connects the database functions.
+final bookingBackendProvider = Provider<BookingBackend>(
+  (ref) => BookingBackend.simulation,
+);
+
 /// The clock used for "today" (e.g. which schedule slots are current).
 final clockProvider = Provider<Clock>(
   (ref) => throw UnimplementedError(

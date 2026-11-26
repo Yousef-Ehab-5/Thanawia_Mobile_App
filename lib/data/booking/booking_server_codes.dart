@@ -26,8 +26,8 @@ BookingRefusal? bookingRefusalFromCode(String code) => switch (code) {
   _ => null,
 };
 
-/// `submit_registration`, `cancel_registration` and `decide_registration`
-/// refusals.
+/// Refusals of the registration functions (submit, edit, contact, correction,
+/// cancel, and the center's decisions).
 RegistrationRefusal? registrationRefusalFromCode(String code) => switch (code) {
   'center_not_enabled' => RegistrationRefusal.centerNotEnabled,
   'window_closed' => RegistrationRefusal.windowClosed,
@@ -38,6 +38,9 @@ RegistrationRefusal? registrationRefusalFromCode(String code) => switch (code) {
   'not_found' => RegistrationRefusal.notFound,
   'not_pending' => RegistrationRefusal.notPending,
   'reason_required' => RegistrationRefusal.reasonRequired,
+  'not_confirmed' => RegistrationRefusal.notConfirmed,
+  'version_conflict' => RegistrationRefusal.versionConflict,
+  'correction_pending' => RegistrationRefusal.correctionPending,
   _ => null,
 };
 

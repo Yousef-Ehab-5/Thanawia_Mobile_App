@@ -75,6 +75,50 @@ PostgREST (the database REST layer Supabase uses) can serve this database to the
    `DEV_SIGNED_IN_DEMO` starts the in-memory demo student already signed in. Neither
    switch has any effect in release builds.
 
+## Local test support (never a migration)
+
+`test_support.sql` is applied after the migrations by `reset`/`all` (local only). It adds
+the schema `test_support`: a movable server clock (`advance`, `reset_clock`; read by
+`public.app_now()` through PostgREST's `db-pre-request`), `new_user`, `add_period`,
+`new_contract_scenario` (a fresh student, operator, center and groups per test),
+`take_seats`, `set_quota_confirmed`, `set_window_open` and `expire_holds_in`. All of it
+is executable by the service role only. For the Dart tests, `postgrest.conf` also needs
+`db-schemas = "public,test_support"`, `db-pre-request = "test_support.pre_request"` and a
+`jwt-secret` (a local value of at least 32 characters, never a hosted one).
+
+## The registration and booking tests through the REST API
+
+With PostgREST running on this database:
+
+```
+set THANAWIA_TEST_REST_URL=http://127.0.0.1:3000
+set THANAWIA_TEST_JWT_SECRET=<the jwt-secret of postgrest.conf>
+flutter test --tags local_postgrest
+```
+
+runs the shared registration and booking contract against the Supabase repositories
+(the same 34 tests the demo passes) and the student isolation tests. Without the two
+variables they skip themselves with the reason; only `127.0.0.1`/`localhost` is accepted.
+
+## The whole journey on the emulator (development only)
+
+```
+python supabase/local-postgres/dev_demo_journey.py
+```
+
+rebuilds the database, loads both synthetic seeds, creates the development student
+(the fixed id of the app's `DEV_SIGNED_IN_DEMO` account) and makes it an operator of the
+**demo** centers only, then prints the build switches, including a signed token that
+only the local API accepts:
+
+```
+flutter build apk --debug --dart-define=CATALOG_REST_URL=http://10.0.2.2:3000 --dart-define=BOOKING_SOURCE=server --dart-define=DEV_SIGNED_IN_DEMO=true --dart-define=DEV_REST_TOKEN=<printed token>
+```
+
+Then: a demo teacher → Book a class → a group and period → Review booking → register →
+Profile → Prototype tools → Center staff console → Confirm → Request this booking →
+Confirm in the console → the Schedule tab → open the booking → Cancel booking.
+
 ## What this does not prove
 
 Supabase's own Auth and Storage services, its hosted default privileges and its

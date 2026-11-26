@@ -33,6 +33,21 @@ abstract final class SupabaseConfig {
     'CATALOG_REST_URL',
   );
 
+  /// Development only, with [catalogRestUrl]: the signed token the local REST
+  /// API accepts for the development student (minted by
+  /// `supabase/local-postgres/dev_token.py` with the LOCAL secret; worthless
+  /// anywhere else). Ignored in release builds.
+  static const String devRestToken = String.fromEnvironment('DEV_REST_TOKEN');
+
+  /// Where registrations, bookings and the Schedule live: `demo` (default):
+  /// the labelled local simulation; `server`: the database functions (the
+  /// development project or the local test database). The server keeps real
+  /// groups closed until a written center agreement exists.
+  static const String bookingSource = String.fromEnvironment(
+    'BOOKING_SOURCE',
+    defaultValue: 'demo',
+  );
+
   /// The **public** Cloudflare Turnstile site key. Empty: no CAPTCHA (development).
   /// The Turnstile secret key is never in the app: it goes only in the Supabase
   /// dashboard (Authentication → Attack Protection).

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:supabase_flutter/supabase_flutter.dart'
     show FlutterAuthClientOptions, PostgrestClient, Supabase;
-
 import 'package:thanawia/app.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/schedule_time.dart';
@@ -38,6 +37,9 @@ import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/profile/account_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/data/registration/registration_repository.dart';
+import 'package:thanawia/data/supabase/supabase_booking_repositories.dart';
+import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
+import 'package:thanawia/data/supabase/supabase_student_records.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
@@ -121,7 +123,10 @@ Future<AuthRepository> _createAuthRepository() async {
     return DemoAuthRepository(
       clock: const SystemClock(),
       signedIn: StudentAccount(
-        id: 'dev-demo-student',
+        // The same id as the development student in the local test database
+        // (supabase/local-postgres/dev_demo_journey.py), so the token, the
+        // database row and this account are one person.
+        id: devStudentId,
         email: 'demo.student@example.test',
         firstName: 'Mariam',
         secondName: 'Adel',
@@ -137,6 +142,24 @@ Future<AuthRepository> _createAuthRepository() async {
     );
   }
   return DemoAuthRepository(clock: const SystemClock());
+}
+
+/// The fixed id of the development student (local test database only).
+const String devStudentId = '00000000-0000-4000-8000-00000000d001';
+
+/// The database REST client for the student's own records: the signed-in
+/// Supabase session, or (development only) the local test API with the
+/// development student's token. `null` when neither exists.
+PostgrestClient? _studentRest() {
+  if (SupabaseConfig.catalogRestUrl.isNotEmpty && !kReleaseMode) {
+    const token = SupabaseConfig.devRestToken;
+    return PostgrestClient(
+      SupabaseConfig.catalogRestUrl,
+      headers: {if (token.isNotEmpty) 'Authorization': 'Bearer $token'},
+    );
+  }
+  if (SupabaseConfig.isConfigured) return Supabase.instance.client.rest;
+  return null;
 }
 
 /// The catalog repository: Supabase (or a development REST address) when
@@ -212,28 +235,79 @@ List<Override> _dataSourceOverrides() {
       });
       return world;
     }),
+    ..._bookingOverrides(),
+    booksRepositoryProvider.overrideWithValue(const DemoBooksRepository()),
+  ];
+}
+
+/// Registration, booking, Schedule, notifications, group names and the
+/// center console: the database functions with BOOKING_SOURCE=server (and a
+/// database to reach), the labelled local simulation otherwise.
+List<Override> _bookingOverrides() {
+  final rest = SupabaseConfig.bookingSource == 'server' ? _studentRest() : null;
+  if (rest == null) {
+    return [
+      registrationRepositoryProvider.overrideWith(
+        (ref) =>
+            DemoRegistrationRepository(ref.watch(demoBookingWorldProvider)),
+      ),
+      bookingRepositoryProvider.overrideWith(
+        (ref) => DemoBookingRepository(ref.watch(demoBookingWorldProvider)),
+      ),
+      scheduleRepositoryProvider.overrideWith(
+        (ref) => DemoScheduleRepository(ref.watch(demoBookingWorldProvider)),
+      ),
+      // Prototype: the group names, the in-app notification feed and the
+      // simulated center-staff console, over the same world.
+      groupDirectoryRepositoryProvider.overrideWith(
+        (ref) =>
+            DemoGroupDirectoryRepository(ref.watch(demoBookingWorldProvider)),
+      ),
+      notificationsRepositoryProvider.overrideWith(
+        (ref) =>
+            DemoNotificationsRepository(ref.watch(demoBookingWorldProvider)),
+      ),
+      staffRepositoryProvider.overrideWith(
+        (ref) => DemoStaffRepository(ref.watch(demoBookingWorldProvider)),
+      ),
+    ];
+  }
+  debugPrint(
+    'Registration and booking: database functions (BOOKING_SOURCE=server).',
+  );
+  StudentRecords records(Ref ref) => StudentRecords(
+    rest: rest,
+    clock: ref.watch(clockProvider),
+    studentId: () => ref.read(authRepositoryProvider).current?.id,
+  );
+  return [
+    bookingBackendProvider.overrideWithValue(BookingBackend.database),
     registrationRepositoryProvider.overrideWith(
-      (ref) => DemoRegistrationRepository(ref.watch(demoBookingWorldProvider)),
+      (ref) => SupabaseRegistrationRepository(records(ref)),
     ),
     bookingRepositoryProvider.overrideWith(
-      (ref) => DemoBookingRepository(ref.watch(demoBookingWorldProvider)),
+      (ref) => SupabaseBookingRepository(records(ref)),
     ),
     scheduleRepositoryProvider.overrideWith(
-      (ref) => DemoScheduleRepository(ref.watch(demoBookingWorldProvider)),
+      (ref) => SupabaseScheduleRepository(records(ref)),
     ),
-    // Prototype: the group names, the in-app notification feed and the
-    // simulated center-staff console, over the same world.
     groupDirectoryRepositoryProvider.overrideWith(
-      (ref) =>
-          DemoGroupDirectoryRepository(ref.watch(demoBookingWorldProvider)),
+      (ref) => SupabaseGroupDirectoryRepository(rest),
     ),
     notificationsRepositoryProvider.overrideWith(
-      (ref) => DemoNotificationsRepository(ref.watch(demoBookingWorldProvider)),
+      (ref) => SupabaseNotificationsRepository(
+        records(ref),
+        ref.watch(groupDirectoryRepositoryProvider),
+      ),
     ),
     staffRepositoryProvider.overrideWith(
-      (ref) => DemoStaffRepository(ref.watch(demoBookingWorldProvider)),
+      (ref) => SupabaseStaffRepository(
+        rest: rest,
+        clock: ref.watch(clockProvider),
+        accountId: () => ref.read(authRepositoryProvider).current?.id,
+        groups: ref.watch(groupDirectoryRepositoryProvider),
+      ),
     ),
-    booksRepositoryProvider.overrideWithValue(const DemoBooksRepository()),
   ];
 }
 
