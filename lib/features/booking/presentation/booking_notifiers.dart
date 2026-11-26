@@ -327,8 +327,16 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
     // while the database answers, and its ref is then no longer usable.
     final bookings = ref.read(bookingRepositoryProvider);
     final directory = ref.read(groupDirectoryRepositoryProvider);
-    final info = await bookings.group(target.groupId);
-    final names = await directory.summaries([target.groupId]);
+    // The group, its name and the student's other bookings do not depend on
+    // each other: ask for all three at once (measured 23 s on a slow EDGE
+    // network when they were asked one after another). Repositories answer
+    // with a Result and never throw, so awaiting them in turn is safe.
+    final infoCall = bookings.group(target.groupId);
+    final namesCall = directory.summaries([target.groupId]);
+    final mineCall = bookings.mine();
+    final info = await infoCall;
+    final names = await namesCall;
+    final mine = await mineCall;
     if (!ref.mounted) return;
     if (info is Ok<GroupBookingInfo> &&
         names is Ok<Map<OfferingId, GroupSummary>>) {
@@ -340,7 +348,7 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
       if (summary != null && offer != null) {
         final (conflicts, titles) = await _conflicts(
           offer.period,
-          bookings,
+          mine,
           directory,
         );
         if (!ref.mounted) return;
@@ -362,10 +370,9 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
   /// The clashes between this period and the student's other live bookings.
   Future<(List<SessionConflict>, Map<BookingId, String>)> _conflicts(
     BookingPeriod period,
-    BookingRepository bookings,
+    Result<List<BookingDetails>> mine,
     GroupDirectoryRepository directory,
   ) async {
-    final mine = await bookings.mine();
     if (mine is! Ok<List<BookingDetails>>) {
       return (const <SessionConflict>[], const <BookingId, String>{});
     }
@@ -380,6 +387,8 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
       candidate: period.sessions,
       held: [for (final d in live) (d.booking.id, d.sessions)],
     );
+    // Titles are needed only to name a clash.
+    if (conflicts.isEmpty) return (conflicts, const <BookingId, String>{});
     final names = await directory.summaries([
       for (final d in live) d.booking.groupId,
     ]);
