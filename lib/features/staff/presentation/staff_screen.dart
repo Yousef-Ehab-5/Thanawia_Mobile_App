@@ -277,24 +277,17 @@ class _RegistrationCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    f.studentName,
-                    style: context.appText.titleMedium,
-                  ),
-                ),
-                AppStatusBadge(
-                  label: registrationStatusLabel(r),
-                  tone: switch (r.status) {
-                    RegistrationStatus.confirmed => AppBadgeTone.success,
-                    RegistrationStatus.rejected => AppBadgeTone.error,
-                    RegistrationStatus.canceled => AppBadgeTone.neutral,
-                    _ => AppBadgeTone.info,
-                  },
-                ),
-              ],
+            AppTitleWithBadge(
+              title: f.studentName,
+              badge: AppStatusBadge(
+                label: registrationStatusLabel(r),
+                tone: switch (r.status) {
+                  RegistrationStatus.confirmed => AppBadgeTone.success,
+                  RegistrationStatus.rejected => AppBadgeTone.error,
+                  RegistrationStatus.canceled => AppBadgeTone.neutral,
+                  _ => AppBadgeTone.info,
+                },
+              ),
             ),
             Text(
               '$center · guardian ${f.guardianName}, ${f.guardianPhone}',
@@ -385,22 +378,18 @@ class _BookingCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(title, style: context.appText.titleMedium),
-                ),
-                AppStatusBadge(
-                  label: bookingViewLabel(d.view),
-                  tone: switch (d.view) {
-                    BookingView.confirmed => AppBadgeTone.success,
-                    BookingView.awaiting => AppBadgeTone.info,
-                    BookingView.rejected => AppBadgeTone.error,
-                    BookingView.expired => AppBadgeTone.warning,
-                    _ => AppBadgeTone.neutral,
-                  },
-                ),
-              ],
+            AppTitleWithBadge(
+              title: title,
+              badge: AppStatusBadge(
+                label: bookingViewLabel(d.view),
+                tone: switch (d.view) {
+                  BookingView.confirmed => AppBadgeTone.success,
+                  BookingView.awaiting => AppBadgeTone.info,
+                  BookingView.rejected => AppBadgeTone.error,
+                  BookingView.expired => AppBadgeTone.warning,
+                  _ => AppBadgeTone.neutral,
+                },
+              ),
             ),
             Text(
               '${d.period.label} · requested ${fmtInstant(b.requestedAt)}',

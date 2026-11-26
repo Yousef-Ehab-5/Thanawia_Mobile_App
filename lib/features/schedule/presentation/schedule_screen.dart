@@ -15,6 +15,7 @@ import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/registration.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_bell_button.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
@@ -314,63 +315,62 @@ class _WeekStrip extends StatelessWidget {
           style: context.appText.titleMedium,
         ),
         const SizedBox(height: AppSpacing.s8),
-        Row(
-          children: [
+        _WeekRow(
+          large: AppTextScale.isLarge(context),
+          days: [
             for (final day in week)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: day == selected,
-                  label:
-                      '${fmtDate(day)}, ${perDay[day] ?? 0} classes'
-                      '${day == today ? ", today" : ""}',
-                  excludeSemantics: true,
+              Semantics(
+                button: true,
+                selected: day == selected,
+                label:
+                    '${fmtDate(day)}, ${perDay[day] ?? 0} classes'
+                    '${day == today ? ", today" : ""}',
+                excludeSemantics: true,
+                onTap: () => onSelect(day),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => onSelect(day),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => onSelect(day),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 64),
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: day == selected
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 64),
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: day == selected
+                          ? primary
+                          : (day == today ? colors.primarySoft : null),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: day == today && day != selected
                             ? primary
-                            : (day == today ? colors.primarySoft : null),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: day == today && day != selected
-                              ? primary
-                              : colors.border,
+                            : colors.border,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          fmtWeekdayShort(day),
+                          style: context.appText.caption.copyWith(
+                            color: day == selected
+                                ? Colors.white
+                                : colors.textSecondary,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            fmtWeekdayShort(day),
-                            style: context.appText.caption.copyWith(
-                              color: day == selected
-                                  ? Colors.white
-                                  : colors.textSecondary,
-                            ),
+                        Text(
+                          '${day.day}',
+                          style: context.appText.labelLarge.copyWith(
+                            color: day == selected ? Colors.white : null,
                           ),
-                          Text(
-                            '${day.day}',
-                            style: context.appText.labelLarge.copyWith(
-                              color: day == selected ? Colors.white : null,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Icon(
-                            Icons.circle,
-                            size: 6,
-                            color: (perDay[day] ?? 0) > 0
-                                ? (day == selected ? Colors.white : primary)
-                                : Colors.transparent,
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 4),
+                        Icon(
+                          Icons.circle,
+                          size: 6,
+                          color: (perDay[day] ?? 0) > 0
+                              ? (day == selected ? Colors.white : primary)
+                              : Colors.transparent,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -379,6 +379,29 @@ class _WeekStrip extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.s8),
       ],
+    );
+  }
+}
+
+/// The seven days: shared out across the width, or (large text, where a day
+/// name no longer fits in a seventh of a small phone) a row of readable days
+/// that scrolls sideways.
+class _WeekRow extends StatelessWidget {
+  const _WeekRow({required this.large, required this.days});
+
+  final bool large;
+  final List<Widget> days;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!large) {
+      return Row(children: [for (final d in days) Expanded(child: d)]);
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [for (final d in days) SizedBox(width: 88, child: d)],
+      ),
     );
   }
 }
@@ -425,16 +448,7 @@ class _Tile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(title, style: context.appText.titleMedium),
-                ),
-                const SizedBox(width: AppSpacing.s8),
-                badge,
-              ],
-            ),
+            AppTitleWithBadge(title: title, badge: badge),
             const SizedBox(height: 4),
             Text(line1, style: context.appText.bodyMedium),
             Text(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 
 /// The "Demo" label on demo listings (design system §9, D5): a pill with a
 /// white fill at 92% opacity, 1-dp `border` and caption SemiBold navy text. It
@@ -101,6 +102,47 @@ class AppStatusBadge extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A card title with its status badge beside it, or below it at large text
+/// sizes, where a badge alone can be wider than the room left next to the
+/// title (found at 320 dp and 200% on the Schedule and the staff console).
+class AppTitleWithBadge extends StatelessWidget {
+  const AppTitleWithBadge({
+    required this.title,
+    required this.badge,
+    this.style,
+    super.key,
+  });
+
+  final String title;
+  final Widget badge;
+
+  /// `titleMedium` unless given.
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(title, style: style ?? context.appText.titleMedium);
+    if (AppTextScale.isLarge(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          text,
+          const SizedBox(height: AppSpacing.s4),
+          badge,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: text),
+        const SizedBox(width: AppSpacing.s8),
+        badge,
+      ],
     );
   }
 }
