@@ -103,6 +103,18 @@ Hosted state after 26 Nov 2026 (Claude, via the Supabase MCP connector, developm
 
 Tests run locally (26 Nov 2026, local PostgreSQL 17.2 + PostgREST 12.2.3 on this computer, **not hosted**): all five SQL test files, the race tests, the shared registration and booking contract against the Supabase repositories (34 tests), the student isolation tests (4), and the emulator journey of H6 against the local database (screenshots in the milestone report).
 
+## I. A physical Android phone (development build against the hosted development project)
+
+The build is `D:\Thanawia_reviewpk	hanawia-dev-hosted-profile.apk` (a *profile* build: release speed, development project, `BOOKING_SOURCE=server`; only the publishable key is inside). It is not a store build and must not be shared outside testing.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| I1 | Copy the APK to the phone (USB or a private cloud folder), open it and allow "Install unknown apps" for that one source when Android asks | the app installs as "thanawia" | pending |
+| I2 | Create your own test account in the app (fictional names; a real email you control is not needed while email confirmation is off) | Home lists the demo teachers and centers of your area | pending |
+| I3 | Walk the journey of H6 on the phone; for the center approval sign in with the operator test account (`thanawia.dev.operator1@example.com`; its password is in Claude's temporary scratchpad only, or reset it in *Authentication → Users*) | as H6 | pending |
+| I4 | Turn on TalkBack (Settings → Accessibility) and move through Home, a teacher, the booking review and the Schedule with swipes | every item is read with a clear label; detail rows are read as "label, value" | pending |
+| I5 | Settings → Display → Font size at the largest: open Home, Explore, the booking review and the Schedule | nothing cut off or overlapping | pending |
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - Thanawia-owned **domain** (not bought by Claude); then Resend: add the domain, publish its DNS records, create a sending-only API key, enter the Resend SMTP details in Supabase → SMTP Settings, set the sender (for example `no-reply@<domain>`).
