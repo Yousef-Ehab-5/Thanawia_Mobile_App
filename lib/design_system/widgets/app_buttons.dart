@@ -17,6 +17,7 @@ class AppPrimaryButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expand = false,
+    this.destructive = false,
     super.key,
   });
 
@@ -32,24 +33,35 @@ class AppPrimaryButton extends StatelessWidget {
   /// Fill the available width (sticky action bars, forms).
   final bool expand;
 
+  /// An action that cannot be undone (delete the account, cancel a booking):
+  /// filled `error` (#DC2626, white text 4.8:1), as design system D10 says.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final fill = destructive ? colors.error : colors.primary;
+    final onFill = destructive ? colors.onError : colors.onPrimary;
     return _ButtonFrame(
       expand: expand,
       child: FilledButton(
         onPressed: loading ? null : onPressed,
         style: loading
             ? FilledButton.styleFrom(
-                disabledBackgroundColor: colors.primary,
-                disabledForegroundColor: colors.onPrimary,
+                disabledBackgroundColor: fill,
+                disabledForegroundColor: onFill,
+              )
+            : destructive
+            ? FilledButton.styleFrom(
+                backgroundColor: fill,
+                foregroundColor: onFill,
               )
             : null,
         child: _ButtonContent(
           label: label,
           icon: icon,
           loading: loading,
-          spinnerColor: colors.onPrimary,
+          spinnerColor: onFill,
         ),
       ),
     );

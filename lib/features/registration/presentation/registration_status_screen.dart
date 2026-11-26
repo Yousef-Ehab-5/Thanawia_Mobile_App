@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/registration.dart';
@@ -11,6 +10,7 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
+import 'package:thanawia/design_system/widgets/app_dialog.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
@@ -190,7 +190,21 @@ class RegistrationStatusScreen extends ConsumerWidget {
             label: 'Cancel registration',
             expand: true,
             loading: state.busy,
-            onPressed: () => unawaited(notifier.cancel()),
+            onPressed: () => unawaited(() async {
+              // It also cancels the student's bookings at this center and
+              // uses up a submission: ask first (as for bookings, R4 §6).
+              final yes = await showAppConfirmDialog(
+                context: context,
+                title: 'Cancel this registration?',
+                message:
+                    'Your bookings at ${state.centerName} will be canceled '
+                    'too, and their places released. Registering again later '
+                    'counts as a new submission.',
+                confirmLabel: 'Cancel registration',
+                keepLabel: 'Keep registration',
+              );
+              if (yes) await notifier.cancel();
+            }()),
           ),
           const SizedBox(height: AppSpacing.s8),
           Text(
@@ -224,8 +238,6 @@ class RegistrationsScreen extends ConsumerWidget {
       title: 'My registrations',
       onBack: back,
       children: [
-        const AppHeading('Registrations'),
-        const SizedBox(height: AppSpacing.s12),
         switch (state) {
           AsyncLoading() => const AppLoadingRegion(
             semanticLabel: 'Loading registrations',

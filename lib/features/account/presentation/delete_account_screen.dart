@@ -100,6 +100,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         const SizedBox(height: AppSpacing.s16),
         AppPrimaryButton(
           label: 'Delete my account',
+          destructive: true,
           expand: true,
           loading: state.submitting,
           onPressed: () => unawaited(

@@ -47,6 +47,28 @@ void main() {
   setUpAll(loadInterFont);
 
   group('buttons', () {
+    testWidgets('destructive primary: filled error with readable text (D10)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          AppPrimaryButton(
+            label: 'Delete my account',
+            destructive: true,
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(_buttonFill(tester, find.byType(FilledButton)), AppColors.error);
+      final label = tester.widget<Text>(find.text('Delete my account'));
+      final color =
+          label.style?.color ??
+          DefaultTextStyle.of(
+            tester.element(find.text('Delete my account')),
+          ).style.color;
+      expect(color, AppColors.surface);
+    });
+
     testWidgets('primary: tap, pressed and disabled states', (tester) async {
       var taps = 0;
       await tester.pumpWidget(

@@ -18,7 +18,6 @@ List<String> _all(BookingNotices n) => [
   n.scheduleBanner,
   n.notificationsBanner,
   n.staffTitle,
-  n.staffSubtitle,
   n.staffExplainer,
   n.staffEntrySubtitle,
   n.profileNote,

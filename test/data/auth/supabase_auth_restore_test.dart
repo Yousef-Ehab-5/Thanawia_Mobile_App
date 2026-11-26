@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/auth/secure_auth_storage.dart';
 import 'package:thanawia/data/auth/supabase_auth_repository.dart';
 
@@ -89,6 +90,26 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(repo.current?.firstName, 'Saved');
     expect(store.values, isNotEmpty);
+  });
+
+  test('signing out forgets the saved profile and the session, even '
+      'offline', () async {
+    final client = await _offlineClientWithSession();
+    final store = _MemoryStore()
+      ..values['thanawia.profile.v1'] = jsonEncode({
+        'id': _userId,
+        'row': _savedRow(),
+      });
+    final repo = SupabaseAuthRepository(client, profileStore: store);
+    await repo.restore();
+    expect(repo.current, isNotNull);
+    final result = await repo.signOut();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(repo.current, isNull);
+    expect(client.auth.currentSession, isNull);
+    expect(store.values.containsKey('thanawia.profile.v1'), isFalse);
+    // Signed out on this phone: the app must say so, not "couldn't sign out".
+    expect(result, isA<Ok<bool>>());
   });
 
   test('a profile saved for another account is never used', () async {

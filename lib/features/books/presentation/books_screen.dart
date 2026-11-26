@@ -51,9 +51,12 @@ class BooksScreen extends ConsumerWidget {
         }
       },
       children: [
-        const AppHeading(
-          'Study books',
-          subtitle: 'Find the right book for your class',
+        // The app bar already says "Study books": no second title.
+        Text(
+          'Find the right book for your class',
+          style: context.appText.bodyMedium.copyWith(
+            color: context.appColors.textSecondary,
+          ),
         ),
         const SizedBox(height: AppSpacing.s12),
         if (demo)

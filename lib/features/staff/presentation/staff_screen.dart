@@ -74,8 +74,6 @@ class StaffScreen extends ConsumerWidget {
     final registrations = c.registrations;
     final bookings = c.bookings;
     return [
-      AppHeading('Center staff', subtitle: notices.staffSubtitle),
-      const SizedBox(height: AppSpacing.s12),
       AppMessageBanner(
         message: notices.staffExplainer,
         tone: AppBannerTone.warning,

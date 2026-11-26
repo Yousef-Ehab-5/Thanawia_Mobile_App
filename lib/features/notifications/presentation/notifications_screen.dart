@@ -49,8 +49,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         }
       },
       children: [
-        const AppHeading('Notifications'),
-        const SizedBox(height: AppSpacing.s8),
         AppMessageBanner(
           message: ref.watch(bookingNoticesProvider).notificationsBanner,
         ),

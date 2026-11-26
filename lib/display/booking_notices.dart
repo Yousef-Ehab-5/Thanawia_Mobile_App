@@ -16,7 +16,6 @@ final class BookingNotices {
     required this.scheduleBanner,
     required this.notificationsBanner,
     required this.staffTitle,
-    required this.staffSubtitle,
     required this.staffExplainer,
     required this.staffEntrySubtitle,
     required this.profileNote,
@@ -50,7 +49,6 @@ final class BookingNotices {
         'Demo: these are in-app only. No push notification is sent to your '
         'phone.',
     staffTitle: 'Center staff (demo)',
-    staffSubtitle: 'Demo console: decide on the student\'s requests.',
     staffExplainer:
         'This simulates the center side so you can see every status. In the '
         'real app, staff use their own accounts and the student can never see '
@@ -88,7 +86,6 @@ final class BookingNotices {
         'In the app only: these follow your registrations and bookings on the '
         'development database. No push notification is sent to your phone.',
     staffTitle: 'Center staff (test)',
-    staffSubtitle: 'Test operator of the fictional demo centers.',
     staffExplainer:
         'You are a test operator of the fictional demo centers on the '
         'development database. Every decision goes through the same server '
@@ -112,7 +109,6 @@ final class BookingNotices {
   final String scheduleBanner;
   final String notificationsBanner;
   final String staffTitle;
-  final String staffSubtitle;
   final String staffExplainer;
   final String staffEntrySubtitle;
   final String profileNote;

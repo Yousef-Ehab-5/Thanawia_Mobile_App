@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 
 /// A page above the tabs: the detail bar (back + title), a centered scrolling
@@ -185,30 +185,32 @@ class AppKeyValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              label,
-              style: context.appText.bodyMedium.copyWith(
-                color: context.appColors.textSecondary,
+    final labelText = Text(
+      label,
+      style: context.appText.bodyMedium.copyWith(
+        color: context.appColors.textSecondary,
+      ),
+    );
+    // Values start-aligned: a long value wraps like a table cell instead of a
+    // ragged right edge (seen on the booking review). Large text stacks the
+    // label above the value so neither column is squeezed.
+    final valueText = Text(value, style: context.appText.labelLarge);
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: AppTextScale.isLarge(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [labelText, const SizedBox(height: 2), valueText],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 2, child: labelText),
+                  const SizedBox(width: AppSpacing.s12),
+                  Expanded(flex: 3, child: valueText),
+                ],
               ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.s12),
-          Expanded(
-            flex: 3,
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: context.appText.labelLarge,
-            ),
-          ),
-        ],
       ),
     );
   }

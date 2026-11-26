@@ -75,6 +75,15 @@ String fmtSlots(List<ScheduleSlot> slots) {
       .join(' · ');
 }
 
+/// One line per weekly slot, for a label-and-value row.
+String fmtSlotLines(List<ScheduleSlot> slots) {
+  if (slots.isEmpty) return 'Schedule to be announced';
+  final sorted = [...slots]..sort();
+  return sorted
+      .map((s) => '${_days[s.day]} ${fmtRange(s.start, s.end)}')
+      .join('\n');
+}
+
 /// "8 sessions".
 String fmtSessions(int n) => n == 1 ? '1 session' : '$n sessions';
 

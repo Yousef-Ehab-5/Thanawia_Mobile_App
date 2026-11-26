@@ -121,6 +121,23 @@ void main() {
     // The seat is released and the Schedule no longer shows the sessions.
     await _go(tester, container, '/schedule');
     expect(find.text('Upcoming sessions'), findsNothing);
+
+    // Canceling the registration also asks first, and "Keep" keeps it.
+    await _go(
+      tester,
+      container,
+      RoutePaths.registration(registration.id.value),
+    );
+    await _tapText(tester, 'Cancel registration');
+    expect(find.text('Cancel this registration?'), findsOneWidget);
+    await _tapText(tester, 'Keep registration');
+    expect(find.text('Cancel this registration?'), findsNothing);
+    expect(find.text('Cancel registration'), findsOneWidget);
+    final still = await container.read(registrationRepositoryProvider).mine();
+    expect(
+      (still as Ok<List<Registration>>).value.single.status,
+      RegistrationStatus.confirmed,
+    );
   });
 
   testWidgets('the center lists the classes of the selected branch only '

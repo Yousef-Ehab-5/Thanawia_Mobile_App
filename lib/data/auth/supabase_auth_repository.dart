@@ -321,12 +321,17 @@ final class SupabaseAuthRepository implements AuthRepository {
   Future<Result<bool>> signOut() async {
     try {
       await _client.auth.signOut();
-      _setRecovery(false);
-      _set(null);
-      return const Ok(true);
     } on Object catch (e) {
-      return Err(_infrastructure(e));
+      // The client drops the session on this phone before it tells the
+      // server; offline only the server call fails (found by a test: the app
+      // would have said "couldn't sign out" while already signed out). Signed
+      // out here is what the student asked for; the server forgets the
+      // session when it expires.
+      if (_client.auth.currentSession != null) return Err(_infrastructure(e));
     }
+    _setRecovery(false);
+    _set(null);
+    return const Ok(true);
   }
 
   @override

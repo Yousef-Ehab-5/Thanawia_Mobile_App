@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/models/booking.dart';
 import 'package:thanawia/data/models/ids.dart';
@@ -11,6 +10,7 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
+import 'package:thanawia/design_system/widgets/app_dialog.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
@@ -131,7 +131,8 @@ class BookingDetailScreen extends ConsumerWidget {
               Text(scopeTitle(p), style: context.appText.titleMedium),
               const SizedBox(height: AppSpacing.s8),
               AppKeyValue('Sessions', sessionsLabel(p)),
-              if (s != null) AppKeyValue('Days and times', fmtSlots(s.slots)),
+              if (s != null)
+                AppKeyValue('Days and times', fmtSlotLines(s.slots)),
               AppKeyValue('Price', priceLabel(p)),
               AppKeyValue('Requested', fmtInstant(b.requestedAt)),
               if (cancelable)
@@ -190,6 +191,7 @@ class BookingDetailScreen extends ConsumerWidget {
                 ? 'Cancel request'
                 : 'Cancel booking',
             expand: true,
+            destructive: true,
             loading: state.busy,
             onPressed: () => unawaited(
               _confirmCancel(
@@ -225,25 +227,14 @@ Future<void> _confirmCancel(
   required bool pending,
   required Future<void> Function() onConfirmed,
 }) async {
-  final yes = await showDialog<bool>(
+  final yes = await showAppConfirmDialog(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(pending ? 'Cancel this request?' : 'Cancel this booking?'),
-      content: Text(
+    title: pending ? 'Cancel this request?' : 'Cancel this booking?',
+    message:
         'Your place for $period will be released. Fees and refunds are '
         'handled by the center, not in the app.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(pending ? 'Keep request' : 'Keep booking'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(pending ? 'Cancel request' : 'Cancel booking'),
-        ),
-      ],
-    ),
+    confirmLabel: pending ? 'Cancel request' : 'Cancel booking',
+    keepLabel: pending ? 'Keep request' : 'Keep booking',
   );
-  if (yes ?? false) await onConfirmed();
+  if (yes) await onConfirmed();
 }

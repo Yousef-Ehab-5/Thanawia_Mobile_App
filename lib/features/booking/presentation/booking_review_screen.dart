@@ -169,7 +169,7 @@ class BookingReviewScreen extends ConsumerWidget {
               Text(scopeTitle(p), style: context.appText.labelLarge),
               const SizedBox(height: 4),
               AppKeyValue('Sessions', sessionsLabel(p)),
-              AppKeyValue('Days and times', fmtSlots(s.slots)),
+              AppKeyValue('Days and times', fmtSlotLines(s.slots)),
               AppKeyValue('Grade', s.gradeNames),
               AppKeyValue('Price', priceLabel(p)),
               if (state.info.registrationPolicy?.fee != null)
