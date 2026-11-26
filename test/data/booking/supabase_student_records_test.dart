@@ -171,6 +171,12 @@ void main() {
       expect((result as Err).failure, isA<OfflineFailure>());
     });
 
+    test('a group read with its calls in parallel is still an offline '
+        'failure, not an unexpected one', () async {
+      final result = await unreachable().group(const OfferingId('g1'));
+      expect((result as Err).failure, isA<OfflineFailure>());
+    });
+
     test('a request that could not be sent says so (and can be retried '
         'safely: the idempotency key makes a repeat harmless)', () async {
       final result = await unreachable().request(

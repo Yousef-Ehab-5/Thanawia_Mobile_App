@@ -280,22 +280,47 @@ final class SupabaseBookingRepository implements BookingRepository {
     OfferingId groupId,
   ) => StudentRecords.guard(() async {
     final rest = _records.rest;
-    final offerings = await rest
-        .from('offerings')
-        .select('id,branch_id,is_demo,branches(center_id)')
-        .eq('id', groupId.value);
+    // Two rounds instead of seven calls in a row (measured 5.3 s for the
+    // review on the emulator against the hosted project): everything that
+    // needs only the group's id first, then what needs its center.
+    final offeringsCall = _started(
+      rest
+          .from('offerings')
+          .select('id,branch_id,is_demo,branches(center_id)')
+          .eq('id', groupId.value),
+    );
+    final settingsCall = _started(
+      rest
+          .from('group_booking_settings')
+          .select()
+          .eq('offering_id', groupId.value),
+    );
+    final periodsCall = _started(_records.periodsOf(groupId.value));
+    final myRowsCall = _started(_records.myBookingRows());
+    final offerings = await offeringsCall;
+    final settingsRows = await settingsCall;
+    final periods = await periodsCall;
+    final myRows = await myRowsCall;
     if (offerings.isEmpty) throw const RecordNotFound();
     final offering = offerings.single;
     final branch = offering['branches'] as Map<String, dynamic>?;
     final centerId = branch?['center_id'] as String?;
-    final settingsRows = await rest
-        .from('group_booking_settings')
-        .select()
-        .eq('offering_id', groupId.value);
     final settings = settingsRows.isEmpty ? null : settingsRows.single;
-    final periods = await _records.periodsOf(groupId.value);
     final byId = {for (final p in periods) p.id.value: p};
-    final seats = await _records.availability(groupId.value, byId);
+    final seatsCall = _started(_records.availability(groupId.value, byId));
+    final policyCall = _started(
+      centerId == null
+          ? Future<RegistrationPolicy?>.value()
+          : _records.currentPolicy(centerId),
+    );
+    final regsCall = _started(
+      centerId == null
+          ? Future.value(const <Registration>[])
+          : _records.myRegistrations(centerId: centerId),
+    );
+    final seats = await seatsCall;
+    final policy = await policyCall;
+    final regs = await regsCall;
     final enabled = settings?['bookings_enabled'] as bool? ?? false;
     final config = GroupBookingConfig(
       groupId: groupId,
@@ -311,11 +336,8 @@ final class SupabaseBookingRepository implements BookingRepository {
           (seats.isEmpty || seats.values.any((a) => a is! BookingNotEnabled)),
       isDemo: offering['is_demo'] as bool? ?? false,
     );
-    RegistrationPolicy? policy;
     Registration? registration;
     if (centerId != null) {
-      policy = await _records.currentPolicy(centerId);
-      final regs = await _records.myRegistrations(centerId: centerId);
       final ofYear = [
         for (final r in regs)
           if (policy == null || r.yearId == policy.year.id) r,
@@ -325,7 +347,7 @@ final class SupabaseBookingRepository implements BookingRepository {
     }
     final now = _records.clock.now();
     final mine = [
-      for (final row in await _records.myBookingRows())
+      for (final row in myRows)
         if (row.period.groupId == groupId) row.booking,
     ];
     return GroupBookingInfo(
@@ -565,3 +587,16 @@ ClockTime _time(String value) {
   final parts = value.split(':');
   return ClockTime(int.parse(parts[0]), int.parse(parts[1]));
 }
+
+/// Starts [call] now so several can run at once, then awaited one by one: the
+/// first failure reaches the caller as itself (an offline error stays
+/// offline), and a later failure is never reported as unhandled. A query
+/// builder runs its request each time it is awaited, so it is awaited once,
+/// here, and the plain future is what the caller awaits.
+Future<T> _started<T>(Future<T> call) {
+  final started = _once(call);
+  started.ignore();
+  return started;
+}
+
+Future<T> _once<T>(Future<T> call) async => await call;
