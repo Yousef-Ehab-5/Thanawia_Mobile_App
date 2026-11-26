@@ -123,6 +123,40 @@ void main() {
     expect(find.text('Upcoming sessions'), findsNothing);
   });
 
+  testWidgets('the center lists the classes of the selected branch only '
+      '(R1: switching the branch replaces the classes)', (tester) async {
+    setPhoneScreen(tester, widthDp: 393, heightDp: 4000);
+    final container = await startThanawia(
+      tester,
+      overrides: demoOverrides(prototypeSections: true),
+    );
+    await _go(
+      tester,
+      container,
+      RoutePaths.center(
+        DemoIds.horizon.value,
+        branch: DemoIds.horizonShoubra.value,
+      ),
+    );
+    expect(find.text('Classes you can book'), findsOneWidget);
+    expect(find.textContaining('Shoubra branch'), findsWidgets);
+    expect(find.textContaining('Ain Shams branch'), findsNothing);
+
+    await _go(
+      tester,
+      container,
+      RoutePaths.center(
+        DemoIds.horizon.value,
+        branch: DemoIds.horizonAinShams.value,
+      ),
+    );
+    expect(find.textContaining('Ain Shams branch'), findsWidgets);
+    expect(
+      find.textContaining('Horizon Learning Center · Shoubra branch'),
+      findsNothing,
+    );
+  });
+
   testWidgets('a second booking of the same period is refused', (tester) async {
     setPhoneScreen(tester, widthDp: 393, heightDp: 1800);
     final container = await startThanawia(

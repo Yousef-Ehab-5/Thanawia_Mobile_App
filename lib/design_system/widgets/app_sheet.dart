@@ -26,6 +26,11 @@ Future<T?> showAppModalSheet<T>({
 }) {
   final media = MediaQuery.of(context);
   final largeText = AppTextScale.isLarge(context);
+  // A text field keeps input focus when a button opens the sheet, and the
+  // sheet would give it back on close, reopening the keyboard over the form
+  // (found on the emulator in sign-up). Let go of it first; screen-reader focus
+  // still returns to the opener.
+  FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<T>(
     context: context,
     // Above the tab shell, so the floating bottom navigation (G0-11) never

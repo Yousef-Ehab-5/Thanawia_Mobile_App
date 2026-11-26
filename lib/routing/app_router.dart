@@ -206,7 +206,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ? CenterRegistrationCard(centerId: centerId)
                 : null,
             bookableClasses: sections
-                ? CenterClassesSection(centerId: centerId)
+                ? (branch) =>
+                      CenterClassesSection(centerId: centerId, branchId: branch)
                 : null,
             branchId: branch == null || branch.isEmpty
                 ? null

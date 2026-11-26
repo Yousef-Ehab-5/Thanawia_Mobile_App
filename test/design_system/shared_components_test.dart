@@ -822,6 +822,40 @@ void main() {
       expect(find.text('Sort by'), findsNothing);
     });
 
+    testWidgets('closing a sheet never hands the keyboard back to a text '
+        'field (found on the emulator in sign-up)', (tester) async {
+      final field = FocusNode();
+      addTearDown(field.dispose);
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => Column(
+              children: [
+                TextField(focusNode: field),
+                TextButton(
+                  onPressed: () => showAppModalSheet<void>(
+                    context: context,
+                    title: 'Area',
+                    closeLabel: 'Close',
+                    bodyBuilder: (_) => const Text('Shoubra'),
+                  ),
+                  child: const Text('Choose area'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(field.hasFocus, isTrue);
+      await tester.tap(find.text('Choose area'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(field.hasFocus, isFalse, reason: 'the keyboard would reopen');
+    });
+
     // As on the teacher profile: a full-width sticky bar at the bottom.
     for (final (width, scale, sideBySide) in const [
       (393.0, 1.0, true),

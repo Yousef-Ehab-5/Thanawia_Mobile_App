@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
+import 'package:thanawia/data/booking/staff_repository.dart'
+    show dataRevisionProvider;
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
@@ -302,10 +304,15 @@ class CenterProfileNotifier extends Notifier<CenterProfileState> {
     final expanded = current is CenterProfileLoaded && current.teachersExpanded;
     final classesExpanded =
         current is CenterProfileLoaded && current.classesExpanded;
-    final result = await ref
+    // Start both reads before any wait (the notifier may be disposed while the
+    // database answers), and reload the registration card and classes too.
+    final profile = ref
         .read(listingsRepositoryProvider)
         .centerProfile(request.centerId);
-    final preferences = await _preferences();
+    final preferencesRead = _preferences();
+    ref.read(dataRevisionProvider.notifier).changed();
+    final result = await profile;
+    final preferences = await preferencesRead;
     if (!_current(generation)) return true;
     switch (result) {
       case Ok(:final value):

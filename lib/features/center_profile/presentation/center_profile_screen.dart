@@ -48,9 +48,10 @@ class CenterProfileScreen extends ConsumerStatefulWidget {
   });
 
   /// The registration card and the bookable classes, built by the router so
-  /// this feature never imports another (ADR-001).
+  /// this feature never imports another (ADR-001). The classes follow the
+  /// selected branch (R1: switching the branch replaces the classes).
   final Widget? registrationCard;
-  final Widget? bookableClasses;
+  final Widget Function(BranchId? branch)? bookableClasses;
 
   final CenterId centerId;
 
@@ -290,7 +291,9 @@ class _CenterProfileScreenState extends ConsumerState<CenterProfileScreen> {
                   onToggleClasses: notifier.toggleClasses,
                   onOpenTeacher: (route) => unawaited(context.push(route)),
                   registrationCard: widget.registrationCard,
-                  bookableClasses: widget.bookableClasses,
+                  bookableClasses: widget.bookableClasses?.call(
+                    data.selected?.branchId,
+                  ),
                 ),
               ),
             ),

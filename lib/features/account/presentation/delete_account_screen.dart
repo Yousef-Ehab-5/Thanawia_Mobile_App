@@ -63,8 +63,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
               const SizedBox(height: AppSpacing.s8),
               Text(
                 'Your sign-in account and your profile: your names, date of '
-                'birth, email, area, education system, grade and branch. '
-                'You will be signed out on every device.',
+                'birth, email, area, education system, grade and branch, and '
+                'your center registrations and class bookings. You will be '
+                'signed out on every device.',
                 style: context.appText.bodyMedium.copyWith(
                   color: colors.textSecondary,
                 ),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/booking/notification_rules.dart';
 import 'package:thanawia/data/booking/notifications_repository.dart';
@@ -13,6 +12,7 @@ import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/display/notification_feed.dart';
 import 'package:thanawia/display/proto_format.dart';
 
@@ -51,10 +51,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       children: [
         const AppHeading('Notifications'),
         const SizedBox(height: AppSpacing.s8),
-        const AppMessageBanner(
-          message:
-              'Demo: these are in-app only. No push notification is sent to '
-              'your phone.',
+        AppMessageBanner(
+          message: ref.watch(bookingNoticesProvider).notificationsBanner,
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

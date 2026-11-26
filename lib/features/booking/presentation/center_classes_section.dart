@@ -30,15 +30,21 @@ final class CenterClass {
   final PeriodOffer? next;
 }
 
+/// The classes of one center, at one branch when [branchId] is given (R1: the
+/// Classes section shows the selected branch's groups).
+typedef CenterClassesRequest = ({CenterId centerId, BranchId? branchId});
+
 final centerClassesProvider = NotifierProvider.autoDispose
-    .family<CenterClassesNotifier, AsyncValue<List<CenterClass>>, CenterId>(
-      CenterClassesNotifier.new,
-    );
+    .family<
+      CenterClassesNotifier,
+      AsyncValue<List<CenterClass>>,
+      CenterClassesRequest
+    >(CenterClassesNotifier.new);
 
 class CenterClassesNotifier extends Notifier<AsyncValue<List<CenterClass>>> {
-  CenterClassesNotifier(this.centerId);
+  CenterClassesNotifier(this.request);
 
-  final CenterId centerId;
+  final CenterClassesRequest request;
 
   @override
   AsyncValue<List<CenterClass>> build() {
@@ -51,16 +57,21 @@ class CenterClassesNotifier extends Notifier<AsyncValue<List<CenterClass>>> {
     final repo = ref.read(bookingRepositoryProvider);
     final groups = await ref
         .read(groupDirectoryRepositoryProvider)
-        .forCenter(centerId);
+        .forCenter(request.centerId);
     if (groups is! Ok<List<GroupSummary>>) {
       if (ref.mounted) state = const AsyncError('failed', StackTrace.empty);
       return;
     }
+    final branch = request.branchId;
+    final atBranch = [
+      for (final g in groups.value)
+        if (branch == null || g.branchId == branch) g,
+    ];
     final infos = await Future.wait([
-      for (final g in groups.value) repo.group(g.groupId),
+      for (final g in atBranch) repo.group(g.groupId),
     ]);
     final out = <CenterClass>[];
-    for (final (i, g) in groups.value.indexed) {
+    for (final (i, g) in atBranch.indexed) {
       final info = infos[i];
       PeriodOffer? next;
       if (info is Ok<GroupBookingInfo>) {
@@ -79,13 +90,22 @@ class CenterClassesNotifier extends Notifier<AsyncValue<List<CenterClass>>> {
 /// the teacher with that group chosen. Seats are shown only as "available
 /// through Thanawia", never as the center's total.
 class CenterClassesSection extends ConsumerWidget {
-  const CenterClassesSection({required this.centerId, super.key});
+  const CenterClassesSection({
+    required this.centerId,
+    this.branchId,
+    super.key,
+  });
 
   final CenterId centerId;
 
+  /// The selected branch; `null` lists every branch of the center.
+  final BranchId? branchId;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(centerClassesProvider(centerId));
+    final state = ref.watch(
+      centerClassesProvider((centerId: centerId, branchId: branchId)),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,10 +121,11 @@ class CenterClassesSection extends ConsumerWidget {
             message: 'We couldn\'t load the classes. Pull down to try again.',
             tone: AppBannerTone.warning,
           ),
-          AsyncData(value: final items) when items.isEmpty =>
-            const AppMessageBanner(
-              message: 'No classes listed at this center yet.',
-            ),
+          AsyncData(value: final items) when items.isEmpty => AppMessageBanner(
+            message: branchId == null
+                ? 'No classes listed at this center yet.'
+                : 'No classes listed at this branch yet.',
+          ),
           AsyncData(value: final items) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

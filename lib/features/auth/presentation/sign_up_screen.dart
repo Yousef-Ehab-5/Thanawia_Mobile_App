@@ -79,6 +79,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final initial = current != null
         ? DateTime(current.year, current.month, current.day)
         : DateTime(today.year - 16, today.month, today.day);
+    // As for the sheets: do not hand the keyboard back to a text field on close.
+    FocusManager.instance.primaryFocus?.unfocus();
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
