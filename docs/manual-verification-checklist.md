@@ -105,7 +105,7 @@ Tests run locally (26 Nov 2026, local PostgreSQL 17.2 + PostgREST 12.2.3 on this
 
 ## I. A physical Android phone (development build against the hosted development project)
 
-The build is `D:\Thanawia_reviewpk	hanawia-dev-hosted-profile.apk` (a *profile* build: release speed, development project, `BOOKING_SOURCE=server`; only the publishable key is inside). It is not a store build and must not be shared outside testing.
+The build is `D:\Thanawia_review\apk\thanawia-dev-hosted-profile.apk` (a *profile* build: release speed, development project, `BOOKING_SOURCE=server`; only the publishable key is inside). It is not a store build and must not be shared outside testing.
 
 | # | Action | Expected | Result |
 |---|---|---|---|
