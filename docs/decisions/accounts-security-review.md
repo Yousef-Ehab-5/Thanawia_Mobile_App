@@ -49,3 +49,7 @@
 4. Account deletion (finding 11) and the `INTERNET` permission check (finding 12).
 5. Legal review (finding 14).
 6. Rotate the publishable and secret keys if either was ever shared in a chat, screenshot or commit.
+
+## Addendum, 26 Nov 2026: the profile kept on the device
+
+To open the app signed in when it starts offline (a defect found on the emulator against the hosted project), the app keeps the student's own `student_profiles` row (names, date of birth, area, system, grade, track) next to the session in the platform's secure store: Android Keystore-backed encryption, iOS Keychain "this device only", not backed up. It is tagged with the account id and ignored for any other account, replaced by the server's copy in the background at every start, and deleted on sign-out, session end and account deletion (a profile that no longer exists on the server signs the student out). It holds nothing that the signed-in student cannot already read, and nothing about other students. Hosted advisors after this work: unchanged (SECURITY DEFINER functions are the intended write path and check the caller; anonymous seat lookups are intended, see `registration_booking_test.sql`; leaked-password protection is a production item, checklist D4).
