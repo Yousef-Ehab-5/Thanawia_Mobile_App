@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/booking/booking_rules.dart' show RegistrationGate;
 import 'package:thanawia/data/booking/conflict_rules.dart';
@@ -17,6 +16,7 @@ import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/booking/presentation/booking_notifiers.dart';
 import 'package:thanawia/features/booking/presentation/booking_widgets.dart';
@@ -48,6 +48,7 @@ class BookingReviewScreen extends ConsumerWidget {
     final state = ref.watch(bookingReviewProvider(target));
     final notifier = ref.read(bookingReviewProvider(target).notifier);
     final demo = ref.watch(demoDataActiveProvider);
+    final notices = ref.watch(bookingNoticesProvider);
     return switch (state) {
       BookingReviewLoading() => AppPage(
         title: 'Review booking',
@@ -77,8 +78,14 @@ class BookingReviewScreen extends ConsumerWidget {
         context,
         state,
         requested.id.value,
+        demo ? notices.requestedNote : null,
       ),
-      BookingReviewReady() => _ready(context, state, notifier, demo),
+      BookingReviewReady() => _ready(
+        context,
+        state,
+        notifier,
+        demo ? notices.reviewBanner : null,
+      ),
     };
   }
 
@@ -86,6 +93,7 @@ class BookingReviewScreen extends ConsumerWidget {
     BuildContext context,
     BookingReviewReady state,
     String bookingId,
+    String? note,
   ) {
     final hold = state.requested!.holdEndsAt;
     return AppPage(
@@ -108,8 +116,7 @@ class BookingReviewScreen extends ConsumerWidget {
         Text(
           '${state.summary.title}, ${state.offer.period.label}.\n\nThe center '
           'confirms your booking. Until then it holds your place until '
-          '${fmtInstant(hold)}.\n\nThis is a demo: nothing was sent to a real '
-          'center and you are not charged.',
+          '${fmtInstant(hold)}.${note == null ? '' : '\n\n$note'}',
           style: context.appText.bodyMedium.copyWith(
             color: context.appColors.textSecondary,
           ),
@@ -136,7 +143,7 @@ class BookingReviewScreen extends ConsumerWidget {
     BuildContext context,
     BookingReviewReady state,
     BookingReviewNotifier notifier,
-    bool demo,
+    String? banner,
   ) {
     final p = state.offer.period;
     final s = state.summary;
@@ -151,12 +158,7 @@ class BookingReviewScreen extends ConsumerWidget {
       children: [
         AppHeading(s.title, subtitle: s.whereLabel),
         const SizedBox(height: AppSpacing.s12),
-        if (demo)
-          const AppMessageBanner(
-            message:
-                'Demo: this simulates a booking. Nothing is sent and no money '
-                'is collected.',
-          ),
+        if (banner != null) AppMessageBanner(message: banner),
         const SizedBox(height: AppSpacing.s12),
         AppCard(
           child: Column(

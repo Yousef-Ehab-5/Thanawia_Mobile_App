@@ -162,16 +162,15 @@ class RegistrationNotifier extends Notifier<RegistrationFlowState> {
   }
 
   Future<void> _load() async {
-    final overview = await ref
-        .read(registrationRepositoryProvider)
-        .overview(request.centerId);
-    final names = await ref
-        .read(groupDirectoryRepositoryProvider)
-        .centerNames();
+    // Read once, before any wait (the notifier may be disposed meanwhile).
+    final registrations = ref.read(registrationRepositoryProvider);
+    final directory = ref.read(groupDirectoryRepositoryProvider);
+    final overview = await registrations.overview(request.centerId);
+    final names = await directory.centerNames();
     Registration? editing;
     final editId = request.registrationId;
     if (editId != null) {
-      final got = await ref.read(registrationRepositoryProvider).get(editId);
+      final got = await registrations.get(editId);
       if (got case Ok(:final value)) editing = value;
     }
     if (!ref.mounted) return;
@@ -232,7 +231,10 @@ class RegistrationNotifier extends Notifier<RegistrationFlowState> {
   Future<void> submit() async {
     final s = state;
     if (s is! RegistrationFlowReady || s.submitting) return;
+    final repo = ref.read(registrationRepositoryProvider);
+    final clock = ref.read(clockProvider);
     final prefs = await ref.read(studentPreferencesProvider.future);
+    if (!ref.mounted) return;
     final grade = prefs.gradeId;
     final area = prefs.areaId;
     final system = prefs.systemChoice;
@@ -263,7 +265,6 @@ class RegistrationNotifier extends Notifier<RegistrationFlowState> {
       school: v.school,
       note: v.note,
     );
-    final repo = ref.read(registrationRepositoryProvider);
     final editing = s.editing;
     final Result<RegistrationOutcome> result;
     if (editing != null) {
@@ -277,7 +278,7 @@ class RegistrationNotifier extends Notifier<RegistrationFlowState> {
           form: form,
           consent: ConsentRecord(
             textVersion: 'prototype-1',
-            givenAt: ref.read(clockProvider).now(),
+            givenAt: clock.now(),
           ),
           idempotencyKey: _key,
         ),

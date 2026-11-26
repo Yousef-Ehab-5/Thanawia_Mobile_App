@@ -144,6 +144,8 @@ class TeacherBookingNotifier extends Notifier<TeacherBookingState> {
   }
 
   Future<void> _load() async {
+    // Read once, before any wait (the notifier may be disposed meanwhile).
+    final repo = ref.read(bookingRepositoryProvider);
     final directory = await ref
         .read(groupDirectoryRepositoryProvider)
         .forTeacher(teacherId);
@@ -152,14 +154,15 @@ class TeacherBookingNotifier extends Notifier<TeacherBookingState> {
       return;
     }
     final summaries = (directory as Ok<List<GroupSummary>>).value;
-    final repo = ref.read(bookingRepositoryProvider);
-    final options = <GroupOption>[];
-    for (final summary in summaries) {
-      final info = await repo.group(summary.groupId);
-      if (info is Ok<GroupBookingInfo>) {
-        options.add(GroupOption(summary: summary, info: info.value));
-      }
-    }
+    // Every group at once (in order): a real database answers each slowly.
+    final infos = await Future.wait([
+      for (final summary in summaries) repo.group(summary.groupId),
+    ]);
+    final options = <GroupOption>[
+      for (final (i, summary) in summaries.indexed)
+        if (infos[i] case Ok(:final value))
+          GroupOption(summary: summary, info: value),
+    ];
     if (!ref.mounted) return;
     final previous = state;
     final hasInPerson = options.any((g) => !g.summary.isOnline);
@@ -320,12 +323,12 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
   }
 
   Future<void> _load() async {
-    final info = await ref
-        .read(bookingRepositoryProvider)
-        .group(target.groupId);
-    final names = await ref.read(groupDirectoryRepositoryProvider).summaries([
-      target.groupId,
-    ]);
+    // Read once, before any wait: this notifier can be rebuilt or disposed
+    // while the database answers, and its ref is then no longer usable.
+    final bookings = ref.read(bookingRepositoryProvider);
+    final directory = ref.read(groupDirectoryRepositoryProvider);
+    final info = await bookings.group(target.groupId);
+    final names = await directory.summaries([target.groupId]);
     if (!ref.mounted) return;
     if (info is Ok<GroupBookingInfo> &&
         names is Ok<Map<OfferingId, GroupSummary>>) {
@@ -335,7 +338,11 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
         if (o.period.id == target.periodId) offer = o;
       }
       if (summary != null && offer != null) {
-        final (conflicts, titles) = await _conflicts(offer.period);
+        final (conflicts, titles) = await _conflicts(
+          offer.period,
+          bookings,
+          directory,
+        );
         if (!ref.mounted) return;
         state = BookingReviewReady(
           summary: summary,
@@ -355,8 +362,10 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
   /// The clashes between this period and the student's other live bookings.
   Future<(List<SessionConflict>, Map<BookingId, String>)> _conflicts(
     BookingPeriod period,
+    BookingRepository bookings,
+    GroupDirectoryRepository directory,
   ) async {
-    final mine = await ref.read(bookingRepositoryProvider).mine();
+    final mine = await bookings.mine();
     if (mine is! Ok<List<BookingDetails>>) {
       return (const <SessionConflict>[], const <BookingId, String>{});
     }
@@ -371,7 +380,7 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
       candidate: period.sessions,
       held: [for (final d in live) (d.booking.id, d.sessions)],
     );
-    final names = await ref.read(groupDirectoryRepositoryProvider).summaries([
+    final names = await directory.summaries([
       for (final d in live) d.booking.groupId,
     ]);
     final titles = <BookingId, String>{};
@@ -503,15 +512,14 @@ class BookingDetailNotifier extends Notifier<BookingDetailState> {
   }
 
   Future<void> _load() async {
+    final directory = ref.read(groupDirectoryRepositoryProvider);
     final got = await ref.read(bookingRepositoryProvider).get(id);
     if (!ref.mounted) return;
     switch (got) {
       case Err(:final failure):
         state = BookingDetailFailed(notFound: failure is NotFoundFailure);
       case Ok(:final value):
-        final names = await ref
-            .read(groupDirectoryRepositoryProvider)
-            .summaries([value.booking.groupId]);
+        final names = await directory.summaries([value.booking.groupId]);
         if (!ref.mounted) return;
         state = BookingDetailLoaded(
           details: value,

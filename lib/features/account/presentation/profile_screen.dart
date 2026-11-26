@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
@@ -12,6 +11,7 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/display/display_providers.dart';
 import 'package:thanawia/display/notification_feed.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
@@ -30,6 +30,7 @@ class ProfileScreen extends ConsumerWidget {
     final text = context.appText;
     final summary = ref.watch(studySummaryProvider);
     final demo = ref.watch(demoDataActiveProvider);
+    final notices = ref.watch(bookingNoticesProvider);
     final unread = ref.watch(unreadNotificationsProvider);
     final account = ref.watch(signedInAccountProvider);
 
@@ -175,15 +176,12 @@ class ProfileScreen extends ConsumerWidget {
               row(
                 icon: Icons.admin_panel_settings_outlined,
                 title: 'Center staff console',
-                subtitle:
-                    'Confirm or decline registrations and bookings, move the '
-                    'demo clock',
+                subtitle: notices.staffEntrySubtitle,
                 path: RoutePaths.staffPath,
               ),
               AppCard(
                 child: Text(
-                  'This is a prototype. Teachers, centers, books, prices and '
-                  'seats are fictional and nothing is sent to anyone.',
+                  notices.profileNote,
                   style: text.bodyMedium.copyWith(color: colors.textSecondary),
                 ),
               ),

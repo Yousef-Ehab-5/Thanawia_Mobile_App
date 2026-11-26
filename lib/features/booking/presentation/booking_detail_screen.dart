@@ -186,10 +186,19 @@ class BookingDetailScreen extends ConsumerWidget {
         if (cancelable) ...[
           const SizedBox(height: AppSpacing.s12),
           AppPrimaryButton(
-            label: 'Cancel booking',
+            label: d.view == BookingView.awaiting
+                ? 'Cancel request'
+                : 'Cancel booking',
             expand: true,
             loading: state.busy,
-            onPressed: () => unawaited(notifier.cancel()),
+            onPressed: () => unawaited(
+              _confirmCancel(
+                context,
+                period: p.label,
+                pending: d.view == BookingView.awaiting,
+                onConfirmed: notifier.cancel,
+              ),
+            ),
           ),
         ],
         if (d.view == BookingView.expired ||
@@ -207,4 +216,34 @@ class BookingDetailScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Canceling always asks first and states its effect (R4 §6).
+Future<void> _confirmCancel(
+  BuildContext context, {
+  required String period,
+  required bool pending,
+  required Future<void> Function() onConfirmed,
+}) async {
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(pending ? 'Cancel this request?' : 'Cancel this booking?'),
+      content: Text(
+        'Your place for $period will be released. Fees and refunds are '
+        'handled by the center, not in the app.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(pending ? 'Keep request' : 'Keep booking'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(pending ? 'Cancel request' : 'Cancel booking'),
+        ),
+      ],
+    ),
+  );
+  if (yes ?? false) await onConfirmed();
 }

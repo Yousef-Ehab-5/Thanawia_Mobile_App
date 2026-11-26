@@ -85,6 +85,22 @@ To remove the synthetic data later: `supabase/seed/remove_dev_demo_catalog.sql` 
 
 The race tests need two simultaneous connections and run on the local PostgreSQL only (`supabase/local-postgres/concurrency_test.py`); they are not for the hosted project.
 
+## H. End-to-end registration, booking and Schedule (hosted development project; after G, in order)
+
+**Still no real booking.** Migration 7 adds the registration workflow (versions, corrections, retries, idempotent submission, the server clock used by every expiry check) and recreates the student and center functions with it. Real groups stay closed. Everything below was verified on the local PostgreSQL first (see "Tests run locally" below); none of it has been run on the hosted project.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| H1 | After G1 to G3: run `supabase/migrations/20261126000007_registration_workflow.sql` | "Success. No rows returned" | pending |
+| H2 | Run `supabase/tests/registration_booking_test.sql` again (updated for the new function signatures; rolls back) | notice "registration and booking tests passed" | pending |
+| H3 | Run `supabase/tests/delete_account_test.sql` again (rolls back) | notice "delete account tests passed" | pending |
+| H4 | Optional, development only, **demo centers only**: make your own test account an operator of the fictional demo centers so you can approve in the app's Center staff console. In the SQL editor, replace `YOUR-ACCOUNT-ID` with your id from *Authentication → Users*: `insert into public.role_grants (account_id, role, center_id) select 'YOUR-ACCOUNT-ID', 'center_owner', c.id from public.centers c where c.is_demo;` | "Success. 3 rows" (one per demo center). Never run it for a real center | pending |
+| H5 | Build against the hosted project with the server functions: `flutter run --dart-define-from-file=env/supabase.json --dart-define=BOOKING_SOURCE=server` and sign in with that account | the debug log prints "Registration and booking: database functions (BOOKING_SOURCE=server)."; the banners read "Test: … development database … fictional centers" | pending |
+| H6 | In the app: open a demo teacher → Book a class → a group → a period → Review booking → "Register at … first" → fill in and send → Profile → Prototype tools → Center staff console → Confirm → back to the review → Request this booking → console → Confirm → Schedule tab shows the sessions → open the booking → Cancel booking → confirm | each step as described; after the cancel, the period shows its seats back (for example 10 again) | pending |
+| H7 | Optional: remove your operator grant afterwards: `delete from public.role_grants where account_id = 'YOUR-ACCOUNT-ID' and center_id in (select id from public.centers where is_demo);` | "Success" | pending |
+
+Tests run locally (26 Nov 2026, local PostgreSQL 17.2 + PostgREST 12.2.3 on this computer, **not hosted**): all five SQL test files, the race tests, the shared registration and booking contract against the Supabase repositories (34 tests), the student isolation tests (4), and the emulator journey of H6 against the local database (screenshots in the milestone report).
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - Thanawia-owned **domain** (not bought by Claude); then Resend: add the domain, publish its DNS records, create a sending-only API key, enter the Resend SMTP details in Supabase → SMTP Settings, set the sender (for example `no-reply@<domain>`).

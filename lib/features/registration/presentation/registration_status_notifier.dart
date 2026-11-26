@@ -64,10 +64,9 @@ class RegistrationStatusNotifier extends Notifier<RegistrationStatusState> {
   }
 
   Future<void> _load() async {
+    final directory = ref.read(groupDirectoryRepositoryProvider);
     final result = await ref.read(registrationRepositoryProvider).get(id);
-    final names = await ref
-        .read(groupDirectoryRepositoryProvider)
-        .centerNames();
+    final names = await directory.centerNames();
     if (!ref.mounted) return;
     switch (result) {
       case Err(:final failure):
@@ -127,10 +126,9 @@ class MyRegistrationsNotifier
   }
 
   Future<void> _load() async {
+    final directory = ref.read(groupDirectoryRepositoryProvider);
     final mine = await ref.read(registrationRepositoryProvider).mine();
-    final names = await ref
-        .read(groupDirectoryRepositoryProvider)
-        .centerNames();
+    final names = await directory.centerNames();
     if (!ref.mounted) return;
     switch (mine) {
       case Err():

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/calendar_math.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
@@ -18,6 +17,7 @@ import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/display/proto_format.dart';
 
 /// What the card knows: the center's settings and the student's standing.
@@ -174,6 +174,7 @@ class CenterRegistrationCard extends ConsumerWidget {
     final year = o.policy.year.label;
     final r = o.active ?? o.latest;
     final demo = ref.watch(demoDataActiveProvider);
+    final notices = ref.watch(bookingNoticesProvider);
     final fee = o.policy.fee;
 
     void open(String path) => unawaited(context.push(path));
@@ -286,7 +287,7 @@ class CenterRegistrationCard extends ConsumerWidget {
       ],
       if (demo) ...[
         const SizedBox(height: AppSpacing.s8),
-        Text('Demo: nothing is sent to a real center.', style: text.caption),
+        Text(notices.registrationCaption, style: text.caption),
       ],
       const SizedBox(height: AppSpacing.s12),
       AppPrimaryButton(

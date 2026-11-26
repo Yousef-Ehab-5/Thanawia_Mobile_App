@@ -173,11 +173,11 @@ class ExploreNotifier extends Notifier<ExploreState> {
   Future<Result<ExploreReference>> _fetchReference() async {
     final listings = ref.read(listingsRepositoryProvider);
     final formatters = ref.read(displayFormattersProvider);
-    final subjects = await listings.subjects();
-    final grades = await listings.grades();
     // The same area list as onboarding and Home (S3-18): the bundled study
     // catalog's, never the listings' own.
     final Result<List<Area>> areas = Ok(ref.read(studyCatalogProvider).areas);
+    final subjects = await listings.subjects();
+    final grades = await listings.grades();
     if (!ref.mounted) return const Err(UnexpectedFailure('disposed'));
     switch ((subjects, grades, areas)) {
       case (Ok(value: final s), Ok(value: final g), Ok(value: final a)):

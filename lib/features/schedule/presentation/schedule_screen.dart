@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/cairo_time.dart';
 import 'package:thanawia/core/calendar_math.dart';
 import 'package:thanawia/core/route_paths.dart';
@@ -21,6 +20,7 @@ import 'package:thanawia/design_system/widgets/app_bell_button.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/display/notification_feed.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/schedule/presentation/schedule_notifier.dart';
@@ -67,10 +67,8 @@ class ScheduleScreen extends ConsumerWidget {
               ),
               if (state.showDemoBanner) ...[
                 const SizedBox(height: AppSpacing.s8),
-                const AppMessageBanner(
-                  message:
-                      'Demo: bookings, reminders and notifications are '
-                      'simulated. Nothing is sent to a center or your phone.',
+                AppMessageBanner(
+                  message: ref.watch(bookingNoticesProvider).scheduleBanner,
                 ),
               ],
               const SizedBox(height: AppSpacing.s16),

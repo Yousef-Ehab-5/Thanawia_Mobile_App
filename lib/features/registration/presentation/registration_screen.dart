@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide FormField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/models/ids.dart';
@@ -19,6 +18,7 @@ import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/design_system/widgets/app_text_field.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/features/registration/presentation/registration_notifier.dart';
 
 /// Annual registration at a center (R3, prototype): what registration is, the
@@ -137,6 +137,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     RegistrationFlowReady state,
     Registration done,
   ) {
+    final note = ref.watch(demoDataActiveProvider)
+        ? '\n\n${ref.watch(bookingNoticesProvider).registrationSentNote}'
+        : '';
     return AppPage(
       title: 'Registration sent',
       onBack: _back,
@@ -156,8 +159,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         const SizedBox(height: AppSpacing.s8),
         Text(
           '${state.centerName} will review it. You can edit it until then, '
-          'and book classes once it is confirmed.\n\nThis is a demo: nothing '
-          'was sent to a real center.',
+          'and book classes once it is confirmed.$note',
           style: context.appText.bodyMedium.copyWith(
             color: context.appColors.textSecondary,
           ),
@@ -189,6 +191,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     _fill(state.values);
     final policy = state.policy;
     final demo = ref.watch(demoDataActiveProvider);
+    final notices = ref.watch(bookingNoticesProvider);
     final blocked = state.blockedReason;
     final issues = state.issues;
     final v = state.values;
@@ -201,12 +204,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
           subtitle: 'Annual registration · ${policy.year.label}',
         ),
         const SizedBox(height: AppSpacing.s12),
-        if (demo)
-          const AppMessageBanner(
-            message:
-                'Demo: this simulates registration. Nothing is sent to a real '
-                'center and no money is collected.',
-          ),
+        if (demo) AppMessageBanner(message: notices.registrationBanner),
         const SizedBox(height: AppSpacing.s12),
         AppCard(
           child: Column(

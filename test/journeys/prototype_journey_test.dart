@@ -102,6 +102,25 @@ void main() {
     await _go(tester, container, RoutePaths.notificationsPath);
     expect(find.text('Booking confirmed'), findsOneWidget);
     expect(find.text('Registration confirmed'), findsOneWidget);
+
+    // Canceling asks first and states its effect (R4 §6); "Keep" keeps it.
+    await _go(tester, container, RoutePaths.booking(booking.booking.id.value));
+    await _tapText(tester, 'Cancel booking');
+    expect(find.text('Cancel this booking?'), findsOneWidget);
+    expect(
+      find.textContaining('Your place for December 2026 will be released'),
+      findsOneWidget,
+    );
+    await _tapText(tester, 'Keep booking');
+    expect(find.text('Confirmed'), findsWidgets);
+    await _tapText(tester, 'Cancel booking');
+    await tester.tap(find.text('Cancel booking').last);
+    await tester.pumpAndSettle();
+    expect(find.text('This booking was canceled.'), findsOneWidget);
+
+    // The seat is released and the Schedule no longer shows the sessions.
+    await _go(tester, container, '/schedule');
+    expect(find.text('Upcoming sessions'), findsNothing);
   });
 
   testWidgets('a second booking of the same period is refused', (tester) async {

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/booking/booking_rules.dart' show RegistrationGate;
 import 'package:thanawia/data/infrastructure_providers.dart';
@@ -17,6 +16,7 @@ import 'package:thanawia/design_system/widgets/app_chips.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/booking/presentation/booking_notifiers.dart';
 
@@ -65,18 +65,14 @@ class TeacherBookingSection extends ConsumerWidget {
     final state = ref.watch(teacherBookingProvider(request));
     final notifier = ref.read(teacherBookingProvider(request).notifier);
     final demo = ref.watch(demoDataActiveProvider);
+    final notices = ref.watch(bookingNoticesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: AppSpacing.sectionGap),
         const AppSectionHeader(title: 'Book a class'),
         const SizedBox(height: AppSpacing.s8),
-        if (demo)
-          const AppMessageBanner(
-            message:
-                'Demo: bookings here are simulated. Nothing is sent and no '
-                'money is collected.',
-          ),
+        if (demo) AppMessageBanner(message: notices.teacherBanner),
         const SizedBox(height: AppSpacing.s12),
         switch (state) {
           TeacherBookingLoading() => const Padding(

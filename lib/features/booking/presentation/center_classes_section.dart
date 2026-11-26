@@ -48,6 +48,7 @@ class CenterClassesNotifier extends Notifier<AsyncValue<List<CenterClass>>> {
   }
 
   Future<void> _load() async {
+    final repo = ref.read(bookingRepositoryProvider);
     final groups = await ref
         .read(groupDirectoryRepositoryProvider)
         .forCenter(centerId);
@@ -55,10 +56,12 @@ class CenterClassesNotifier extends Notifier<AsyncValue<List<CenterClass>>> {
       if (ref.mounted) state = const AsyncError('failed', StackTrace.empty);
       return;
     }
-    final repo = ref.read(bookingRepositoryProvider);
+    final infos = await Future.wait([
+      for (final g in groups.value) repo.group(g.groupId),
+    ]);
     final out = <CenterClass>[];
-    for (final g in groups.value) {
-      final info = await repo.group(g.groupId);
+    for (final (i, g) in groups.value.indexed) {
+      final info = infos[i];
       PeriodOffer? next;
       if (info is Ok<GroupBookingInfo>) {
         final offers = info.value.offers;

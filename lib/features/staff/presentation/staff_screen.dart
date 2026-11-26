@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/data/models/booking.dart';
 import 'package:thanawia/data/models/registration.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
@@ -14,6 +13,7 @@ import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/booking_notices.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/staff/presentation/staff_notifier.dart';
 
@@ -29,6 +29,7 @@ class StaffScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(staffProvider);
     final notifier = ref.read(staffProvider.notifier);
+    final notices = ref.watch(bookingNoticesProvider);
     void back() {
       if (context.canPop()) {
         context.pop();
@@ -38,7 +39,7 @@ class StaffScreen extends ConsumerWidget {
     }
 
     return AppPage(
-      title: 'Center staff (demo)',
+      title: notices.staffTitle,
       onBack: back,
       children: switch (state) {
         StaffLoading() => const [
@@ -57,7 +58,7 @@ class StaffScreen extends ConsumerWidget {
             onAction: () => unawaited(notifier.retry()),
           ),
         ],
-        StaffLoaded() => _loaded(context, state, notifier),
+        StaffLoaded() => _loaded(context, state, notifier, notices),
       },
     );
   }
@@ -66,21 +67,17 @@ class StaffScreen extends ConsumerWidget {
     BuildContext context,
     StaffLoaded state,
     StaffNotifier notifier,
+    BookingNotices notices,
   ) {
     final c = state.console;
+    final controls = notices.simulatedControls;
     final registrations = c.registrations;
     final bookings = c.bookings;
     return [
-      const AppHeading(
-        'Center staff',
-        subtitle: 'Demo console: decide on the student\'s requests.',
-      ),
+      AppHeading('Center staff', subtitle: notices.staffSubtitle),
       const SizedBox(height: AppSpacing.s12),
-      const AppMessageBanner(
-        message:
-            'This simulates the center side so you can see every status. In '
-            'the real app, staff use their own accounts and the student can '
-            'never see this screen.',
+      AppMessageBanner(
+        message: notices.staffExplainer,
         tone: AppBannerTone.warning,
       ),
       if (state.message != null) ...[
@@ -91,7 +88,7 @@ class StaffScreen extends ConsumerWidget {
         ),
       ],
       const SizedBox(height: AppSpacing.s16),
-      _clockCard(context, c.now, notifier),
+      if (controls) _clockCard(context, c.now, notifier),
       const _H('Registrations'),
       if (registrations.isEmpty) const _Empty('No registrations yet.'),
       for (final r in registrations)
@@ -99,6 +96,7 @@ class StaffScreen extends ConsumerWidget {
           registration: r,
           center: c.centerNames[r.centerId] ?? 'Center',
           notifier: notifier,
+          feeControl: controls,
         ),
       const _H('Booking requests'),
       if (bookings.isEmpty) const _Empty('No booking requests yet.'),
@@ -133,25 +131,27 @@ class StaffScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Fewer seats',
-                  onPressed: row.period.quota > 0
-                      ? () => unawaited(
-                          notifier.setQuota(
-                            row.period.id,
-                            row.period.quota - 1,
-                          ),
-                        )
-                      : null,
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-                IconButton(
-                  tooltip: 'More seats',
-                  onPressed: () => unawaited(
-                    notifier.setQuota(row.period.id, row.period.quota + 1),
+                if (controls) ...[
+                  IconButton(
+                    tooltip: 'Fewer seats',
+                    onPressed: row.period.quota > 0
+                        ? () => unawaited(
+                            notifier.setQuota(
+                              row.period.id,
+                              row.period.quota - 1,
+                            ),
+                          )
+                        : null,
+                    icon: const Icon(Icons.remove_circle_outline),
                   ),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
+                  IconButton(
+                    tooltip: 'More seats',
+                    onPressed: () => unawaited(
+                      notifier.setQuota(row.period.id, row.period.quota + 1),
+                    ),
+                    icon: const Icon(Icons.add_circle_outline),
+                  ),
+                ],
               ],
             ),
           ),
@@ -257,11 +257,16 @@ class _RegistrationCard extends StatelessWidget {
     required this.registration,
     required this.center,
     required this.notifier,
+    required this.feeControl,
   });
 
   final Registration registration;
   final String center;
   final StaffNotifier notifier;
+
+  /// Marking the fee is part of the simulation only (payments are separate
+  /// and out of scope on the server).
+  final bool feeControl;
 
   @override
   Widget build(BuildContext context) {
@@ -344,7 +349,8 @@ class _RegistrationCard extends StatelessWidget {
                       }
                     }()),
                   ),
-                if (r.status == RegistrationStatus.confirmed &&
+                if (feeControl &&
+                    r.status == RegistrationStatus.confirmed &&
                     r.feeStatus == FeeStatus.due)
                   AppTonalButton(
                     label: 'Fee received',
