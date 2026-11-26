@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
@@ -156,6 +159,50 @@ void main() {
     });
   });
 
+  group('overlapping identical reads share one request', () {
+    late _CountingApi api;
+    var student = '00000000-0000-4000-8000-0000000000a1';
+    StudentRecords records() => StudentRecords(
+      rest: PostgrestClient('https://example.test/rest/v1', httpClient: api),
+      clock: const SystemClock(),
+      studentId: () => student,
+    );
+
+    setUp(() => api = _CountingApi());
+
+    test('at the same time: one request, the same answer', () async {
+      final r = records();
+      final answers = await Future.wait([
+        r.myBookingRows(),
+        r.myBookingRows(),
+        r.myBookingRows(),
+      ]);
+      expect(api.requests['bookings'], 1);
+      expect(answers, everyElement(isEmpty));
+      await Future.wait([r.currentPolicy('c1'), r.currentPolicy('c1')]);
+      expect(api.requests['registration_policies'], 1);
+    });
+
+    test(
+      'one after the other: a fresh request each time (nothing kept)',
+      () async {
+        final r = records();
+        await r.myBookingRows();
+        await r.myBookingRows();
+        expect(api.requests['bookings'], 2);
+      },
+    );
+
+    test('another student never shares an answer', () async {
+      final r = records();
+      final first = r.myRegistrations();
+      student = '00000000-0000-4000-8000-0000000000b2';
+      final second = r.myRegistrations();
+      await Future.wait([first, second]);
+      expect(api.requests['registrations'], 2);
+    });
+  });
+
   group('network failures', () {
     // A port nothing listens on: every request fails at the connection.
     SupabaseBookingRepository unreachable() => SupabaseBookingRepository(
@@ -204,4 +251,23 @@ void main() {
       );
     });
   });
+}
+
+/// Answers every table with an empty list after a short delay, counting the
+/// requests per table.
+class _CountingApi extends http.BaseClient {
+  final Map<String, int> requests = {};
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final table = request.url.pathSegments.last;
+    requests[table] = (requests[table] ?? 0) + 1;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return http.StreamedResponse(
+      Stream.value(utf8.encode('[]')),
+      200,
+      request: request,
+      headers: {'content-type': 'application/json; charset=utf-8'},
+    );
+  }
 }

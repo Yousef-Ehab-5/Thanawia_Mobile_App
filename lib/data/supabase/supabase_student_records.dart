@@ -57,14 +57,33 @@ final class StudentRecords {
 
   // ---------------------------------------------------------------- reads
 
-  Future<List<Registration>> myRegistrations({String? centerId}) async {
-    var query = rest
-        .from('registrations')
-        .select('*,registration_versions(version,form,saved_at)')
-        .eq('student_id', requireStudent());
-    if (centerId != null) query = query.eq('center_id', centerId);
-    final rows = await query.order('submitted_at', ascending: true);
-    return [for (final r in rows) registrationFromRow(r)];
+  final Map<String, Future<Object?>> _inFlight = {};
+
+  /// Identical reads that overlap share one request and its answer (a center
+  /// page asks for the same bookings, policy and registrations once per class
+  /// card: measured 30 requests for one page against the hosted project).
+  /// Nothing is kept after the answer arrives, so no read is staler than one
+  /// request; [key] includes the student, so two accounts never share.
+  Future<T> _shared<T>(String key, Future<T> Function() read) {
+    final running = _inFlight[key];
+    if (running != null) return running.then((value) => value as T);
+    final started = read();
+    _inFlight[key] = started;
+    started.whenComplete(() => _inFlight.remove(key)).ignore();
+    return started;
+  }
+
+  Future<List<Registration>> myRegistrations({String? centerId}) {
+    final student = requireStudent();
+    return _shared('registrations:$student:${centerId ?? '*'}', () async {
+      var query = rest
+          .from('registrations')
+          .select('*,registration_versions(version,form,saved_at)')
+          .eq('student_id', student);
+      if (centerId != null) query = query.eq('center_id', centerId);
+      final rows = await query.order('submitted_at', ascending: true);
+      return [for (final r in rows) registrationFromRow(r)];
+    });
   }
 
   Future<Registration> registration(String id) async {
@@ -79,13 +98,15 @@ final class StudentRecords {
 
   /// The policies of [centerIds], with their academic years.
   Future<List<RegistrationPolicy>> policies(Iterable<String> centerIds) async {
-    final ids = centerIds.toSet().toList();
+    final ids = centerIds.toSet().toList()..sort();
     if (ids.isEmpty) return const [];
-    final rows = await rest
-        .from('registration_policies')
-        .select('*,academic_years(id,label,starts_on,ends_on)')
-        .inFilter('center_id', ids);
-    return [for (final r in rows) policyFromRow(r)];
+    return _shared('policies:${ids.join(',')}', () async {
+      final rows = await rest
+          .from('registration_policies')
+          .select('*,academic_years(id,label,starts_on,ends_on)')
+          .inFilter('center_id', ids);
+      return [for (final r in rows) policyFromRow(r)];
+    });
   }
 
   /// The policy of [centerId] whose academic year contains today, if any.
@@ -107,16 +128,19 @@ final class StudentRecords {
 
   /// The student's bookings with their periods and each period's group and
   /// center.
-  Future<List<BookingRow>> myBookingRows() async {
-    final rows = await rest
-        .from('bookings')
-        .select(
-          '*,booking_periods($_periodColumns,'
-          'offerings(id,branch_id,branches(center_id)))',
-        )
-        .eq('student_id', requireStudent())
-        .order('requested_at', ascending: true);
-    return [for (final r in rows) BookingRow.from(r)];
+  Future<List<BookingRow>> myBookingRows() {
+    final student = requireStudent();
+    return _shared('bookings:$student', () async {
+      final rows = await rest
+          .from('bookings')
+          .select(
+            '*,booking_periods($_periodColumns,'
+            'offerings(id,branch_id,branches(center_id)))',
+          )
+          .eq('student_id', student)
+          .order('requested_at', ascending: true);
+      return [for (final r in rows) BookingRow.from(r)];
+    });
   }
 
   Future<List<BookingPeriod>> periodsOf(String offeringId) async {
