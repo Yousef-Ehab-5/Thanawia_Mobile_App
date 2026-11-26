@@ -40,6 +40,21 @@ is loaded. The Dart test `test/data/catalog/catalog_rows_test.dart` decodes it, 
 app's mapping is checked against **real PostgreSQL output** (dates as text, times as
 `HH:MM:SS`, embedded grades and slots), not against my idea of it.
 
+## The race tests (overbooking, double submission)
+
+```
+python supabase/local-postgres/concurrency_test.py            # 12 students race for 3 seats, retry storms, double registration
+python supabase/local-postgres/concurrency_test.py --no-lock  # control: same race without the period lock; must overbook
+```
+
+Each simulated student is its own database connection, started at the same instant.
+The control run proves the test can see overbooking; it rebuilds the test database
+afterwards.
+
+If Windows blocks the compiled Postgres driver ("An Application Control policy has
+blocked this file"), use its pure-Python mode with the PostgreSQL `libpq.dll`:
+`set PSYCOPG_IMPL=python` and put the PostgreSQL `bin` folder on `PATH`.
+
 ## Seeing the app read the catalog from it (optional)
 
 PostgREST (the database REST layer Supabase uses) can serve this database to the app:

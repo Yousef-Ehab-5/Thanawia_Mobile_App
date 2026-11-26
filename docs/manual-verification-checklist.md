@@ -73,6 +73,18 @@ Do these in order when you want the app to read the catalog from the hosted proj
 
 To remove the synthetic data later: `supabase/seed/remove_dev_demo_catalog.sql` (deletes only `is_demo` rows). Undo the whole migration (development only, destructive): `supabase/rollbacks/20261125000005_rollback.sql`.
 
+## G. Registration and booking on the server (hosted development project; SQL editor, in order)
+
+**Nothing here enables a real booking.** Real (non-demo) groups stay closed until a written center agreement exists and D1 is decided; the migration enforces that.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| G1 | After section F: run `supabase/migrations/20261126000006_registration_booking.sql` | "Success. No rows returned" | pending |
+| G2 | Run `supabase/tests/registration_booking_test.sql` and `supabase/tests/delete_account_test.sql` again (both roll back) | notices "registration and booking tests passed" and "delete account tests passed" | pending |
+| G3 | Optional, development only: run `supabase/seed/dev_demo_booking.sql` (demo policies, demo group settings, one demo period per in-person demo group for next month; safe to repeat) | "Success"; *Table Editor → booking_periods* shows demo periods | pending |
+
+The race tests need two simultaneous connections and run on the local PostgreSQL only (`supabase/local-postgres/concurrency_test.py`); they are not for the hosted project.
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - Thanawia-owned **domain** (not bought by Claude); then Resend: add the domain, publish its DNS records, create a sending-only API key, enter the Resend SMTP details in Supabase → SMTP Settings, set the sender (for example `no-reply@<domain>`).

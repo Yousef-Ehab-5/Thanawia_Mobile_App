@@ -123,6 +123,10 @@ final class DemoStaffRepository implements StaffRepository {
               'The hold expired, so this request can\'t be confirmed.',
             ConfirmRefusal.notPending => 'This request is no longer pending.',
             ConfirmRefusal.notFound => 'Request not found.',
+            ConfirmRefusal.noSeats =>
+              'No seat is left in this period, so it can\'t be confirmed.',
+            ConfirmRefusal.reasonRequired =>
+              'Give the student a reason for the rejection.',
           },
         ),
       });

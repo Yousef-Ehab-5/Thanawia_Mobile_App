@@ -97,7 +97,19 @@ enum RegistrationGate {
 }
 
 /// Why staff cannot confirm a booking.
-enum ConfirmRefusal { notPending, expired, registrationNotConfirmed, notFound }
+enum ConfirmRefusal {
+  notPending,
+  expired,
+  registrationNotConfirmed,
+  notFound,
+
+  /// The seat re-check at confirmation failed (the quota was lowered or filled
+  /// since the request): the server's last line against overbooking.
+  noSeats,
+
+  /// A rejection needs a reason for the student.
+  reasonRequired,
+}
 
 /// The result of a staff decision on a booking.
 sealed class BookingDecision with ValueEquality {

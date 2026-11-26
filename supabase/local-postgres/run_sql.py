@@ -126,9 +126,10 @@ def main():
         return
     if cmd == "all":
         conn, ok = reset()
-        seed = os.path.join(ROOT, "supabase/seed/dev_demo_catalog.sql")
-        if os.path.exists(seed):
-            ok = run_file(conn, seed) and ok
+        for name in ("dev_demo_catalog.sql", "dev_demo_booking.sql"):
+            seed = os.path.join(ROOT, "supabase/seed", name)
+            if os.path.exists(seed):
+                ok = run_file(conn, seed) and ok
         for path in sorted(glob.glob(os.path.join(ROOT, "supabase/tests/*.sql"))):
             ok = run_file(conn, path) and ok
         print("ALL OK" if ok else "SOME FAILED")
