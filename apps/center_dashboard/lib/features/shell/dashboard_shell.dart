@@ -9,11 +9,13 @@ import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/features/bookings/booking_requests_page.dart';
+import 'package:thanawia_center_dashboard/features/branches/branches_page.dart';
 import 'package:thanawia_center_dashboard/features/classes/classes_page.dart';
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/overview/overview_page.dart';
 import 'package:thanawia_center_dashboard/features/registrations/registrations_page.dart';
+import 'package:thanawia_center_dashboard/features/schedule/schedule_page.dart';
 import 'package:thanawia_center_dashboard/ui/brand_mark.dart';
 import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
 
@@ -27,7 +29,13 @@ enum DashboardSection {
     Icons.assignment_ind_outlined,
     Icons.assignment_ind,
   ),
-  classes('Classes and groups', Icons.groups_outlined, Icons.groups);
+  branches(
+    'Branches',
+    Icons.store_mall_directory_outlined,
+    Icons.store_mall_directory,
+  ),
+  classes('Classes and groups', Icons.groups_outlined, Icons.groups),
+  schedule('Schedule', Icons.calendar_month_outlined, Icons.calendar_month);
 
   const DashboardSection(this.label, this.icon, this.selectedIcon);
 
@@ -48,7 +56,8 @@ class DashboardSectionNotifier extends Notifier<DashboardSection> {
   void open(DashboardSection section) => state = section;
 }
 
-/// Desktop: an extended sidebar. Tablet: a compact rail. Phone: a bottom bar.
+/// Desktop: an extended sidebar. Tablet: a compact rail. Phone: a drawer
+/// (too many sections for a bottom bar).
 class DashboardShell extends ConsumerWidget {
   const DashboardShell({required this.centers, super.key});
 
@@ -79,15 +88,21 @@ class DashboardShell extends ConsumerWidget {
         .read(dashboardSectionProvider.notifier)
         .open(DashboardSection.values[i]);
 
+    final phone = width < medium;
     final page = Column(
       children: [
-        _TopBar(centers: centers, center: center, section: section),
+        _TopBar(
+          centers: centers,
+          center: center,
+          section: section,
+          menu: phone,
+        ),
         const Divider(height: 1),
         Expanded(child: content),
       ],
     );
 
-    if (width >= medium) {
+    if (!phone) {
       return Scaffold(
         backgroundColor: context.appColors.surfaceMuted,
         body: Row(
@@ -134,18 +149,25 @@ class DashboardShell extends ConsumerWidget {
     return Scaffold(
       backgroundColor: context.appColors.surfaceMuted,
       body: SafeArea(child: page),
-      bottomNavigationBar: NavigationBar(
+      drawer: NavigationDrawer(
         selectedIndex: section.index,
-        onDestinationSelected: open,
-        destinations: [
+        onDestinationSelected: (i) {
+          open(i);
+          Navigator.of(context).pop();
+        },
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(AppSpacing.s24),
+            child: BrandMark(subtitle: 'Center Dashboard'),
+          ),
           for (final s in DashboardSection.values)
-            NavigationDestination(
+            NavigationDrawerDestination(
               icon: _Badged(count: badges[s] ?? 0, child: Icon(s.icon)),
               selectedIcon: _Badged(
                 count: badges[s] ?? 0,
                 child: Icon(s.selectedIcon),
               ),
-              label: s.label,
+              label: Text(s.label),
             ),
         ],
       ),
@@ -169,11 +191,15 @@ class _TopBar extends ConsumerWidget {
     required this.centers,
     required this.center,
     required this.section,
+    required this.menu,
   });
 
   final List<CenterAccess> centers;
   final CenterAccess center;
   final DashboardSection section;
+
+  /// Phone: a button that opens the sections drawer.
+  final bool menu;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -195,21 +221,37 @@ class _TopBar extends ConsumerWidget {
           runSpacing: AppSpacing.s8,
           spacing: AppSpacing.s16,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(section.label, style: context.appText.titleLarge),
-                ),
-                if (centers.length == 1)
-                  Text(
-                    '${center.centerName} · ${center.roleLabel}',
-                    style: context.appText.caption.copyWith(
-                      color: context.appColors.textSecondary,
-                    ),
+                if (menu)
+                  IconButton(
+                    tooltip: 'Sections',
+                    icon: const Icon(Icons.menu),
+                    onPressed: () => Scaffold.of(context).openDrawer(),
                   ),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          section.label,
+                          style: context.appText.titleLarge,
+                        ),
+                      ),
+                      if (centers.length == 1)
+                        Text(
+                          '${center.centerName} · ${center.roleLabel}',
+                          style: context.appText.caption.copyWith(
+                            color: context.appColors.textSecondary,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
             // Wraps on a phone instead of running off the screen.
@@ -292,10 +334,12 @@ class _SectionBody extends ConsumerWidget {
         DashboardSection.registrations => RegistrationsPage(
           view: CenterView.of(value, center.centerId),
         ),
+        DashboardSection.branches => BranchesPage(centerId: center.centerId),
         DashboardSection.classes => ClassesPage(
           centerId: center.centerId,
           view: CenterView.of(value, center.centerId),
         ),
+        DashboardSection.schedule => SchedulePage(centerId: center.centerId),
       },
       AsyncError(:final error) => CenteredPanel(
         child: AppStateView(

@@ -53,6 +53,17 @@ final class _FakeManagement implements CenterManagementRepository {
 
   final List<ManagedClass> classes;
   final calls = <String>[];
+  final branches = <BranchRow>[
+    const BranchRow(
+      id: 'branch-1',
+      name: 'Main branch',
+      areaId: 'area-1',
+      address: '1 Test Street',
+      openingInformation: null,
+      status: 'published',
+    ),
+  ];
+  final changes = <SessionChange>[];
 
   /// Seats taken in each period (confirmed bookings and live holds).
   final used = <String, int>{};
@@ -95,7 +106,8 @@ final class _FakeManagement implements CenterManagementRepository {
       grades: const [Option('sec-3', 'Secondary 3')],
       areas: const [Option('area-1', 'Test area')],
       classes: List.of(classes),
-      branchDetails: const [],
+      branchDetails: List.of(branches),
+      changes: List.of(changes),
     ),
   );
 
@@ -198,6 +210,19 @@ final class _FakeManagement implements CenterManagementRepository {
     required String reason,
   }) async {
     calls.add('session:${newDate == null ? 'cancel' : 'move'}:$reason');
+    changes.insert(
+      0,
+      SessionChange(
+        periodId: periodId,
+        oldDate: oldDate,
+        oldStart: oldStart.substring(0, 5),
+        newDate: newDate,
+        newStart: newStart,
+        newEnd: newEnd,
+        reason: reason,
+        changedAt: DateTime.utc(2026, 11, 27, 10),
+      ),
+    );
     return const ManageResult(true, 'Saved.');
   }
 
@@ -210,7 +235,32 @@ final class _FakeManagement implements CenterManagementRepository {
     String? address,
     String? openingInformation,
     required String status,
-  }) async => const ManageResult(true, 'Saved.');
+  }) async {
+    calls.add('branch:$name:$status');
+    if (branchId != null &&
+        status != 'published' &&
+        classes.any((c) => c.branchId == branchId && c.status == 'published')) {
+      return ManageResult(
+        false,
+        manageMessage({'reason': 'branch_has_classes'}),
+      );
+    }
+    final row = BranchRow(
+      id: branchId ?? 'branch-${branches.length + 1}',
+      name: name,
+      areaId: areaId,
+      address: address,
+      openingInformation: openingInformation,
+      status: status,
+    );
+    final i = branches.indexWhere((b) => b.id == branchId);
+    if (i < 0) {
+      branches.add(row);
+    } else {
+      branches[i] = row;
+    }
+    return const ManageResult(true, 'Saved.');
+  }
 }
 
 ManagedClass _class({
@@ -252,7 +302,11 @@ final _period = PeriodRow(
   ],
 );
 
-Future<void> _start(WidgetTester tester, _FakeManagement fake) async {
+Future<void> _start(
+  WidgetTester tester,
+  _FakeManagement fake, {
+  DashboardSection section = DashboardSection.classes,
+}) async {
   tester.view.physicalSize = const Size(1400, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -276,9 +330,7 @@ Future<void> _start(WidgetTester tester, _FakeManagement fake) async {
     ),
   );
   await tester.pumpAndSettle();
-  container
-      .read(dashboardSectionProvider.notifier)
-      .open(DashboardSection.classes);
+  container.read(dashboardSectionProvider.notifier).open(section);
   await tester.pumpAndSettle();
 }
 
@@ -399,5 +451,110 @@ void main() {
     await tester.tap(find.byType(FilledButton).last);
     await tester.pumpAndSettle();
     expect(fake.calls, ['session:cancel:Teacher is ill']);
+  });
+
+  group('Branches', () {
+    testWidgets('a new branch starts as a draft', (tester) async {
+      final fake = _FakeManagement([]);
+      await _start(tester, fake, section: DashboardSection.branches);
+      expect(find.text('Main branch'), findsOneWidget);
+
+      await tester.tap(find.text('New branch'));
+      await tester.pumpAndSettle();
+      // The name and area are required.
+      await tester.tap(find.text('Save branch'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Write the branch name and choose its area.'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Branch name'),
+        'Second branch',
+      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Test area').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save branch'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, ['branch:Second branch:draft']);
+      expect(find.text('Second branch'), findsOneWidget);
+      expect(find.text('Draft'), findsOneWidget);
+    });
+
+    testWidgets('a branch with listed classes is not archived', (tester) async {
+      final fake = _FakeManagement([
+        _class(
+          status: 'published',
+          times: const [WeeklyTime('sunday', '18:00', '20:00')],
+        ),
+      ]);
+      await _start(tester, fake, section: DashboardSection.branches);
+      expect(find.text('1 listed of 1'), findsOneWidget);
+      await tester.tap(find.text('Archive'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Archive or move the listed classes of this branch first.'),
+        findsOneWidget,
+      );
+      expect(fake.branches.single.status, 'published');
+    });
+  });
+
+  group('Schedule', () {
+    testWidgets('shows the week and records a lecture change', (tester) async {
+      // Today is Friday 27 Nov 2026 (Cairo); the week starts Saturday 21 Nov.
+      final period = PeriodRow(
+        id: 'period-1',
+        label: 'Late November',
+        kind: 'month',
+        startsOn: DateTime(2026, 11, 22),
+        endsOn: DateTime(2026, 12, 6),
+        opensOn: DateTime(2026, 11, 15),
+        pricePiasters: 80000,
+        quota: 10,
+        bookingsOpen: true,
+        sessions: [
+          (DateTime(2026, 11, 22), '18:00', '20:00'),
+          (DateTime(2026, 11, 29), '18:00', '20:00'),
+          (DateTime(2026, 12, 6), '18:00', '20:00'),
+        ],
+      );
+      final fake = _FakeManagement([
+        // Archived, but its booked students still attend.
+        _class(status: 'unlisted', periods: [period]),
+      ]);
+      await _start(tester, fake, section: DashboardSection.schedule);
+      expect(find.text('21 Nov 2026 to 27 Nov 2026'), findsOneWidget);
+      expect(find.text('Sunday, 22 Nov 2026'), findsOneWidget);
+      // A past lecture cannot be changed.
+      expect(find.text('Change'), findsNothing);
+
+      await tester.tap(find.byTooltip('Next week'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sunday, 29 Nov 2026'), findsOneWidget);
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      // Moving needs valid times.
+      await tester.enterText(find.widgetWithText(TextField, 'Starts'), '9');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Reason for the students'),
+        'Hall maintenance',
+      );
+      await tester.tap(find.text('Move lecture'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Use 24-hour times'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Starts'), '16:00');
+      await tester.enterText(find.widgetWithText(TextField, 'Ends'), '18:00');
+      await tester.tap(find.text('Move lecture'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, ['session:move:Hall maintenance']);
+      expect(find.text('Recent changes'), findsOneWidget);
+      expect(
+        find.textContaining('Moved 29 Nov 2026, 18:00 to 29 Nov 2026, 16:00'),
+        findsOneWidget,
+      );
+    });
   });
 }

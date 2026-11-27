@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
@@ -188,7 +189,8 @@ class _ClassCard extends ConsumerWidget {
       'unlisted' => ('Archived', AppBadgeTone.neutral),
       _ => ('Draft', AppBadgeTone.warning),
     };
-    final today = ref.read(clockProvider).now().toLocal();
+    final cairo = ref.read(clockProvider).today();
+    final today = DateTime(cairo.year, cairo.month, cairo.day);
     Future<void> change(
       Future<ManageResult> Function(CenterManagementRepository) run,
       String done,

@@ -18,6 +18,8 @@ const weekDays = [
   'friday',
 ];
 
+final _hhmm = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
+
 String dayLabel(String day) => day[0].toUpperCase() + day.substring(1);
 
 String formatDate(DateTime d) {
@@ -709,6 +711,16 @@ class _SessionDialogState extends State<_SessionDialog> {
   void _save() {
     if (reason.text.trim().isEmpty) {
       setState(() => error = 'Write the reason students will see.');
+      return;
+    }
+    final s = start.text.trim();
+    final e = end.text.trim();
+    if (!cancel &&
+        (!_hhmm.hasMatch(s) || !_hhmm.hasMatch(e) || e.compareTo(s) <= 0)) {
+      setState(
+        () => error =
+            'Use 24-hour times like 18:00, and end the lecture after it starts.',
+      );
       return;
     }
     Navigator.of(context).pop((

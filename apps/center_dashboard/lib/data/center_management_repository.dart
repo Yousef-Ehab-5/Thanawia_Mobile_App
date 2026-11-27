@@ -110,6 +110,63 @@ final class ManagedClass with ValueEquality {
   List<Object?> get props => [id, status, times, periods, bookingsEnabled];
 }
 
+final class BranchRow with ValueEquality {
+  const BranchRow({
+    required this.id,
+    required this.name,
+    required this.areaId,
+    required this.address,
+    required this.openingInformation,
+    required this.status,
+  });
+
+  final String id;
+  final String name;
+  final String areaId;
+  final String? address;
+  final String? openingInformation;
+
+  /// `draft`, `published` (shown to students) or `unlisted` (archived).
+  final String status;
+
+  @override
+  List<Object?> get props => [
+    id,
+    name,
+    areaId,
+    address,
+    openingInformation,
+    status,
+  ];
+}
+
+/// A lecture a center moved or canceled (newDate null), with the reason the
+/// booked students see.
+final class SessionChange with ValueEquality {
+  const SessionChange({
+    required this.periodId,
+    required this.oldDate,
+    required this.oldStart,
+    required this.newDate,
+    required this.newStart,
+    required this.newEnd,
+    required this.reason,
+    required this.changedAt,
+  });
+
+  final String periodId;
+  final DateTime oldDate;
+  final String oldStart;
+  final DateTime? newDate;
+  final String? newStart;
+  final String? newEnd;
+  final String reason;
+  final DateTime changedAt;
+
+  @override
+  List<Object?> get props => [periodId, oldDate, oldStart, newDate, changedAt];
+}
+
 final class CenterSetup with ValueEquality {
   const CenterSetup({
     required this.branches,
@@ -119,6 +176,7 @@ final class CenterSetup with ValueEquality {
     required this.areas,
     required this.classes,
     required this.branchDetails,
+    this.changes = const [],
   });
 
   final List<Option> branches;
@@ -128,11 +186,20 @@ final class CenterSetup with ValueEquality {
   final List<Option> areas;
   final List<ManagedClass> classes;
 
-  /// Each branch row as stored (for the Branches page).
-  final List<Map<String, dynamic>> branchDetails;
+  /// Each branch with its address and status (for the Branches page).
+  final List<BranchRow> branchDetails;
+
+  /// Lectures moved or canceled, newest first.
+  final List<SessionChange> changes;
 
   @override
-  List<Object?> get props => [branches, teachers, classes, branchDetails];
+  List<Object?> get props => [
+    branches,
+    teachers,
+    classes,
+    branchDetails,
+    changes,
+  ];
 }
 
 /// What a change did: saved, or the server's reason in plain words.
@@ -316,6 +383,22 @@ final class SupabaseCenterManagementRepository
             .eq('branches.center_id', centerId)
             .order('created_at'),
       ).wait;
+      final periodIds = [
+        for (final o in classes)
+          for (final p in o['booking_periods'] as List<dynamic>)
+            (p as Map<String, dynamic>)['id'] as String,
+      ];
+      final changes = periodIds.isEmpty
+          ? const <Map<String, dynamic>>[]
+          : await _client
+                .from('session_changes')
+                .select(
+                  'period_id,old_date,old_start,new_date,new_start,new_end,'
+                  'reason,changed_at',
+                )
+                .inFilter('period_id', periodIds)
+                .order('changed_at', ascending: false)
+                .limit(200);
       Option opt(Map<String, dynamic> r) =>
           Option(r['id'] as String, r['name'] as String);
       const days = [
@@ -330,7 +413,36 @@ final class SupabaseCenterManagementRepository
       return Ok(
         CenterSetup(
           branches: [for (final b in branches) opt(b)],
-          branchDetails: [for (final b in branches) b],
+          branchDetails: [
+            for (final b in branches)
+              BranchRow(
+                id: b['id'] as String,
+                name: b['name'] as String,
+                areaId: b['area_id'] as String,
+                address: b['address'] as String?,
+                openingInformation: b['opening_information'] as String?,
+                status: b['status'] as String,
+              ),
+          ],
+          changes: [
+            for (final c in changes)
+              SessionChange(
+                periodId: c['period_id'] as String,
+                oldDate: DateTime.parse(c['old_date'] as String),
+                oldStart: _hm(c['old_start'] as String),
+                newDate: c['new_date'] == null
+                    ? null
+                    : DateTime.parse(c['new_date'] as String),
+                newStart: c['new_start'] == null
+                    ? null
+                    : _hm(c['new_start'] as String),
+                newEnd: c['new_end'] == null
+                    ? null
+                    : _hm(c['new_end'] as String),
+                reason: c['reason'] as String? ?? '',
+                changedAt: DateTime.parse(c['changed_at'] as String),
+              ),
+          ],
           teachers: [
             for (final t in teachers)
               Option(
