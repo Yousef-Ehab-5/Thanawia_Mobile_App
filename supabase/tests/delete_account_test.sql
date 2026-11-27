@@ -128,7 +128,8 @@ begin
              'role_grants.granted_by',
              'registrations.decided_by',
              'bookings.decided_by',
-             'retry_requests.decided_by'))
+             'retry_requests.decided_by',
+             'audit_log.actor'))
      );
   if n <> 0 then
     raise exception 'a table references auth.users without on delete cascade';
