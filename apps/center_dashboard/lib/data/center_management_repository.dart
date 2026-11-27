@@ -1,0 +1,543 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/core/value_equality.dart';
+import 'package:thanawia/data/listings/supabase_listings_repository.dart'
+    show catalogFailure;
+
+// The center's own setup (branches, assigned teachers, classes with their
+// grades, weekly times, booking settings and periods) and the server
+// functions that change it (migration 9). Reads go through RLS (members read
+// their drafts too); every change is a function call that checks the center
+// again on the server.
+
+final class Option with ValueEquality {
+  const Option(this.id, this.name);
+  final String id;
+  final String name;
+  @override
+  List<Object?> get props => [id, name];
+}
+
+final class WeeklyTime with ValueEquality {
+  const WeeklyTime(this.day, this.start, this.end);
+
+  /// `sunday` ... `saturday`.
+  final String day;
+
+  /// `HH:MM`, Africa/Cairo wall-clock time.
+  final String start;
+  final String end;
+
+  Map<String, String> toJson() => {'day': day, 'start': start, 'end': end};
+
+  @override
+  List<Object?> get props => [day, start, end];
+}
+
+final class PeriodRow with ValueEquality {
+  const PeriodRow({
+    required this.id,
+    required this.label,
+    required this.kind,
+    required this.startsOn,
+    required this.endsOn,
+    required this.opensOn,
+    required this.pricePiasters,
+    required this.quota,
+    required this.bookingsOpen,
+    required this.sessions,
+  });
+
+  final String id;
+  final String label;
+  final String kind;
+  final DateTime startsOn;
+  final DateTime endsOn;
+  final DateTime opensOn;
+  final int pricePiasters;
+  final int quota;
+  final bool bookingsOpen;
+
+  /// (date, start, end) of each lecture, in order.
+  final List<(DateTime, String, String)> sessions;
+
+  @override
+  List<Object?> get props => [id, label, quota, bookingsOpen, sessions.length];
+}
+
+final class ManagedClass with ValueEquality {
+  const ManagedClass({
+    required this.id,
+    required this.teacherId,
+    required this.teacherName,
+    required this.subjectId,
+    required this.subjectName,
+    required this.branchId,
+    required this.branchName,
+    required this.groupLabel,
+    required this.status,
+    required this.pricePiasters,
+    required this.priceUnit,
+    required this.gradeIds,
+    required this.times,
+    required this.bookingsEnabled,
+    required this.periods,
+  });
+
+  final String id;
+  final String teacherId;
+  final String teacherName;
+  final String subjectId;
+  final String subjectName;
+  final String branchId;
+  final String branchName;
+  final String? groupLabel;
+
+  /// `draft`, `published` (listed for students) or `unlisted` (archived).
+  final String status;
+  final int? pricePiasters;
+  final String? priceUnit;
+  final List<String> gradeIds;
+  final List<WeeklyTime> times;
+  final bool bookingsEnabled;
+  final List<PeriodRow> periods;
+
+  String get title =>
+      '$subjectName · $teacherName${groupLabel == null ? '' : ' · $groupLabel'}';
+
+  @override
+  List<Object?> get props => [id, status, times, periods, bookingsEnabled];
+}
+
+final class CenterSetup with ValueEquality {
+  const CenterSetup({
+    required this.branches,
+    required this.teachers,
+    required this.subjects,
+    required this.grades,
+    required this.areas,
+    required this.classes,
+    required this.branchDetails,
+  });
+
+  final List<Option> branches;
+  final List<Option> teachers;
+  final List<Option> subjects;
+  final List<Option> grades;
+  final List<Option> areas;
+  final List<ManagedClass> classes;
+
+  /// Each branch row as stored (for the Branches page).
+  final List<Map<String, dynamic>> branchDetails;
+
+  @override
+  List<Object?> get props => [branches, teachers, classes, branchDetails];
+}
+
+/// What a change did: saved, or the server's reason in plain words.
+final class ManageResult with ValueEquality {
+  const ManageResult(this.ok, this.message, {this.id});
+
+  final bool ok;
+  final String message;
+  final String? id;
+
+  @override
+  List<Object?> get props => [ok, message, id];
+}
+
+/// The English sentence for each answer of the center functions.
+String manageMessage(Map<String, dynamic> answer) {
+  final reason = answer['reason'] as String?;
+  return switch (reason) {
+    null => 'Saved.',
+    'not_found' => 'This record is not available to your center.',
+    'invalid_branch' => 'Choose one of your center\'s branches.',
+    'teacher_not_assigned' => 'This teacher is not assigned to your center.',
+    'invalid_subject' => 'Choose a subject.',
+    'invalid_grades' => 'Choose at least one grade.',
+    'invalid_price' => 'Enter a valid price and unit.',
+    'invalid_label' => 'The group name is too long (60 characters at most).',
+    'invalid_status' => 'That status is not allowed.',
+    'grades_missing' => 'Add the grades before listing the class.',
+    'times_missing' => 'Add the weekly lecture times first.',
+    'price_missing' => 'Add a price before listing the class.',
+    'invalid_times' =>
+      'Check the days and times: each lecture must end after it starts.',
+    'times_overlap' => 'Two lecture times of this class overlap.',
+    'teacher_busy' =>
+      'The teacher already teaches at that time in another class '
+          '(${answer['day']}, ${answer['start']}).',
+    'agreement_required' =>
+      'Bookings for this group open only after a written center agreement '
+          'with Thanawia.',
+    'invalid_dates' =>
+      'Check the dates: the period must end on or after its first day, open '
+          'before it starts, and not end in the past.',
+    'invalid_quota' => 'Enter a seat quota between 0 and 1000.',
+    'quota_below_used' =>
+      'The quota cannot be lower than the seats already taken '
+          '(${answer['used']}).',
+    'no_sessions' => 'No weekly lecture falls between these dates.',
+    'dates_fixed' =>
+      'The first and last day cannot change once sessions exist; move single '
+          'sessions instead.',
+    'reason_required' => 'Write a reason the students will see.',
+    'session_past' => 'Past lectures cannot be changed.',
+    'session_exists' => 'There is already a lecture at that date and time.',
+    'branch_has_classes' =>
+      'Archive or move the listed classes of this branch first.',
+    'invalid_policy' => 'Check the registration policy values.',
+    final other => 'The server refused this change ($other).',
+  };
+}
+
+abstract interface class CenterManagementRepository {
+  Future<Result<CenterSetup>> setup(String centerId);
+
+  Future<ManageResult> saveClass({
+    required String centerId,
+    String? classId,
+    required String teacherId,
+    required String branchId,
+    required String subjectId,
+    String? groupLabel,
+    int? pricePiasters,
+    String? priceUnit,
+    required List<String> gradeIds,
+  });
+  Future<ManageResult> setClassStatus(String classId, String status);
+  Future<ManageResult> setTimes(String classId, List<WeeklyTime> times);
+  Future<ManageResult> setBookingSettings(
+    String classId, {
+    required bool enabled,
+  });
+  Future<ManageResult> savePeriod({
+    required String classId,
+    String? periodId,
+    required String label,
+    required String kind,
+    required DateTime startsOn,
+    required DateTime endsOn,
+    required DateTime opensOn,
+    required int pricePiasters,
+    required int quota,
+    required bool bookingsOpen,
+  });
+  Future<ManageResult> rescheduleSession({
+    required String periodId,
+    required DateTime oldDate,
+    required String oldStart,
+    DateTime? newDate,
+    String? newStart,
+    String? newEnd,
+    required String reason,
+  });
+  Future<ManageResult> saveBranch({
+    required String centerId,
+    String? branchId,
+    required String name,
+    required String areaId,
+    String? address,
+    String? openingInformation,
+    required String status,
+  });
+}
+
+String _date(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}'
+    '-${d.day.toString().padLeft(2, '0')}';
+
+String _hm(String time) => time.length >= 5 ? time.substring(0, 5) : time;
+
+final class SupabaseCenterManagementRepository
+    implements CenterManagementRepository {
+  SupabaseCenterManagementRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<ManageResult> _call(
+    String fn,
+    Map<String, dynamic> params, {
+    String? idKey,
+  }) async {
+    try {
+      final answer = await _client.rpc<Map<String, dynamic>>(
+        fn,
+        params: params,
+      );
+      final ok = answer['outcome'] != null;
+      return ManageResult(
+        ok,
+        ok ? 'Saved.' : manageMessage(answer),
+        id: idKey == null ? null : answer[idKey] as String?,
+      );
+    } on Object catch (e) {
+      final failure = catalogFailure(e);
+      return ManageResult(
+        false,
+        failure is OfflineFailure
+            ? 'You\'re offline. Nothing was changed.'
+            : 'Something went wrong. Nothing was changed.',
+      );
+    }
+  }
+
+  @override
+  Future<Result<CenterSetup>> setup(String centerId) async {
+    try {
+      final (branches, teachers, subjects, grades, areas, classes) = await (
+        _client
+            .from('branches')
+            .select()
+            .eq('center_id', centerId)
+            .order('sort_order'),
+        _client
+            .from('teacher_center_affiliations')
+            .select('teacher_id,teachers(name)')
+            .eq('center_id', centerId)
+            .eq('status', 'active'),
+        _client.from('subjects').select('id,name').order('curriculum_order'),
+        _client.from('grades').select('id,name').order('level'),
+        _client.from('areas').select('id,name').order('sort_order'),
+        _client
+            .from('offerings')
+            .select(
+              'id,teacher_id,branch_id,subject_id,group_label,status,'
+              'price_piasters,price_unit,teachers(name),subjects(name),'
+              'branches!inner(name,center_id),offering_grades(grade_id),'
+              'schedule_slots(day,start_time,end_time),'
+              'group_booking_settings(bookings_enabled),'
+              'booking_periods(id,label,kind,starts_on,ends_on,opens_on,'
+              'price_piasters,quota,bookings_open,'
+              'period_sessions(session_date,start_time,end_time))',
+            )
+            .eq('branches.center_id', centerId)
+            .order('created_at'),
+      ).wait;
+      Option opt(Map<String, dynamic> r) =>
+          Option(r['id'] as String, r['name'] as String);
+      const days = [
+        'saturday',
+        'sunday',
+        'monday',
+        'tuesday',
+        'wednesday',
+        'thursday',
+        'friday',
+      ];
+      return Ok(
+        CenterSetup(
+          branches: [for (final b in branches) opt(b)],
+          branchDetails: [for (final b in branches) b],
+          teachers: [
+            for (final t in teachers)
+              Option(
+                t['teacher_id'] as String,
+                (t['teachers'] as Map<String, dynamic>?)?['name'] as String? ??
+                    'Teacher',
+              ),
+          ]..sort((a, b) => a.name.compareTo(b.name)),
+          subjects: [for (final s in subjects) opt(s)],
+          grades: [for (final g in grades) opt(g)],
+          areas: [for (final a in areas) opt(a)],
+          classes: [
+            for (final o in classes)
+              ManagedClass(
+                id: o['id'] as String,
+                teacherId: o['teacher_id'] as String,
+                teacherName:
+                    (o['teachers'] as Map<String, dynamic>?)?['name']
+                        as String? ??
+                    '',
+                subjectId: o['subject_id'] as String,
+                subjectName:
+                    (o['subjects'] as Map<String, dynamic>?)?['name']
+                        as String? ??
+                    '',
+                branchId: o['branch_id'] as String,
+                branchName:
+                    (o['branches'] as Map<String, dynamic>)['name'] as String,
+                groupLabel: o['group_label'] as String?,
+                status: o['status'] as String,
+                pricePiasters: o['price_piasters'] as int?,
+                priceUnit: o['price_unit'] as String?,
+                gradeIds: [
+                  for (final g in o['offering_grades'] as List<dynamic>)
+                    (g as Map<String, dynamic>)['grade_id'] as String,
+                ],
+                times:
+                    [
+                      for (final s in o['schedule_slots'] as List<dynamic>)
+                        WeeklyTime(
+                          (s as Map<String, dynamic>)['day'] as String,
+                          _hm(s['start_time'] as String),
+                          _hm(s['end_time'] as String),
+                        ),
+                    ]..sort((a, b) {
+                      final d = days
+                          .indexOf(a.day)
+                          .compareTo(days.indexOf(b.day));
+                      return d != 0 ? d : a.start.compareTo(b.start);
+                    }),
+                bookingsEnabled:
+                    ((o['group_booking_settings']
+                            as Map<String, dynamic>?)?['bookings_enabled']
+                        as bool?) ??
+                    false,
+                periods: [
+                  for (final p in o['booking_periods'] as List<dynamic>)
+                    _period(p as Map<String, dynamic>),
+                ]..sort((a, b) => a.startsOn.compareTo(b.startsOn)),
+              ),
+          ],
+        ),
+      );
+    } on Object catch (e) {
+      return Err(catalogFailure(e));
+    }
+  }
+
+  PeriodRow _period(Map<String, dynamic> p) => PeriodRow(
+    id: p['id'] as String,
+    label: p['label'] as String,
+    kind: p['kind'] as String,
+    startsOn: DateTime.parse(p['starts_on'] as String),
+    endsOn: DateTime.parse(p['ends_on'] as String),
+    opensOn: DateTime.parse(p['opens_on'] as String),
+    pricePiasters: p['price_piasters'] as int,
+    quota: p['quota'] as int,
+    bookingsOpen: p['bookings_open'] as bool,
+    sessions:
+        [
+          for (final s in p['period_sessions'] as List<dynamic>)
+            (
+              DateTime.parse(
+                (s as Map<String, dynamic>)['session_date'] as String,
+              ),
+              _hm(s['start_time'] as String),
+              _hm(s['end_time'] as String),
+            ),
+        ]..sort((a, b) {
+          final d = a.$1.compareTo(b.$1);
+          return d != 0 ? d : a.$2.compareTo(b.$2);
+        }),
+  );
+
+  @override
+  Future<ManageResult> saveClass({
+    required String centerId,
+    String? classId,
+    required String teacherId,
+    required String branchId,
+    required String subjectId,
+    String? groupLabel,
+    int? pricePiasters,
+    String? priceUnit,
+    required List<String> gradeIds,
+  }) => _call('center_save_offering', {
+    'p_center_id': centerId,
+    'p_offering_id': classId,
+    'p_teacher_id': teacherId,
+    'p_branch_id': branchId,
+    'p_subject_id': subjectId,
+    'p_group_label': groupLabel,
+    'p_price_piasters': pricePiasters,
+    'p_price_unit': priceUnit,
+    'p_grade_ids': gradeIds,
+  }, idKey: 'offering_id');
+
+  @override
+  Future<ManageResult> setClassStatus(String classId, String status) => _call(
+    'center_set_offering_status',
+    {'p_offering_id': classId, 'p_status': status},
+  );
+
+  @override
+  Future<ManageResult> setTimes(String classId, List<WeeklyTime> times) =>
+      _call('center_set_slots', {
+        'p_offering_id': classId,
+        'p_slots': [for (final t in times) t.toJson()],
+      });
+
+  @override
+  Future<ManageResult> setBookingSettings(
+    String classId, {
+    required bool enabled,
+  }) => _call('center_set_booking_settings', {
+    'p_offering_id': classId,
+    'p_enabled': enabled,
+    'p_requires_registration': true,
+  });
+
+  @override
+  Future<ManageResult> savePeriod({
+    required String classId,
+    String? periodId,
+    required String label,
+    required String kind,
+    required DateTime startsOn,
+    required DateTime endsOn,
+    required DateTime opensOn,
+    required int pricePiasters,
+    required int quota,
+    required bool bookingsOpen,
+  }) => _call('center_save_period', {
+    'p_offering_id': classId,
+    'p_period_id': periodId,
+    'p_kind': kind,
+    'p_label': label,
+    'p_starts_on': _date(startsOn),
+    'p_ends_on': _date(endsOn),
+    'p_opens_on': _date(opensOn),
+    'p_price_piasters': pricePiasters,
+    'p_quota': quota,
+    'p_bookings_open': bookingsOpen,
+  }, idKey: 'period_id');
+
+  @override
+  Future<ManageResult> rescheduleSession({
+    required String periodId,
+    required DateTime oldDate,
+    required String oldStart,
+    DateTime? newDate,
+    String? newStart,
+    String? newEnd,
+    required String reason,
+  }) => _call('center_reschedule_session', {
+    'p_period_id': periodId,
+    'p_old_date': _date(oldDate),
+    'p_old_start': oldStart,
+    'p_new_date': newDate == null ? null : _date(newDate),
+    'p_new_start': newStart,
+    'p_new_end': newEnd,
+    'p_reason': reason,
+  });
+
+  @override
+  Future<ManageResult> saveBranch({
+    required String centerId,
+    String? branchId,
+    required String name,
+    required String areaId,
+    String? address,
+    String? openingInformation,
+    required String status,
+  }) => _call('center_save_branch', {
+    'p_center_id': centerId,
+    'p_branch_id': branchId,
+    'p_name': name,
+    'p_area_id': areaId,
+    'p_address': address,
+    'p_opening_information': openingInformation,
+    'p_status': status,
+  }, idKey: 'branch_id');
+}
+
+final centerManagementRepositoryProvider = Provider<CenterManagementRepository>(
+  (ref) => throw UnimplementedError(
+    'centerManagementRepositoryProvider must be overridden in main.dart or in '
+    'the test.',
+  ),
+);

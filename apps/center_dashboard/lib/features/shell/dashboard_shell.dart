@@ -27,7 +27,7 @@ enum DashboardSection {
     Icons.assignment_ind_outlined,
     Icons.assignment_ind,
   ),
-  classes('Classes and seats', Icons.groups_outlined, Icons.groups);
+  classes('Classes and groups', Icons.groups_outlined, Icons.groups);
 
   const DashboardSection(this.label, this.icon, this.selectedIcon);
 
@@ -293,6 +293,7 @@ class _SectionBody extends ConsumerWidget {
           view: CenterView.of(value, center.centerId),
         ),
         DashboardSection.classes => ClassesPage(
+          centerId: center.centerId,
           view: CenterView.of(value, center.centerId),
         ),
       },

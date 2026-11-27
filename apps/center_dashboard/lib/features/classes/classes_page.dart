@@ -1,77 +1,480 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_badges.dart';
+import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/display/proto_format.dart';
 
+import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
+import 'package:thanawia_center_dashboard/features/classes/class_dialogs.dart';
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
+import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
+import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
 import 'package:thanawia_center_dashboard/ui/page_body.dart';
 
-/// Each class period with the seats Thanawia can account for (the quota the
-/// center gives Thanawia, minus confirmed bookings and live holds, computed by
-/// the server at this moment).
-class ClassesPage extends StatelessWidget {
-  const ClassesPage({required this.view, super.key});
+final classFilterProvider = NotifierProvider<ClassFilter, String?>(
+  ClassFilter.new,
+);
 
+class ClassFilter extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void show(String? status) => state = status;
+}
+
+/// Classes and groups (Phase 4A/4B): create and edit classes, their weekly
+/// times, booking periods, seat quotas and single lectures. Every button calls
+/// a server function, which checks the center, the teacher's assignment, the
+/// timetable and the seats already taken.
+class ClassesPage extends ConsumerWidget {
+  const ClassesPage({required this.centerId, required this.view, super.key});
+
+  final String centerId;
   final CenterView view;
 
   @override
-  Widget build(BuildContext context) {
-    if (view.periods.isEmpty) {
-      return const PageBody(
-        children: [
-          AppStateView(
-            icon: Icons.groups_outlined,
-            title: 'No bookable class periods yet',
-            message:
-                'Class periods appear here once they are opened for booking.',
-          ),
-        ],
-      );
-    }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final setup = ref.watch(centerSetupProvider(centerId));
+    return switch (setup) {
+      AsyncData(:final value) => _List(
+        centerId: centerId,
+        setup: value,
+        view: view,
+      ),
+      AsyncError(:final error) => CenteredPanel(
+        child: AppStateView(
+          icon: Icons.cloud_off_outlined,
+          title: error is LoadFailure && error.offline
+              ? 'You\'re offline'
+              : 'We couldn\'t load your classes',
+          message: 'Check your connection and try again.',
+          actionLabel: 'Try again',
+          onAction: () => ref.invalidate(centerSetupProvider(centerId)),
+        ),
+      ),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+  }
+}
+
+Future<void> _report(
+  BuildContext context,
+  ManageResult result,
+  String done,
+) async {
+  if (!context.mounted) return;
+  showDecisionMessage(
+    context,
+    ok: result.ok,
+    message: result.ok ? done : result.message,
+  );
+}
+
+class _List extends ConsumerWidget {
+  const _List({
+    required this.centerId,
+    required this.setup,
+    required this.view,
+  });
+
+  final String centerId;
+  final CenterSetup setup;
+  final CenterView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final filter = ref.watch(classFilterProvider);
+    final notifier = ref.read(centerSetupProvider(centerId).notifier);
+    int count(String s) => setup.classes.where((c) => c.status == s).length;
+    final shown = [
+      for (final c in setup.classes)
+        if (filter == null || c.status == filter) c,
+    ];
     return PageBody(
       children: [
-        Text(
-          'Seats shown are the places given to Thanawia for each period, '
-          'after confirmed bookings and requests still on hold.',
-          style: context.appText.bodyMedium.copyWith(
-            color: context.appColors.textSecondary,
-          ),
+        Wrap(
+          spacing: AppSpacing.s12,
+          runSpacing: AppSpacing.s12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            AppPrimaryButton(
+              label: 'New class',
+              icon: Icons.add,
+              onPressed: () => unawaited(() async {
+                final form = await showClassDialog(context, setup: setup);
+                if (form == null) return;
+                final r = await notifier.run(
+                  (repo) => repo.saveClass(
+                    centerId: centerId,
+                    teacherId: form.teacherId,
+                    branchId: form.branchId,
+                    subjectId: form.subjectId,
+                    groupLabel: form.groupLabel,
+                    pricePiasters: form.pricePiasters,
+                    priceUnit: form.priceUnit,
+                    gradeIds: form.gradeIds,
+                  ),
+                );
+                if (context.mounted) {
+                  await _report(
+                    context,
+                    r,
+                    'Class saved as a draft. Add its weekly times, then list it.',
+                  );
+                }
+              }()),
+            ),
+            StatusFilter<String>(
+              options: [
+                FilterOption(null, 'All', setup.classes.length),
+                FilterOption('published', 'Listed', count('published')),
+                FilterOption('draft', 'Drafts', count('draft')),
+                FilterOption('unlisted', 'Archived', count('unlisted')),
+              ],
+              selected: filter,
+              onSelected: ref.read(classFilterProvider.notifier).show,
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.s16),
-        for (final row in view.periods) ...[
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(row.group.title, style: context.appText.titleMedium),
-                Text(
-                  row.group.whereLabel,
-                  style: context.appText.bodyMedium.copyWith(
-                    color: context.appColors.textSecondary,
-                  ),
+        if (shown.isEmpty)
+          const AppStateView(
+            icon: Icons.groups_outlined,
+            title: 'No classes here',
+            message:
+                'Create a class, add its weekly times and list it for students.',
+          )
+        else
+          for (final c in shown) ...[
+            _ClassCard(centerId: centerId, setup: setup, item: c, view: view),
+            const SizedBox(height: AppSpacing.s12),
+          ],
+      ],
+    );
+  }
+}
+
+class _ClassCard extends ConsumerWidget {
+  const _ClassCard({
+    required this.centerId,
+    required this.setup,
+    required this.item,
+    required this.view,
+  });
+
+  final String centerId;
+  final CenterSetup setup;
+  final ManagedClass item;
+  final CenterView view;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(centerSetupProvider(centerId).notifier);
+    final c = item;
+    final gradeNames = [
+      for (final g in setup.grades)
+        if (c.gradeIds.contains(g.id)) g.name,
+    ].join(', ');
+    final (statusLabel, tone) = switch (c.status) {
+      'published' => ('Listed', AppBadgeTone.success),
+      'unlisted' => ('Archived', AppBadgeTone.neutral),
+      _ => ('Draft', AppBadgeTone.warning),
+    };
+    final today = ref.read(clockProvider).now().toLocal();
+    Future<void> change(
+      Future<ManageResult> Function(CenterManagementRepository) run,
+      String done,
+    ) async {
+      final r = await notifier.run(run);
+      if (context.mounted) await _report(context, r, done);
+    }
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpacing.s12,
+            runSpacing: AppSpacing.s4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(c.title, style: context.appText.titleMedium),
+              AppStatusBadge(label: statusLabel, tone: tone),
+              if (c.status == 'published')
+                AppStatusBadge(
+                  label: c.bookingsEnabled
+                      ? 'Taking bookings'
+                      : 'Bookings closed',
+                  tone: c.bookingsEnabled
+                      ? AppBadgeTone.info
+                      : AppBadgeTone.neutral,
                 ),
-                const SizedBox(height: AppSpacing.s12),
-                Wrap(
-                  spacing: AppSpacing.s24,
-                  runSpacing: AppSpacing.s8,
-                  children: [
-                    LabeledValue('Period', row.period.label),
-                    LabeledValue(
-                      'Sessions',
-                      fmtSessions(row.period.sessions.length),
-                    ),
-                    LabeledValue('Times', fmtSlots(row.group.slots)),
-                    LabeledValue('Seats', fmtSeats(row.availability)),
-                    LabeledValue('Quota', '${row.period.quota}'),
-                  ],
-                ),
-              ],
-            ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Wrap(
+            spacing: AppSpacing.s24,
+            runSpacing: AppSpacing.s8,
+            children: [
+              LabeledValue('Branch', c.branchName),
+              LabeledValue(
+                'Grades',
+                gradeNames.isEmpty ? 'None yet' : gradeNames,
+              ),
+              LabeledValue(
+                'Weekly times',
+                c.times.isEmpty
+                    ? 'None yet'
+                    : [
+                        for (final t in c.times)
+                          '${dayLabel(t.day)} ${t.start}–${t.end}',
+                      ].join(' · '),
+              ),
+              LabeledValue(
+                'Price',
+                c.pricePiasters == null
+                    ? 'Not set'
+                    : 'EGP ${c.pricePiasters! ~/ 100} / ${c.priceUnit == 'per_month' ? 'month' : 'session'}',
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.s12),
+          Wrap(
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s8,
+            children: [
+              AppSecondaryButton(
+                label: 'Edit',
+                onPressed: () => unawaited(() async {
+                  final form = await showClassDialog(
+                    context,
+                    setup: setup,
+                    existing: c,
+                  );
+                  if (form == null) return;
+                  await change(
+                    (repo) => repo.saveClass(
+                      centerId: centerId,
+                      classId: c.id,
+                      teacherId: form.teacherId,
+                      branchId: form.branchId,
+                      subjectId: form.subjectId,
+                      groupLabel: form.groupLabel,
+                      pricePiasters: form.pricePiasters,
+                      priceUnit: form.priceUnit,
+                      gradeIds: form.gradeIds,
+                    ),
+                    'Class saved.',
+                  );
+                }()),
+              ),
+              AppSecondaryButton(
+                label: 'Weekly times',
+                onPressed: () => unawaited(() async {
+                  final times = await showTimesDialog(context, c.times);
+                  if (times == null) return;
+                  await change(
+                    (repo) => repo.setTimes(c.id, times),
+                    'Weekly times saved.',
+                  );
+                }()),
+              ),
+              if (c.status != 'published')
+                AppTonalButton(
+                  label: 'List for students',
+                  onPressed: () => unawaited(
+                    change(
+                      (repo) => repo.setClassStatus(c.id, 'published'),
+                      'Listed: students can now find this class.',
+                    ),
+                  ),
+                ),
+              if (c.status == 'published')
+                AppSecondaryButton(
+                  label: c.bookingsEnabled ? 'Close bookings' : 'Open bookings',
+                  onPressed: () => unawaited(
+                    change(
+                      (repo) => repo.setBookingSettings(
+                        c.id,
+                        enabled: !c.bookingsEnabled,
+                      ),
+                      c.bookingsEnabled ? 'Bookings closed.' : 'Bookings open.',
+                    ),
+                  ),
+                ),
+              if (c.status != 'unlisted')
+                AppSecondaryButton(
+                  label: 'Archive',
+                  onPressed: () => unawaited(
+                    change(
+                      (repo) => repo.setClassStatus(c.id, 'unlisted'),
+                      'Archived: students no longer see this class. Existing bookings stay.',
+                    ),
+                  ),
+                ),
+              AppSecondaryButton(
+                label: 'New period',
+                onPressed: () => unawaited(() async {
+                  final form = await showPeriodDialog(
+                    context,
+                    today: DateTime(today.year, today.month, today.day),
+                    suggestedPricePiasters: c.pricePiasters == null
+                        ? null
+                        : (c.priceUnit == 'per_session'
+                              ? c.pricePiasters! * 4
+                              : c.pricePiasters),
+                  );
+                  if (form == null) return;
+                  await change(
+                    (repo) => repo.savePeriod(
+                      classId: c.id,
+                      label: form.label,
+                      kind: form.kind,
+                      startsOn: form.startsOn,
+                      endsOn: form.endsOn,
+                      opensOn: form.opensOn,
+                      pricePiasters: form.pricePiasters,
+                      quota: form.quota,
+                      bookingsOpen: form.open,
+                    ),
+                    'Period saved with its lectures.',
+                  );
+                }()),
+              ),
+            ],
+          ),
+          if (c.periods.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s12),
+            const Divider(height: 1),
+            for (final p in c.periods)
+              _PeriodTile(
+                centerId: centerId,
+                item: c,
+                period: p,
+                view: view,
+                today: today,
+                change: change,
+              ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _PeriodTile extends StatelessWidget {
+  const _PeriodTile({
+    required this.centerId,
+    required this.item,
+    required this.period,
+    required this.view,
+    required this.today,
+    required this.change,
+  });
+
+  final String centerId;
+  final ManagedClass item;
+  final PeriodRow period;
+  final CenterView view;
+  final DateTime today;
+  final Future<void> Function(
+    Future<ManageResult> Function(CenterManagementRepository),
+    String,
+  )
+  change;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = period;
+    final seats = [
+      for (final row in view.periods)
+        if (row.period.id.value == p.id) fmtSeats(row.availability),
+    ];
+    final day = DateTime(today.year, today.month, today.day);
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text(
+        '${p.label} · ${formatDate(p.startsOn)} to ${formatDate(p.endsOn)}',
+      ),
+      subtitle: Text(
+        '${p.sessions.length} lectures · quota ${p.quota}'
+        '${seats.isEmpty ? '' : ' · ${seats.first}'}'
+        '${p.bookingsOpen ? '' : ' · not taking bookings'}',
+      ),
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppSecondaryButton(
+            label: 'Edit period and seats',
+            onPressed: () => unawaited(() async {
+              final form = await showPeriodDialog(
+                context,
+                today: day,
+                existing: p,
+              );
+              if (form == null) return;
+              await change(
+                (repo) => repo.savePeriod(
+                  classId: item.id,
+                  periodId: p.id,
+                  label: form.label,
+                  kind: form.kind,
+                  startsOn: p.startsOn,
+                  endsOn: p.endsOn,
+                  opensOn: form.opensOn,
+                  pricePiasters: form.pricePiasters,
+                  quota: form.quota,
+                  bookingsOpen: form.open,
+                ),
+                'Period saved.',
+              );
+            }()),
+          ),
+        ),
+        for (final (date, start, end) in p.sessions)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.event_outlined),
+            title: Text('${formatDate(date)} · $start–$end'),
+            trailing: date.isBefore(day)
+                ? null
+                : TextButton(
+                    onPressed: () => unawaited(() async {
+                      final change0 = await showSessionChangeDialog(
+                        context,
+                        date: date,
+                        start: start,
+                        end: end,
+                        today: day,
+                      );
+                      if (change0 == null) return;
+                      await change(
+                        (repo) => repo.rescheduleSession(
+                          periodId: p.id,
+                          oldDate: date,
+                          oldStart: '$start:00',
+                          newDate: change0.date,
+                          newStart: change0.start,
+                          newEnd: change0.end,
+                          reason: change0.reason,
+                        ),
+                        change0.date == null
+                            ? 'Lecture canceled. Booked students see it in their Schedule.'
+                            : 'Lecture moved. Booked students see the new time in their Schedule.',
+                      );
+                    }()),
+                    child: const Text('Change'),
+                  ),
+          ),
       ],
     );
   }

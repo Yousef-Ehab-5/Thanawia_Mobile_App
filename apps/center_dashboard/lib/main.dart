@@ -9,6 +9,7 @@ import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
 
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 import 'package:thanawia_center_dashboard/ui/fonts.dart';
 
 /// Composition root (ADR-002): Supabase with the publishable key only (from
@@ -30,6 +31,9 @@ Future<void> main() async {
       overrides: [
         clockProvider.overrideWithValue(const SystemClock()),
         dashboardAccountRepositoryProvider.overrideWithValue(accounts),
+        centerManagementRepositoryProvider.overrideWithValue(
+          SupabaseCenterManagementRepository(client),
+        ),
         staffRepositoryProvider.overrideWith(
           (ref) => SupabaseStaffRepository(
             rest: client.rest,
