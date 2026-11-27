@@ -45,7 +45,10 @@ begin
     ('cr-ob', 'cr-t', 'cr-b-1', 'physics', null, 'published', true);
   insert into public.booking_periods (id, offering_id, kind, label, starts_on, ends_on, opens_on, price_piasters, quota, is_demo) values
     ('cr-p', 'cr-o', 'month', 'This month', today, today + 27, today - 5, 80000, 10, true),
-    ('cr-pb', 'cr-ob', 'month', 'B month', today, today + 27, today - 5, 80000, 5, true);
+    ('cr-pb', 'cr-ob', 'month', 'B month', today, today + 27, today - 5, 80000, 5, true),
+    -- Next month at A, and a period of A that ended long ago.
+    ('cr-p2', 'cr-o', 'month', 'Next month', today + 40, today + 67, today, 80000, 8, true),
+    ('cr-p0', 'cr-o', 'month', 'Old month', today - 120, today - 93, today - 130, 80000, 8, true);
   -- At A: confirmed (decided 4 h after the request), confirmed (2 h), rejected
   -- (6 h), a live hold, an expired hold, a student cancellation.
   insert into public.bookings (student_id, period_id, status, requested_at, hold_ends_at, idempotency_key,
@@ -107,7 +110,11 @@ begin
     raise exception 'median: %', j -> 'bookings';
   end if;
   if (j ->> 'students_confirmed')::int <> 2 then raise exception 'students: %', j; end if;
-  if jsonb_array_length(j -> 'periods') <> 1 then raise exception 'periods: %', j -> 'periods'; end if;
+  -- This month and next month (upcoming), not the one that ended.
+  if jsonb_array_length(j -> 'periods') <> 2
+     or j -> 'periods' -> 1 ->> 'label' <> 'Next month' then
+    raise exception 'periods: %', j -> 'periods';
+  end if;
   p := j -> 'periods' -> 0;
   if (p ->> 'confirmed')::int <> 2 or (p ->> 'held')::int <> 1 or (p ->> 'quota')::int <> 10
      or p ->> 'class_title' <> 'Physics · CR Teacher · G1' then

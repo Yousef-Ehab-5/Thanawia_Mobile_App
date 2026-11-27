@@ -127,6 +127,8 @@ Future<BookingId> _addRequest(DemoBookingWorld world) async {
 }
 
 final class _Feed implements ConsoleChangeFeed {
+  // Closed by the test's tearDown.
+  // ignore: close_sinks
   final events = StreamController<LiveEvent>.broadcast();
 
   @override
@@ -339,6 +341,7 @@ void main() {
       clock: FixedClock(DateTime.utc(2026, 11, 24, 10)),
     );
     final feed = _Feed();
+    addTearDown(feed.events.close);
     await _start(
       tester,
       accounts: _Accounts(id: 'staff-1', centers: [_horizon]),

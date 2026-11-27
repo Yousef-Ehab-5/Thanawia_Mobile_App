@@ -66,7 +66,7 @@ class ReportsPage extends ConsumerWidget {
         const SizedBox(height: AppSpacing.s8),
         Text(
           'Requests and registrations sent in the range; seat fill of the '
-          'periods that overlap it. Computed on the server, Cairo dates.',
+          'current and upcoming periods. Computed on the server, Cairo dates.',
           style: context.appText.caption.copyWith(
             color: context.appColors.textSecondary,
           ),
@@ -118,12 +118,7 @@ class _Report extends StatelessWidget {
               'Accepted of decided',
               decided == 0 ? '—' : '${(100 * r.confirmed / decided).round()}%',
             ),
-            _Tile(
-              'Median time to decide',
-              r.medianDecisionHours == null
-                  ? '—'
-                  : '${r.medianDecisionHours!.toStringAsFixed(1)} h',
-            ),
+            _Tile('Median time to decide', _duration(r.medianDecisionHours)),
             _Tile('Students with a place', '${r.studentsConfirmed}'),
             _Tile('Registrations', '${r.registrations}'),
           ],
@@ -156,8 +151,8 @@ class _Report extends StatelessWidget {
         if (r.periods.isEmpty)
           const AppStateView(
             icon: Icons.event_seat_outlined,
-            title: 'No periods in this range',
-            message: 'Booking periods that overlap the range appear here.',
+            title: 'No current or upcoming periods',
+            message: 'Add booking periods to your classes to see their seats.',
           )
         else
           AppCard(
@@ -251,4 +246,11 @@ class _FillRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "45 min" under an hour, else "4.5 h"; a dash when nothing was decided.
+String _duration(double? hours) {
+  if (hours == null) return '—';
+  if (hours < 1) return '${(hours * 60).round()} min';
+  return '${hours.toStringAsFixed(1)} h';
 }
