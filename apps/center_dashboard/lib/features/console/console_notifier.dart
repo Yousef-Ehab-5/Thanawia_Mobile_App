@@ -6,6 +6,7 @@ import 'package:thanawia/data/booking/staff_repository.dart';
 import 'package:thanawia/data/models/ids.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
 
 /// How often the dashboard asks the server again on its own, so a request a
 /// student sends from the phone appears without a manual refresh. `null`
@@ -37,7 +38,16 @@ final consoleProvider = AsyncNotifierProvider<ConsoleNotifier, StaffConsole>(
 
 class ConsoleNotifier extends AsyncNotifier<StaffConsole> {
   Timer? _timer;
+  Timer? _debounce;
+  StreamSubscription<LiveEvent>? _live;
+  Duration? _every;
+  bool _isLive = false;
   final Set<String> _busy = {};
+
+  /// Whether changes arrive live (Realtime connected). While live, polling
+  /// continues three times slower as a safety net; when the connection is
+  /// lost, polling returns to its normal pace.
+  bool get live => _isLive;
 
   /// Items with a decision in flight: their buttons are disabled so the same
   /// decision is never sent twice from this screen (the server refuses a
@@ -50,18 +60,51 @@ class ConsoleNotifier extends AsyncNotifier<StaffConsole> {
   @override
   Future<StaffConsole> build() async {
     ref.watch(accountIdProvider);
-    final every = ref.watch(consoleRefreshIntervalProvider);
-    _timer?.cancel();
-    if (every != null) {
-      _timer = Timer.periodic(every, (_) => unawaited(refresh()));
-    }
-    ref.onDispose(() => _timer?.cancel());
+    _every = ref.watch(consoleRefreshIntervalProvider);
+    final feed = ref.watch(consoleChangeFeedProvider);
+    _isLive = false;
+    _restartTimer();
+    unawaited(_live?.cancel());
+    _live = feed?.watch().listen(_onLive);
+    ref.onDispose(() {
+      _timer?.cancel();
+      _debounce?.cancel();
+      unawaited(_live?.cancel());
+    });
     final repo = ref.read(staffRepositoryProvider);
     final result = await repo.console();
     return switch (result) {
       Ok(:final value) => _stamp(value),
       Err(:final failure) => throw LoadFailure(failure),
     };
+  }
+
+  void _restartTimer() {
+    _timer?.cancel();
+    final every = _every;
+    if (every == null) return;
+    _timer = Timer.periodic(
+      _isLive ? every * 3 : every,
+      (_) => unawaited(refresh()),
+    );
+  }
+
+  void _onLive(LiveEvent event) {
+    switch (event) {
+      case LiveEvent.connected || LiveEvent.lost:
+        final live = event == LiveEvent.connected;
+        if (live == _isLive) return;
+        _isLive = live;
+        _restartTimer();
+        ref.notifyListeners();
+      case LiveEvent.changed:
+        // Several rows often change together (a decision, its seat): one read.
+        _debounce?.cancel();
+        _debounce = Timer(
+          const Duration(milliseconds: 600),
+          () => unawaited(refresh()),
+        );
+    }
   }
 
   StaffConsole _stamp(StaffConsole console) {

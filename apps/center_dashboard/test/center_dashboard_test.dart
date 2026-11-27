@@ -21,6 +21,8 @@ import 'package:thanawia/data/models/registration.dart';
 
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/data/center_report_repository.dart';
+import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 
@@ -82,6 +84,10 @@ Future<(DemoBookingWorld, BookingId)> _worldWithRequest() async {
   final world = DemoBookingWorld(
     clock: FixedClock(DateTime.utc(2026, 11, 24, 10)),
   );
+  return (world, await _addRequest(world));
+}
+
+Future<BookingId> _addRequest(DemoBookingWorld world) async {
   final registrations = DemoRegistrationRepository(world);
   await registrations.submit(
     RegistrationSubmission(
@@ -117,13 +123,39 @@ Future<(DemoBookingWorld, BookingId)> _worldWithRequest() async {
     Ok(value: BookingRequested(:final booking)) => booking,
     _ => throw StateError('$requested'),
   };
-  return (world, booking.id);
+  return booking.id;
+}
+
+final class _Feed implements ConsoleChangeFeed {
+  final events = StreamController<LiveEvent>.broadcast();
+
+  @override
+  Stream<LiveEvent> watch() => events.stream;
+}
+
+final class _Reports implements CenterReportRepository {
+  _Reports(this.answer);
+
+  Result<CenterReport> answer;
+  final asked = <String>[];
+
+  @override
+  Future<Result<CenterReport>> report(
+    String centerId,
+    DateTime from,
+    DateTime to,
+  ) async {
+    asked.add('$centerId ${from.toIso8601String()} ${to.toIso8601String()}');
+    return answer;
+  }
 }
 
 Future<ProviderContainer> _start(
   WidgetTester tester, {
   required _Accounts accounts,
   DemoBookingWorld? world,
+  ConsoleChangeFeed? feed,
+  CenterReportRepository? reports,
 }) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1;
@@ -135,6 +167,9 @@ Future<ProviderContainer> _start(
       dashboardAccountRepositoryProvider.overrideWithValue(accounts),
       staffRepositoryProvider.overrideWithValue(DemoStaffRepository(w)),
       consoleRefreshIntervalProvider.overrideWithValue(null),
+      if (feed != null) consoleChangeFeedProvider.overrideWithValue(feed),
+      if (reports != null)
+        centerReportRepositoryProvider.overrideWithValue(reports),
     ],
   );
   addTearDown(container.dispose);
@@ -297,6 +332,132 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mariam Adel Hassan'), findsNothing);
     expect(find.text('No students yet'), findsOneWidget);
+  });
+
+  testWidgets('live: a change event reads the console again', (tester) async {
+    final world = DemoBookingWorld(
+      clock: FixedClock(DateTime.utc(2026, 11, 24, 10)),
+    );
+    final feed = _Feed();
+    await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+      world: world,
+      feed: feed,
+    );
+    expect(find.text('Live'), findsNothing);
+    feed.events.add(LiveEvent.connected);
+    await tester.pumpAndSettle();
+    expect(find.text('Live'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Booking requests waiting: 0'),
+      findsOneWidget,
+    );
+
+    // A student asks for a place: the event alone brings it in.
+    await _addRequest(world);
+    feed.events.add(LiveEvent.changed);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel('Booking requests waiting: 1'),
+      findsOneWidget,
+    );
+
+    feed.events.add(LiveEvent.lost);
+    await tester.pumpAndSettle();
+    expect(find.text('Live'), findsNothing);
+  });
+
+  testWidgets('notifications list the request and open its page', (
+    tester,
+  ) async {
+    final (world, _) = await _worldWithRequest();
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+      world: world,
+    );
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.notifications);
+    await tester.pumpAndSettle();
+    final item = find.textContaining('Mariam Adel Hassan');
+    expect(item, findsOneWidget);
+    await tester.tap(item);
+    await tester.pumpAndSettle();
+    expect(container.read(dashboardSectionProvider), DashboardSection.bookings);
+  });
+
+  testWidgets('reports show the server figures for the chosen range', (
+    tester,
+  ) async {
+    final reports = _Reports(
+      const Ok(
+        CenterReport(
+          requests: 6,
+          confirmed: 2,
+          rejected: 1,
+          waiting: 1,
+          expired: 1,
+          canceledByStudent: 1,
+          canceledByCenter: 0,
+          medianDecisionHours: 4,
+          registrations: 3,
+          registrationsConfirmed: 2,
+          registrationsPending: 1,
+          registrationsRejected: 0,
+          studentsConfirmed: 2,
+          periods: [
+            PeriodFill(
+              classTitle: 'Physics · Mr. Test',
+              branchName: 'Main',
+              label: 'December',
+              quota: 10,
+              confirmed: 2,
+              held: 1,
+            ),
+          ],
+        ),
+      ),
+    );
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+      world: DemoBookingWorld(
+        clock: FixedClock(DateTime.utc(2026, 11, 27, 10)),
+      ),
+      reports: reports,
+    );
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.reports);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Booking requests: 6'), findsOneWidget);
+    expect(find.bySemanticsLabel('Accepted of decided: 67%'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Median time to decide: 4.0 h'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        'Physics · Mr. Test, December: 2 confirmed + 1 held of 10',
+      ),
+      findsOneWidget,
+    );
+    // The last 30 days, today (Cairo) included.
+    expect(
+      reports.asked.single,
+      'demo-center-horizon 2026-10-29T00:00:00.000 2026-11-27T00:00:00.000',
+    );
+
+    // Another range is asked for again; a failure offers a retry.
+    reports.answer = const Err(OfflineFailure());
+    await tester.tap(find.text('7 days'));
+    await tester.pumpAndSettle();
+    // The 7-day range (Riverpod may retry a failed read on its own).
+    expect(reports.asked[1], contains('2026-11-21'));
+    expect(find.text('You\'re offline'), findsOneWidget);
   });
 
   for (final width in [390.0, 820.0, 1400.0]) {

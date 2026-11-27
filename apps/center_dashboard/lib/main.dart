@@ -10,7 +10,9 @@ import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
+import 'package:thanawia_center_dashboard/data/center_report_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
+import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
 import 'package:thanawia_center_dashboard/ui/browser_image_picker.dart';
 import 'package:thanawia_center_dashboard/ui/fonts.dart';
 
@@ -40,6 +42,12 @@ Future<void> main() async {
           SupabaseCenterTeamRepository(client),
         ),
         imageFilePickerProvider.overrideWithValue(const BrowserImagePicker()),
+        centerReportRepositoryProvider.overrideWithValue(
+          SupabaseCenterReportRepository(client),
+        ),
+        consoleChangeFeedProvider.overrideWithValue(
+          SupabaseConsoleChangeFeed(client),
+        ),
         staffRepositoryProvider.overrideWith(
           (ref) => SupabaseStaffRepository(
             rest: client.rest,

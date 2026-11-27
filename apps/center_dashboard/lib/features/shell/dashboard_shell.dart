@@ -8,6 +8,8 @@ import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/features/activity/center_activity.dart';
+import 'package:thanawia_center_dashboard/features/activity/notifications_page.dart';
 import 'package:thanawia_center_dashboard/features/bookings/booking_requests_page.dart';
 import 'package:thanawia_center_dashboard/features/branches/branches_page.dart';
 import 'package:thanawia_center_dashboard/features/classes/classes_page.dart';
@@ -15,6 +17,7 @@ import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/overview/overview_page.dart';
 import 'package:thanawia_center_dashboard/features/registrations/registrations_page.dart';
+import 'package:thanawia_center_dashboard/features/reports/reports_page.dart';
 import 'package:thanawia_center_dashboard/features/schedule/schedule_page.dart';
 import 'package:thanawia_center_dashboard/features/students/students_page.dart';
 import 'package:thanawia_center_dashboard/features/team/profile_page.dart';
@@ -42,6 +45,12 @@ enum DashboardSection {
   ),
   classes('Classes and groups', Icons.groups_outlined, Icons.groups),
   schedule('Schedule', Icons.calendar_month_outlined, Icons.calendar_month),
+  reports('Reports', Icons.insights_outlined, Icons.insights),
+  notifications(
+    'Notifications',
+    Icons.notifications_none_outlined,
+    Icons.notifications,
+  ),
   staff('Staff', Icons.badge_outlined, Icons.badge, ownerOnly: true),
   profile(
     'Center profile',
@@ -307,7 +316,28 @@ class _TopBar extends ConsumerWidget {
                       }
                     },
                   ),
-                if (updated != null)
+                if (notifier.live)
+                  Semantics(
+                    label: 'Live updates on',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.circle,
+                          size: 10,
+                          color: context.appColors.success,
+                        ),
+                        const SizedBox(width: AppSpacing.s4),
+                        Text(
+                          'Live',
+                          style: context.appText.caption.copyWith(
+                            color: context.appColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (updated != null)
                   Text(
                     'Updated ${fmtInstant(updated).split(', ').last}',
                     style: context.appText.caption.copyWith(
@@ -378,6 +408,19 @@ class _SectionBody extends ConsumerWidget {
           view: CenterView.of(value, center.centerId),
         ),
         DashboardSection.schedule => SchedulePage(centerId: center.centerId),
+        DashboardSection.reports => ReportsPage(centerId: center.centerId),
+        DashboardSection.notifications => NotificationsPage(
+          view: CenterView.of(value, center.centerId),
+          now: value.now,
+          onOpen: (kind) => ref
+              .read(dashboardSectionProvider.notifier)
+              .open(
+                kind == ActivityKind.registrationSent ||
+                        kind == ActivityKind.registrationCorrected
+                    ? DashboardSection.registrations
+                    : DashboardSection.bookings,
+              ),
+        ),
         DashboardSection.staff => StaffPage(center: center),
         DashboardSection.profile => ProfilePage(center: center),
       },

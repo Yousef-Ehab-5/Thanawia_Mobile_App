@@ -13,7 +13,7 @@
 3. **One backend, one booking engine.** Dashboards call the same server functions as the student app (`request_booking`, `decide_booking`, `cancel_booking_by_center`, `decide_registration`, `return_registration_for_correction`, ...). No dashboard writes a status column; every decision is re-checked on the server (grant, status, version, seats, holds).
 4. **Authorization comes from `role_grants`.** Center dashboards use active `center_owner` / `center_staff` grants (the same table `is_center_member()` reads); teachers use `teacher`; administrators `thanawia_admin`. Grants are created by administrators through audited server functions (Admin phase), never by sign-up or client code.
 5. **Fonts:** a dashboard registers the student app's Inter files at start with `FontLoader` (they are bundled with the `thanawia` package), so no font file is copied.
-6. **Sync:** the Center Dashboard reads the console again every 20 seconds and after each decision. Supabase Realtime (which needs the tables added to the `supabase_realtime` publication, a migration) is a later improvement.
+6. **Sync:** the Center Dashboard reads the console again every 20 seconds and after each decision. **Amended 27 Nov 2026 (Phase 4E):** migration 11 adds `bookings` and `registrations` to the `supabase_realtime` publication; the dashboard listens (Realtime applies RLS, so a center hears only its own rows), treats each event only as a signal to read the console again through the usual functions, and slows polling to every 60 seconds while connected. Polling at 20 seconds remains the fallback when the connection is lost.
 
 ## Consequences
 
