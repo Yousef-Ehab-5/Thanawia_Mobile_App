@@ -1,0 +1,277 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/booking/booking_repository.dart';
+import 'package:thanawia/data/booking/booking_rules.dart';
+import 'package:thanawia/data/booking/staff_repository.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/demo/approved_demo_data.dart';
+import 'package:thanawia/data/demo/demo_booking_repositories.dart';
+import 'package:thanawia/data/demo/demo_booking_world.dart';
+import 'package:thanawia/data/demo/demo_staff_repositories.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/models/booking.dart';
+import 'package:thanawia/data/models/education_system.dart';
+import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/registration.dart';
+
+import 'package:thanawia_center_dashboard/app.dart';
+import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
+import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
+
+// NO SERVER: the dashboard over the student app's in-memory demo world, which
+// passes the same registration and booking contract as the Supabase
+// repositories. The hosted journey is checked on the real backend separately.
+
+final class _Accounts implements DashboardAccountRepository {
+  _Accounts({this.id, this.centers = const []});
+
+  String? id;
+  final List<CenterAccess> centers;
+  final _changes = StreamController<String?>.broadcast();
+
+  @override
+  String? get accountId => id;
+
+  @override
+  String? get email => id == null ? null : 'staff@example.test';
+
+  @override
+  Stream<String?> accountChanges() async* {
+    yield id;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<SignInOutcome> signIn(String email, String password) async {
+    if (password != 'right-password') return SignInOutcome.wrongCredentials;
+    id = 'staff-1';
+    _changes.add(id);
+    return SignInOutcome.signedIn;
+  }
+
+  @override
+  Future<void> signOut() async {
+    id = null;
+    _changes.add(null);
+  }
+
+  @override
+  Future<Result<List<CenterAccess>>> centerAccess() async => Ok(centers);
+}
+
+const _horizon = CenterAccess(
+  centerId: 'demo-center-horizon',
+  centerName: 'Horizon Learning Center',
+  role: 'center_owner',
+);
+const _nile = CenterAccess(
+  centerId: 'demo-center-nile',
+  centerName: 'Nile Academy',
+  role: 'center_staff',
+);
+
+/// A student registered at Horizon with one pending booking of Omar's
+/// Shoubra group.
+Future<(DemoBookingWorld, BookingId)> _worldWithRequest() async {
+  final world = DemoBookingWorld(
+    clock: FixedClock(DateTime.utc(2026, 11, 24, 10)),
+  );
+  final registrations = DemoRegistrationRepository(world);
+  await registrations.submit(
+    RegistrationSubmission(
+      centerId: DemoIds.horizon,
+      form: const RegistrationForm(
+        studentName: 'Mariam Adel Hassan',
+        gradeId: DemoIds.secondary3,
+        systemChoice: DecidedSystem(thanaweyaAmma),
+        trackId: taScience,
+        areaId: shoubraArea,
+        guardianName: 'Adel Hassan',
+        guardianPhone: '01012345678',
+      ),
+      consent: ConsentRecord(
+        textVersion: 'test',
+        givenAt: DateTime.utc(2026, 11, 24, 10),
+      ),
+      idempotencyKey: 'dashboard-test-registration',
+    ),
+  );
+  final mine = await registrations.mine();
+  final reg = (mine as Ok<List<Registration>>).value.single;
+  await DemoStaffRepository(world).confirmRegistration(reg.id);
+  final period = world.periodIds(DemoIds.omarShoubra)[1];
+  final requested = await DemoBookingRepository(world).request(
+    BookingRequest(
+      groupId: DemoIds.omarShoubra,
+      periodId: period,
+      idempotencyKey: 'dashboard-test-booking',
+    ),
+  );
+  final booking = switch (requested) {
+    Ok(value: BookingRequested(:final booking)) => booking,
+    _ => throw StateError('$requested'),
+  };
+  return (world, booking.id);
+}
+
+Future<ProviderContainer> _start(
+  WidgetTester tester, {
+  required _Accounts accounts,
+  DemoBookingWorld? world,
+}) async {
+  tester.view.physicalSize = const Size(1400, 1000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final w = world ?? DemoBookingWorld(clock: const SystemClock());
+  final container = ProviderContainer(
+    overrides: [
+      clockProvider.overrideWithValue(w.clock),
+      dashboardAccountRepositoryProvider.overrideWithValue(accounts),
+      staffRepositoryProvider.overrideWithValue(DemoStaffRepository(w)),
+      consoleRefreshIntervalProvider.overrideWithValue(null),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const CenterDashboardApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container;
+}
+
+void main() {
+  testWidgets('signed out: the sign-in form; a wrong password says so', (
+    tester,
+  ) async {
+    final accounts = _Accounts(centers: [_horizon]);
+    await _start(tester, accounts: accounts);
+    expect(find.text('Center Dashboard'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(0), 'staff@example.test');
+    await tester.enterText(find.byType(TextField).at(1), 'wrong');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong email or password.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(1), 'right-password');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Booking requests waiting'), findsOneWidget);
+  });
+
+  testWidgets('an account without a center grant sees no center data', (
+    tester,
+  ) async {
+    await _start(tester, accounts: _Accounts(id: 'student-1'));
+    expect(find.text('No center access'), findsOneWidget);
+    expect(find.text('Booking requests'), findsNothing);
+  });
+
+  testWidgets('the request reaches its center; accepting confirms it', (
+    tester,
+  ) async {
+    final (world, bookingId) = await _worldWithRequest();
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+      world: world,
+    );
+    expect(
+      find.bySemanticsLabel('Booking requests waiting: 1'),
+      findsOneWidget,
+    );
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.bookings);
+    await tester.pumpAndSettle();
+    expect(find.text('Mariam Adel Hassan'), findsOneWidget);
+    expect(find.text('Awaiting confirmation'), findsOneWidget);
+
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Booking confirmed.'), findsOneWidget);
+    final booking = world.bookings().firstWhere(
+      (d) => d.booking.id == bookingId,
+    );
+    expect(booking.view, BookingView.confirmed);
+    // It left the Pending list.
+    expect(find.text('No booking requests waiting'), findsOneWidget);
+  });
+
+  testWidgets('rejecting needs a reason and releases the seat', (tester) async {
+    final (world, bookingId) = await _worldWithRequest();
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+      world: world,
+    );
+    final period = world.periodIds(DemoIds.omarShoubra)[1];
+    Future<int> seats() async {
+      final console = await DemoStaffRepository(world).console();
+      final row = (console as Ok<StaffConsole>).value.periods.firstWhere(
+        (p) => p.period.id == period,
+      );
+      return switch (row.availability) {
+        SeatsAvailable(:final count) => count,
+        _ => -1,
+      };
+    }
+
+    final before = await seats();
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.bookings);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reject'));
+    await tester.pumpAndSettle();
+    final confirm = find.widgetWithText(TextButton, 'Reject request');
+    expect(tester.widget<TextButton>(confirm).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).last, 'The group is full');
+    await tester.pump();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    final booking = world.bookings().firstWhere(
+      (d) => d.booking.id == bookingId,
+    );
+    expect(booking.view, BookingView.rejected);
+    expect(booking.booking.reason, 'The group is full');
+    expect(await seats(), before + 1);
+  });
+
+  testWidgets('another center never sees the request', (tester) async {
+    final (world, _) = await _worldWithRequest();
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-2', centers: [_nile]),
+      world: world,
+    );
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.bookings);
+    await tester.pumpAndSettle();
+    expect(find.text('Mariam Adel Hassan'), findsNothing);
+    expect(find.text('No booking requests waiting'), findsOneWidget);
+  });
+
+  for (final width in [390.0, 820.0, 1400.0]) {
+    testWidgets('lays out at $width wide', (tester) async {
+      final (world, _) = await _worldWithRequest();
+      await _start(
+        tester,
+        accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+        world: world,
+      );
+      tester.view.physicalSize = Size(width, 900);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Booking requests waiting'), findsOneWidget);
+    });
+  }
+}

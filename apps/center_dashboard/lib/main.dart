@@ -1,0 +1,45 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/booking/staff_repository.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/supabase/supabase_booking_repositories.dart';
+import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
+
+import 'package:thanawia_center_dashboard/app.dart';
+import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/ui/fonts.dart';
+
+/// Composition root (ADR-002): Supabase with the publishable key only (from
+/// `--dart-define-from-file=../../env/supabase.json`), the center console over
+/// the same Supabase repositories as the student app.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const url = String.fromEnvironment('SUPABASE_URL');
+  const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  if (url.isEmpty || key.isEmpty) {
+    runApp(const MissingConfigurationApp());
+    return;
+  }
+  await (loadInter(), Supabase.initialize(url: url, publishableKey: key)).wait;
+  final client = Supabase.instance.client;
+  final accounts = SupabaseDashboardAccountRepository(client);
+  runApp(
+    ProviderScope(
+      overrides: [
+        clockProvider.overrideWithValue(const SystemClock()),
+        dashboardAccountRepositoryProvider.overrideWithValue(accounts),
+        staffRepositoryProvider.overrideWith(
+          (ref) => SupabaseStaffRepository(
+            rest: client.rest,
+            clock: ref.watch(clockProvider),
+            accountId: () => client.auth.currentUser?.id,
+            groups: SupabaseGroupDirectoryRepository(client.rest),
+          ),
+        ),
+      ],
+      child: const CenterDashboardApp(),
+    ),
+  );
+}

@@ -1,0 +1,27 @@
+name: thanawia_center_dashboard
+description: Thanawia Center Dashboard (Flutter Web) for educational center staff.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: 3.5.0
+  supabase_flutter: 2.18.3
+  # The student app's package: its data layer (models, Supabase repositories,
+  # booking server codes) and design system are reused, not copied (ADR-002).
+  thanawia:
+    path: ../..
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Inter comes from the thanawia package's own bundle, registered at start
+  # (lib/ui/fonts.dart), so the font files are not copied.

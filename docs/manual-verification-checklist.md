@@ -115,6 +115,15 @@ The build is `D:\Thanawia_review\apk\thanawia-dev-hosted-profile.apk` (a *profil
 | I4 | Turn on TalkBack (Settings → Accessibility) and move through Home, a teacher, the booking review and the Schedule with swipes | every item is read with a clear label; detail rows are read as "label, value" | pending |
 | I5 | Settings → Display → Font size at the largest: open Home, Explore, the booking review and the Schedule | nothing cut off or overlapping | pending |
 
+## J. Center Dashboard (Flutter Web) against the hosted development project
+
+Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protocol, student app on the emulator, both on the hosted development project): the operator test account signs in and sees its three demo centers; a booking the student requests on the phone appears under Booking requests (Horizon Learning Center) with its period, hold and registration status; **Accept** confirms it (server: `confirmed`, payment `not_applicable`, seats 10 -> 9) and the student's Schedule shows the sessions; a second request **rejected with a reason** shows "Not approved" with that reason on the phone and its seat returns (10). Screenshots: `D:\Thanawia_review\center_dashboard\`.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| J1 | Run it yourself: in `apps/center_dashboard`, `flutter run -d chrome --dart-define-from-file=../../env/supabase.json` and sign in with the operator test account | the dashboard opens on Overview | pending |
+| J2 | Sign in with your own account (no center grant) | "No center access", no center data | pending |
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - Thanawia-owned **domain** (not bought by Claude); then Resend: add the domain, publish its DNS records, create a sending-only API key, enter the Resend SMTP details in Supabase → SMTP Settings, set the sender (for example `no-reply@<domain>`).
