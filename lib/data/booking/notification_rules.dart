@@ -1,3 +1,4 @@
+import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/models/booking.dart';
 import 'package:thanawia/data/models/group_summary.dart';
@@ -14,6 +15,42 @@ enum NotificationKind {
   bookingCanceled,
   holdEnding,
   lectureReminder,
+  lectureChanged,
+}
+
+/// A lecture a center moved ([toDate] and [toStart] set) or canceled (both
+/// null), with the reason the center gave. Cairo dates and times.
+final class LectureChange with ValueEquality {
+  const LectureChange({
+    required this.periodId,
+    required this.fromDate,
+    required this.fromStart,
+    required this.toDate,
+    required this.toStart,
+    required this.reason,
+    required this.changedAt,
+  });
+
+  final PeriodId periodId;
+  final CalendarDate fromDate;
+  final ClockTime fromStart;
+  final CalendarDate? toDate;
+  final ClockTime? toStart;
+  final String reason;
+  final DateTime changedAt;
+
+  bool get canceled => toDate == null;
+
+  @override
+  List<Object?> get props => [
+    periodId,
+    fromDate,
+    fromStart,
+    toDate,
+    toStart,
+    reason,
+    changedAt,
+  ];
 }
 
 /// One entry of the in-app feed. Built from the student's own records; nothing
@@ -57,8 +94,36 @@ List<AppNotification> buildNotifications({
   required Map<OfferingId, GroupSummary> groups,
   required Map<CenterId, String> centerNames,
   required DateTime now,
+  List<LectureChange> lectureChanges = const [],
 }) {
   final out = <AppNotification>[];
+  // A change reaches the students holding (or waiting for) a place in that
+  // period; the Schedule already shows the new session list.
+  for (final c in lectureChanges) {
+    for (final d in bookings) {
+      if (d.booking.periodId != c.periodId ||
+          (d.view != BookingView.confirmed && d.view != BookingView.awaiting)) {
+        continue;
+      }
+      final name = groups[d.booking.groupId]?.title ?? 'Your class';
+      final from = _when(c.fromDate, c.fromStart);
+      out.add(
+        AppNotification(
+          id:
+              'change-${d.booking.id.value}-${c.fromDate}-${c.fromStart}-'
+              '${c.changedAt.millisecondsSinceEpoch}',
+          kind: NotificationKind.lectureChanged,
+          title: c.canceled ? 'Lecture canceled' : 'Lecture moved',
+          body: c.canceled
+              ? '$name: the lecture of $from is canceled. ${c.reason}'
+              : '$name: the lecture of $from moves to '
+                    '${_when(c.toDate!, c.toStart!)}. ${c.reason}',
+          at: c.changedAt,
+          bookingId: d.booking.id,
+        ),
+      );
+    }
+  }
   for (final r in registrations) {
     final center = centerNames[r.centerId] ?? 'the center';
     final at = r.decidedAt ?? r.submittedAt;
@@ -188,4 +253,26 @@ PeriodSession? _nextSession(List<PeriodSession> sessions, DateTime now) {
     if (s.startsAt.isAfter(now)) return s;
   }
   return null;
+}
+
+String _when(CalendarDate d, ClockTime t) {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final weekday = DateTime.utc(d.year, d.month, d.day).weekday;
+  final hh = t.hour.toString().padLeft(2, '0');
+  final mm = t.minute.toString().padLeft(2, '0');
+  return '${days[weekday - 1]} ${d.day} ${months[d.month - 1]}, $hh:$mm';
 }

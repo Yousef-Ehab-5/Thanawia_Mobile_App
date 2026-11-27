@@ -471,7 +471,9 @@ final class SupabaseNotificationsRepository implements NotificationsRepository {
           for (final b in bookings) b.booking.groupId,
         });
         final names = await _groups.centerNames();
+        final changes = await _records.myLectureChanges();
         return buildNotifications(
+          lectureChanges: changes,
           registrations: registrations,
           bookings: bookings,
           groups: groups is Ok<Map<OfferingId, GroupSummary>>

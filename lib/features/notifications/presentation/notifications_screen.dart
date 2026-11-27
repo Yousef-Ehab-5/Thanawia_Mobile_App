@@ -145,6 +145,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     NotificationKind.bookingCanceled => Icons.event_busy_outlined,
     NotificationKind.holdEnding => Icons.hourglass_bottom_outlined,
     NotificationKind.lectureReminder => Icons.alarm_outlined,
+    NotificationKind.lectureChanged => Icons.update,
   };
 
   Color _color(BuildContext context, NotificationKind k) => switch (k) {
@@ -154,7 +155,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     NotificationKind.bookingRejected ||
     NotificationKind.bookingCanceled => Theme.of(context).colorScheme.error,
     NotificationKind.registrationCorrection ||
-    NotificationKind.holdEnding => context.appColors.warning,
+    NotificationKind.holdEnding ||
+    NotificationKind.lectureChanged => context.appColors.warning,
     NotificationKind.lectureReminder => Theme.of(context).colorScheme.primary,
   };
 }

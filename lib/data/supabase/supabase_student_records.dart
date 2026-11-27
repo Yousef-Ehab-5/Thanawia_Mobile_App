@@ -1,10 +1,12 @@
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestClient, PostgrestException;
 
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/money.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/booking/booking_rules.dart';
+import 'package:thanawia/data/booking/notification_rules.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 import 'package:thanawia/data/models/booking.dart';
@@ -185,6 +187,41 @@ final class StudentRecords {
 
   /// The student's bookings as the screens show them: view, cancellation
   /// deadline, registration state.
+  /// Lectures moved or canceled in the periods the student booked (RLS
+  /// returns only those), newest first.
+  Future<List<LectureChange>> myLectureChanges() async {
+    requireStudent();
+    final List<Map<String, dynamic>> rows;
+    try {
+      rows = await rest
+          .from('session_changes')
+          .select(
+            'period_id,old_date,old_start,new_date,new_start,reason,changed_at',
+          )
+          .order('changed_at', ascending: false)
+          .limit(100);
+    } on PostgrestException catch (e) {
+      // A database without migration 9 has no lecture changes to show; the
+      // rest of the feed still works.
+      if (e.code == 'PGRST205' || e.code == '42P01') return const [];
+      rethrow;
+    }
+    return [
+      for (final r in rows)
+        LectureChange(
+          periodId: PeriodId(r['period_id'] as String),
+          fromDate: _date(r['old_date']),
+          fromStart: _time(r['old_start'] as String),
+          toDate: r['new_date'] == null ? null : _date(r['new_date']),
+          toStart: r['new_start'] == null
+              ? null
+              : _time(r['new_start'] as String),
+          reason: r['reason'] as String? ?? '',
+          changedAt: _instant(r['changed_at']),
+        ),
+    ];
+  }
+
   Future<List<BookingDetails>> myBookingDetails() async {
     final rows = await myBookingRows();
     final centers = {for (final r in rows) ?r.centerId};
