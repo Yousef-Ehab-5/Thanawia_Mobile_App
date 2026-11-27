@@ -20,15 +20,26 @@ import 'package:thanawia_center_dashboard/ui/page_body.dart';
 /// that still has listed classes, so no student sees a class at a hidden
 /// branch.
 class BranchesPage extends ConsumerWidget {
-  const BranchesPage({required this.centerId, super.key});
+  const BranchesPage({
+    required this.centerId,
+    required this.canEdit,
+    super.key,
+  });
 
   final String centerId;
+
+  /// Owners manage branches; staff see them (the server checks it too).
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final setup = ref.watch(centerSetupProvider(centerId));
     return switch (setup) {
-      AsyncData(:final value) => _Branches(centerId: centerId, setup: value),
+      AsyncData(:final value) => _Branches(
+        centerId: centerId,
+        setup: value,
+        canEdit: canEdit,
+      ),
       AsyncError(:final error) => CenteredPanel(
         child: AppStateView(
           icon: Icons.cloud_off_outlined,
@@ -46,10 +57,15 @@ class BranchesPage extends ConsumerWidget {
 }
 
 class _Branches extends ConsumerWidget {
-  const _Branches({required this.centerId, required this.setup});
+  const _Branches({
+    required this.centerId,
+    required this.setup,
+    required this.canEdit,
+  });
 
   final String centerId;
   final CenterSetup setup;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,17 +93,28 @@ class _Branches extends ConsumerWidget {
 
     return PageBody(
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppPrimaryButton(
-            label: 'New branch',
-            icon: Icons.add,
-            onPressed: () => unawaited(() async {
-              final form = await showBranchDialog(context, areas: setup.areas);
-              if (form != null) await save(form);
-            }()),
+        if (!canEdit)
+          Text(
+            'Only the center\'s owner adds or changes branches.',
+            style: context.appText.bodyMedium.copyWith(
+              color: context.appColors.textSecondary,
+            ),
+          )
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppPrimaryButton(
+              label: 'New branch',
+              icon: Icons.add,
+              onPressed: () => unawaited(() async {
+                final form = await showBranchDialog(
+                  context,
+                  areas: setup.areas,
+                );
+                if (form != null) await save(form);
+              }()),
+            ),
           ),
-        ),
         const SizedBox(height: AppSpacing.s16),
         if (setup.branchDetails.isEmpty)
           const AppStateView(
@@ -98,6 +125,7 @@ class _Branches extends ConsumerWidget {
         else
           for (final b in setup.branchDetails) ...[
             _BranchCard(
+              canEdit: canEdit,
               branch: b,
               areaName: [
                 for (final a in setup.areas)
@@ -137,6 +165,7 @@ class _Branches extends ConsumerWidget {
 
 class _BranchCard extends StatelessWidget {
   const _BranchCard({
+    required this.canEdit,
     required this.branch,
     required this.areaName,
     required this.listedClasses,
@@ -145,6 +174,7 @@ class _BranchCard extends StatelessWidget {
     required this.onStatus,
   });
 
+  final bool canEdit;
   final BranchRow branch;
   final String? areaName;
   final int listedClasses;
@@ -183,24 +213,26 @@ class _BranchCard extends StatelessWidget {
               LabeledValue('Classes', '$listedClasses listed of $allClasses'),
             ],
           ),
-          const SizedBox(height: AppSpacing.s12),
-          Wrap(
-            spacing: AppSpacing.s8,
-            runSpacing: AppSpacing.s8,
-            children: [
-              AppSecondaryButton(label: 'Edit', onPressed: onEdit),
-              if (b.status != 'published')
-                AppTonalButton(
-                  label: 'List for students',
-                  onPressed: () => onStatus('published'),
-                ),
-              if (b.status != 'unlisted')
-                AppSecondaryButton(
-                  label: 'Archive',
-                  onPressed: () => onStatus('unlisted'),
-                ),
-            ],
-          ),
+          if (canEdit) ...[
+            const SizedBox(height: AppSpacing.s12),
+            Wrap(
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
+              children: [
+                AppSecondaryButton(label: 'Edit', onPressed: onEdit),
+                if (b.status != 'published')
+                  AppTonalButton(
+                    label: 'List for students',
+                    onPressed: () => onStatus('published'),
+                  ),
+                if (b.status != 'unlisted')
+                  AppSecondaryButton(
+                    label: 'Archive',
+                    onPressed: () => onStatus('unlisted'),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

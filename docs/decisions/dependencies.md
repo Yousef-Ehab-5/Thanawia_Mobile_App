@@ -20,6 +20,14 @@ Every package in `pubspec.yaml` is listed here with its verification (CLAUDE.md,
 | `http` (dev dependency) | 1.6.0 (exact) | Test-only fake network layer for the catalog REST client test (`test/data/listings/supabase_catalog_source_test.dart`). Already locked as a transitive package of `supabase_flutter`; declaring it as a dev dependency downloads nothing new | dart.dev (Dart team, verified publisher) · BSD-3-Clause | ✅ | none (tests only, not shipped) | engineering decision, 25 Nov 2026 |
 | `crypto` (dev dependency) | 3.0.8 (exact) | Test-only: signs HS256 tokens with the **local** test secret so the local-database tests can act as a given student, operator or service role (`test/supabase_integration/local_rest.dart`). Already locked as a transitive package of `flutter_riverpod`; declaring it downloads nothing new (the add command first proposed 3.0.7, re-pinned to the locked 3.0.8) | dart.dev (Dart team, verified publisher) · BSD-3-Clause | ✅ (pure Dart) | none (tests only, not shipped) | engineering decision, 26 Nov 2026 |
 
+### Center Dashboard (`apps/center_dashboard`, Flutter Web, ADR-002)
+
+| Package | Version | Why | Source | License | Notes | Approved |
+|---|---|---|---|---|---|---|
+| `thanawia` | path `../..` | The student app's data layer and design system, reused (ADR-002) | this repository | — | — | ADR-002, 27 Nov 2026 |
+| `flutter_riverpod`, `supabase_flutter` | 3.5.0, 2.18.3 (same pins as the root) | State and DI; the backend client | as above | as above | Web platform only | ADR-002, 27 Nov 2026 |
+| `web` | 1.1.1 (exact) | Browser APIs for the photo file dialog (`lib/ui/browser_image_picker.dart`). **Already locked** as a transitive package of `supabase_flutter`; declaring it changed only its listing in `pubspec.lock` (transitive to direct), nothing was downloaded. Chosen over a file-picker plugin, which would add a new third-party package | dart.dev (Dart team, verified publisher) | BSD-3-Clause | Imported only from `main.dart`; tests use a fake picker | engineering decision, 27 Nov 2026 |
+
 **Exact pins:** `flutter pub add` wrote exact versions. They are kept on purpose: upgrades happen only as a reviewed change.
 
 ### Indirect (transitive) packages brought in

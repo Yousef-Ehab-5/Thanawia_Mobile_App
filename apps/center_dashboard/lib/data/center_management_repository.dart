@@ -219,7 +219,7 @@ String manageMessage(Map<String, dynamic> answer) {
   final reason = answer['reason'] as String?;
   return switch (reason) {
     null => 'Saved.',
-    'not_found' => 'This record is not available to your center.',
+    'not_found' => 'This is not available to your account at this center.',
     'invalid_branch' => 'Choose one of your center\'s branches.',
     'teacher_not_assigned' => 'This teacher is not assigned to your center.',
     'invalid_subject' => 'Choose a subject.',
@@ -256,6 +256,21 @@ String manageMessage(Map<String, dynamic> answer) {
     'branch_has_classes' =>
       'Archive or move the listed classes of this branch first.',
     'invalid_policy' => 'Check the registration policy values.',
+    'invalid_teacher' =>
+      'Choose a teacher listed on Thanawia. Demo centers take demo teachers '
+          'only.',
+    'already_assigned' =>
+      'This teacher is already assigned or asked for at your center.',
+    'not_pending' => 'This request was already answered.',
+    'teacher_has_classes' =>
+      "Archive this teacher's listed classes at your center first.",
+    'account_not_found' =>
+      'No Thanawia account uses this email. Ask the person to sign up first.',
+    'already_member' => 'This account is already a member of your center.',
+    'owner_grant' =>
+      'Owners are changed only by Thanawia. Contact Thanawia for this.',
+    'invalid_description' => 'The description is too long (1000 characters).',
+    'invalid_photo' => 'Upload the photo again, then save.',
     final other => 'The server refused this change ($other).',
   };
 }

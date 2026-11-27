@@ -532,7 +532,7 @@ declare
   v_id text;
   v_name text := btrim(coalesce(p_name, ''));
 begin
-  if auth.uid() is null or not public.is_center_member(p_center_id) then
+  if auth.uid() is null or not public.is_center_owner(p_center_id) then
     return jsonb_build_object('reason', 'not_found');
   end if;
   if char_length(v_name) not between 1 and 120

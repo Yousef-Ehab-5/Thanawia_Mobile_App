@@ -173,12 +173,19 @@ begin
   perform cm_test.as_user('other');
   if cm_test.count_of('select count(*) from public.session_changes') <> 0 then raise exception 'another student sees it'; end if;
 
-  -- Branch: archiving under listed classes is refused; the policy is owner-only.
+  -- Branches and the policy are owner-only; archiving under listed classes is refused.
   perform cm_test.as_user('staff_a');
+  j := cm_test.call($q$select public.center_save_branch('cm-a', null, 'Staff branch', 'shoubra', null, null, 'draft')$q$);
+  if j ->> 'reason' is distinct from 'not_found' then raise exception 'staff saved a branch: %', j; end if;
+  perform cm_test.as_user('owner_b');
+  j := cm_test.call($q$select public.center_save_branch('cm-a', 'cm-a-1', 'Hijacked', 'shoubra', null, null, 'published')$q$);
+  if j ->> 'reason' is distinct from 'not_found' then raise exception 'B saved A branch: %', j; end if;
+  perform cm_test.as_user('owner_a');
   j := cm_test.call($q$select public.center_save_branch('cm-a', 'cm-a-1', 'A one', 'shoubra', null, null, 'unlisted')$q$);
   if j ->> 'reason' is distinct from 'branch_has_classes' then raise exception 'archive: %', j; end if;
   j := cm_test.call($q$select public.center_save_branch('cm-a', null, 'A two', 'ain-shams', 'Street 1', 'Daily 9-9', 'published')$q$);
   if j ->> 'outcome' is distinct from 'saved' then raise exception 'new branch: %', j; end if;
+  perform cm_test.as_user('staff_a');
   j := cm_test.call($q$select public.center_set_registration_policy('cm-a', (select id from public.academic_years limit 1), true, current_date, current_date + 10, null, 3, 48, 24)$q$);
   if j ->> 'reason' is distinct from 'not_found' then raise exception 'staff set policy: %', j; end if;
   perform cm_test.as_user('owner_a');

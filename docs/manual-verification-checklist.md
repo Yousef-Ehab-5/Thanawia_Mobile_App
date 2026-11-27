@@ -124,6 +124,19 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
 | J1 | Run it yourself: in `apps/center_dashboard`, `flutter run -d chrome --dart-define-from-file=../../env/supabase.json` and sign in with the operator test account | the dashboard opens on Overview | pending |
 | J2 | Sign in with your own account (no center grant) | "No center access", no center data | pending |
 
+## K. Center management (Phase 4) on the hosted development project: **your action needed first**
+
+Migrations 9 (`20261127000009_center_management.sql`: classes, weekly times, periods and seat quotas, lecture changes, branches, registration policy, audit log) and 10 (`20261127000010_center_team_and_profile.sql`: teacher assignments, staff, center profile) are written and pass every SQL test on the local PostgreSQL (27 Nov 2026), but **they are not on the hosted project**. Claude's attempt to apply migration 9 through the Supabase connector was declined: the connector asks for a confirmation that this session cannot show (the files contain `delete` statements inside function bodies, which replace a class's grades and weekly times; nothing is deleted when the migration runs). Until K1 and K2 are done, the new dashboard pages (Classes and groups, Branches, Schedule, Teachers, Staff, Center profile) fail on hosted with "Something went wrong"; Overview, Booking requests, Registrations and Students keep working.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| K1 | SQL editor: run `supabase/migrations/20261127000009_center_management.sql` (the whole file, once) | "Success. No rows returned" | pending |
+| K2 | Then run `supabase/migrations/20261127000010_center_team_and_profile.sql` | "Success. No rows returned" | pending |
+| K3 | Run these tests (each rolls back and leaves nothing): `supabase/tests/center_management_test.sql`, `supabase/tests/center_team_test.sql`, `supabase/tests/delete_account_test.sql`, `supabase/tests/registration_booking_test.sql` | notices "center management tests passed", "center team tests passed", "delete account tests passed", "registration and booking tests passed" | pending |
+| K4 | Tell Claude when K1 to K3 are done | Claude records versions 9 and 10 in the migration history (after comparing the hosted functions with the files), creates a second disposable operator for **one** demo center, and runs the browser isolation tests and the full journey | pending |
+
+Alternatively, in an interactive Claude Code session you can approve the connector's confirmation, and Claude applies K1 to K3 itself.
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - Thanawia-owned **domain** (not bought by Claude); then Resend: add the domain, publish its DNS records, create a sending-only API key, enter the Resend SMTP details in Supabase → SMTP Settings, set the sender (for example `no-reply@<domain>`).

@@ -260,6 +260,45 @@ void main() {
     expect(find.text('No booking requests waiting'), findsOneWidget);
   });
 
+  testWidgets('students: registration and bookings; search by mobile', (
+    tester,
+  ) async {
+    final (world, _) = await _worldWithRequest();
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+      world: world,
+    );
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.students);
+    await tester.pumpAndSettle();
+    expect(find.text('Mariam Adel Hassan'), findsOneWidget);
+    expect(find.text('Adel Hassan'), findsOneWidget);
+    expect(find.text('0 confirmed · 1 waiting'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '0101234');
+    await tester.pumpAndSettle();
+    expect(find.text('Mariam Adel Hassan'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'nobody');
+    await tester.pumpAndSettle();
+    expect(find.text('No student matches'), findsOneWidget);
+  });
+
+  testWidgets('students of another center are not listed', (tester) async {
+    final (world, _) = await _worldWithRequest();
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-2', centers: [_nile]),
+      world: world,
+    );
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.students);
+    await tester.pumpAndSettle();
+    expect(find.text('Mariam Adel Hassan'), findsNothing);
+    expect(find.text('No students yet'), findsOneWidget);
+  });
+
   for (final width in [390.0, 820.0, 1400.0]) {
     testWidgets('lays out at $width wide', (tester) async {
       final (world, _) = await _worldWithRequest();

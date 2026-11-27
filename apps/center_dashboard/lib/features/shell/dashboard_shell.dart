@@ -16,6 +16,10 @@ import 'package:thanawia_center_dashboard/features/console/console_notifier.dart
 import 'package:thanawia_center_dashboard/features/overview/overview_page.dart';
 import 'package:thanawia_center_dashboard/features/registrations/registrations_page.dart';
 import 'package:thanawia_center_dashboard/features/schedule/schedule_page.dart';
+import 'package:thanawia_center_dashboard/features/students/students_page.dart';
+import 'package:thanawia_center_dashboard/features/team/profile_page.dart';
+import 'package:thanawia_center_dashboard/features/team/staff_page.dart';
+import 'package:thanawia_center_dashboard/features/team/teachers_page.dart';
 import 'package:thanawia_center_dashboard/ui/brand_mark.dart';
 import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
 
@@ -29,19 +33,42 @@ enum DashboardSection {
     Icons.assignment_ind_outlined,
     Icons.assignment_ind,
   ),
+  students('Students', Icons.school_outlined, Icons.school),
+  teachers('Teachers', Icons.co_present_outlined, Icons.co_present),
   branches(
     'Branches',
     Icons.store_mall_directory_outlined,
     Icons.store_mall_directory,
   ),
   classes('Classes and groups', Icons.groups_outlined, Icons.groups),
-  schedule('Schedule', Icons.calendar_month_outlined, Icons.calendar_month);
+  schedule('Schedule', Icons.calendar_month_outlined, Icons.calendar_month),
+  staff('Staff', Icons.badge_outlined, Icons.badge, ownerOnly: true),
+  profile(
+    'Center profile',
+    Icons.storefront_outlined,
+    Icons.storefront,
+    ownerOnly: true,
+  );
 
-  const DashboardSection(this.label, this.icon, this.selectedIcon);
+  const DashboardSection(
+    this.label,
+    this.icon,
+    this.selectedIcon, {
+    this.ownerOnly = false,
+  });
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+
+  /// Shown to the center's owners only (the server refuses staff anyway).
+  final bool ownerOnly;
+
+  /// The sections a member with [role] sees, in order.
+  static List<DashboardSection> forRole(String role) => [
+    for (final s in values)
+      if (!s.ownerOnly || role == 'center_owner') s,
+  ];
 }
 
 final dashboardSectionProvider =
@@ -68,12 +95,17 @@ class DashboardShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final section = ref.watch(dashboardSectionProvider);
     final chosen = ref.watch(selectedCenterProvider);
     final center = centers.firstWhere(
       (c) => c.centerId == chosen,
       orElse: () => centers.first,
     );
+    final sections = DashboardSection.forRole(center.role);
+    final asked = ref.watch(dashboardSectionProvider);
+    // A section of another role (after switching centers) falls back.
+    final section = sections.contains(asked)
+        ? asked
+        : DashboardSection.overview;
     final console = ref.watch(consoleProvider);
     final view = console.whenOrNull(
       data: (c) => CenterView.of(c, center.centerId),
@@ -84,9 +116,8 @@ class DashboardShell extends ConsumerWidget {
       DashboardSection.bookings: view?.pendingBookings ?? 0,
       DashboardSection.registrations: view?.pendingRegistrations ?? 0,
     };
-    void open(int i) => ref
-        .read(dashboardSectionProvider.notifier)
-        .open(DashboardSection.values[i]);
+    void open(int i) =>
+        ref.read(dashboardSectionProvider.notifier).open(sections[i]);
 
     final phone = width < medium;
     final page = Column(
@@ -111,7 +142,7 @@ class DashboardShell extends ConsumerWidget {
               extended: width >= wide,
               minExtendedWidth: 248,
               backgroundColor: Colors.white,
-              selectedIndex: section.index,
+              selectedIndex: sections.indexOf(section),
               onDestinationSelected: open,
               labelType: width >= wide
                   ? NavigationRailLabelType.none
@@ -129,7 +160,7 @@ class DashboardShell extends ConsumerWidget {
                       ),
               ),
               destinations: [
-                for (final s in DashboardSection.values)
+                for (final s in sections)
                   NavigationRailDestination(
                     icon: _Badged(count: badges[s] ?? 0, child: Icon(s.icon)),
                     selectedIcon: _Badged(
@@ -150,7 +181,7 @@ class DashboardShell extends ConsumerWidget {
       backgroundColor: context.appColors.surfaceMuted,
       body: SafeArea(child: page),
       drawer: NavigationDrawer(
-        selectedIndex: section.index,
+        selectedIndex: sections.indexOf(section),
         onDestinationSelected: (i) {
           open(i);
           Navigator.of(context).pop();
@@ -160,7 +191,7 @@ class DashboardShell extends ConsumerWidget {
             padding: EdgeInsets.all(AppSpacing.s24),
             child: BrandMark(subtitle: 'Center Dashboard'),
           ),
-          for (final s in DashboardSection.values)
+          for (final s in sections)
             NavigationDrawerDestination(
               icon: _Badged(count: badges[s] ?? 0, child: Icon(s.icon)),
               selectedIcon: _Badged(
@@ -334,12 +365,21 @@ class _SectionBody extends ConsumerWidget {
         DashboardSection.registrations => RegistrationsPage(
           view: CenterView.of(value, center.centerId),
         ),
-        DashboardSection.branches => BranchesPage(centerId: center.centerId),
+        DashboardSection.students => StudentsPage(
+          view: CenterView.of(value, center.centerId),
+        ),
+        DashboardSection.teachers => TeachersPage(center: center),
+        DashboardSection.branches => BranchesPage(
+          centerId: center.centerId,
+          canEdit: center.role == 'center_owner',
+        ),
         DashboardSection.classes => ClassesPage(
           centerId: center.centerId,
           view: CenterView.of(value, center.centerId),
         ),
         DashboardSection.schedule => SchedulePage(centerId: center.centerId),
+        DashboardSection.staff => StaffPage(center: center),
+        DashboardSection.profile => ProfilePage(center: center),
       },
       AsyncError(:final error) => CenteredPanel(
         child: AppStateView(

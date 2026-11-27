@@ -10,6 +10,8 @@ import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
+import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
+import 'package:thanawia_center_dashboard/ui/browser_image_picker.dart';
 import 'package:thanawia_center_dashboard/ui/fonts.dart';
 
 /// Composition root (ADR-002): Supabase with the publishable key only (from
@@ -34,6 +36,10 @@ Future<void> main() async {
         centerManagementRepositoryProvider.overrideWithValue(
           SupabaseCenterManagementRepository(client),
         ),
+        centerTeamRepositoryProvider.overrideWithValue(
+          SupabaseCenterTeamRepository(client),
+        ),
+        imageFilePickerProvider.overrideWithValue(const BrowserImagePicker()),
         staffRepositoryProvider.overrideWith(
           (ref) => SupabaseStaffRepository(
             rest: client.rest,
