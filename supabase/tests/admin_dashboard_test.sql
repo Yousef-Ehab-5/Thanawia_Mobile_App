@@ -1,4 +1,5 @@
--- Tests for 20261128000016_admin_foundation.sql and 20261128000017_admin_operations.sql.
+-- Tests for 20261128000016_admin_foundation.sql, 20261128000017_admin_operations.sql
+-- and 20261128000018_admin_fixes.sql.
 -- Everything is rolled back; ids start with "ad-". Look for the notice
 -- "admin dashboard tests passed".
 
@@ -140,6 +141,12 @@ begin
   if ad_test.call(format('select public.admin_set_center_state(%L, %L, null)', center_id, 'verify')) ->> 'outcome' <> 'saved'
      or ad_test.call(format('select public.admin_set_center_state(%L, %L, null)', center_id, 'publish')) ->> 'outcome' <> 'saved' then
     raise exception 'verify and publish';
+  end if;
+  -- Phones: a demo listing never gets one (a clear refusal, migration 18).
+  if ad_test.call($q$select public.admin_add_contact('center', 'ad-a', 'call', '+201001234567')$q$) ->> 'reason' <> 'demo_no_contact'
+     or ad_test.call(format('select public.admin_add_contact(%L, %L, %L, %L)', 'center', center_id, 'call', '12345')) ->> 'reason' <> 'invalid_phone'
+     or ad_test.call(format('select public.admin_add_contact(%L, %L, %L, %L)', 'center', center_id, 'whatsapp', '+20 100 123 4567')) ->> 'outcome' <> 'saved' then
+    raise exception 'contacts';
   end if;
   j := ad_test.call(format('select public.admin_invite(%L, %L, %L)', 'center_owner', center_id, ' AD-NewOwner@example.test '));
   code := j ->> 'code';

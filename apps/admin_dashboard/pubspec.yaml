@@ -1,0 +1,31 @@
+name: thanawia_admin_dashboard
+description: Thanawia Admin Dashboard (Flutter Web) for Thanawia administrators.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: 3.5.0
+  supabase_flutter: 2.18.3
+  # The student app's package: core types, formatters and design system are
+  # reused, not copied (ADR-002).
+  thanawia:
+    path: ../..
+  # Sign-in, page layout, fonts and image picking shared with the other
+  # dashboards (ADR-002, decision 2).
+  thanawia_dashboard_kit:
+    path: ../../packages/thanawia_dashboard_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Inter comes from the thanawia package's own bundle, registered at start
+  # (thanawia_dashboard_kit/fonts.dart), so the font files are not copied.

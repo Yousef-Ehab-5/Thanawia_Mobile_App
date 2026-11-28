@@ -1,0 +1,44 @@
+{
+ "outcome": "teacher",
+ "teacher": {
+  "about": null,
+  "account": {
+   "email": "ad-teacher_x@example.test",
+   "grant_id": "d81264bd-3140-4fc9-9919-9d79322e7ee9",
+   "since": "2026-11-28T20:47:37.680944+02:00"
+  },
+  "centers": [
+   {
+    "center_id": "ad-a",
+    "decided_at": null,
+    "name": "AD A",
+    "since": "2026-11-28T20:47:37.680944+02:00",
+    "status": "active"
+   }
+  ],
+  "classes": [
+   {
+    "center": "AD A",
+    "confirmed": 1,
+    "id": "ad-o",
+    "status": "published",
+    "title": "Physics · AD Teacher X"
+   }
+  ],
+  "contacts": [],
+  "created_at": "2026-11-28T20:47:37.680944+02:00",
+  "id": "ad-tx",
+  "invitations": [],
+  "is_demo": true,
+  "name": "AD Teacher X",
+  "photo_path": null,
+  "status": "published",
+  "subject": "Physics",
+  "subject_id": "physics",
+  "suspended_at": null,
+  "suspension_reason": null,
+  "verification": "pending",
+  "verification_note": null,
+  "verified_at": null
+ }
+}

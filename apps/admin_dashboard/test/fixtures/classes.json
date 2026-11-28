@@ -1,0 +1,132 @@
+{
+ "outcome": "page",
+ "rows": [
+  {
+   "bookings_enabled": true,
+   "branch": "A one",
+   "center_id": "ad-a",
+   "center_name": "AD A",
+   "id": "ad-o",
+   "is_demo": true,
+   "periods": [
+    {
+     "confirmed": 1,
+     "ends_on": "2027-01-01",
+     "held": 0,
+     "label": "AD month",
+     "quota": 4,
+     "seats_left": 3,
+     "starts_on": "2026-12-05"
+    }
+   ],
+   "status": "published",
+   "title": "Physics · AD Teacher X"
+  },
+  {
+   "bookings_enabled": true,
+   "branch": "Shoubra branch",
+   "center_id": "demo-center-horizon",
+   "center_name": "Horizon Learning Center",
+   "id": "demo-offering-mariam-shoubra-regular",
+   "is_demo": true,
+   "periods": [
+    {
+     "confirmed": 0,
+     "ends_on": "2026-12-31",
+     "held": 0,
+     "label": "December 2026",
+     "quota": 10,
+     "seats_left": 10,
+     "starts_on": "2026-12-01"
+    }
+   ],
+   "status": "published",
+   "title": "English · Mariam Adel · Regular group"
+  },
+  {
+   "bookings_enabled": true,
+   "branch": "Shoubra branch",
+   "center_id": "demo-center-horizon",
+   "center_name": "Horizon Learning Center",
+   "id": "demo-offering-mariam-shoubra-revision",
+   "is_demo": true,
+   "periods": [
+    {
+     "confirmed": 0,
+     "ends_on": "2026-12-31",
+     "held": 0,
+     "label": "December 2026",
+     "quota": 10,
+     "seats_left": 10,
+     "starts_on": "2026-12-01"
+    }
+   ],
+   "status": "published",
+   "title": "English · Mariam Adel · Revision group"
+  },
+  {
+   "bookings_enabled": true,
+   "branch": "Shoubra branch",
+   "center_id": "demo-center-nile",
+   "center_name": "Nile Academy",
+   "id": "demo-offering-heba-nile-shoubra",
+   "is_demo": true,
+   "periods": [
+    {
+     "confirmed": 0,
+     "ends_on": "2026-12-31",
+     "held": 0,
+     "label": "December 2026",
+     "quota": 10,
+     "seats_left": 10,
+     "starts_on": "2026-12-01"
+    }
+   ],
+   "status": "published",
+   "title": "Arabic · Heba Tarek"
+  },
+  {
+   "bookings_enabled": true,
+   "branch": "Shoubra El Kheima branch",
+   "center_id": "demo-center-nile",
+   "center_name": "Nile Academy",
+   "id": "demo-offering-khaled-nile-kheima",
+   "is_demo": true,
+   "periods": [
+    {
+     "confirmed": 0,
+     "ends_on": "2026-12-31",
+     "held": 0,
+     "label": "December 2026",
+     "quota": 10,
+     "seats_left": 10,
+     "starts_on": "2026-12-01"
+    }
+   ],
+   "status": "published",
+   "title": "Biology · Khaled Samir"
+  },
+  {
+   "bookings_enabled": true,
+   "branch": "Shoubra branch",
+   "center_id": "demo-center-nile",
+   "center_name": "Nile Academy",
+   "id": "demo-offering-sara-nile-shoubra",
+   "is_demo": true,
+   "periods": [
+    {
+     "confirmed": 0,
+     "ends_on": "2026-12-31",
+     "held": 0,
+     "label": "December 2026",
+     "quota": 10,
+     "seats_left": 10,
+     "starts_on": "2026-12-01"
+    }
+   ],
+   "status": "published",
+   "title": "Chemistry · Sara Mostafa"
+  }
+ ],
+ "total": 6
+}

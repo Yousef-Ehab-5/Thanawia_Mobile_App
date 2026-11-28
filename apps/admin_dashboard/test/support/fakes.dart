@@ -1,0 +1,411 @@
+// Fakes live for one test each; their stream controllers end with it.
+// ignore_for_file: close_sinks
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
+import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
+import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_dashboard_kit/image_picking.dart';
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
+
+/// The answers of the admin server functions for a fixed scenario, exported
+/// from a real PostgreSQL (supabase/local-postgres/export_admin_fixtures.py).
+Json fixture(String name) =>
+    jsonDecode(File('test/fixtures/$name.json').readAsStringSync()) as Json;
+
+final class FakeAccounts implements AdminAccountRepository {
+  FakeAccounts({
+    this.id,
+    this.admin = true,
+    this.owner = true,
+    this.factor,
+    this.aal2 = false,
+    this.code = '123456',
+  });
+
+  String? id;
+  bool admin;
+  bool owner;
+  String? factor;
+  bool aal2;
+  final String code;
+  final _changes = StreamController<String?>.broadcast();
+  final recoveries = StreamController<void>.broadcast();
+  final calls = <String>[];
+
+  /// A code that makes the account an administrator.
+  String? joinable;
+
+  @override
+  String? get accountId => id;
+
+  @override
+  String? get email => id == null ? null : 'admin@example.test';
+
+  @override
+  Stream<String?> accountChanges() async* {
+    yield id;
+    yield* _changes.stream;
+  }
+
+  @override
+  Stream<void> passwordRecoveries() => recoveries.stream;
+
+  @override
+  Future<SignInOutcome> signIn(String email, String password) async {
+    if (password != 'right-1') return SignInOutcome.wrongCredentials;
+    id = 'account-1';
+    aal2 = false;
+    _changes.add(id);
+    return SignInOutcome.signedIn;
+  }
+
+  @override
+  Future<bool> requestPasswordReset(String email) async => true;
+
+  @override
+  Future<ActionResult> updatePassword(String newPassword) async =>
+      const ActionResult(true, 'Your password was changed.');
+
+  @override
+  Future<void> signOut() async {
+    id = null;
+    _changes.add(null);
+  }
+
+  @override
+  Future<Result<AdminIdentity>> whoami() async => Ok(
+    admin
+        ? AdminIdentity(isAdmin: true, isOwner: owner, email: email)
+        : const AdminIdentity.none(),
+  );
+
+  @override
+  Future<Result<MfaStatus>> mfaStatus() async =>
+      Ok(MfaStatus(verifiedFactorId: factor, aal2: aal2));
+
+  @override
+  Future<(ActionResult, TotpEnrollment?)> enrollTotp() async {
+    calls.add('enroll');
+    return (
+      const ActionResult(true, 'Add the key to your authenticator app.'),
+      const TotpEnrollment(
+        factorId: 'factor-new',
+        secret: 'ABCDEFGHIJKLMNOP',
+        uri: 'otpauth://totp/x',
+      ),
+    );
+  }
+
+  @override
+  Future<ActionResult> verifyTotp(String factorId, String code) async {
+    calls.add('verify:$factorId:$code');
+    if (code != this.code) {
+      return const ActionResult(
+        false,
+        'That code is not right or has expired. Use the current code.',
+      );
+    }
+    factor = factorId;
+    aal2 = true;
+    return const ActionResult(true, 'Verified.');
+  }
+
+  @override
+  Future<ActionResult> acceptInvitation(String code) async {
+    calls.add('accept:$code');
+    if (code.trim() != joinable) {
+      return const ActionResult(false, invalidAdminInvitationMessage);
+    }
+    admin = true;
+    owner = false;
+    return const ActionResult(
+      true,
+      'You are now a Thanawia administrator (staff).',
+    );
+  }
+}
+
+/// Answers from the fixtures; changes are recorded and answered like the
+/// server does for the cases tested.
+final class FakeAdminRepository implements AdminRepository {
+  final calls = <String>[];
+  Failure? failWith;
+
+  /// The refusal to answer every change with (null: accepted).
+  String? refuseWith;
+
+  Result<T> _or<T>(T Function() value) =>
+      failWith == null ? Ok(value()) : Err<T>(failWith!);
+
+  ActionResult _change(String call, [String done = 'Saved.']) {
+    calls.add(call);
+    return refuseWith == null
+        ? ActionResult(true, done, id: 'new-id')
+        : ActionResult(false, adminMessage(refuseWith));
+  }
+
+  @override
+  Future<Result<Overview>> overview() async =>
+      _or(() => overviewFromJson(fixture('overview')));
+
+  @override
+  Future<Result<Queues>> queues() async =>
+      _or(() => queuesFromJson(fixture('queues')));
+
+  @override
+  Future<Result<SystemStatus>> systemStatus() async =>
+      _or(() => statusFromJson(fixture('status')));
+
+  @override
+  Future<Result<PageOf<StudentRow>>> students({
+    required String search,
+    required String filter,
+    required int offset,
+  }) async {
+    calls.add('students:$search:$filter:$offset');
+    return _or(() => pageOf(fixture('students'), studentFromJson));
+  }
+
+  @override
+  Future<Result<StudentDetail>> studentDetail(String accountId) async {
+    calls.add('student:$accountId');
+    return _or(
+      () => studentDetailFromJson(fixture('student_detail')['student'] as Json),
+    );
+  }
+
+  @override
+  Future<ActionResult> setSuspension(
+    String accountId, {
+    required bool suspend,
+    required String reason,
+  }) async => _change('suspend:$accountId:$suspend:$reason');
+
+  @override
+  Future<Result<PageOf<CenterRow>>> centers({
+    required String search,
+    required String filter,
+    required int offset,
+  }) async {
+    calls.add('centers:$search:$filter:$offset');
+    return _or(() => pageOf(fixture('centers'), centerFromJson));
+  }
+
+  @override
+  Future<Result<CenterDetail>> centerDetail(String centerId) async =>
+      _or(() => centerDetailFromJson(fixture('center_detail')));
+
+  @override
+  Future<ActionResult> saveCenter({
+    required String? centerId,
+    required String name,
+    required String description,
+    required bool isDemo,
+  }) async => _change('saveCenter:$centerId:$name:$isDemo');
+
+  @override
+  Future<ActionResult> setCenterState(
+    String centerId,
+    String action, {
+    String? reason,
+  }) async => _change('centerState:$centerId:$action:$reason');
+
+  @override
+  Future<ActionResult> uploadCenterCover(
+    String centerId,
+    PickedImage image,
+  ) async => _change('cover:$centerId:${image.name}');
+
+  @override
+  Future<ActionResult> addContact({
+    required String ownerKind,
+    required String ownerId,
+    required String kind,
+    required String phone,
+  }) async => _change('contact:$ownerKind:$ownerId:$kind:$phone');
+
+  @override
+  Future<Result<PageOf<BranchRow>>> branches({
+    required String search,
+    required int offset,
+  }) async => _or(() => pageOf(fixture('branches'), branchFromJson));
+
+  @override
+  Future<Result<PageOf<TeacherRow>>> teachers({
+    required String search,
+    required String filter,
+    required int offset,
+  }) async => _or(() => pageOf(fixture('teachers'), teacherFromJson));
+
+  @override
+  Future<Result<TeacherDetail>> teacherDetail(String teacherId) async =>
+      _or(() => teacherDetailFromJson(fixture('teacher_detail')));
+
+  @override
+  Future<ActionResult> saveTeacher({
+    required String? teacherId,
+    required String name,
+    required String subjectId,
+    required String about,
+    required bool isDemo,
+  }) async => _change('saveTeacher:$teacherId:$name:$subjectId');
+
+  @override
+  Future<ActionResult> setTeacherState(
+    String teacherId,
+    String action, {
+    String? reason,
+  }) async => _change('teacherState:$teacherId:$action:$reason');
+
+  @override
+  Future<ActionResult> uploadTeacherPhoto(
+    String teacherId,
+    PickedImage image,
+  ) async => _change('photo:$teacherId');
+
+  @override
+  Future<(ActionResult, NewInvitation?)> invite({
+    required String role,
+    required String? targetId,
+    required String email,
+  }) async {
+    calls.add('invite:$role:$targetId:$email');
+    if (refuseWith != null) {
+      return (ActionResult(false, adminMessage(refuseWith)), null);
+    }
+    return (
+      const ActionResult(true, 'The invitation is ready.'),
+      NewInvitation(
+        id: 'inv-1',
+        code: 'AAAAA-BBBBB-CCCCC-DDDDD',
+        expiresAt: DateTime.utc(2026, 12, 5, 10),
+      ),
+    );
+  }
+
+  @override
+  Future<ActionResult> revokeInvitation(String invitationId) async =>
+      _change('revokeInvitation:$invitationId');
+
+  @override
+  Future<Result<PageOf<InvitationRow>>> invitations({
+    required String status,
+    required String role,
+    required int offset,
+  }) async {
+    calls.add('invitations:$status:$role');
+    return _or(() => pageOf(fixture('invitations'), invitationFromJson));
+  }
+
+  @override
+  Future<Result<PageOf<ClassRow>>> classes({
+    required String search,
+    required String status,
+    required int offset,
+  }) async => _or(() => pageOf(fixture('classes'), classFromJson));
+
+  @override
+  Future<Result<PageOf<RegistrationRow>>> registrations({
+    required String search,
+    required String status,
+    required int offset,
+  }) async => _or(() => pageOf(fixture('registrations'), registrationFromJson));
+
+  @override
+  Future<Result<PageOf<BookingRow>>> bookings({
+    required String search,
+    required String status,
+    required int offset,
+  }) async {
+    calls.add('bookings:$search:$status:$offset');
+    return _or(() => pageOf(fixture('bookings'), bookingFromJson));
+  }
+
+  @override
+  Future<Result<BookingDetail>> bookingDetail(String bookingId) async =>
+      _or(() => bookingDetailFromJson(fixture('booking_detail')));
+
+  @override
+  Future<ActionResult> cancelBooking(String bookingId, String reason) async =>
+      _change('cancelBooking:$bookingId:$reason');
+
+  @override
+  Future<Result<Catalog>> catalog() async =>
+      _or(() => catalogFromJson(fixture('catalog')));
+
+  @override
+  Future<ActionResult> saveCatalog(
+    CatalogKind kind, {
+    required String? id,
+    required Map<String, Object?> data,
+  }) async => _change('saveCatalog:${kind.key}:$id:${jsonEncode(data)}');
+
+  @override
+  Future<ActionResult> setCatalogActive(
+    CatalogKind kind,
+    String id, {
+    required bool active,
+  }) async => _change('catalogActive:${kind.key}:$id:$active');
+
+  @override
+  Future<Result<PageOf<GrantRow>>> grants({
+    required String role,
+    required String status,
+    required String search,
+    required int offset,
+  }) async {
+    calls.add('grants:$role:$status:$search');
+    return _or(() => pageOf(fixture('grants'), grantFromJson));
+  }
+
+  @override
+  Future<ActionResult> revokeGrant(String grantId, String reason) async =>
+      _change('revokeGrant:$grantId:$reason');
+
+  @override
+  Future<ActionResult> setAdminLevel(
+    String grantId,
+    String level,
+    String reason,
+  ) async => _change('level:$grantId:$level:$reason');
+
+  @override
+  Future<Result<PageOf<AuditEntry>>> auditLog({
+    required String search,
+    required String action,
+    required String entity,
+    required int offset,
+  }) async {
+    calls.add('audit:$search:$action:$entity');
+    return _or(() => pageOf(fixture('audit'), auditFromJson));
+  }
+
+  @override
+  Future<Result<AdminReport>> report(CalendarDate from, CalendarDate to) async {
+    calls.add('report:$from:$to');
+    return _or(() => reportFromJson(fixture('report')));
+  }
+}
+
+final class FakePicker implements ImageFilePicker {
+  FakePicker({this.image});
+
+  PickedImage? image;
+
+  @override
+  Future<PickedImage?> pick() async => image;
+}
+
+final tinyPng = PickedImage(
+  bytes: Uint8List.fromList(const [137, 80, 78, 71]),
+  name: 'cover.png',
+  contentType: 'image/png',
+);

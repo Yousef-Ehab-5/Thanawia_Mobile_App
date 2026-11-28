@@ -1,0 +1,378 @@
+{
+ "areas": [
+  {
+   "active": true,
+   "governorate": "Cairo",
+   "id": "shoubra",
+   "name": "Shoubra",
+   "sort_order": 1,
+   "used": 11
+  },
+  {
+   "active": true,
+   "governorate": "Qalyubia",
+   "id": "shoubra-el-kheima",
+   "name": "Shoubra El Kheima",
+   "sort_order": 2,
+   "used": 1
+  },
+  {
+   "active": true,
+   "governorate": "Cairo",
+   "id": "ain-shams",
+   "name": "Ain Shams",
+   "sort_order": 3,
+   "used": 2
+  }
+ ],
+ "grades": [
+  {
+   "active": true,
+   "id": "secondary-1",
+   "level": 1,
+   "name": "Secondary 1",
+   "used": 3
+  },
+  {
+   "active": true,
+   "id": "secondary-2",
+   "level": 2,
+   "name": "Secondary 2",
+   "used": 5
+  },
+  {
+   "active": true,
+   "id": "secondary-3",
+   "level": 3,
+   "name": "Secondary 3",
+   "used": 21
+  }
+ ],
+ "outcome": "catalog",
+ "subjects": [
+  {
+   "active": true,
+   "curriculum_order": 1,
+   "id": "physics",
+   "name": "Physics",
+   "used": 7
+  },
+  {
+   "active": true,
+   "curriculum_order": 2,
+   "id": "chemistry",
+   "name": "Chemistry",
+   "used": 4
+  },
+  {
+   "active": true,
+   "curriculum_order": 3,
+   "id": "math",
+   "name": "Math",
+   "used": 5
+  },
+  {
+   "active": true,
+   "curriculum_order": 4,
+   "id": "english",
+   "name": "English",
+   "used": 3
+  },
+  {
+   "active": true,
+   "curriculum_order": 5,
+   "id": "arabic",
+   "name": "Arabic",
+   "used": 2
+  },
+  {
+   "active": true,
+   "curriculum_order": 6,
+   "id": "biology",
+   "name": "Biology",
+   "used": 2
+  }
+ ],
+ "systems": [
+  {
+   "active": true,
+   "id": "egyptian-baccalaureate",
+   "name": "Egyptian Baccalaureate",
+   "used": 0
+  },
+  {
+   "active": true,
+   "id": "thanaweya-amma",
+   "name": "Thanaweya Amma",
+   "used": 8
+  }
+ ],
+ "track_options": [
+  {
+   "active": true,
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-arts-literature"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-business"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-medicine-life-sciences"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-arts-literature"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-business"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-medicine-life-sciences"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-2",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-literary"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-2",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-scientific"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-3",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-literary"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-3",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-mathematics"
+  },
+  {
+   "active": true,
+   "grade_id": "secondary-3",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-science"
+  }
+ ],
+ "track_subjects": [
+  {
+   "active": true,
+   "subject_id": "arabic",
+   "track_id": "eb-arts-literature"
+  },
+  {
+   "active": true,
+   "subject_id": "english",
+   "track_id": "eb-arts-literature"
+  },
+  {
+   "active": true,
+   "subject_id": "arabic",
+   "track_id": "eb-business"
+  },
+  {
+   "active": true,
+   "subject_id": "english",
+   "track_id": "eb-business"
+  },
+  {
+   "active": true,
+   "subject_id": "math",
+   "track_id": "eb-business"
+  },
+  {
+   "active": true,
+   "subject_id": "arabic",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "active": true,
+   "subject_id": "chemistry",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "active": true,
+   "subject_id": "english",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "active": true,
+   "subject_id": "math",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "active": true,
+   "subject_id": "physics",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "active": true,
+   "subject_id": "arabic",
+   "track_id": "ta-literary"
+  },
+  {
+   "active": true,
+   "subject_id": "english",
+   "track_id": "ta-literary"
+  },
+  {
+   "active": true,
+   "subject_id": "arabic",
+   "track_id": "ta-mathematics"
+  },
+  {
+   "active": true,
+   "subject_id": "chemistry",
+   "track_id": "ta-mathematics"
+  },
+  {
+   "active": true,
+   "subject_id": "english",
+   "track_id": "ta-mathematics"
+  },
+  {
+   "active": true,
+   "subject_id": "math",
+   "track_id": "ta-mathematics"
+  },
+  {
+   "active": true,
+   "subject_id": "physics",
+   "track_id": "ta-mathematics"
+  },
+  {
+   "active": true,
+   "subject_id": "arabic",
+   "track_id": "ta-science"
+  },
+  {
+   "active": true,
+   "subject_id": "biology",
+   "track_id": "ta-science"
+  },
+  {
+   "active": true,
+   "subject_id": "chemistry",
+   "track_id": "ta-science"
+  },
+  {
+   "active": true,
+   "subject_id": "english",
+   "track_id": "ta-science"
+  },
+  {
+   "active": true,
+   "subject_id": "physics",
+   "track_id": "ta-science"
+  }
+ ],
+ "tracks": [
+  {
+   "active": true,
+   "id": "eb-arts-literature",
+   "name": "Arts and Literature",
+   "system_id": "egyptian-baccalaureate",
+   "used": 0
+  },
+  {
+   "active": true,
+   "id": "eb-business",
+   "name": "Business",
+   "system_id": "egyptian-baccalaureate",
+   "used": 0
+  },
+  {
+   "active": true,
+   "id": "eb-engineering-computer-science",
+   "name": "Engineering and Computer Science",
+   "system_id": "egyptian-baccalaureate",
+   "used": 0
+  },
+  {
+   "active": true,
+   "id": "eb-medicine-life-sciences",
+   "name": "Medicine and Life Sciences",
+   "system_id": "egyptian-baccalaureate",
+   "used": 0
+  },
+  {
+   "active": true,
+   "id": "ta-literary",
+   "name": "Literary",
+   "system_id": "thanaweya-amma",
+   "used": 0
+  },
+  {
+   "active": true,
+   "id": "ta-mathematics",
+   "name": "Mathematics",
+   "system_id": "thanaweya-amma",
+   "used": 0
+  },
+  {
+   "active": true,
+   "id": "ta-science",
+   "name": "Science",
+   "system_id": "thanaweya-amma",
+   "used": 8
+  },
+  {
+   "active": true,
+   "id": "ta-scientific",
+   "name": "Scientific",
+   "system_id": "thanaweya-amma",
+   "used": 0
+  }
+ ],
+ "years": [
+  {
+   "active": true,
+   "ends_on": "2027-08-31",
+   "id": "2026-2027",
+   "label": "2026–2027",
+   "starts_on": "2026-09-01",
+   "used": 0
+  },
+  {
+   "active": true,
+   "ends_on": "2028-08-31",
+   "id": "2027-2028",
+   "label": "2027–2028",
+   "starts_on": "2027-09-01",
+   "used": 0
+  }
+ ]
+}

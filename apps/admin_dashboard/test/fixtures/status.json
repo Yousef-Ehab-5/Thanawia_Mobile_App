@@ -1,0 +1,11 @@
+{
+ "database_time": "2026-11-28T20:47:37.680944+02:00",
+ "holds_live": 0,
+ "last_audit_entry": "2026-11-28T20:47:37.680944+02:00",
+ "latest_migration": null,
+ "migrations_recorded": null,
+ "outcome": "status",
+ "realtime_tables": [],
+ "rules_time": "2026-11-28T20:47:37.680944+02:00",
+ "tables_without_rls": 0
+}

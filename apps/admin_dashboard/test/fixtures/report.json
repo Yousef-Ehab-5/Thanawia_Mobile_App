@@ -1,0 +1,208 @@
+{
+ "active": {
+  "by_area": [
+   {
+    "enrollments": 1,
+    "name": "Shoubra",
+    "students": 1
+   }
+  ],
+  "by_center": [
+   {
+    "enrollments": 1,
+    "name": "AD A",
+    "students": 1
+   }
+  ],
+  "by_subject": [
+   {
+    "enrollments": 1,
+    "name": "Physics",
+    "students": 1
+   }
+  ],
+  "by_teacher": [
+   {
+    "enrollments": 1,
+    "name": "AD Teacher X",
+    "students": 1
+   }
+  ],
+  "enrollments": 1,
+  "unique_students": 1
+ },
+ "from": "2026-10-30",
+ "occupancy": [
+  {
+   "center": "AD A",
+   "confirmed": 1,
+   "fill": 0.25,
+   "held": 0,
+   "period": "AD month",
+   "quota": 4,
+   "seats_left": 3,
+   "title": "Physics · AD Teacher X"
+  },
+  {
+   "center": "Horizon Learning Center",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "English · Mariam Adel · Regular group"
+  },
+  {
+   "center": "Horizon Learning Center",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "English · Mariam Adel · Revision group"
+  },
+  {
+   "center": "Horizon Learning Center",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Math · Ahmed Hossam"
+  },
+  {
+   "center": "Horizon Learning Center",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Math · Ahmed Hossam"
+  },
+  {
+   "center": "Horizon Learning Center",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Physics · Omar Nabil"
+  },
+  {
+   "center": "Delta Study Hub",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Chemistry · Sara Mostafa"
+  },
+  {
+   "center": "Nile Academy",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Biology · Khaled Samir"
+  },
+  {
+   "center": "Nile Academy",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Arabic · Heba Tarek"
+  },
+  {
+   "center": "Delta Study Hub",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Physics · Youssef Fathy"
+  },
+  {
+   "center": "Nile Academy",
+   "confirmed": 0,
+   "fill": 0.0,
+   "held": 0,
+   "period": "December 2026",
+   "quota": 10,
+   "seats_left": 10,
+   "title": "Chemistry · Sara Mostafa"
+  }
+ ],
+ "outcome": "report",
+ "requests": {
+  "canceled": 0,
+  "confirmed": 1,
+  "expired": 0,
+  "rejected": 0,
+  "requests": 1,
+  "unique_students": 1,
+  "waiting": 0
+ },
+ "to": "2026-11-28",
+ "weeks": [
+  {
+   "bookings": 0,
+   "centers": 0,
+   "registrations": 0,
+   "students": 0,
+   "teachers": 0,
+   "week_start": "2026-10-24"
+  },
+  {
+   "bookings": 0,
+   "centers": 0,
+   "registrations": 0,
+   "students": 0,
+   "teachers": 0,
+   "week_start": "2026-10-31"
+  },
+  {
+   "bookings": 0,
+   "centers": 0,
+   "registrations": 0,
+   "students": 0,
+   "teachers": 0,
+   "week_start": "2026-11-07"
+  },
+  {
+   "bookings": 0,
+   "centers": 0,
+   "registrations": 0,
+   "students": 0,
+   "teachers": 0,
+   "week_start": "2026-11-14"
+  },
+  {
+   "bookings": 0,
+   "centers": 0,
+   "registrations": 0,
+   "students": 0,
+   "teachers": 0,
+   "week_start": "2026-11-21"
+  },
+  {
+   "bookings": 1,
+   "centers": 5,
+   "registrations": 0,
+   "students": 4,
+   "teachers": 9,
+   "week_start": "2026-11-28"
+  }
+ ]
+}

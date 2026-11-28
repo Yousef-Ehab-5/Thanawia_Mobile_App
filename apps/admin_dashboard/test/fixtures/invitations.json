@@ -1,0 +1,18 @@
+{
+ "outcome": "page",
+ "rows": [
+  {
+   "created_at": "2026-11-28T20:47:37.680944+02:00",
+   "decided_at": null,
+   "email": "ad-newowner@example.test",
+   "expires_at": "2026-12-05T20:47:37.680944+02:00",
+   "id": "ef679ed6-02a7-49db-a972-31d0f6ce1939",
+   "invited_by": "ad-owner@example.test",
+   "revocable": true,
+   "role": "center_owner",
+   "status": "pending",
+   "target": "AD A"
+  }
+ ],
+ "total": 1
+}

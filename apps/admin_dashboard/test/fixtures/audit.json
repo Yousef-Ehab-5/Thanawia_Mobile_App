@@ -1,0 +1,132 @@
+{
+ "outcome": "page",
+ "rows": [
+  {
+   "action": "view",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-28T20:47:37.680944+02:00",
+   "center_name": "AD A",
+   "details": {
+    "by_admin": true
+   },
+   "entity": "booking",
+   "entity_id": "bd2b0ce1-ca6e-4876-a050-4381637dbdda",
+   "id": 88,
+   "outcome": "done",
+   "reason": null
+  },
+  {
+   "action": "view",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-28T20:47:37.680944+02:00",
+   "center_name": null,
+   "details": {
+    "by_admin": true
+   },
+   "entity": "student",
+   "entity_id": "2eb49e06-3af8-426f-bf31-8c287d96bc23",
+   "id": 87,
+   "outcome": "done",
+   "reason": null
+  },
+  {
+   "action": "publish",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-28T20:47:37.680944+02:00",
+   "center_name": "AD A",
+   "details": {
+    "by_admin": true,
+    "impact": {
+     "bookings_confirmed": 1,
+     "classes_listed": 1,
+     "lectures_next_30_days": 4,
+     "members": 1,
+     "registrations_active": 0,
+     "requests_waiting": 0
+    },
+    "status_before": "unlisted",
+    "verification_before": "verified"
+   },
+   "entity": "center",
+   "entity_id": "ad-a",
+   "id": 86,
+   "outcome": "done",
+   "reason": null
+  },
+  {
+   "action": "unlist",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-28T20:47:37.680944+02:00",
+   "center_name": "AD A",
+   "details": {
+    "by_admin": true,
+    "impact": {
+     "bookings_confirmed": 1,
+     "classes_listed": 1,
+     "lectures_next_30_days": 4,
+     "members": 1,
+     "registrations_active": 0,
+     "requests_waiting": 0
+    },
+    "status_before": "published",
+    "verification_before": "verified"
+   },
+   "entity": "center",
+   "entity_id": "ad-a",
+   "id": 85,
+   "outcome": "done",
+   "reason": "Fixture reason"
+  },
+  {
+   "action": "invite",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-28T20:47:37.680944+02:00",
+   "center_name": "AD A",
+   "details": {
+    "by_admin": true,
+    "email": "ad-newowner@example.test",
+    "role": "center_owner",
+    "teacher_id": null
+   },
+   "entity": "role_invitation",
+   "entity_id": "ef679ed6-02a7-49db-a972-31d0f6ce1939",
+   "id": 84,
+   "outcome": "done",
+   "reason": null
+  },
+  {
+   "action": "create",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-28T20:47:37.680944+02:00",
+   "center_name": null,
+   "details": {
+    "by_admin": true,
+    "is_demo": true,
+    "name": "AD New Teacher",
+    "subject": "math"
+   },
+   "entity": "teacher",
+   "entity_id": "fd026644-5b96-49bf-8692-cc00c3fc6985",
+   "id": 83,
+   "outcome": "done",
+   "reason": null
+  },
+  {
+   "action": "create",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-28T20:47:37.680944+02:00",
+   "center_name": "AD New Center",
+   "details": {
+    "by_admin": true,
+    "is_demo": true,
+    "name": "AD New Center"
+   },
+   "entity": "center",
+   "entity_id": "b1d6c1af-4fee-47f0-a350-716084bd9667",
+   "id": 82,
+   "outcome": "done",
+   "reason": null
+  }
+ ],
+ "total": 7
+}

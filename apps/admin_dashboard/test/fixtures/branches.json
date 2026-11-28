@@ -1,0 +1,18 @@
+{
+ "outcome": "page",
+ "rows": [
+  {
+   "address": null,
+   "area": "Shoubra",
+   "center_id": "ad-a",
+   "center_name": "AD A",
+   "classes_listed": 1,
+   "id": "ad-a-1",
+   "is_demo": true,
+   "name": "A one",
+   "status": "published",
+   "verified_on": "2026-11-28"
+  }
+ ],
+ "total": 1
+}

@@ -1,0 +1,28 @@
+{
+ "outcome": "student",
+ "student": {
+  "area": "Shoubra",
+  "bookings": [
+   {
+    "center": "AD A",
+    "class": "Physics · AD Teacher X",
+    "decided_at": "2026-11-28T20:47:37.680944+02:00",
+    "id": "bd2b0ce1-ca6e-4876-a050-4381637dbdda",
+    "period": "AD month",
+    "requested_at": "2026-11-28T20:47:37.680944+02:00",
+    "status": "confirmed"
+   }
+  ],
+  "email": "ad-student@example.test",
+  "grade": "Secondary 3",
+  "id": "2eb49e06-3af8-426f-bf31-8c287d96bc23",
+  "joined": "2026-11-28T20:47:37.680944+02:00",
+  "last_sign_in": null,
+  "name": "Ad Test Student",
+  "registrations": [],
+  "roles": [],
+  "suspension": null,
+  "system": "Thanaweya Amma",
+  "track": "Science"
+ }
+}

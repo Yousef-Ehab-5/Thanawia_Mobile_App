@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia_admin_dashboard/app.dart';
+import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
+import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
+import 'package:thanawia_dashboard_kit/image_picking.dart';
+
+import 'support/fakes.dart';
+
+// NO SERVER: the dashboard over fakes that return real server output (test/
+// fixtures). The server rules themselves (administrator gate, two-step
+// verification, owner-only work, audit) are tested in
+// supabase/tests/admin_dashboard_test.sql.
+
+Future<ProviderContainer> _start(
+  WidgetTester tester, {
+  FakeAccounts? accounts,
+  FakeAdminRepository? repo,
+  FakePicker? picker,
+  Size size = const Size(1400, 1100),
+  AdminSection? section,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final container = ProviderContainer(
+    retry: (_, _) => null,
+    overrides: [
+      clockProvider.overrideWithValue(
+        FixedClock(DateTime.utc(2026, 11, 28, 10)),
+      ),
+      adminAccountRepositoryProvider.overrideWithValue(
+        accounts ?? FakeAccounts(id: 'account-1', factor: 'f1', aal2: true),
+      ),
+      adminRepositoryProvider.overrideWithValue(repo ?? FakeAdminRepository()),
+      imageFilePickerProvider.overrideWithValue(picker ?? FakePicker()),
+      refreshIntervalProvider.overrideWithValue(null),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const AdminDashboardApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  if (section != null) await _open(tester, container, section);
+  return container;
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  ProviderContainer c,
+  AdminSection s,
+) async {
+  c.read(adminSectionProvider.notifier).open(s);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _reason(WidgetTester tester, String text, String confirm) async {
+  await tester.enterText(
+    find.widgetWithText(TextField, 'Reason (recorded in the audit log)'),
+    text,
+  );
+  await tester.tap(find.widgetWithText(FilledButton, confirm));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('signed out: the sign-in screen, then the code step', (
+    tester,
+  ) async {
+    final accounts = FakeAccounts(factor: 'f1');
+    await _start(tester, accounts: accounts);
+    expect(find.text('Admin Dashboard'), findsWidgets);
+    await tester.enterText(find.byType(TextField).first, 'a@example.test');
+    await tester.enterText(find.byType(TextField).last, 'right-1');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    // Signed in with a password only: no administrator data yet.
+    expect(find.text('Enter your verification code'), findsOneWidget);
+    expect(find.text('Overview'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), '000000');
+    await tester.tap(find.text('Verify'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('not right or has expired'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.tap(find.text('Verify'));
+    await tester.pumpAndSettle();
+    expect(accounts.calls, ['verify:f1:000000', 'verify:f1:123456']);
+    expect(find.text('Needs attention'), findsOneWidget);
+  });
+
+  testWidgets('a first sign-in sets up the authenticator app', (tester) async {
+    final accounts = FakeAccounts(id: 'account-1');
+    await _start(tester, accounts: accounts);
+    expect(find.text('Set up two-step verification'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(find.text('ABCD EFGH IJKL MNOP'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.tap(find.text('Turn on two-step verification'));
+    await tester.pumpAndSettle();
+    expect(accounts.calls, ['enroll', 'verify:factor-new:123456']);
+    expect(find.text('Needs attention'), findsOneWidget);
+  });
+
+  testWidgets('an account without an administrator grant sees no data', (
+    tester,
+  ) async {
+    final accounts = FakeAccounts(id: 'student-1', admin: false)
+      ..joinable = 'ADMIN-CODE1';
+    final repo = FakeAdminRepository();
+    await _start(tester, accounts: accounts, repo: repo);
+    expect(find.text('No administrator access'), findsOneWidget);
+    expect(find.textContaining('never by signing up'), findsOneWidget);
+    expect(repo.calls, isEmpty);
+
+    await tester.tap(find.text('I have an administrator invitation code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'WRONG');
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(find.text(invalidAdminInvitationMessage), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'ADMIN-CODE1');
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    // Joined as staff: two-step verification comes first.
+    expect(find.text('Set up two-step verification'), findsOneWidget);
+  });
+
+  testWidgets('overview shows server figures with their definitions', (
+    tester,
+  ) async {
+    await _start(tester);
+    expect(find.text('Students with a place'), findsOneWidget);
+    expect(
+      find.text(
+        'Students with a confirmed booking in a period that has not '
+        'ended.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('processes no payments'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Latest recorded actions'),
+      400,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Latest recorded actions'), findsOneWidget);
+  });
+
+  testWidgets('students: search, open (audited) and suspend with a reason', (
+    tester,
+  ) async {
+    final repo = FakeAdminRepository();
+    await _start(tester, repo: repo, section: AdminSection.students);
+    await tester.enterText(find.widgetWithText(TextField, 'Search'), 'Ad');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    expect(repo.calls, contains('students:Ad:all:0'));
+    await tester.tap(find.text('With a place now'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, contains('students:Ad:booked:0'));
+
+    await tester.tap(find.text('Ad Student').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('recorded in the audit log'), findsWidgets);
+    expect(find.textContaining('Birth date'), findsOneWidget);
+    await tester.tap(find.text('Suspend the account'));
+    await tester.pumpAndSettle();
+    await _reason(tester, 'x', 'Suspend');
+    expect(find.textContaining('at least 3 characters'), findsOneWidget);
+    await _reason(tester, 'Spam messages', 'Suspend');
+    expect(
+      repo.calls.where((c) => c.startsWith('suspend:')).single,
+      endsWith(':true:Spam messages'),
+    );
+  });
+
+  testWidgets('centers: suspension shows its impact first (owner)', (
+    tester,
+  ) async {
+    final repo = FakeAdminRepository();
+    await _start(tester, repo: repo, section: AdminSection.centers);
+    await tester.tap(find.text('AD A'));
+    await tester.pumpAndSettle();
+    expect(find.text('What depends on it now'), findsOneWidget);
+    await tester.tap(find.text('Suspend'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('This touches: 1 listed class'), findsOneWidget);
+    expect(find.textContaining('are NOT canceled'), findsOneWidget);
+    await _reason(tester, 'Agreement expired', 'Suspend');
+    expect(repo.calls, contains('centerState:ad-a:suspend:Agreement expired'));
+  });
+
+  testWidgets('center owner invitation: the code is shown once', (
+    tester,
+  ) async {
+    final repo = FakeAdminRepository();
+    await _start(tester, repo: repo, section: AdminSection.centers);
+    await tester.tap(find.text('AD A'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Invite an owner'));
+    await tester.tap(find.text('Invite an owner'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Email of the person'),
+      'Owner@Example.test',
+    );
+    await tester.tap(find.text('Create the invitation'));
+    await tester.pumpAndSettle();
+    expect(repo.calls, contains('invite:center_owner:ad-a:owner@example.test'));
+    expect(find.text('AAAAA-BBBBB-CCCCC-DDDDD'), findsOneWidget);
+    expect(find.textContaining('shown only now'), findsOneWidget);
+  });
+
+  testWidgets('administrator staff do not get owner-only controls', (
+    tester,
+  ) async {
+    final accounts = FakeAccounts(
+      id: 'account-2',
+      owner: false,
+      factor: 'f1',
+      aal2: true,
+    );
+    final c = await _start(
+      tester,
+      accounts: accounts,
+      section: AdminSection.centers,
+    );
+    expect(find.text('Administrator staff'), findsOneWidget);
+    await tester.tap(find.text('AD A'));
+    await tester.pumpAndSettle();
+    expect(find.text('Suspend'), findsNothing);
+    expect(
+      find.text('Suspending and reactivating are for platform owners.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    await _open(tester, c, AdminSection.permissions);
+    expect(find.text('Invite an administrator'), findsNothing);
+    await _open(tester, c, AdminSection.catalog);
+    expect(
+      find.text('Read only: catalog changes are for platform owners.'),
+      findsOneWidget,
+    );
+    final toggle = tester.widget<Switch>(find.byType(Switch).first);
+    expect(toggle.onChanged, isNull);
+
+    await _open(tester, c, AdminSection.bookings);
+    await tester.tap(find.textContaining('Ad Student').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Cancel this booking'), findsNothing);
+    expect(
+      find.textContaining('Only a platform owner can cancel'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an owner cancels a booking only with a 10-character reason', (
+    tester,
+  ) async {
+    final repo = FakeAdminRepository();
+    await _start(tester, repo: repo, section: AdminSection.bookings);
+    await tester.tap(find.textContaining('Ad Student').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Cancel this booking'));
+    await tester.tap(find.text('Cancel this booking'));
+    await tester.pumpAndSettle();
+    await _reason(tester, 'too short', 'Cancel the booking');
+    expect(
+      find.text('Write a reason of at least 10 characters.'),
+      findsOneWidget,
+    );
+    await _reason(tester, 'Duplicate account, confirmed', 'Cancel the booking');
+    expect(
+      repo.calls.where((c) => c.startsWith('cancelBooking:')).single,
+      endsWith(':Duplicate account, confirmed'),
+    );
+  });
+
+  testWidgets('a refused change shows the server\'s reason', (tester) async {
+    final repo = FakeAdminRepository()..refuseWith = 'last_owner';
+    await _start(tester, repo: repo, section: AdminSection.permissions);
+    // Your own grant has no buttons (nobody changes their own access).
+    expect(find.text('admin@example.test (you)'), findsNothing);
+    await tester.tap(find.text('Make owner').first);
+    await tester.pumpAndSettle();
+    await _reason(tester, 'Rotation of duties', 'Make owner');
+    expect(find.textContaining('at least one platform owner'), findsOneWidget);
+  });
+
+  testWidgets('catalog: an owner turns an item off', (tester) async {
+    final repo = FakeAdminRepository();
+    await _start(tester, repo: repo, section: AdminSection.catalog);
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    expect(
+      repo.calls.where((c) => c.startsWith('catalogActive:area:')).single,
+      endsWith(':false'),
+    );
+    expect(find.text('Saved.'), findsOneWidget);
+  });
+
+  testWidgets('analytics: rates with their definitions', (tester) async {
+    final repo = FakeAdminRepository();
+    final c = await _start(tester, repo: repo, section: AdminSection.analytics);
+    expect(find.text('Approval rate'), findsOneWidget);
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('Unique students'), findsOneWidget);
+    await tester.tap(find.text('Last 90 days'));
+    await tester.pumpAndSettle();
+    expect(repo.calls.last, 'report:2026-08-31:2026-11-28');
+    expect(c.read(reportRangeProvider), 90);
+  });
+
+  testWidgets('a failed read offers Try again', (tester) async {
+    final repo = FakeAdminRepository()..failWith = const OfflineFailure();
+    await _start(tester, repo: repo);
+    expect(find.text('You\'re offline'), findsOneWidget);
+    repo.failWith = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Needs attention'), findsOneWidget);
+  });
+
+  for (final width in [390.0, 820.0, 1400.0]) {
+    testWidgets('every section lays out at $width wide', (tester) async {
+      final c = await _start(tester, size: Size(width, 900));
+      for (final s in AdminSection.values) {
+        await _open(tester, c, s);
+        expect(tester.takeException(), isNull, reason: s.label);
+      }
+    });
+  }
+}

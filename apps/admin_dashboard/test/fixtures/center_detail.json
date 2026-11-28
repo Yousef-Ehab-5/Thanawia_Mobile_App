@@ -1,0 +1,72 @@
+{
+ "center": {
+  "branches": [
+   {
+    "address": null,
+    "area": "Shoubra",
+    "id": "ad-a-1",
+    "name": "A one",
+    "status": "published"
+   }
+  ],
+  "classes": [
+   {
+    "branch": "A one",
+    "confirmed": 1,
+    "id": "ad-o",
+    "status": "published",
+    "title": "Physics · AD Teacher X",
+    "waiting": 0
+   }
+  ],
+  "contacts": [],
+  "cover_path": null,
+  "created_at": "2026-11-28T20:47:37.680944+02:00",
+  "description": null,
+  "id": "ad-a",
+  "invitations": [
+   {
+    "email": "ad-newowner@example.test",
+    "expires_at": "2026-12-05T20:47:37.680944+02:00",
+    "id": "ef679ed6-02a7-49db-a972-31d0f6ce1939",
+    "role": "center_owner",
+    "status": "pending"
+   }
+  ],
+  "is_demo": true,
+  "members": [
+   {
+    "email": "ad-co_a@example.test",
+    "grant_id": "9bc33b48-0d0b-416d-819d-a38d345f2969",
+    "role": "center_owner",
+    "since": "2026-11-28T20:47:37.680944+02:00"
+   }
+  ],
+  "name": "AD A",
+  "status": "published",
+  "suspended_at": null,
+  "suspension_reason": null,
+  "teachers": [
+   {
+    "decided_at": null,
+    "name": "AD Teacher X",
+    "since": "2026-11-28T20:47:37.680944+02:00",
+    "status": "active",
+    "teacher_id": "ad-tx"
+   }
+  ],
+  "verification": "verified",
+  "verification_note": null,
+  "verified_at": null
+ },
+ "impact": {
+  "bookings_confirmed": 1,
+  "classes_listed": 1,
+  "lectures_next_30_days": 4,
+  "members": 1,
+  "outcome": "impact",
+  "registrations_active": 0,
+  "requests_waiting": 0
+ },
+ "outcome": "center"
+}

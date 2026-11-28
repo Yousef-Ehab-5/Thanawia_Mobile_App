@@ -1,0 +1,50 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/design_system/theme/app_theme.dart';
+
+import 'package:thanawia_admin_dashboard/app.dart';
+import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
+import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
+import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
+import 'package:thanawia_dashboard_kit/fonts.dart';
+import 'package:thanawia_dashboard_kit/image_picking.dart';
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
+    show MissingConfigurationApp;
+
+/// Composition root (ADR-002): Supabase with the publishable key only (from
+/// `--dart-define-from-file=../../env/supabase.json`); the admin server
+/// functions of migration 17 behind the repositories. No service-role key,
+/// management credential or log access exists in this application.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const url = String.fromEnvironment('SUPABASE_URL');
+  const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  if (url.isEmpty || key.isEmpty) {
+    runApp(MissingConfigurationApp(theme: AppTheme.light()));
+    return;
+  }
+  await (loadInter(), Supabase.initialize(url: url, publishableKey: key)).wait;
+  final client = Supabase.instance.client;
+  runApp(
+    ProviderScope(
+      overrides: [
+        clockProvider.overrideWithValue(const SystemClock()),
+        adminAccountRepositoryProvider.overrideWithValue(
+          SupabaseAdminAccountRepository(
+            client,
+            // A reset link brings the browser back to this dashboard.
+            resetRedirect: Uri.base.replace(query: '', fragment: '').toString(),
+          ),
+        ),
+        adminRepositoryProvider.overrideWithValue(
+          SupabaseAdminRepository(client),
+        ),
+        imageFilePickerProvider.overrideWithValue(const BrowserImagePicker()),
+      ],
+      child: const AdminDashboardApp(),
+    ),
+  );
+}

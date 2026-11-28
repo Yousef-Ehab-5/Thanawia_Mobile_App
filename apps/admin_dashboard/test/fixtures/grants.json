@@ -1,0 +1,66 @@
+{
+ "outcome": "page",
+ "rows": [
+  {
+   "account_id": "973f4b32-ef12-473d-ae7b-0a7426d7ae0a",
+   "admin_level": null,
+   "center_name": "AD A",
+   "created_at": "2026-11-28T20:47:37.680944+02:00",
+   "email": "ad-co_a@example.test",
+   "granted_by": null,
+   "id": "9bc33b48-0d0b-416d-819d-a38d345f2969",
+   "is_me": false,
+   "revoked_at": null,
+   "role": "center_owner",
+   "status": "active",
+   "suspended": false,
+   "teacher_name": null
+  },
+  {
+   "account_id": "f6ac84e4-5069-4efc-ac33-4766e276e696",
+   "admin_level": null,
+   "center_name": null,
+   "created_at": "2026-11-28T20:47:37.680944+02:00",
+   "email": "ad-teacher_x@example.test",
+   "granted_by": null,
+   "id": "d81264bd-3140-4fc9-9919-9d79322e7ee9",
+   "is_me": false,
+   "revoked_at": null,
+   "role": "teacher",
+   "status": "active",
+   "suspended": false,
+   "teacher_name": "AD Teacher X"
+  },
+  {
+   "account_id": "08da79ae-bb4e-4c08-a003-5c5852cea7ef",
+   "admin_level": "owner",
+   "center_name": null,
+   "created_at": "2026-11-28T20:47:37.680944+02:00",
+   "email": "ad-owner@example.test",
+   "granted_by": null,
+   "id": "1d0ebd82-b421-43cd-829b-875100077066",
+   "is_me": true,
+   "revoked_at": null,
+   "role": "thanawia_admin",
+   "status": "active",
+   "suspended": false,
+   "teacher_name": null
+  },
+  {
+   "account_id": "6eba8d4f-073c-4730-b3d4-0fac0090d763",
+   "admin_level": "staff",
+   "center_name": null,
+   "created_at": "2026-11-28T20:47:37.680944+02:00",
+   "email": "ad-staff@example.test",
+   "granted_by": null,
+   "id": "43e76f05-aa28-4038-8f39-970edc1ad18e",
+   "is_me": false,
+   "revoked_at": null,
+   "role": "thanawia_admin",
+   "status": "active",
+   "suspended": false,
+   "teacher_name": null
+  }
+ ],
+ "total": 4
+}
