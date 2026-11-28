@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
@@ -11,15 +12,18 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
 import 'package:thanawia_center_dashboard/features/team/team_notifier.dart';
 import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
 import 'package:thanawia_center_dashboard/ui/page_body.dart';
 
 /// Staff (Phase 4D, owners only): who can use this dashboard for the center.
-/// The owner adds an existing Thanawia account as staff and removes staff.
-/// Staff can handle requests, registrations, classes and the schedule; only
-/// owners manage branches, teachers, staff and the center's profile. Owners
-/// are added or removed only by Thanawia.
+/// The owner invites a person by email and removes staff. An invitation gives
+/// a one-time code (shown once; no email is sent in development) that the
+/// person enters while signed in with that email; it ends after 7 days or
+/// when revoked. Staff can handle requests, registrations, classes and the
+/// schedule; only owners manage branches, teachers, staff and the center's
+/// profile. Owners are added or removed only by Thanawia.
 class StaffPage extends ConsumerWidget {
   const StaffPage({required this.center, super.key});
 
@@ -34,23 +38,19 @@ class StaffPage extends ConsumerWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: AppPrimaryButton(
-              label: 'Add staff',
+              label: 'Invite staff',
               icon: Icons.person_add_alt,
               onPressed: () => unawaited(() async {
                 final email = await _askEmail(context);
                 if (email == null) return;
                 final r = await ref
                     .read(centerTeamProvider(center.centerId).notifier)
-                    .run((repo) => repo.addStaff(center.centerId, email));
-                if (context.mounted) {
-                  showDecisionMessage(
-                    context,
-                    ok: r.ok,
-                    message: r.ok
-                        ? 'Added as staff. They see this center the next time '
-                              'they sign in.'
-                        : r.message,
-                  );
+                    .invite(email);
+                if (!context.mounted) return;
+                if (r.ok) {
+                  await _showCode(context, email, r);
+                } else {
+                  showDecisionMessage(context, ok: false, message: r.message);
                 }
               }()),
             ),
@@ -116,6 +116,70 @@ class StaffPage extends ConsumerWidget {
               ],
             ),
           ),
+          if (value.invitations.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.s24),
+            Text('Invitations', style: context.appText.titleMedium),
+            const SizedBox(height: AppSpacing.s8),
+            AppCard(
+              child: Column(
+                children: [
+                  for (final i in value.invitations)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(i.email),
+                      subtitle: Text(
+                        i.isPending
+                            ? 'Sent ${fmtInstant(i.createdAt)} · ends '
+                                  '${fmtInstant(i.expiresAt)}'
+                            : 'Sent ${fmtInstant(i.createdAt)}',
+                      ),
+                      trailing: Wrap(
+                        spacing: AppSpacing.s8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AppStatusBadge(
+                            label: _statusLabel(i.status),
+                            tone: switch (i.status) {
+                              'pending' => AppBadgeTone.warning,
+                              'accepted' => AppBadgeTone.success,
+                              _ => AppBadgeTone.neutral,
+                            },
+                          ),
+                          if (i.isPending)
+                            TextButton(
+                              onPressed: () => unawaited(() async {
+                                final r = await ref
+                                    .read(
+                                      centerTeamProvider(
+                                        center.centerId,
+                                      ).notifier,
+                                    )
+                                    .run(
+                                      (repo) => repo.revokeInvitation(
+                                        center.centerId,
+                                        i.id,
+                                      ),
+                                    );
+                                if (context.mounted) {
+                                  showDecisionMessage(
+                                    context,
+                                    ok: r.ok,
+                                    message: r.ok
+                                        ? 'The invitation for ${i.email} '
+                                              'was revoked.'
+                                        : r.message,
+                                  );
+                                }
+                              }()),
+                              child: const Text('Revoke'),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
       AsyncError(:final error) => CenteredPanel(
@@ -157,7 +221,7 @@ class _EmailDialogState extends State<_EmailDialog> {
   void _save() {
     final value = email.text.trim();
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value)) {
-      setState(() => error = 'Enter the email of their Thanawia account.');
+      setState(() => error = 'Enter a valid email address.');
       return;
     }
     Navigator.of(context).pop(value);
@@ -165,7 +229,7 @@ class _EmailDialogState extends State<_EmailDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Add staff'),
+    title: const Text('Invite staff'),
     content: SizedBox(
       width: 440,
       child: Column(
@@ -173,8 +237,10 @@ class _EmailDialogState extends State<_EmailDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'The person needs a Thanawia account. They get staff access to '
-            'this center only.',
+            'You get a one-time code to give them. They sign in to this '
+            'dashboard with this email (or create a Thanawia account with it) '
+            'and enter the code. They get staff access to this center only. '
+            'The code ends after 7 days.',
             style: context.appText.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.s12),
@@ -193,7 +259,69 @@ class _EmailDialogState extends State<_EmailDialog> {
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('Cancel'),
       ),
-      FilledButton(onPressed: _save, child: const Text('Add staff')),
+      FilledButton(onPressed: _save, child: const Text('Create invitation')),
     ],
   );
 }
+
+String _statusLabel(String status) => switch (status) {
+  'pending' => 'Waiting',
+  'accepted' => 'Accepted',
+  'revoked' => 'Revoked',
+  'expired' => 'Expired',
+  _ => status,
+};
+
+/// Shows the invitation code once, with a copy button.
+Future<void> _showCode(
+  BuildContext context,
+  String email,
+  StaffInviteResult invite,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: const Text('Invitation created'),
+    content: SizedBox(
+      width: 460,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Give this code to $email. It is shown only once and works only '
+            'for that email, until ${fmtInstant(invite.expiresAt!)}.',
+            style: context.appText.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.s16),
+          Semantics(
+            label: 'Invitation code ${invite.code}',
+            excludeSemantics: true,
+            child: SelectableText(
+              invite.code!,
+              style: context.appText.titleLarge.copyWith(letterSpacing: 1),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s16),
+          Text(
+            'Development: Thanawia does not send invitation emails yet. Send '
+            'the code yourself, for example by message.',
+            style: context.appText.caption.copyWith(
+              color: context.appColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () =>
+            unawaited(Clipboard.setData(ClipboardData(text: invite.code!))),
+        child: const Text('Copy code'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Done'),
+      ),
+    ],
+  ),
+);

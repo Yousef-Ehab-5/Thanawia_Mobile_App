@@ -29,6 +29,25 @@ final class CenterAccess with ValueEquality {
 
 enum SignInOutcome { signedIn, wrongCredentials, offline, failed }
 
+/// The answer to an invitation code (migration 14).
+final class JoinOutcome with ValueEquality {
+  const JoinOutcome.joined(String this.centerName, {this.alreadyMember = false})
+    : ok = true,
+      message = null;
+  const JoinOutcome.refused(String this.message)
+    : ok = false,
+      centerName = null,
+      alreadyMember = false;
+
+  final bool ok;
+  final String? centerName;
+  final bool alreadyMember;
+  final String? message;
+
+  @override
+  List<Object?> get props => [ok, centerName, alreadyMember, message];
+}
+
 /// Accounts for the Center Dashboard: Supabase Auth for the session, the
 /// account's own `role_grants` rows (readable only by their owner, RLS) for
 /// what it may see. The dashboard trusts nothing it shows: every decision goes
@@ -46,6 +65,9 @@ abstract interface class DashboardAccountRepository {
 
   /// The centers this account is an active owner or staff member of.
   Future<Result<List<CenterAccess>>> centerAccess();
+
+  /// Accepts a staff invitation sent to this account's own, confirmed email.
+  Future<JoinOutcome> acceptInvitation(String code);
 }
 
 final class SupabaseDashboardAccountRepository
@@ -122,7 +144,35 @@ final class SupabaseDashboardAccountRepository
       return Err(catalogFailure(e));
     }
   }
+
+  @override
+  Future<JoinOutcome> acceptInvitation(String code) async {
+    try {
+      final answer = await _client.rpc<Map<String, dynamic>>(
+        'accept_staff_invitation',
+        params: {'p_code': code},
+      );
+      final name = answer['center_name'] as String? ?? 'the center';
+      return switch (answer['outcome']) {
+        'joined' => JoinOutcome.joined(name),
+        'already_member' => JoinOutcome.joined(name, alreadyMember: true),
+        _ => const JoinOutcome.refused(invalidInvitationMessage),
+      };
+    } on Object catch (e) {
+      return JoinOutcome.refused(
+        catalogFailure(e) is OfflineFailure
+            ? "You're offline. Try again when you're connected."
+            : 'Something went wrong. Try again.',
+      );
+    }
+  }
 }
+
+/// One answer for every code that cannot be used, as the server gives.
+const invalidInvitationMessage =
+    "This code can't be used. Check it, and sign in with the email the "
+    'invitation was sent to. Codes end after 7 days or when the owner '
+    'revokes them.';
 
 /// Overridden in `main.dart` (and in tests).
 final dashboardAccountRepositoryProvider = Provider<DashboardAccountRepository>(

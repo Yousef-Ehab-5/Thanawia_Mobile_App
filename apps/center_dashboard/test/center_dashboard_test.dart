@@ -31,10 +31,14 @@ import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 // repositories. The hosted journey is checked on the real backend separately.
 
 final class _Accounts implements DashboardAccountRepository {
-  _Accounts({this.id, this.centers = const []});
+  _Accounts({this.id, this.centers = const [], this.joinable});
 
   String? id;
-  final List<CenterAccess> centers;
+  List<CenterAccess> centers;
+
+  /// A code that joins Horizon as staff (anything else is refused).
+  final String? joinable;
+  final joinCodes = <String>[];
   final _changes = StreamController<String?>.broadcast();
 
   @override
@@ -65,6 +69,22 @@ final class _Accounts implements DashboardAccountRepository {
 
   @override
   Future<Result<List<CenterAccess>>> centerAccess() async => Ok(centers);
+
+  @override
+  Future<JoinOutcome> acceptInvitation(String code) async {
+    joinCodes.add(code);
+    if (code != joinable) {
+      return const JoinOutcome.refused(invalidInvitationMessage);
+    }
+    centers = const [
+      CenterAccess(
+        centerId: 'demo-center-horizon',
+        centerName: 'Horizon Learning Center',
+        role: 'center_staff',
+      ),
+    ];
+    return const JoinOutcome.joined('Horizon Learning Center');
+  }
 }
 
 const _horizon = CenterAccess(
@@ -209,6 +229,35 @@ void main() {
     await _start(tester, accounts: _Accounts(id: 'student-1'));
     expect(find.text('No center access'), findsOneWidget);
     expect(find.text('Booking requests'), findsNothing);
+  });
+
+  testWidgets('an invitation code opens the center it was sent for', (
+    tester,
+  ) async {
+    final accounts = _Accounts(id: 'invited-1', joinable: 'ABCDE-12345');
+    await _start(tester, accounts: accounts);
+    expect(find.text('No center access'), findsOneWidget);
+
+    await tester.tap(find.text('Join with an invitation code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'WRONG-CODE');
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(find.text(invalidInvitationMessage), findsOneWidget);
+    expect(find.text('No center access'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '  ABCDE-12345 ');
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    // Sent trimmed; the center opens, as staff (no owner sections).
+    expect(accounts.joinCodes, ['WRONG-CODE', 'ABCDE-12345']);
+    expect(find.text('No center access'), findsNothing);
+    expect(
+      find.text('You joined Horizon Learning Center as staff.'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('^Booking requests')), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('^Staff')), findsNothing);
   });
 
   testWidgets('the request reaches its center; accepting confirms it', (

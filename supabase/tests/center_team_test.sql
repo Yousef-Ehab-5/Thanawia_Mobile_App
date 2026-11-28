@@ -27,9 +27,9 @@ declare
   i integer;
 begin
   for i in 1..6 loop
-    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+    insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data)
     values (ids[i], '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-            'ct-' || names[i] || '@example.test',
+            'ct-' || names[i] || '@example.test', now(),
             jsonb_build_object('first_name', 'Test', 'second_name', 'Center', 'last_name', 'Person', 'date_of_birth', born,
               'area_id', 'shoubra', 'system_id', 'thanaweya-amma', 'grade_id', 'secondary-3', 'track_id', 'ta-science'));
     perform set_config('ct.' || names[i], ids[i]::text, true);
@@ -126,19 +126,21 @@ begin
   select m.grant_id into owner_grant from public.center_members('ct-a') m where m.role = 'center_owner';
   perform ct_test.as_user('staff_a');
   if ct_test.count_of($q$select count(*) from public.center_members('ct-a')$q$) <> 0 then raise exception 'staff lists members'; end if;
-  j := ct_test.call($q$select public.center_add_staff('ct-a', 'ct-newcomer@example.test')$q$);
-  if j ->> 'reason' is distinct from 'not_found' then raise exception 'staff added staff: %', j; end if;
+  j := ct_test.call($q$select public.center_invite_staff('ct-a', 'ct-newcomer@example.test')$q$);
+  if j ->> 'reason' is distinct from 'not_found' then raise exception 'staff invited staff: %', j; end if;
   perform ct_test.as_user('owner_b');
   if ct_test.count_of($q$select count(*) from public.center_members('ct-a')$q$) <> 0 then raise exception 'B lists A members'; end if;
 
+  -- Staff join by invitation (migration 14, tested in staff_invitations_test.sql).
   perform ct_test.as_user('owner_a');
-  j := ct_test.call($q$select public.center_add_staff('ct-a', 'nobody@example.test')$q$);
-  if j ->> 'reason' is distinct from 'account_not_found' then raise exception 'unknown email: %', j; end if;
-  j := ct_test.call($q$select public.center_add_staff('ct-a', '  CT-Newcomer@Example.test ')$q$);
-  if j ->> 'outcome' is distinct from 'added' then raise exception 'add staff: %', j; end if;
-  staff_grant := (j ->> 'grant_id')::uuid;
-  j := ct_test.call($q$select public.center_add_staff('ct-a', 'ct-newcomer@example.test')$q$);
-  if j ->> 'reason' is distinct from 'already_member' then raise exception 'added twice: %', j; end if;
+  j := ct_test.call($q$select public.center_invite_staff('ct-a', '  CT-Newcomer@Example.test ')$q$);
+  if j ->> 'outcome' is distinct from 'invited' then raise exception 'invite staff: %', j; end if;
+  perform ct_test.as_user('newcomer');
+  j := ct_test.call(format('select public.accept_staff_invitation(%L)', j ->> 'code'));
+  if j ->> 'outcome' is distinct from 'joined' then raise exception 'accept: %', j; end if;
+  perform ct_test.as_user('owner_a');
+  select m.grant_id into staff_grant from public.center_members('ct-a') m where m.role = 'center_staff'
+     and m.email = 'ct-newcomer@example.test';
   -- Always staff, never owner.
   if ct_test.call(format($q$select to_jsonb(m) from public.center_members('ct-a') m where m.grant_id = %L$q$, staff_grant)) ->> 'role'
      is distinct from 'center_staff' then
@@ -187,7 +189,7 @@ begin
   end if;
 
   -- The owner's audit log has the team changes.
-  if ct_test.count_of($q$select count(*) from public.audit_log where center_id = 'ct-a' and entity in ('teacher_assignment', 'staff', 'center_profile')$q$) < 7 then
+  if ct_test.count_of($q$select count(*) from public.audit_log where center_id = 'ct-a' and entity in ('teacher_assignment', 'staff', 'staff_invitation', 'center_profile')$q$) < 8 then
     raise exception 'audit entries missing';
   end if;
   reset role;

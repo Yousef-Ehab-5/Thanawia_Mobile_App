@@ -46,6 +46,9 @@ final class _Accounts implements DashboardAccountRepository {
   Future<Result<List<CenterAccess>>> centerAccess() async => Ok([
     CenterAccess(centerId: 'center-a', centerName: 'Test Center A', role: role),
   ]);
+  @override
+  Future<JoinOutcome> acceptInvitation(String code) async =>
+      const JoinOutcome.refused(invalidInvitationMessage);
 }
 
 final class _FakeTeam implements CenterTeamRepository {
@@ -73,6 +76,7 @@ final class _FakeTeam implements CenterTeamRepository {
       isMe: true,
     ),
   ];
+  final invitations = <StaffInvitation>[];
   var profile = const CenterProfile(
     name: 'Test Center A',
     description: 'Old text',
@@ -87,6 +91,7 @@ final class _FakeTeam implements CenterTeamRepository {
       assignments: List.of(assignments),
       members: List.of(members),
       profile: profile,
+      invitations: List.of(invitations),
     ),
   );
 
@@ -124,22 +129,38 @@ final class _FakeTeam implements CenterTeamRepository {
   }
 
   @override
-  Future<ManageResult> addStaff(String centerId, String email) async {
-    calls.add('add:$email');
-    if (email != 'helper@example.test') {
-      return ManageResult(
-        false,
-        manageMessage({'reason': 'account_not_found'}),
-      );
-    }
-    members.add(
-      CenterMember(
-        grantId: 'g-staff',
+  Future<StaffInviteResult> inviteStaff(String centerId, String email) async {
+    calls.add('invite:$email');
+    invitations.insert(
+      0,
+      StaffInvitation(
+        id: 'inv-${invitations.length + 1}',
         email: email,
-        role: 'center_staff',
-        since: DateTime.utc(2026, 11, 27),
-        isMe: false,
+        status: 'pending',
+        createdAt: DateTime.utc(2026, 11, 27, 10),
+        expiresAt: DateTime.utc(2026, 12, 4, 10),
       ),
+    );
+    return StaffInviteResult.invited(
+      '1A2B3-C4D5E-6F7A8-B9C0D',
+      DateTime.utc(2026, 12, 4, 10),
+    );
+  }
+
+  @override
+  Future<ManageResult> revokeInvitation(
+    String centerId,
+    String invitationId,
+  ) async {
+    calls.add('revoke:$invitationId');
+    final i = invitations.indexWhere((x) => x.id == invitationId);
+    final old = invitations[i];
+    invitations[i] = StaffInvitation(
+      id: old.id,
+      email: old.email,
+      status: 'revoked',
+      createdAt: old.createdAt,
+      expiresAt: old.expiresAt,
     );
     return const ManageResult(true, 'Saved.');
   }
@@ -308,8 +329,19 @@ void main() {
     expect(find.text('End'), findsNothing);
   });
 
-  testWidgets('an owner adds and removes staff', (tester) async {
-    final team = _FakeTeam();
+  testWidgets('an owner invites staff with a one-time code and revokes it', (
+    tester,
+  ) async {
+    final team = _FakeTeam()
+      ..members.add(
+        CenterMember(
+          grantId: 'g-staff',
+          email: 'helper@example.test',
+          role: 'center_staff',
+          since: DateTime.utc(2026, 11, 20),
+          isMe: false,
+        ),
+      );
     await _start(
       tester,
       role: 'center_owner',
@@ -317,50 +349,42 @@ void main() {
       section: DashboardSection.staff,
     );
     expect(find.text('member@example.test (you)'), findsOneWidget);
-    // The owner's own grant has no Remove button.
-    expect(find.text('Remove'), findsNothing);
+    expect(find.text('Invitations'), findsNothing);
 
-    await tester.tap(find.text('Add staff'));
+    await tester.tap(find.text('Invite staff'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'not-an-email');
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(FilledButton),
-      ),
-    );
+    await tester.tap(find.text('Create invitation'));
     await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(team.calls, isEmpty);
+    await tester.enterText(find.byType(TextField).last, 'new@example.test');
+    await tester.tap(find.text('Create invitation'));
+    await tester.pumpAndSettle();
+    expect(team.calls, ['invite:new@example.test']);
+    // The code is shown once, in a dialog with a copy button.
+    expect(find.text('Invitation created'), findsOneWidget);
     expect(
-      find.text('Enter the email of their Thanawia account.'),
+      find.bySemanticsLabel('Invitation code 1A2B3-C4D5E-6F7A8-B9C0D'),
       findsOneWidget,
     );
-    await tester.enterText(
-      find.byType(TextField).last,
-      'stranger@example.test',
-    );
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(FilledButton),
-      ),
-    );
+    expect(find.text('Copy code'), findsOneWidget);
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('No Thanawia account uses this email'),
-      findsOneWidget,
-    );
+    expect(find.text('1A2B3-C4D5E-6F7A8-B9C0D'), findsNothing);
 
-    await tester.tap(find.text('Add staff'));
+    // Listed as waiting; revoking it.
+    expect(find.text('Invitations'), findsOneWidget);
+    expect(find.text('new@example.test'), findsOneWidget);
+    expect(find.text('Waiting'), findsOneWidget);
+    await tester.tap(find.text('Revoke'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'helper@example.test');
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('helper@example.test'), findsOneWidget);
+    expect(team.calls.last, 'revoke:inv-1');
+    expect(find.text('Revoked'), findsOneWidget);
+    expect(find.text('Revoke'), findsNothing);
+
+    // Existing staff are removed; the owner's own grant has no Remove.
+    expect(find.text('Remove'), findsOneWidget);
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(team.calls.last, 'remove:g-staff');

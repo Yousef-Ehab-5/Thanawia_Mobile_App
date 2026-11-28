@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
+import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/features/join/join_center.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 import 'package:thanawia_center_dashboard/features/sign_in/sign_in_screen.dart';
 import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
@@ -50,14 +53,27 @@ class _CenterGate extends ConsumerWidget {
     return switch (access) {
       AsyncData(value: final centers) when centers.isEmpty => Scaffold(
         body: CenteredPanel(
-          child: AppStateView(
-            icon: Icons.lock_outline,
-            title: 'No center access',
-            message:
-                'This account is not a member of any center. Ask the center '
-                'owner or Thanawia to add you, then sign in again.',
-            actionLabel: 'Sign out',
-            onAction: signOut,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppStateView(
+                icon: Icons.lock_outline,
+                title: 'No center access',
+                message:
+                    'This account is not a member of any center. If a center '
+                    'owner invited you, enter the invitation code.',
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              Builder(
+                builder: (context) => AppPrimaryButton(
+                  label: 'Join with an invitation code',
+                  icon: Icons.vpn_key_outlined,
+                  onPressed: () => joinCenterWithCode(context),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              TextButton(onPressed: signOut, child: const Text('Sign out')),
+            ],
           ),
         ),
       ),

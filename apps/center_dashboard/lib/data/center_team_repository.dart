@@ -9,9 +9,12 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
 
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 
-// The center's teachers, staff and public profile (migration 10). Reads go
-// through RLS or the owner-only center_members function; every change is a
-// server function that checks the center and the caller's role again.
+// The center's teachers, staff and public profile (migrations 10 and 14).
+// Reads go through RLS or the owner-only center_members and
+// center_invitations functions; every change is a server function that checks
+// the center and the caller's role again. Staff join only by invitation: the
+// owner gets a one-time code, the invited person accepts it while signed in
+// with the invited email (account_repository.dart).
 
 /// A teacher's assignment to the center: `pending` (asked, waiting for the
 /// teacher), `active`, or `ended`.
@@ -67,6 +70,48 @@ final class CenterMember with ValueEquality {
   List<Object?> get props => [grantId, email, role, since, isMe];
 }
 
+/// An invitation to join the center as staff. [status] is `pending`,
+/// `expired`, `accepted` or `revoked` (expiry is read by the server).
+final class StaffInvitation with ValueEquality {
+  const StaffInvitation({
+    required this.id,
+    required this.email,
+    required this.status,
+    required this.createdAt,
+    required this.expiresAt,
+  });
+
+  final String id;
+  final String email;
+  final String status;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+
+  bool get isPending => status == 'pending';
+
+  @override
+  List<Object?> get props => [id, email, status, createdAt, expiresAt];
+}
+
+/// The answer to an invitation: on success the one-time [code], shown once.
+final class StaffInviteResult with ValueEquality {
+  const StaffInviteResult.invited(this.code, this.expiresAt)
+    : ok = true,
+      message = 'Invitation created.';
+  const StaffInviteResult.refused(this.message)
+    : ok = false,
+      code = null,
+      expiresAt = null;
+
+  final bool ok;
+  final String message;
+  final String? code;
+  final DateTime? expiresAt;
+
+  @override
+  List<Object?> get props => [ok, message, code, expiresAt];
+}
+
 final class CenterProfile with ValueEquality {
   const CenterProfile({
     required this.name,
@@ -91,6 +136,7 @@ final class CenterTeam with ValueEquality {
     required this.assignments,
     required this.members,
     required this.profile,
+    this.invitations = const [],
   });
 
   final List<TeacherAssignment> assignments;
@@ -99,8 +145,12 @@ final class CenterTeam with ValueEquality {
   final List<CenterMember> members;
   final CenterProfile profile;
 
+  /// The latest invitations, newest first; empty unless the caller is an
+  /// owner of the center.
+  final List<StaffInvitation> invitations;
+
   @override
-  List<Object?> get props => [assignments, members, profile];
+  List<Object?> get props => [assignments, members, profile, invitations];
 }
 
 /// An image the staff member chose, ready to upload.
@@ -121,7 +171,11 @@ abstract interface class CenterTeamRepository {
   Future<Result<List<TeacherCandidate>>> findTeachers(String query);
   Future<ManageResult> requestTeacher(String centerId, String teacherId);
   Future<ManageResult> endTeacher(String centerId, String teacherId);
-  Future<ManageResult> addStaff(String centerId, String email);
+
+  /// Invites [email] to join the center as staff. The answer is the same
+  /// whether or not the email has an account.
+  Future<StaffInviteResult> inviteStaff(String centerId, String email);
+  Future<ManageResult> revokeInvitation(String centerId, String invitationId);
   Future<ManageResult> removeStaff(String centerId, String grantId);
 
   /// Uploads a cover photo to the center's own folder; the path to save.
@@ -167,7 +221,7 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
   @override
   Future<Result<CenterTeam>> team(String centerId) async {
     try {
-      final (assignments, members, center) = await (
+      final (assignments, members, center, invitations) = await (
         _client
             .from('teacher_center_affiliations')
             .select('teacher_id,status,teachers(name,subjects(name))')
@@ -181,6 +235,10 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
             .select('name,description,cover_path,is_demo')
             .eq('id', centerId)
             .single(),
+        _client.rpc<List<dynamic>>(
+          'center_invitations',
+          params: {'p_center_id': centerId},
+        ),
       ).wait;
       final cover = center['cover_path'] as String?;
       return Ok(
@@ -207,6 +265,16 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
                 role: m['role'] as String,
                 since: DateTime.parse(m['granted_at'] as String),
                 isMe: m['is_me'] as bool? ?? false,
+              ),
+          ],
+          invitations: [
+            for (final i in invitations.cast<Map<String, dynamic>>())
+              StaffInvitation(
+                id: i['invitation_id'] as String,
+                email: i['email'] as String,
+                status: i['status'] as String,
+                createdAt: DateTime.parse(i['created_at'] as String),
+                expiresAt: DateTime.parse(i['expires_at'] as String),
               ),
           ],
           profile: CenterProfile(
@@ -264,8 +332,40 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
   );
 
   @override
-  Future<ManageResult> addStaff(String centerId, String email) =>
-      _call('center_add_staff', {'p_center_id': centerId, 'p_email': email});
+  Future<StaffInviteResult> inviteStaff(String centerId, String email) async {
+    try {
+      final answer = await _client.rpc<Map<String, dynamic>>(
+        'center_invite_staff',
+        params: {'p_center_id': centerId, 'p_email': email},
+      );
+      if (answer['outcome'] == 'invited') {
+        return StaffInviteResult.invited(
+          answer['code'] as String,
+          DateTime.parse(answer['expires_at'] as String),
+        );
+      }
+      return StaffInviteResult.refused(manageMessage(answer));
+    } on Object catch (e) {
+      return StaffInviteResult.refused(_failure(e).message);
+    }
+  }
+
+  @override
+  Future<ManageResult> revokeInvitation(
+    String centerId,
+    String invitationId,
+  ) async {
+    final r = await _call('center_revoke_invitation', {
+      'p_center_id': centerId,
+      'p_invitation_id': invitationId,
+    });
+    return r.ok || r.message != manageMessage({'reason': 'not_pending'})
+        ? r
+        : const ManageResult(
+            false,
+            'This invitation was already accepted, revoked or replaced.',
+          );
+  }
 
   @override
   Future<ManageResult> removeStaff(String centerId, String grantId) => _call(

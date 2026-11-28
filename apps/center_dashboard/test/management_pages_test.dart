@@ -46,6 +46,9 @@ final class _Accounts implements DashboardAccountRepository {
       role: 'center_owner',
     ),
   ]);
+  @override
+  Future<JoinOutcome> acceptInvitation(String code) async =>
+      const JoinOutcome.refused(invalidInvitationMessage);
 }
 
 final class _FakeManagement implements CenterManagementRepository {

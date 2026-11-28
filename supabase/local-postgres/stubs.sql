@@ -31,6 +31,7 @@ create table auth.users (
   aud text,
   role text,
   email text,
+  email_confirmed_at timestamptz,
   raw_user_meta_data jsonb,
   raw_app_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()

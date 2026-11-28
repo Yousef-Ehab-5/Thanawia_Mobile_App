@@ -42,6 +42,17 @@ class CenterTeamNotifier extends AsyncNotifier<CenterTeam> {
     return result;
   }
 
+  /// Creates an invitation, then reads the team again (the list shows it).
+  Future<StaffInviteResult> invite(String email) async {
+    final repo = ref.read(centerTeamRepositoryProvider);
+    final result = await repo.inviteStaff(centerId, email);
+    if (!ref.mounted || !result.ok) return result;
+    final fresh = await repo.team(centerId);
+    if (!ref.mounted) return result;
+    if (fresh case Ok(:final value)) state = AsyncData(value);
+    return result;
+  }
+
   /// Uploads [image] under a new name, then saves the profile with it.
   Future<ManageResult> saveProfile({
     required String? description,

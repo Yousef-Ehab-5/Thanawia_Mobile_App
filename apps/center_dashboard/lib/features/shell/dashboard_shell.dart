@@ -15,6 +15,7 @@ import 'package:thanawia_center_dashboard/features/branches/branches_page.dart';
 import 'package:thanawia_center_dashboard/features/classes/classes_page.dart';
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
+import 'package:thanawia_center_dashboard/features/join/join_center.dart';
 import 'package:thanawia_center_dashboard/features/overview/overview_page.dart';
 import 'package:thanawia_center_dashboard/features/registrations/registrations_page.dart';
 import 'package:thanawia_center_dashboard/features/reports/reports_page.dart';
@@ -358,11 +359,16 @@ class _TopBar extends ConsumerWidget {
                       child: Text(accounts.email ?? 'Signed in'),
                     ),
                     const PopupMenuItem(
+                      value: 'join',
+                      child: Text('Join a center with a code'),
+                    ),
+                    const PopupMenuItem(
                       value: 'sign-out',
                       child: Text('Sign out'),
                     ),
                   ],
                   onSelected: (value) {
+                    if (value == 'join') unawaited(joinCenterWithCode(context));
                     if (value == 'sign-out') unawaited(accounts.signOut());
                   },
                 ),

@@ -264,9 +264,11 @@ String manageMessage(Map<String, dynamic> answer) {
     'not_pending' => 'This request was already answered.',
     'teacher_has_classes' =>
       "Archive this teacher's listed classes at your center first.",
-    'account_not_found' =>
-      'No Thanawia account uses this email. Ask the person to sign up first.',
-    'already_member' => 'This account is already a member of your center.',
+    'invalid_email' => 'Enter a valid email address.',
+    'too_many_invitations' =>
+      'Your center has 20 open invitations. Revoke some or wait until they '
+          'expire.',
+    'invitation_required' => 'Staff join by invitation. Invite them instead.',
     'owner_grant' =>
       'Owners are changed only by Thanawia. Contact Thanawia for this.',
     'invalid_description' => 'The description is too long (1000 characters).',
