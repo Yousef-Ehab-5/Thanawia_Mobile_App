@@ -8,8 +8,8 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/students/student_directory.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
 import 'package:thanawia_center_dashboard/ui/status_badges.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 final studentQueryProvider = NotifierProvider<StudentQuery, String>(
   StudentQuery.new,

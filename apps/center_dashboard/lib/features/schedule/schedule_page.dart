@@ -14,8 +14,8 @@ import 'package:thanawia_center_dashboard/data/center_management_repository.dart
 import 'package:thanawia_center_dashboard/features/classes/class_dialogs.dart';
 import 'package:thanawia_center_dashboard/features/schedule/schedule_week.dart';
 import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
-import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// Weeks from the current one (0), negative for past weeks.
 final scheduleWeekProvider = NotifierProvider<ScheduleWeek, int>(

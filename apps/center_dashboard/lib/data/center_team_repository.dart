@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:thanawia/core/result.dart';
@@ -8,6 +6,9 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
+import 'package:thanawia_dashboard_kit/image_picking.dart';
+
+export 'package:thanawia_dashboard_kit/image_picking.dart';
 
 // The center's teachers, staff and public profile (migrations 10 and 14).
 // Reads go through RLS or the owner-only center_members and
@@ -151,19 +152,6 @@ final class CenterTeam with ValueEquality {
 
   @override
   List<Object?> get props => [assignments, members, profile, invitations];
-}
-
-/// An image the staff member chose, ready to upload.
-final class PickedImage {
-  const PickedImage({
-    required this.bytes,
-    required this.name,
-    required this.contentType,
-  });
-
-  final Uint8List bytes;
-  final String name;
-  final String contentType;
 }
 
 abstract interface class CenterTeamRepository {
@@ -415,16 +403,5 @@ final centerTeamRepositoryProvider = Provider<CenterTeamRepository>(
   (ref) => throw UnimplementedError(
     'centerTeamRepositoryProvider must be overridden in main.dart or in the '
     'test.',
-  ),
-);
-
-/// Chooses an image file (the browser's file dialog in the dashboard).
-abstract interface class ImageFilePicker {
-  Future<PickedImage?> pick();
-}
-
-final imageFilePickerProvider = Provider<ImageFilePicker>(
-  (ref) => throw UnimplementedError(
-    'imageFilePickerProvider must be overridden in main.dart or in the test.',
   ),
 );

@@ -24,8 +24,8 @@ import 'package:thanawia_center_dashboard/features/students/students_page.dart';
 import 'package:thanawia_center_dashboard/features/team/profile_page.dart';
 import 'package:thanawia_center_dashboard/features/team/staff_page.dart';
 import 'package:thanawia_center_dashboard/features/team/teachers_page.dart';
-import 'package:thanawia_center_dashboard/ui/brand_mark.dart';
-import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/brand_mark.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
 
 /// The dashboard's sections. Only what works against the server is listed;
 /// later sections arrive with their features (no placeholder pages).

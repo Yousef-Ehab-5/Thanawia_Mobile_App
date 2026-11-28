@@ -12,8 +12,8 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
 import 'package:thanawia_center_dashboard/features/team/team_notifier.dart';
-import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// Center profile (Phase 4D, owners only): the description and cover photo
 /// students see on the center's page. The name is changed only by Thanawia.

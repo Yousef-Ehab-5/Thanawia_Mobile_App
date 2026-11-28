@@ -5,6 +5,12 @@ import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
+import 'package:thanawia_dashboard_kit/load_failure.dart';
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
+
+export 'package:thanawia_dashboard_kit/load_failure.dart';
+export 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
+
 /// One center the signed-in account may work for, from an active
 /// `role_grants` row (the server's own authorization source: every center
 /// function checks the same grants with `is_center_member`).
@@ -26,8 +32,6 @@ final class CenterAccess with ValueEquality {
   @override
   List<Object?> get props => [centerId, centerName, role];
 }
-
-enum SignInOutcome { signedIn, wrongCredentials, offline, failed }
 
 /// The answer to an invitation code (migration 14).
 final class JoinOutcome with ValueEquality {
@@ -199,16 +203,3 @@ final centerAccessProvider = FutureProvider<List<CenterAccess>>((ref) async {
     Err(:final failure) => throw LoadFailure(failure),
   };
 });
-
-/// A read that failed, carried through an AsyncValue (offline is told apart
-/// so the screen can say "You're offline" with Try again).
-final class LoadFailure implements Exception {
-  const LoadFailure(this.failure);
-
-  final Failure failure;
-
-  bool get offline => failure is OfflineFailure;
-
-  @override
-  String toString() => 'LoadFailure($failure)';
-}

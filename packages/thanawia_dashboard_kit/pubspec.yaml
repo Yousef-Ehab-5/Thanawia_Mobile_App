@@ -1,0 +1,26 @@
+name: thanawia_dashboard_kit
+description: >-
+  Pieces shared by the Thanawia management dashboards (Flutter Web): sign-in
+  screen, page layout, brand mark, fonts, image picking and load failures.
+  Extracted from the Center Dashboard when the Teacher Dashboard needed the
+  same pieces (ADR-002, decision 2).
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: 3.5.0
+  # The student app's package: design system, core types and formatters.
+  thanawia:
+    path: ../..
+  # Browser APIs for the photo file dialog (browser_image_picker.dart).
+  web: 1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

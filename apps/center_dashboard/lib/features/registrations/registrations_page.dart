@@ -12,9 +12,9 @@ import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
 import 'package:thanawia_center_dashboard/ui/reason_dialog.dart';
 import 'package:thanawia_center_dashboard/ui/status_badges.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 final registrationFilterProvider =
     NotifierProvider<RegistrationFilter, RegistrationStatus?>(

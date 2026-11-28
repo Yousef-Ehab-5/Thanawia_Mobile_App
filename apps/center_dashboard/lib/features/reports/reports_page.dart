@@ -10,8 +10,8 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_report_repository.dart';
-import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// The range shown, in days back from today (Cairo), today included.
 final reportDaysProvider = NotifierProvider<ReportDays, int>(ReportDays.new);

@@ -14,8 +14,8 @@ import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
 import 'package:thanawia_center_dashboard/features/team/team_notifier.dart';
-import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// Staff (Phase 4D, owners only): who can use this dashboard for the center.
 /// The owner invites a person by email and removes staff. An invitation gives

@@ -9,8 +9,8 @@ import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
 import 'package:thanawia_center_dashboard/ui/status_badges.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// What needs the center now, from the server's own records (no invented
 /// figures): requests and registrations waiting, confirmed bookings, seats.

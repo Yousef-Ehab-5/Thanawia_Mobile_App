@@ -12,8 +12,8 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
-import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// Branches (Phase 4B): add a branch, edit its name, area, address and
 /// opening hours, list it or archive it. The server refuses to hide a branch

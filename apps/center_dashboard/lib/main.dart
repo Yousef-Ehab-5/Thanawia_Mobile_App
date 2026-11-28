@@ -6,6 +6,7 @@ import 'package:thanawia/data/booking/staff_repository.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/supabase/supabase_booking_repositories.dart';
 import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
+import 'package:thanawia/design_system/theme/app_theme.dart';
 
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
@@ -13,8 +14,10 @@ import 'package:thanawia_center_dashboard/data/center_management_repository.dart
 import 'package:thanawia_center_dashboard/data/center_report_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
 import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
-import 'package:thanawia_center_dashboard/ui/browser_image_picker.dart';
-import 'package:thanawia_center_dashboard/ui/fonts.dart';
+import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
+import 'package:thanawia_dashboard_kit/fonts.dart';
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
+    show MissingConfigurationApp;
 
 /// Composition root (ADR-002): Supabase with the publishable key only (from
 /// `--dart-define-from-file=../../env/supabase.json`), the center console over
@@ -24,7 +27,7 @@ Future<void> main() async {
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
   if (url.isEmpty || key.isEmpty) {
-    runApp(const MissingConfigurationApp());
+    runApp(MissingConfigurationApp(theme: AppTheme.light()));
     return;
   }
   await (loadInter(), Supabase.initialize(url: url, publishableKey: key)).wait;

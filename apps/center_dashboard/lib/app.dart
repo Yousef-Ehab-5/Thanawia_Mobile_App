@@ -9,7 +9,7 @@ import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/features/join/join_center.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 import 'package:thanawia_center_dashboard/features/sign_in/sign_in_screen.dart';
-import 'package:thanawia_center_dashboard/ui/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
 
 class CenterDashboardApp extends StatelessWidget {
   const CenterDashboardApp({super.key});
@@ -93,27 +93,5 @@ class _CenterGate extends ConsumerWidget {
       ),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
     };
-  }
-}
-
-/// Shown when the build was made without the Supabase settings.
-class MissingConfigurationApp extends StatelessWidget {
-  const MissingConfigurationApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: AppTheme.light(),
-      home: const Scaffold(
-        body: CenteredPanel(
-          child: AppStateView(
-            icon: Icons.settings_outlined,
-            title: 'Not configured',
-            message:
-                'Build with --dart-define-from-file=../../env/supabase.json.',
-          ),
-        ),
-      ),
-    );
   }
 }

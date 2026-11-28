@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
+import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:web/web.dart' as web;
 
-/// The browser's file dialog, limited to the images the center-photos bucket
-/// accepts. Imported only by main.dart (tests run on the VM and use a fake).
+/// The browser's file dialog, limited to the images the photo buckets accept.
+/// Imported only by main.dart (tests run on the VM and use a fake).
 final class BrowserImagePicker implements ImageFilePicker {
   const BrowserImagePicker();
 

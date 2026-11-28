@@ -8,7 +8,7 @@ import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/features/activity/center_activity.dart';
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
-import 'package:thanawia_center_dashboard/ui/page_body.dart';
+import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// Notifications (Phase 4E): what happened at the center in the last 14 days,
 /// newest first, from the same records as the other pages. Items that need a

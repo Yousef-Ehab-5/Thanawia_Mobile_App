@@ -15,6 +15,10 @@ dependencies:
   # booking server codes) and design system are reused, not copied (ADR-002).
   thanawia:
     path: ../..
+  # Sign-in, page layout, fonts and image picking shared with the Teacher
+  # Dashboard (ADR-002, decision 2).
+  thanawia_dashboard_kit:
+    path: ../../packages/thanawia_dashboard_kit
   # Browser APIs for the photo file dialog (lib/ui/browser_image_picker.dart).
   # Already resolved through supabase_flutter; pinned to the same version.
   web: 1.1.1
