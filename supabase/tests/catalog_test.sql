@@ -102,7 +102,7 @@ begin
     (u_owner_b, 'center_owner', 'ct-center-b');
   insert into public.role_grants (account_id, role, teacher_id) values
     (u_teacher, 'teacher', 'ct-teacher-draft');
-  insert into public.role_grants (account_id, role) values (u_admin, 'thanawia_admin');
+  insert into public.role_grants (account_id, role, admin_level) values (u_admin, 'thanawia_admin', 'staff');
 
   perform set_config('ct.student', u_student::text, true);
   perform set_config('ct.owner_a', u_owner_a::text, true);
@@ -330,15 +330,22 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- An administrator sees everything; the buckets exist and are public
+-- An administrator reads the tables like the public (migration 16: no
+-- administrator bypass; the audited admin functions show the rest). The
+-- buckets exist and are public.
 -- ---------------------------------------------------------------------------
 do $$
+declare
+  public_count bigint;
 begin
+  set local role anon;
+  perform set_config('request.jwt.claims', '', true);
+  public_count := ct_test.count_of($q$select count(*) from public.centers where id like 'ct-%'$q$);
   perform set_config('request.jwt.claims',
     jsonb_build_object('sub', current_setting('ct.admin'), 'role', 'authenticated')::text, true);
   set local role authenticated;
-  if ct_test.count_of($q$select count(*) from public.centers where id like 'ct-%'$q$) <> 4 then
-    raise exception 'an administrator should see all 4 centers';
+  if ct_test.count_of($q$select count(*) from public.centers where id like 'ct-%'$q$) <> public_count then
+    raise exception 'an administrator reads more than the public through the tables';
   end if;
   reset role;
 
