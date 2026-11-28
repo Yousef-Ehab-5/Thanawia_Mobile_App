@@ -1,5 +1,6 @@
 -- Tests for 20261128000016_admin_foundation.sql, 20261128000017_admin_operations.sql
--- and 20261128000018_admin_fixes.sql.
+-- 20261128000018_admin_fixes.sql, 20261128000019_suspension_ban_date.sql and
+-- 20261128000020_suspended_students.sql.
 -- Everything is rolled back; ids start with "ad-". Look for the notice
 -- "admin dashboard tests passed".
 
@@ -234,8 +235,9 @@ begin
     raise exception 'staff suspends a student';
   end if;
   reset role;
-  if (select banned_until from auth.users where id = current_setting('ad.student')::uuid) is null then
-    raise exception 'not banned';
+  if (select banned_until from auth.users where id = current_setting('ad.student')::uuid) is null
+     or not isfinite((select banned_until from auth.users where id = current_setting('ad.student')::uuid)) then
+    raise exception 'not banned, or banned with a date Auth cannot read';
   end if;
   set local role authenticated;
   perform ad_test.as_user('owner');
@@ -287,6 +289,21 @@ begin
   if j -> 'booking' ->> 'status' <> 'canceled' or jsonb_array_length(j -> 'booking' -> 'history') < 1 then
     raise exception 'booking detail: %', j;
   end if;
+
+  -- A suspended account's still-valid token sends no new request
+  -- (migration 20); once reactivated, it can request again.
+  perform ad_test.call(format('select public.admin_set_suspension(%L, true, %L)', current_setting('ad.student'), 'Second check'));
+  perform ad_test.as_user('student');
+  if ad_test.state_of($q$select public.request_booking('ad-p', 'ad-key-0003')$q$) <> '23514' then
+    raise exception 'a suspended student requested a booking';
+  end if;
+  perform ad_test.as_user('staff');
+  perform ad_test.call(format('select public.admin_set_suspension(%L, false, %L)', current_setting('ad.student'), 'Resolved'));
+  perform ad_test.as_user('student');
+  if ad_test.call($q$select public.request_booking('ad-p', 'ad-key-0004')$q$) ->> 'outcome' <> 'requested' then
+    raise exception 'a reactivated student could not request';
+  end if;
+  perform ad_test.as_user('staff');
 
   -- Catalog: deactivate instead of delete; new uses refused, old ones kept.
   j := ad_test.call($q$select public.admin_save_catalog('area', null, '{"name":"AD Area","governorate":"Giza"}')$q$);
