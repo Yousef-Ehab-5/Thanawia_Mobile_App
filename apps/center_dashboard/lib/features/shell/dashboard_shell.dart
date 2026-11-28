@@ -20,10 +20,12 @@ import 'package:thanawia_center_dashboard/features/overview/overview_page.dart';
 import 'package:thanawia_center_dashboard/features/registrations/registrations_page.dart';
 import 'package:thanawia_center_dashboard/features/reports/reports_page.dart';
 import 'package:thanawia_center_dashboard/features/schedule/schedule_page.dart';
+import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
 import 'package:thanawia_center_dashboard/features/students/students_page.dart';
 import 'package:thanawia_center_dashboard/features/team/profile_page.dart';
 import 'package:thanawia_center_dashboard/features/team/staff_page.dart';
 import 'package:thanawia_center_dashboard/features/team/teachers_page.dart';
+import 'package:thanawia_center_dashboard/features/team/team_notifier.dart';
 import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
 
@@ -348,7 +350,14 @@ class _TopBar extends ConsumerWidget {
                 IconButton(
                   tooltip: 'Refresh',
                   icon: const Icon(Icons.refresh),
-                  onPressed: () => unawaited(notifier.refresh()),
+                  // Everything shown is read again: requests and seats, and
+                  // the classes, branches, teachers and staff of the center.
+                  onPressed: () {
+                    ref
+                      ..invalidate(centerSetupProvider(center.centerId))
+                      ..invalidate(centerTeamProvider(center.centerId));
+                    unawaited(notifier.refresh());
+                  },
                 ),
                 PopupMenuButton<String>(
                   tooltip: 'Account',

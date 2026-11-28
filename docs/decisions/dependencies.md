@@ -28,6 +28,10 @@ Every package in `pubspec.yaml` is listed here with its verification (CLAUDE.md,
 | `flutter_riverpod`, `supabase_flutter` | 3.5.0, 2.18.3 (same pins as the root) | State and DI; the backend client | as above | as above | Web platform only | ADR-002, 27 Nov 2026 |
 | `web` | 1.1.1 (exact) | Browser APIs for the photo file dialog (`lib/ui/browser_image_picker.dart`). **Already locked** as a transitive package of `supabase_flutter`; declaring it changed only its listing in `pubspec.lock` (transitive to direct), nothing was downloaded. Chosen over a file-picker plugin, which would add a new third-party package | dart.dev (Dart team, verified publisher) | BSD-3-Clause | Imported only from `main.dart`; tests use a fake picker | engineering decision, 27 Nov 2026 |
 
+### Shared dashboard kit and Teacher Dashboard (`packages/thanawia_dashboard_kit`, `apps/teacher_dashboard`, 28 Nov 2026)
+
+No new third-party package. The kit (sign-in screen, page layout, brand mark, fonts, image picking, load failures) was extracted from the Center Dashboard (ADR-002, decision 2) and depends on `thanawia` (path), `flutter_riverpod` 3.5.0 and `web` 1.1.1, the same pins as above. The Teacher Dashboard depends on `thanawia`, the kit, `flutter_riverpod` 3.5.0 and `supabase_flutter` 2.18.3. Verified: `flutter pub get`, `flutter analyze` (0 issues) and the tests of all three projects.
+
 **Exact pins:** `flutter pub add` wrote exact versions. They are kept on purpose: upgrades happen only as a reviewed change.
 
 ### Indirect (transitive) packages brought in

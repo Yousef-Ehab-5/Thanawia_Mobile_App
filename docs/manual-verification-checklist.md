@@ -154,8 +154,34 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
 
 **Development data left on purpose** (all fictional demo centers): the listed class "Phase 4F test group (edited)" with its December period and the development student's confirmed booking; Horizon's new description and cover; the ended request for Heba Tarek; operator 2's staff grant at Horizon and its accepted invitation. Archive the class or delete the accounts whenever you like.
 
+## L. Teacher Dashboard (Phase 5) on the hosted development project
+
+**State on 28 Nov 2026: built and verified by Claude.** Migration 15 (`20261128000015_teacher_dashboard.sql`) applied through the connector, compared item by item with a local database built from migrations 1 to 15 (identical, including all 78 functions and 15 triggers) and recorded in the migration history; `teacher_dashboard_test.sql` **passed on hosted** (rolled back). Two disposable development teacher accounts were made through the normal sign-up and linked to fictional demo teachers with `supabase/dev/grant_dev_teacher.sql`: `thanawia.dev.teacher1@example.com` (Mariam Adel) and `thanawia.dev.teacher2@example.com` (Heba Tarek); passwords are only in Claude's temporary scratchpad.
+
+**Three-application journey, all on hosted** (Center Dashboard and Teacher Dashboard in two headless browsers, student app on the Android emulator; screenshots in `D:\Thanawia_review\teacher_dashboard\`):
+
+1. The center (operator 1, Horizon) asked for Heba Tarek; the request appeared in the Teacher Dashboard's Invitations **4.3 s later without a refresh**.
+2. The teacher accepted (confirmation dialog); the server shows the assignment active.
+3. The center created "Arabic · Heba Tarek · Phase 5F group" (Thursday 10:00–11:30, listed, taking bookings, period "December 2026 (Phase 5F)", 3 seats); it appeared in the teacher's My classes.
+4. The student found it on Heba's profile (now at two centers) and requested the period; the center accepted it.
+5. The student's Schedule showed Thu 3 Dec; the teacher's roster showed the student **1.1 s** after the acceptance (name, grade, confirmation date only).
+6. The center moved the 10 Dec lecture to 12:00–13:30 with a reason: the teacher's week view showed it moved with the reason, the teacher's notifications listed it, and the student's Schedule showed 12:00–1:30 PM after a pull to refresh.
+7. The student canceled the booking: the teacher's roster emptied **2.1 s** later; seats were back to 3 of 3 on the server, in the Teacher Dashboard and in the Center Dashboard.
+8. The teacher saved a biography and a synthetic photo; the student app showed both on Heba's profile; the file is in the teacher's own folder and the change is audited.
+
+**Cross-teacher isolation from the browser** (each teacher's own signed-in session calling the API directly): **18 of 18 checks passed in both directions**: every teacher function for the other teacher answers "not found", a roster of a class that is not theirs is refused, booking decisions and booking settings are refused, writing a role grant or their own teacher record is refused (403), bookings and registrations read as empty, only the account's own student profile is readable, the other teacher's events are invisible, and their own events hold no student data. A student account signing in sees "No teacher access".
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| L1 | Run it yourself: in `apps/teacher_dashboard`, `flutter run -d chrome --dart-define-from-file=../../env/supabase.json`, sign in with a development teacher account | the dashboard opens on Overview | pending |
+| L2 | Optional, for "Forgot password?": add the dashboard's address (for example `http://localhost:8090`) under *Authentication → URL Configuration → Redirect URLs* | reset links open the dashboard | pending (your choice) |
+| L3 | Optional: delete the disposable accounts `thanawia.dev.teacher1@example.com` and `thanawia.dev.teacher2@example.com` when no longer needed | their grants go with them | pending (your choice) |
+
+**Development data left on purpose** (fictional demo centers and teachers): Heba Tarek is now assigned to Horizon with the listed class "Phase 5F group" and its December period (the test booking is canceled; its moved lecture of 10 Dec stays moved); Heba's new biography and photo; the two teacher grants.
+
 ## E. Production-only items (tracked here, not blocking development)
 
+- **Teacher Dashboard password reset** (migration 15 phase): the deployed dashboard address in the Auth redirect allow-list, and reset emails through the production provider below.
 - **Staff invitation emails** (migration 14): in development the owner copies the one-time code from the dashboard and passes it on; no email is sent. Before real centers, the code must reach the invited address by email (an Edge Function using the same transactional email provider as Auth, below, or Supabase Auth's mailer). The acceptance rules do not change. Needs the domain and provider below; nothing is bought by Claude.
 - Thanawia-owned **domain** (not bought by Claude); then Resend: add the domain, publish its DNS records, create a sending-only API key, enter the Resend SMTP details in Supabase → SMTP Settings, set the sender (for example `no-reply@<domain>`).
 - Cloudflare Turnstile account: site key (public, goes into the app's git-ignored `env/supabase.json` as `TURNSTILE_SITE_KEY`) and secret key (only in the Supabase dashboard, never in the repository or the app).

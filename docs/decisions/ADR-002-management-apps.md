@@ -15,6 +15,11 @@
 5. **Fonts:** a dashboard registers the student app's Inter files at start with `FontLoader` (they are bundled with the `thanawia` package), so no font file is copied.
 6. **Sync:** the Center Dashboard reads the console again every 20 seconds and after each decision. **Amended 27 Nov 2026 (Phase 4E):** migration 11 adds `bookings` and `registrations` to the `supabase_realtime` publication; the dashboard listens (Realtime applies RLS, so a center hears only its own rows), treats each event only as a signal to read the console again through the usual functions, and slows polling to every 60 seconds while connected. Polling at 20 seconds remains the fallback when the connection is lost.
 
+**Amended 28 Nov 2026 (Phase 5, Teacher Dashboard):**
+- Decision 2 applied: the pieces both dashboards need (sign-in screen, page layout, brand mark, fonts, image picking, load failures) are in `packages/thanawia_dashboard_kit`; the Center Dashboard's tests passed unchanged after the move.
+- Teachers read through SECURITY DEFINER functions that check an active `teacher` grant (migration 15): classes, schedule (period sessions with `session_changes`), roster (confirmed bookings of their own groups, minimum fields), centers, profile, overview, report, notifications. Affiliation decisions reuse `decide_teacher_assignment`. No second booking, schedule or affiliation system.
+- Teacher sync: triggers write `teacher_events` (no student data; readable by that teacher only) and the table is in `supabase_realtime`. The Teacher Dashboard listens to its own rows as a signal and reads again; polling every 20 seconds (60 while live) is the fallback. Teachers are never subscribed to `bookings`.
+
 ## Consequences
 
 - Web builds include the root package's assets that the dashboard does not use (demo images, about 1 MB); acceptable until the packages are extracted.
