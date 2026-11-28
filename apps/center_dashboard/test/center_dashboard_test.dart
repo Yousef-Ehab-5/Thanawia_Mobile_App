@@ -31,13 +31,19 @@ import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 // repositories. The hosted journey is checked on the real backend separately.
 
 final class _Accounts implements DashboardAccountRepository {
-  _Accounts({this.id, this.centers = const [], this.joinable});
+  _Accounts({
+    this.id,
+    this.centers = const [],
+    this.joinable,
+    this.joinAs = 'center_staff',
+  });
 
   String? id;
   List<CenterAccess> centers;
 
-  /// A code that joins Horizon as staff (anything else is refused).
+  /// A code that joins Horizon as [joinAs] (anything else is refused).
   final String? joinable;
+  final String joinAs;
   final joinCodes = <String>[];
   final _changes = StreamController<String?>.broadcast();
 
@@ -76,14 +82,14 @@ final class _Accounts implements DashboardAccountRepository {
     if (code != joinable) {
       return const JoinOutcome.refused(invalidInvitationMessage);
     }
-    centers = const [
+    centers = [
       CenterAccess(
         centerId: 'demo-center-horizon',
         centerName: 'Horizon Learning Center',
-        role: 'center_staff',
+        role: joinAs,
       ),
     ];
-    return const JoinOutcome.joined('Horizon Learning Center');
+    return JoinOutcome.joined('Horizon Learning Center', role: joinAs);
   }
 }
 
@@ -258,6 +264,27 @@ void main() {
     );
     expect(find.bySemanticsLabel(RegExp('^Booking requests')), findsWidgets);
     expect(find.bySemanticsLabel(RegExp('^Staff')), findsNothing);
+  });
+
+  testWidgets('an owner invitation from Thanawia opens the center as owner', (
+    tester,
+  ) async {
+    final accounts = _Accounts(
+      id: 'invited-2',
+      joinable: 'OWNER-12345',
+      joinAs: 'center_owner',
+    );
+    await _start(tester, accounts: accounts);
+    await tester.tap(find.text('Join with an invitation code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'OWNER-12345');
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('You are now an owner of Horizon Learning Center.'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel(RegExp('^Staff')), findsWidgets);
   });
 
   testWidgets('the request reaches its center; accepting confirms it', (

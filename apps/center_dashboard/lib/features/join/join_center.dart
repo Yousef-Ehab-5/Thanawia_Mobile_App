@@ -40,6 +40,8 @@ Future<void> joinCenterWithCode(BuildContext context) async {
   if (outcome == null || !context.mounted) return;
   final text = outcome.alreadyMember
       ? 'You are already a member of ${outcome.centerName}.'
+      : outcome.role == 'center_owner'
+      ? 'You are now an owner of ${outcome.centerName}.'
       : 'You joined ${outcome.centerName} as staff.';
   ScaffoldMessenger.maybeOf(
     context,
@@ -92,7 +94,8 @@ class _JoinCenterDialogState extends ConsumerState<JoinCenterDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Enter the invitation code the center owner gave you. It works '
+              'Enter the invitation code from the center owner, or the owner '
+              'invitation from Thanawia. It works '
               'only for the email it was sent to'
               '${email == null ? '' : ' ($email)'}.',
               style: context.appText.bodyMedium,

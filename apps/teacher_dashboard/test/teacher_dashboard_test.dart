@@ -102,6 +102,40 @@ void main() {
     expect(find.text('Teacher Dashboard'), findsOneWidget);
   });
 
+  testWidgets('an invitation code from Thanawia links the teacher', (
+    tester,
+  ) async {
+    final accounts = FakeAccounts(id: 'invited-1')
+      ..joinable = 'ABCDE-12345'
+      ..joinTeacher = _teacher;
+    await _start(tester, accounts: accounts);
+    expect(find.text('No teacher access'), findsOneWidget);
+    await tester.tap(find.text('Join with an invitation code'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'WRONG');
+    await tester.tap(find.text('Link'));
+    await tester.pumpAndSettle();
+    expect(find.text(invalidTeacherInvitationMessage), findsOneWidget);
+    await tester.enterText(find.byType(TextField), ' ABCDE-12345 ');
+    await tester.tap(find.text('Link'));
+    await tester.pumpAndSettle();
+    expect(accounts.joinCodes, ['WRONG', 'ABCDE-12345']);
+    expect(find.text('No teacher access'), findsNothing);
+    expect(find.textContaining('now linked to'), findsOneWidget);
+  });
+
+  test('a code for another dashboard says where it gave access', () {
+    expect(otherDashboardMessage('teacher', null), isNull);
+    expect(
+      otherDashboardMessage('center_owner', 'Horizon'),
+      contains('Center Dashboard for Horizon'),
+    );
+    expect(
+      otherDashboardMessage('thanawia_admin', null),
+      contains('Admin Dashboard'),
+    );
+  });
+
   testWidgets('a reset link asks for a new password first', (tester) async {
     final accounts = FakeAccounts(id: 'account-1', teachers: const [_teacher]);
     await _start(tester, accounts: accounts);

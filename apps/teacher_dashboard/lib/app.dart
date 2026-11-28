@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 
@@ -13,6 +14,7 @@ import 'package:thanawia_dashboard_kit/centered_panel.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
+import 'package:thanawia_teacher_dashboard/features/join/join_teacher.dart';
 import 'package:thanawia_teacher_dashboard/features/settings/password_form.dart';
 import 'package:thanawia_teacher_dashboard/features/shell/teacher_shell.dart';
 
@@ -67,15 +69,28 @@ class _TeacherGate extends ConsumerWidget {
     return switch (access) {
       AsyncData(value: final teachers) when teachers.isEmpty => Scaffold(
         body: CenteredPanel(
-          child: AppStateView(
-            icon: Icons.lock_outline,
-            title: 'No teacher access',
-            message:
-                'This account is not linked to a teacher on Thanawia. Teacher '
-                'access is given by Thanawia, never by signing up. If you '
-                'teach with Thanawia, contact Thanawia to link your account.',
-            actionLabel: 'Sign out',
-            onAction: signOut,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppStateView(
+                icon: Icons.lock_outline,
+                title: 'No teacher access',
+                message:
+                    'This account is not linked to a teacher on Thanawia. '
+                    'Teacher access is given by Thanawia, never by signing '
+                    'up. If Thanawia invited you, enter the invitation code.',
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              Builder(
+                builder: (context) => AppPrimaryButton(
+                  label: 'Join with an invitation code',
+                  icon: Icons.vpn_key_outlined,
+                  onPressed: () => joinTeacherWithCode(context),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              TextButton(onPressed: signOut, child: const Text('Sign out')),
+            ],
           ),
         ),
       ),

@@ -74,6 +74,25 @@ final class FakeAccounts implements TeacherAccountRepository {
 
   @override
   Future<Result<List<TeacherAccess>>> teacherAccess() async => Ok(teachers);
+
+  /// A code that links this account to [joinTeacher] (anything else is
+  /// refused, as the server does).
+  String? joinable;
+  TeacherAccess? joinTeacher;
+  final joinCodes = <String>[];
+
+  @override
+  Future<ActionResult> acceptInvitation(String code) async {
+    joinCodes.add(code);
+    if (code != joinable || joinTeacher == null) {
+      return const ActionResult(false, invalidTeacherInvitationMessage);
+    }
+    teachers = [joinTeacher!];
+    return ActionResult(
+      true,
+      'Your account is now linked to ${joinTeacher!.teacherName}.',
+    );
+  }
 }
 
 /// In memory, over the fixtures; decisions and profile saves change it the

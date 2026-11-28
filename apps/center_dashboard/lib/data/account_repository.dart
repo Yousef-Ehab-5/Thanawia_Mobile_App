@@ -35,21 +35,29 @@ final class CenterAccess with ValueEquality {
 
 /// The answer to an invitation code (migration 14).
 final class JoinOutcome with ValueEquality {
-  const JoinOutcome.joined(String this.centerName, {this.alreadyMember = false})
-    : ok = true,
-      message = null;
+  const JoinOutcome.joined(
+    String this.centerName, {
+    this.alreadyMember = false,
+    this.role = 'center_staff',
+  }) : ok = true,
+       message = null;
   const JoinOutcome.refused(String this.message)
     : ok = false,
       centerName = null,
-      alreadyMember = false;
+      alreadyMember = false,
+      role = null;
 
   final bool ok;
   final String? centerName;
   final bool alreadyMember;
+
+  /// The role the code gave: `center_owner` (an owner invitation from
+  /// Thanawia, migration 16) or `center_staff` (a center owner's invitation).
+  final String? role;
   final String? message;
 
   @override
-  List<Object?> get props => [ok, centerName, alreadyMember, message];
+  List<Object?> get props => [ok, centerName, alreadyMember, role, message];
 }
 
 /// Accounts for the Center Dashboard: Supabase Auth for the session, the
@@ -157,9 +165,29 @@ final class SupabaseDashboardAccountRepository
         params: {'p_code': code},
       );
       final name = answer['center_name'] as String? ?? 'the center';
+      final role = answer['role'] as String?;
+      // The server accepted a teacher or administrator code here: say where
+      // the account now has access.
+      if (answer['outcome'] != null &&
+          role != 'center_owner' &&
+          role != 'center_staff') {
+        return JoinOutcome.refused(
+          role == 'teacher'
+              ? 'This code was a teacher invitation. Your account can now '
+                    'use the Teacher Dashboard.'
+              : role == 'thanawia_admin'
+              ? 'This code was an administrator invitation. Your account can '
+                    'now use the Admin Dashboard.'
+              : invalidInvitationMessage,
+        );
+      }
       return switch (answer['outcome']) {
-        'joined' => JoinOutcome.joined(name),
-        'already_member' => JoinOutcome.joined(name, alreadyMember: true),
+        'joined' => JoinOutcome.joined(name, role: role!),
+        'already_member' => JoinOutcome.joined(
+          name,
+          alreadyMember: true,
+          role: role!,
+        ),
         _ => const JoinOutcome.refused(invalidInvitationMessage),
       };
     } on Object catch (e) {

@@ -36,7 +36,30 @@ abstract interface class TeacherAccountRepository {
 
   /// The teacher records this account may act for.
   Future<Result<List<TeacherAccess>>> teacherAccess();
+
+  /// Accepts a teacher invitation from Thanawia sent to this account's own,
+  /// confirmed email (migration 16). Links the account to that teacher.
+  Future<ActionResult> acceptInvitation(String code);
 }
+
+/// Where a code for another role gave access, or `null` for a teacher code.
+String? otherDashboardMessage(String? role, String? centerName) =>
+    switch (role) {
+      'teacher' => null,
+      'center_owner' || 'center_staff' =>
+        'This code was a center invitation. Your account can now use the '
+            'Center Dashboard for ${centerName ?? 'that center'}.',
+      'thanawia_admin' =>
+        'This code was an administrator invitation. Your account can now use '
+            'the Admin Dashboard.',
+      _ => invalidTeacherInvitationMessage,
+    };
+
+/// One answer for every code that cannot be used, as the server gives.
+const invalidTeacherInvitationMessage =
+    "This code can't be used. Check it, and sign in with the email the "
+    'invitation was sent to. Codes end after 7 days or when Thanawia revokes '
+    'them.';
 
 final class SupabaseTeacherAccountRepository
     implements TeacherAccountRepository {
@@ -159,6 +182,46 @@ final class SupabaseTeacherAccountRepository
       );
     } on Object catch (e) {
       return Err(catalogFailure(e));
+    }
+  }
+
+  @override
+  Future<ActionResult> acceptInvitation(String code) async {
+    try {
+      final answer = await _client.rpc<Map<String, dynamic>>(
+        'accept_invitation',
+        params: {'p_code': code.trim()},
+      );
+      if (answer['reason'] == 'teacher_already_linked') {
+        return const ActionResult(
+          false,
+          'This teacher is already linked to another account, or this '
+          'account is linked to another teacher. Contact Thanawia.',
+        );
+      }
+      if (answer['outcome'] != 'joined' &&
+          answer['outcome'] != 'already_member') {
+        return const ActionResult(false, invalidTeacherInvitationMessage);
+      }
+      // The server accepted a code meant for another dashboard: say where the
+      // account now has access.
+      final elsewhere = otherDashboardMessage(
+        answer['role'] as String?,
+        answer['center_name'] as String?,
+      );
+      if (elsewhere != null) return ActionResult(false, elsewhere);
+      return ActionResult(
+        true,
+        'Your account is now linked to ${answer['teacher_name'] ?? 'your '
+                'teacher profile'}.',
+      );
+    } on Object catch (e) {
+      return ActionResult(
+        false,
+        catalogFailure(e) is OfflineFailure
+            ? "You're offline. Try again when you're connected."
+            : 'Something went wrong. Try again.',
+      );
     }
   }
 }
