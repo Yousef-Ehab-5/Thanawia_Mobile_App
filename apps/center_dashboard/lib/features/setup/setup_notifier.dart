@@ -39,16 +39,19 @@ class CenterSetupNotifier extends AsyncNotifier<CenterSetup> {
   }
 
   /// Runs a change, then reads the setup and the console again (the seats and
-  /// requests depend on it).
+  /// requests depend on it). The new setup is shown only once the console is
+  /// read too, so a new quota never appears next to the old seat count.
   Future<ManageResult> run(
     Future<ManageResult> Function(CenterManagementRepository repo) change,
   ) async {
-    final result = await change(ref.read(centerManagementRepositoryProvider));
+    final repo = ref.read(centerManagementRepositoryProvider);
+    final result = await change(repo);
+    if (!ref.mounted || !result.ok) return result;
+    final setup = repo.setup(centerId);
+    await ref.read(consoleProvider.notifier).refresh();
+    final fresh = await setup;
     if (!ref.mounted) return result;
-    if (result.ok) {
-      await reload();
-      await ref.read(consoleProvider.notifier).refresh();
-    }
+    if (fresh case Ok(:final value)) state = AsyncData(value);
     return result;
   }
 }
