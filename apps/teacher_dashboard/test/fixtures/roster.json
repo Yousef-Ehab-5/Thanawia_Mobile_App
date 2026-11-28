@@ -1,0 +1,16 @@
+{
+ "outcome": "roster",
+ "students": [
+  {
+   "center_name": "TD A",
+   "class_title": "Physics · G1",
+   "confirmed_at": "2026-11-28T16:21:26.289085+02:00",
+   "grade": "Secondary 3",
+   "offering_id": "td-o1",
+   "period_id": "td-p1",
+   "period_label": "TD month",
+   "status": "confirmed",
+   "student_name": "Salma Family"
+  }
+ ]
+}

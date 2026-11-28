@@ -1,0 +1,48 @@
+{
+ "classes": [
+  {
+   "area": "Shoubra",
+   "bookings_enabled": true,
+   "branch_id": "td-a-1",
+   "branch_name": "A one",
+   "center_id": "td-a",
+   "center_name": "TD A",
+   "grades": [
+    "Secondary 3"
+   ],
+   "group_label": "G1",
+   "is_demo": true,
+   "mode": "in_person",
+   "offering_id": "td-o1",
+   "periods": [
+    {
+     "availability": "available",
+     "bookings_open": true,
+     "confirmed": 1,
+     "ends_on": "2027-01-01",
+     "held": 1,
+     "kind": "month",
+     "label": "TD month",
+     "lectures": 3,
+     "period_id": "td-p1",
+     "quota": 5,
+     "seats_left": 3,
+     "starts_on": "2026-12-05"
+    }
+   ],
+   "price_piasters": null,
+   "price_unit": null,
+   "status": "published",
+   "subject": "Physics",
+   "times": [
+    {
+     "day": "sunday",
+     "end": "20:00",
+     "start": "18:00"
+    }
+   ],
+   "title": "Physics · G1"
+  }
+ ],
+ "outcome": "classes"
+}

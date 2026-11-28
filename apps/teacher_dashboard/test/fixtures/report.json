@@ -1,0 +1,71 @@
+{
+ "active": {
+  "enrollments": 1,
+  "unique_students": 1
+ },
+ "by_center": [
+  {
+   "center_id": "td-a",
+   "center_name": "TD A",
+   "enrollments": 1,
+   "unique_students": 1
+  }
+ ],
+ "by_class": [
+  {
+   "center_name": "TD A",
+   "enrollments": 1,
+   "offering_id": "td-o1",
+   "title": "Physics · G1"
+  }
+ ],
+ "canceled_after_confirming": 0,
+ "center_id": null,
+ "from": "2026-10-30",
+ "lectures_next_7_days": 0,
+ "new_in_range": {
+  "enrollments": 1,
+  "unique_students": 1
+ },
+ "outcome": "report",
+ "periods": [
+  {
+   "center_name": "TD A",
+   "confirmed": 1,
+   "ends_on": "2027-01-01",
+   "held": 1,
+   "label": "TD month",
+   "period_id": "td-p1",
+   "quota": 5,
+   "starts_on": "2026-12-05",
+   "title": "Physics · G1"
+  }
+ ],
+ "to": "2026-11-28",
+ "trend": [
+  {
+   "enrollments": 0,
+   "week_start": "2026-10-24"
+  },
+  {
+   "enrollments": 0,
+   "week_start": "2026-10-31"
+  },
+  {
+   "enrollments": 0,
+   "week_start": "2026-11-07"
+  },
+  {
+   "enrollments": 0,
+   "week_start": "2026-11-14"
+  },
+  {
+   "enrollments": 0,
+   "week_start": "2026-11-21"
+  },
+  {
+   "enrollments": 1,
+   "week_start": "2026-11-28"
+  }
+ ]
+}

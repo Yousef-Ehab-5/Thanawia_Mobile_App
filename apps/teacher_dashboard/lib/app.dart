@@ -1,0 +1,144 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/design_system/theme/app_theme.dart';
+import 'package:thanawia/design_system/theme/theme_context.dart';
+import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+
+import 'package:thanawia_dashboard_kit/brand_mark.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/load_failure.dart';
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart';
+import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
+import 'package:thanawia_teacher_dashboard/features/settings/password_form.dart';
+import 'package:thanawia_teacher_dashboard/features/shell/teacher_shell.dart';
+
+class TeacherDashboardApp extends StatelessWidget {
+  const TeacherDashboardApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Thanawia Teacher Dashboard',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      home: const AuthGate(),
+    );
+  }
+}
+
+/// Signed out: sign in. A reset link: choose a new password. Signed in
+/// without a teacher grant: no access. With one: the dashboard.
+class AuthGate extends ConsumerWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final account = ref.watch(accountIdProvider);
+    final recovering = ref.watch(passwordRecoveryProvider);
+    final accounts = ref.read(teacherAccountRepositoryProvider);
+    return switch (account) {
+      AsyncData(value: final id?) when recovering => _NewPassword(id: id),
+      AsyncData(value: null) || AsyncError() => DashboardSignInScreen(
+        title: 'Teacher Dashboard',
+        intro:
+            'Sign in with your teacher account to see your classes, schedule '
+            'and students at every center.',
+        onSignIn: accounts.signIn,
+        onRequestReset: accounts.requestPasswordReset,
+      ),
+      AsyncData() => const _TeacherGate(),
+      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+    };
+  }
+}
+
+class _TeacherGate extends ConsumerWidget {
+  const _TeacherGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(teacherAccessProvider);
+    Future<void> signOut() =>
+        ref.read(teacherAccountRepositoryProvider).signOut();
+    return switch (access) {
+      AsyncData(value: final teachers) when teachers.isEmpty => Scaffold(
+        body: CenteredPanel(
+          child: AppStateView(
+            icon: Icons.lock_outline,
+            title: 'No teacher access',
+            message:
+                'This account is not linked to a teacher on Thanawia. Teacher '
+                'access is given by Thanawia, never by signing up. If you '
+                'teach with Thanawia, contact Thanawia to link your account.',
+            actionLabel: 'Sign out',
+            onAction: signOut,
+          ),
+        ),
+      ),
+      AsyncData(value: final teachers) => TeacherShell(teachers: teachers),
+      AsyncError(:final error) => Scaffold(
+        body: CenteredPanel(
+          child: AppStateView(
+            icon: Icons.cloud_off_outlined,
+            title: error is LoadFailure && error.offline
+                ? 'You\'re offline'
+                : 'We couldn\'t check your access',
+            message: 'Check your connection and try again.',
+            actionLabel: 'Try again',
+            onAction: () => ref.invalidate(teacherAccessProvider),
+          ),
+        ),
+      ),
+      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+    };
+  }
+}
+
+/// After a reset link: the account may only choose a new password.
+class _NewPassword extends ConsumerWidget {
+  const _NewPassword({required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      backgroundColor: context.appColors.surfaceMuted,
+      body: CenteredPanel(
+        child: AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const BrandMark(subtitle: 'Teacher Dashboard'),
+              const SizedBox(height: AppSpacing.s24),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Choose a new password',
+                  style: context.appText.titleLarge,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              PasswordForm(
+                onDone: () =>
+                    ref.read(passwordRecoveryProvider.notifier).done(),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              TextButton(
+                onPressed: () => unawaited(() async {
+                  ref.read(passwordRecoveryProvider.notifier).done();
+                  await ref.read(teacherAccountRepositoryProvider).signOut();
+                }()),
+                child: const Text('Cancel and sign out'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

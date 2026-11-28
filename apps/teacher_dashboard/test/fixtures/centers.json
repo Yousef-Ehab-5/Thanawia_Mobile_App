@@ -1,0 +1,37 @@
+{
+ "centers": [
+  {
+   "about": null,
+   "areas": [
+    "Shoubra"
+   ],
+   "center_id": "td-a",
+   "center_listed": true,
+   "center_name": "TD A",
+   "classes": 0,
+   "decided_at": null,
+   "decided_by_me": null,
+   "is_demo": true,
+   "listed_classes": 0,
+   "requested_at": "2026-11-28T16:21:26.289085+02:00",
+   "status": "pending"
+  },
+  {
+   "about": null,
+   "areas": [
+    "Ain Shams"
+   ],
+   "center_id": "td-b",
+   "center_listed": true,
+   "center_name": "TD B",
+   "classes": 1,
+   "decided_at": null,
+   "decided_by_me": null,
+   "is_demo": true,
+   "listed_classes": 1,
+   "requested_at": "2026-11-28T16:21:26.289085+02:00",
+   "status": "active"
+  }
+ ],
+ "outcome": "centers"
+}
