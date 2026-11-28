@@ -20,6 +20,14 @@
 - Teachers read through SECURITY DEFINER functions that check an active `teacher` grant (migration 15): classes, schedule (period sessions with `session_changes`), roster (confirmed bookings of their own groups, minimum fields), centers, profile, overview, report, notifications. Affiliation decisions reuse `decide_teacher_assignment`. No second booking, schedule or affiliation system.
 - Teacher sync: triggers write `teacher_events` (no student data; readable by that teacher only) and the table is in `supabase_realtime`. The Teacher Dashboard listens to its own rows as a signal and reads again; polling every 20 seconds (60 while live) is the fallback. Teachers are never subscribed to `bookings`.
 
+**Amended 28 Nov 2026 (Phase 6, Admin Dashboard):**
+- `apps/admin_dashboard` reuses the kit and the root package like the other two; no new package.
+- Administrators have two levels on their `role_grants` row (`admin_level`: `owner` or `staff`). Every admin function starts with `admin_gate()`: an active administrator grant, an account that is not suspended, a session at **aal2** (Supabase Auth MFA, authenticator app) and, for owner work, the owner level. The dashboard asks for the authenticator app at the first sign-in and its code at every sign-in before reading anything.
+- **No administrator bypass:** `is_center_member`, `is_center_owner` and `is_teacher_account` no longer let an administrator act as a center or a teacher. Administrators act only through the audited `admin_*` functions; they never decide registrations or bookings. The single exception is the owner's exceptional booking cancellation (reason of 10+ characters, audited, same period lock as every booking change).
+- **Roles by invitation only:** center owners, teacher accounts and administrators are invited with single-use codes valid 7 days for one confirmed email (`role_invitations`, migration 16); `accept_invitation` serves all three and the centers' staff invitations. This replaces the development SQL of Phase 5 (`supabase/dev/grant_dev_teacher.sql`). The first development platform owner is made once with `supabase/dev/bootstrap_platform_owner.sql`.
+- Suspension of accounts (Auth ban, refresh tokens revoked, roles ignored, new requests refused), and suspension of centers and teachers (hidden from students, no new requests, current bookings kept). The audit log is append-only (trigger) and records reasons; views of a student's or a booking's details are audited.
+- Sync: no live feed for administrators; the dashboard reads again on Refresh and every minute.
+
 ## Consequences
 
 - Web builds include the root package's assets that the dashboard does not use (demo images, about 1 MB); acceptable until the packages are extracted.

@@ -99,14 +99,15 @@ Future<void> _teacherForm(
   WidgetRef ref,
   TeacherDetail? t,
 ) async {
-  final result = await showDialog<ActionResult>(
+  final answer = await showDialog<(ActionResult, String)>(
     context: context,
     builder: (_) => _TeacherForm(teacher: t),
   );
-  if (result == null || !context.mounted) return;
+  if (answer == null || !context.mounted) return;
+  final (result, name) = answer;
   showResult(context, result);
   if (t == null && result.ok && result.id != null) {
-    await openTeacher(context, result.id!, 'New teacher');
+    await openTeacher(context, result.id!, name);
   }
 }
 
@@ -153,7 +154,7 @@ class _TeacherFormState extends ConsumerState<_TeacherForm> {
         );
     if (!mounted) return;
     if (r.ok) {
-      Navigator.of(context).pop(r);
+      Navigator.of(context).pop((r, _name.text.trim()));
     } else {
       setState(() => _error = r.message);
     }

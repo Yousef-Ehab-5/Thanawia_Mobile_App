@@ -37,6 +37,21 @@ Public read of **published** records only: a branch only while its center is pub
 
 The catalog for a pilot area is tens to hundreds of records, so the app reads the published catalog once (cached five minutes, stale copy kept while offline) and the **same engine** the demo uses filters it. That keeps matching and sorting identical in demo and real mode (proved by a test over the real database output) and avoids a request per keystroke. When the catalog outgrows this, the search moves into a database function behind the same `ListingsRepository` interface, with the engine's tests as the specification.
 
+## Catalog administration (Phase 6, 28 Nov 2026)
+
+Platform owners manage areas, education systems, grades, tracks, the grade-track options, subjects, the subjects of each track and academic years in the Admin Dashboard (`admin_save_catalog`, `admin_set_catalog_active`). Nothing is deleted: an item is turned off (`active = false`). A trigger (`refuse_inactive_choices`, migration 16) refuses **new or changed** references to an inactive item in student profiles, classes, class grades and branches, while existing records keep it.
+
+### Limitation: classes record no education system or track
+
+A class (offering) records its subject and its grades (`offering_grades`), but not the education system (Thanaweya Amma, American, IGCSE...) or the track (science, mathematics, literary). A Thanaweya Amma science student and an IGCSE student in the same grade can therefore both see the same class.
+
+**Proposed migration (not built; it changes the class form, so it waits for the owner):**
+1. Two link tables, `offering_systems (offering_id, system_id)` and `offering_tracks (offering_id, track_id)`, with the same RLS as `offering_grades` (public read of published classes, writes only through the center functions).
+2. **Backward compatible:** a class with no rows means "every system" / "every track", so all existing classes keep matching everyone; nothing is rewritten.
+3. `center_save_offering` gains two optional arrays; the Center Dashboard's class form offers them (default: none chosen).
+4. The student app's search engine matches a class when its list is empty or contains the student's system and track; the shared contract tests and the demo world get cases for both.
+5. The inactive-choice trigger is extended to the two tables; the Admin Dashboard's catalog "used by" counts include them.
+
 ## Known limits
 
 - Hosted Supabase has not been touched: the migration and seed are for the owner to run (checklist F).

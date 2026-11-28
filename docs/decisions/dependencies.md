@@ -32,6 +32,10 @@ Every package in `pubspec.yaml` is listed here with its verification (CLAUDE.md,
 
 No new third-party package. The kit (sign-in screen, page layout, brand mark, fonts, image picking, load failures) was extracted from the Center Dashboard (ADR-002, decision 2) and depends on `thanawia` (path), `flutter_riverpod` 3.5.0 and `web` 1.1.1, the same pins as above. The Teacher Dashboard depends on `thanawia`, the kit, `flutter_riverpod` 3.5.0 and `supabase_flutter` 2.18.3. Verified: `flutter pub get`, `flutter analyze` (0 issues) and the tests of all three projects.
 
+### Admin Dashboard (`apps/admin_dashboard`, 28 Nov 2026)
+
+No new third-party package. It depends on `thanawia` (path), `thanawia_dashboard_kit` (path), `flutter_riverpod` 3.5.0 and `supabase_flutter` 2.18.3, the same pins as the other dashboards. Two-step verification uses the MFA API already inside `supabase_flutter` (gotrue 2.27.3: `auth.mfa.enroll`, `challengeAndVerify`, `listFactors`, `getAuthenticatorAssuranceLevel`). Verified: `flutter pub get`, `flutter analyze` (0 issues), `flutter test` (29), a web build and the hosted journey.
+
 **Exact pins:** `flutter pub add` wrote exact versions. They are kept on purpose: upgrades happen only as a reviewed change.
 
 ### Indirect (transitive) packages brought in

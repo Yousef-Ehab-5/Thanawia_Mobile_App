@@ -36,7 +36,10 @@ class SettingsPage extends ConsumerWidget {
           ]),
         ),
         const SectionTitle('Change your password'),
-        const SizedBox(width: 480, child: PasswordForm()),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(width: 480, child: PasswordForm()),
+        ),
         const SectionTitle('System status'),
         ...inlineAsync(
           value: status,

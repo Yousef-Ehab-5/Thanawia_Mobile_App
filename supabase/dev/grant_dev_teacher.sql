@@ -1,3 +1,7 @@
+-- SUPERSEDED on 28 Nov 2026: teacher accounts are now invited from the Admin
+-- Dashboard and accept in the Teacher Dashboard (migrations 16 and 17). Kept
+-- only as the record of how the Phase 5 development accounts were linked.
+--
 -- DEVELOPMENT ONLY. Links an existing account to a FICTIONAL demo teacher, so
 -- the Teacher Dashboard can be tested before the Admin Dashboard exists.
 -- Run in the SQL editor of the DEVELOPMENT project (never production), with

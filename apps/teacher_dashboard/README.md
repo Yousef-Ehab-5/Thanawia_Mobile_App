@@ -24,7 +24,7 @@ then open http://127.0.0.1:8090.
 
 ## Teacher accounts (development)
 
-A teacher account is an ordinary Thanawia account linked to a teacher record by a `teacher` grant. **Nobody can give themselves this grant**: sign-up never creates it and clients cannot write `role_grants`. Until the Admin Dashboard exists, a development grant for a **fictional demo teacher** is added in the SQL editor of the development project with `supabase/dev/grant_dev_teacher.sql` (it refuses real teachers). To end access, revoke the grant (the line at the top of that file); the dashboard then shows "No teacher access" and every server function answers "not found".
+A teacher account is an ordinary Thanawia account linked to a teacher record by a `teacher` grant. **Nobody can give themselves this grant**: sign-up never creates it and clients cannot write `role_grants`. A Thanawia administrator invites the teacher's account from the Admin Dashboard; the teacher signs in with that email and enters the code on the "No teacher access" screen ("Join with an invitation code"). One teacher record has one account. An administrator revokes the access from the Admin Dashboard; the dashboard then shows "No teacher access" and every server function answers "not found". (`supabase/dev/grant_dev_teacher.sql` linked the Phase 5 development accounts and is superseded.)
 
 ## What a teacher can and cannot do
 
