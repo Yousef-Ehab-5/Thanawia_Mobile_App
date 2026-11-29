@@ -180,6 +180,13 @@ begin
   if cm_test.count_of('select count(*) from public.session_changes') <> 1 then raise exception 'student misses the change'; end if;
   perform cm_test.as_user('other');
   if cm_test.count_of('select count(*) from public.session_changes') <> 0 then raise exception 'another student sees it'; end if;
+  -- Members of the period's center see it (owner and staff); another center does not.
+  perform cm_test.as_user('owner_a');
+  if cm_test.count_of('select count(*) from public.session_changes') <> 1 then raise exception 'owner misses the change'; end if;
+  perform cm_test.as_user('staff_a');
+  if cm_test.count_of('select count(*) from public.session_changes') <> 1 then raise exception 'staff misses the change'; end if;
+  perform cm_test.as_user('owner_b');
+  if cm_test.count_of('select count(*) from public.session_changes') <> 0 then raise exception 'another center sees it'; end if;
 
   -- Branches and the policy are owner-only; archiving under listed classes is refused.
   perform cm_test.as_user('staff_a');

@@ -199,7 +199,32 @@ begin
   perform sh_test.as_user('invitee');
   j := sh_test.call($q$select public.accept_invitation('SHAAA-BBBBB-CCCCC-DDDDD')$q$);
   if j ->> 'outcome' <> 'joined' then raise exception 'valid code after the hour: %', j; end if;
+  -- Replay: the same code again, by the same account or by another, is refused
+  -- with the one answer, and grants nothing more.
+  j := sh_test.call($q$select public.accept_invitation('SHAAA-BBBBB-CCCCC-DDDDD')$q$);
+  if j ->> 'reason' <> 'invalid_code' then raise exception 'replay by the same account: %', j; end if;
+  perform sh_test.as_user('other');
+  j := sh_test.call($q$select public.accept_invitation('SHAAA-BBBBB-CCCCC-DDDDD')$q$);
+  if j ->> 'reason' <> 'invalid_code' then raise exception 'replay by another account: %', j; end if;
   reset role;
+  if (select count(*) from public.role_grants
+       where account_id = current_setting('sh.invitee')::uuid and center_id = 'sh-c') <> 1
+     or exists (select 1 from public.role_grants where account_id = current_setting('sh.other')::uuid) then
+    raise exception 'a replayed code granted a role';
+  end if;
+  -- Expired: a code past its 7 days is refused, for the invited email too.
+  insert into public.role_invitations (role, center_id, email, code_hash, invited_by, created_at, expires_at)
+  values ('center_owner', 'sh-c', 'sh-other@example.test',
+          public.invitation_code_hash('SHEEE-XXXXX-PPPPP-IIIII'), current_setting('sh.owner')::uuid,
+          now() - interval '8 days', now() - interval '1 day');
+  set local role authenticated;
+  perform sh_test.as_user('other');
+  j := sh_test.call($q$select public.accept_invitation('SHEEE-XXXXX-PPPPP-IIIII')$q$);
+  if j ->> 'reason' <> 'invalid_code' then raise exception 'expired code accepted: %', j; end if;
+  reset role;
+  if exists (select 1 from public.role_grants where account_id = current_setting('sh.other')::uuid) then
+    raise exception 'an expired code granted a role';
+  end if;
 end;
 $$;
 
