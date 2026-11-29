@@ -44,7 +44,7 @@
  ],
  "recent": [
   {
-   "at": "2026-11-28T16:21:26.289085+02:00",
+   "at": "2026-11-28T22:42:08.435712+02:00",
    "center_name": "TD A",
    "class_title": "Physics · G1",
    "details": {
@@ -55,13 +55,13 @@
     "old_start": "18:00",
     "reason": "Holiday"
    },
-   "id": 72,
+   "id": 79,
    "kind": "lecture_canceled",
    "offering_id": "td-o1",
    "period_label": "TD month"
   },
   {
-   "at": "2026-11-28T16:21:26.289085+02:00",
+   "at": "2026-11-28T22:42:08.435712+02:00",
    "center_name": "TD A",
    "class_title": "Physics · G1",
    "details": {
@@ -72,39 +72,39 @@
     "old_start": "18:00",
     "reason": "Teacher travel"
    },
-   "id": 71,
+   "id": 78,
    "kind": "lecture_moved",
    "offering_id": "td-o1",
    "period_label": "TD month"
   },
   {
-   "at": "2026-11-28T16:21:26.289085+02:00",
+   "at": "2026-11-28T22:42:08.435712+02:00",
    "center_name": "TD A",
    "class_title": "Physics · G1",
    "details": {},
-   "id": 70,
+   "id": 77,
    "kind": "enrollment_confirmed",
    "offering_id": "td-o1",
    "period_label": "TD month"
   },
   {
-   "at": "2026-11-28T16:21:26.289085+02:00",
+   "at": "2026-11-28T22:42:08.435712+02:00",
    "center_name": "TD A",
    "class_title": "Physics · G1",
    "details": {},
-   "id": 68,
+   "id": 75,
    "kind": "class_times",
    "offering_id": "td-o1",
    "period_label": null
   },
   {
-   "at": "2026-11-28T16:21:26.289085+02:00",
+   "at": "2026-11-28T22:42:08.435712+02:00",
    "center_name": "TD A",
    "class_title": "Physics · G1",
    "details": {
     "status": "published"
    },
-   "id": 66,
+   "id": 73,
    "kind": "class_assigned",
    "offering_id": "td-o1",
    "period_label": null

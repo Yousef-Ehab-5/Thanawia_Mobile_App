@@ -15,6 +15,7 @@ import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
+import 'package:thanawia_dashboard_kit/class_catalog.dart';
 
 // NO SERVER: the Classes and groups page over an in-memory fake of the center
 // functions. The fake applies the same refusals the server does for the cases
@@ -56,6 +57,9 @@ final class _FakeManagement implements CenterManagementRepository {
 
   final List<ManagedClass> classes;
   final calls = <String>[];
+
+  /// The classification of the last saved class.
+  ClassClassification? saved;
   final branches = <BranchRow>[
     const BranchRow(
       id: 'branch-1',
@@ -93,6 +97,7 @@ final class _FakeManagement implements CenterManagementRepository {
     times: times ?? c.times,
     bookingsEnabled: bookingsEnabled ?? c.bookingsEnabled,
     periods: periods ?? c.periods,
+    classification: c.classification,
   );
 
   void _replace(String id, ManagedClass Function(ManagedClass) change) {
@@ -111,6 +116,7 @@ final class _FakeManagement implements CenterManagementRepository {
       classes: List.of(classes),
       branchDetails: List.of(branches),
       changes: List.of(changes),
+      catalog: testCatalog,
     ),
   );
 
@@ -125,8 +131,10 @@ final class _FakeManagement implements CenterManagementRepository {
     int? pricePiasters,
     String? priceUnit,
     required List<String> gradeIds,
+    required ClassClassification classification,
   }) async {
-    calls.add('saveClass');
+    calls.add('saveClass:$subjectId:${gradeIds.join(',')}');
+    saved = classification;
     return const ManageResult(true, 'Saved.');
   }
 
@@ -305,6 +313,52 @@ final _period = PeriodRow(
   ],
 );
 
+/// A small catalog with the same shapes as the real one.
+final testCatalog = ClassCatalog.fromJson({
+  'systems': [
+    {'id': 'thanaweya-amma', 'name': 'Thanaweya Amma'},
+  ],
+  'grades': [
+    {'id': 'sec-1', 'name': 'Secondary 1', 'level': 1},
+    {'id': 'sec-3', 'name': 'Secondary 3', 'level': 3},
+  ],
+  'subjects': [
+    {'id': 'physics', 'name': 'Physics'},
+    {'id': 'biology', 'name': 'Biology'},
+  ],
+  'tracks': [
+    {
+      'id': 'ta-science',
+      'name': 'Science',
+      'system_id': 'thanaweya-amma',
+      'subjects': ['physics', 'biology'],
+      'has_subject_list': true,
+    },
+    {
+      'id': 'ta-mathematics',
+      'name': 'Mathematics',
+      'system_id': 'thanaweya-amma',
+      'subjects': ['physics'],
+      'has_subject_list': true,
+    },
+  ],
+  'options': [
+    {
+      'system_id': 'thanaweya-amma',
+      'grade_id': 'sec-3',
+      'track_id': 'ta-science',
+    },
+    {
+      'system_id': 'thanaweya-amma',
+      'grade_id': 'sec-3',
+      'track_id': 'ta-mathematics',
+    },
+  ],
+  'years': [
+    {'id': '2026-2027', 'label': '2026–2027'},
+  ],
+});
+
 Future<void> _start(
   WidgetTester tester,
   _FakeManagement fake, {
@@ -338,6 +392,93 @@ Future<void> _start(
 }
 
 void main() {
+  testWidgets('the class form offers only valid classifications', (
+    tester,
+  ) async {
+    final fake = _FakeManagement([_class()]);
+    await _start(tester, fake);
+    // An old class has no classification yet.
+    expect(find.text('Needs classification'), findsOneWidget);
+
+    await tester.tap(find.text('New class'));
+    await tester.pumpAndSettle();
+    Future<void> choose(String field, String option) async {
+      await tester.tap(
+        find.widgetWithText(DropdownButtonFormField<String>, field),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(option).last);
+      await tester.pumpAndSettle();
+    }
+
+    await choose('Teacher', 'Mr. Test Teacher');
+    await choose('Branch', 'Main branch');
+    await choose('Education system', 'Thanaweya Amma');
+    await tester.tap(find.widgetWithText(FilterChip, 'Secondary 3'));
+    await tester.pumpAndSettle();
+    // Secondary 3 has tracks: choose some of them.
+    await tester.tap(find.text('Only some tracks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Mathematics'));
+    await tester.pumpAndSettle();
+    // Biology is not taught in Mathematics: only Physics is offered.
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Subject'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Biology'), findsNothing);
+    await tester.tap(find.text('Physics').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save class'));
+    await tester.tap(find.text('Save class'));
+    await tester.pumpAndSettle();
+    expect(fake.calls, contains('saveClass:physics:sec-3'));
+    expect(fake.saved!.trackScope, TrackScope.listed);
+    expect(fake.saved!.trackIds, ['ta-mathematics']);
+    expect(fake.saved!.academicYearId, '2026-2027');
+  });
+
+  testWidgets('the form explains a missing track choice', (tester) async {
+    final fake = _FakeManagement([]);
+    await _start(tester, fake);
+    await tester.tap(find.text('New class'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Teacher'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mr. Test Teacher').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Branch'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Main branch').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Education system'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thanaweya Amma').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Secondary 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Subject'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Physics').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save class'));
+    await tester.tap(find.text('Save class'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(classificationMessage('invalid_track_scope')),
+      findsOneWidget,
+    );
+    expect(fake.calls.where((c) => c.startsWith('saveClass')), isEmpty);
+  });
+
   testWidgets('a draft cannot be listed before it has weekly times', (
     tester,
   ) async {

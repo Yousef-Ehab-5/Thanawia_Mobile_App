@@ -110,6 +110,7 @@ void main() {
         'teachers',
         'offerings',
         'contact_channels',
+        'track_subjects',
       ]),
     );
     // One embedded request for offerings (grades and slots together), not one
@@ -117,9 +118,17 @@ void main() {
     final select = byTable['offerings']!.queryParameters['select']!;
     expect(select, contains('offering_grades(grade_id)'));
     expect(select, contains('schedule_slots('));
+    // The education classification of each class (Phase 7A).
+    expect(
+      select,
+      contains('system_id,track_scope,track_ids,academic_year_id'),
+    );
     // Stable paging order, and no status filter: security is the database's job.
-    for (final url in byTable.values) {
-      expect(url.queryParameters['order'], startsWith('id.asc'));
+    for (final MapEntry(key: table, value: url) in byTable.entries) {
+      expect(
+        url.queryParameters['order'],
+        startsWith(table == 'track_subjects' ? 'track_id.asc' : 'id.asc'),
+      );
       expect(url.queryParameters.keys.any((k) => k == 'status'), isFalse);
     }
   });

@@ -22,7 +22,7 @@
   },
   "scheduleTitle": "Schedule",
   "@scheduleTitle": {
-    "description": "Heading of the Schedule tab."
+    "description": "Heading of the Schedule tab and of the weekly schedule on the teacher profile (one key, two uses)."
   },
   "scheduleDemoBanner": "Demo build. No booking, reminder or notification is active, and nothing is sent.",
   "@scheduleDemoBanner": {
@@ -1158,10 +1158,6 @@
       }
     }
   },
-  "scheduleTitle": "Schedule",
-  "@scheduleTitle": {
-    "description": "Heading of the weekly schedule on the teacher profile."
-  },
   "offeringHeading": "{group} · {grades}",
   "@offeringHeading": {
     "description": "Subheading of one class group when a location has several.",
@@ -1697,5 +1693,37 @@
         "example": "Open Saturday to Thursday, 4:00–9:00 PM"
       }
     }
+  },
+  "filterGroupStudies": "Your studies",
+  "@filterGroupStudies": {
+    "description": "Filter sheet: heading of the studies group (Phase 7A)."
+  },
+  "studiesOnlyChip": "Classes for my studies",
+  "@studiesOnlyChip": {
+    "description": "Filter chip: only classes for the student's system, grade and track."
+  },
+  "studiesOnlyNote": "Hides classes for another system, grade or track. Classes not classified yet stay.",
+  "@studiesOnlyNote": {
+    "description": "Filter sheet: what the studies filter does."
+  },
+  "classForLabel": "For",
+  "@classForLabel": {
+    "description": "Class details: label of the class's education classification."
+  },
+  "classNotClassified": "Not classified yet",
+  "@classNotClassified": {
+    "description": "Class details: the center has not classified this class."
+  },
+  "classAllTracks": "All tracks",
+  "@classAllTracks": {
+    "description": "Class classification: open to every track."
+  },
+  "classFitsStudies": "Matches your studies",
+  "@classFitsStudies": {
+    "description": "Class details: the class fits the student's system, grade and track."
+  },
+  "classOtherStudies": "For another system, grade or track",
+  "@classOtherStudies": {
+    "description": "Class details: the class is classified for other studies."
   }
 }

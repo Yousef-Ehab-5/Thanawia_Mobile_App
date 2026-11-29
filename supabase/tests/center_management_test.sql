@@ -100,6 +100,14 @@ begin
   if j ->> 'reason' is distinct from 'invalid_times' then raise exception 'bad time: %', j; end if;
   j := cm_test.call(format($q$select public.center_set_slots(%L, '[{"day":"sunday","start":"18:00","end":"20:00"},{"day":"tuesday","start":"17:00","end":"19:00"}]')$q$, off_id));
   if j ->> 'outcome' is distinct from 'saved' then raise exception 'times: %', j; end if;
+  -- Listing needs an education classification (migration 21).
+  j := cm_test.call(format('select public.center_set_offering_status(%L, %L)', off_id, 'published'));
+  if j ->> 'reason' is distinct from 'not_classified' then raise exception 'publish unclassified: %', j; end if;
+  j := cm_test.call(format($q$select public.center_save_class('cm-a', %L, 'cm-t1', 'cm-a-1', 'physics', 'Group 1', 20000,
+         'per_session', array['secondary-3', 'secondary-2'], 'thanaweya-amma', 'listed',
+         array['ta-science', 'ta-scientific'], (select id from public.academic_years where ends_on >= current_date
+         order by starts_on limit 1))$q$, off_id));
+  if j ->> 'outcome' is distinct from 'saved' then raise exception 'classify: %', j; end if;
   j := cm_test.call(format('select public.center_set_offering_status(%L, %L)', off_id, 'published'));
   if j ->> 'outcome' is distinct from 'saved' then raise exception 'publish: %', j; end if;
 

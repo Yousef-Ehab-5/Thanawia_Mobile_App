@@ -101,9 +101,14 @@ final class TeacherClass with ValueEquality {
     required this.grades,
     required this.times,
     required this.periods,
+    this.classification,
   });
 
   final String id;
+
+  /// "Thanaweya Amma · Science, Mathematics · 2026–2027", or null while the
+  /// center has not classified the class (migration 21).
+  final String? classification;
 
   /// "Physics · Revision group".
   final String title;
@@ -138,6 +143,7 @@ final class TeacherClass with ValueEquality {
     grades,
     times,
     periods,
+    classification,
   ];
 }
 

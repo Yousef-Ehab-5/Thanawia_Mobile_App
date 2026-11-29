@@ -268,6 +268,25 @@ class _OfferingView extends StatelessWidget {
           Text(heading, style: context.appText.labelLarge),
           const SizedBox(height: AppSpacing.s8),
         ],
+        if (block.classification != null) ...[
+          Text(
+            block.classification!,
+            style: context.appText.bodyMedium.copyWith(
+              color: context.appColors.textSecondary,
+            ),
+          ),
+          if (block.fitNote != null)
+            Text(
+              block.fitNote!,
+              style: context.appText.caption.copyWith(
+                color: block.fits
+                    ? context.appColors.success
+                    : context.appColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          const SizedBox(height: AppSpacing.s8),
+        ],
         if (!block.hasSchedule)
           AppStateView(
             compact: true,

@@ -290,6 +290,47 @@ void main() {
     );
   });
 
+  testWidgets('the legacy review classifies a class with a reason', (
+    tester,
+  ) async {
+    final repo = FakeAdminRepository();
+    await _start(tester, repo: repo, section: AdminSection.classes);
+    await tester.tap(find.text('Physics · AD Teacher X'));
+    await tester.pumpAndSettle();
+    expect(find.text('Classify this class'), findsOneWidget);
+    expect(find.textContaining('nothing is assumed'), findsOneWidget);
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Education system'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thanaweya Amma').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Only some tracks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Science'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Academic year'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2026–2027').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save the classification'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Write a reason'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Reason (recorded in the audit log)'),
+      'Confirmed with the center',
+    );
+    await tester.tap(find.text('Save the classification'));
+    await tester.pumpAndSettle();
+    expect(
+      repo.calls.where((c) => c.startsWith('classify:')).single,
+      'classify:ad-o:thanaweya-amma:listed:ta-science:2026-2027:'
+      'Confirmed with the center',
+    );
+  });
+
   testWidgets('a refused change shows the server\'s reason', (tester) async {
     final repo = FakeAdminRepository()..refuseWith = 'last_owner';
     await _start(tester, repo: repo, section: AdminSection.permissions);

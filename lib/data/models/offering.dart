@@ -55,6 +55,60 @@ final class OnlineLocation extends TeachingLocation {
   String toString() => 'OnlineLocation()';
 }
 
+/// How a class covers the tracks of its grades (migration 21).
+enum TrackScope {
+  /// The class's grades have no track in its system.
+  none,
+
+  /// Every track of its grades.
+  all,
+
+  /// Only [OfferingClassification.trackIds].
+  listed,
+}
+
+/// The education classification a center gave a class: its system, track
+/// scope and academic year. Null on an [Offering] while it is not classified
+/// (a class made before classifications existed): such a class is shown to
+/// everyone, as before, and is never guessed.
+final class OfferingClassification {
+  OfferingClassification({
+    required this.systemId,
+    required this.trackScope,
+    Iterable<AcademicTrackId> trackIds = const [],
+    required this.academicYearId,
+  }) : trackIds = Set.unmodifiable(trackIds) {
+    if ((trackScope == TrackScope.listed) != this.trackIds.isNotEmpty) {
+      throw ArgumentError.value(
+        trackIds,
+        'trackIds',
+        'are given exactly when the scope is "listed"',
+      );
+    }
+  }
+
+  final EducationSystemId systemId;
+  final TrackScope trackScope;
+  final Set<AcademicTrackId> trackIds;
+  final String academicYearId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is OfferingClassification &&
+      other.systemId == systemId &&
+      other.trackScope == trackScope &&
+      setsEqual(other.trackIds, trackIds) &&
+      other.academicYearId == academicYearId;
+
+  @override
+  int get hashCode => Object.hash(
+    systemId,
+    trackScope,
+    Object.hashAllUnordered(trackIds),
+    academicYearId,
+  );
+}
+
 /// What a teacher teaches at one location: subject, grades, optional group,
 /// schedule and price (PRD §11). It links a [Teacher] to a [Branch] (or to
 /// Online), and it is the unit that search filters match against (S05 §4.10).
@@ -75,6 +129,7 @@ final class Offering {
     this.verification,
     this.centerHandlesInquiries = false,
     this.status = ListingStatus.published,
+    this.classification,
   }) : gradeIds = requireUnique(gradeIds, 'gradeIds'),
        groupLabel = requireTextOrNull(groupLabel, 'groupLabel'),
        slots = List.unmodifiable(
@@ -126,6 +181,9 @@ final class Offering {
 
   final ListingStatus status;
 
+  /// The education classification, or null while the class has none.
+  final OfferingClassification? classification;
+
   TeachingMode get mode => location.mode;
 
   bool get isPublished => status == ListingStatus.published;
@@ -143,7 +201,8 @@ final class Offering {
       listsEqual(other.slots, slots) &&
       other.verification == verification &&
       other.centerHandlesInquiries == centerHandlesInquiries &&
-      other.status == status;
+      other.status == status &&
+      other.classification == classification;
 
   @override
   int get hashCode => Object.hash(
@@ -158,6 +217,7 @@ final class Offering {
     verification,
     centerHandlesInquiries,
     status,
+    classification,
   );
 
   @override

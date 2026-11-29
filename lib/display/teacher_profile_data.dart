@@ -1,6 +1,8 @@
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/value_equality.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
+import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/display/contact_sheet.dart';
@@ -66,6 +68,31 @@ final class LocationCardData with ValueEquality {
   ];
 }
 
+/// What a class block needs to describe a classification: the names of the
+/// systems and tracks, and the student's studies (Phase 7A).
+final class ClassDescriber {
+  const ClassDescriber({required this.catalog, this.profile});
+
+  final StudyCatalog catalog;
+  final StudyProfile? profile;
+
+  /// "Thanaweya Amma · Science, Mathematics · 2026–2027".
+  String describe(OfferingClassification c, AppLocalizations l10n) {
+    final tracks = switch (c.trackScope) {
+      TrackScope.none => null,
+      TrackScope.all => l10n.classAllTracks,
+      TrackScope.listed => ([
+        for (final id in c.trackIds) catalog.track(id)?.name ?? id.value,
+      ]..sort()).join(', '),
+    };
+    return [
+      catalog.system(c.systemId)?.name ?? c.systemId.value,
+      ?tracks,
+      c.academicYearId.replaceAll('-', '–'),
+    ].join(' · ');
+  }
+}
+
 /// One offering at the selected location (S07 §4.6, §4.7, T-5).
 final class OfferingBlock with ValueEquality {
   const OfferingBlock({
@@ -73,7 +100,21 @@ final class OfferingBlock with ValueEquality {
     required this.hasSchedule,
     this.heading,
     this.price,
+    this.classification,
+    this.fitNote,
+    this.fits = false,
   });
+
+  /// "For: Thanaweya Amma · Science · 2026–2027"; null while the class is not
+  /// classified (nothing is shown then, as before).
+  final String? classification;
+
+  /// "Matches your studies" or "For another system, grade or track"; null
+  /// when the student's studies or the class's classification are unknown.
+  final String? fitNote;
+
+  /// Whether [fitNote] says the class matches.
+  final bool fits;
 
   /// "Revision group · Secondary 3"; `null` when the location has only one
   /// offering.
@@ -93,7 +134,15 @@ final class OfferingBlock with ValueEquality {
   bool get priceUnavailable => hasSchedule && price == null;
 
   @override
-  List<Object?> get props => [heading, slots, hasSchedule, price];
+  List<Object?> get props => [
+    heading,
+    slots,
+    hasSchedule,
+    price,
+    classification,
+    fitNote,
+    fits,
+  ];
 }
 
 /// Whether an action can be used.
@@ -335,6 +384,7 @@ TeacherProfileData buildTeacherProfile(
   required AppLocalizations l10n,
   TeachingLocation? requested,
   AreaId? areaId,
+  ClassDescriber? classes,
 }) {
   final options = locationOptions(profile, formatters);
   final selection = pickLocation(
@@ -349,6 +399,7 @@ TeacherProfileData buildTeacherProfile(
       details,
       formatters,
       l10n,
+      classes: classes,
     ),
     _ => null,
   };
@@ -384,11 +435,18 @@ SelectedLocationData? selectLocationData(
   TeacherProfile profile,
   String locationId,
   DisplayFormatters formatters,
-  AppLocalizations l10n,
-) {
+  AppLocalizations l10n, {
+  ClassDescriber? classes,
+}) {
   for (final details in profile.locations) {
     if (_idOf(details) == locationId) {
-      return buildSelectedLocation(profile, details, formatters, l10n);
+      return buildSelectedLocation(
+        profile,
+        details,
+        formatters,
+        l10n,
+        classes: classes,
+      );
     }
   }
   return null;
@@ -405,8 +463,9 @@ SelectedLocationData buildSelectedLocation(
   TeacherProfile profile,
   TeachingLocationDetails details,
   DisplayFormatters formatters,
-  AppLocalizations l10n,
-) {
+  AppLocalizations l10n, {
+  ClassDescriber? classes,
+}) {
   final branch = details.branch;
   final offerings = details.offerings;
 
@@ -459,6 +518,9 @@ SelectedLocationData buildSelectedLocation(
         price: offering.price == null
             ? null
             : formatters.offeringPrice(offering.price!),
+        classification: _classification(offering, classes, l10n),
+        fitNote: _fitNote(offering, classes, l10n),
+        fits: _fits(offering, classes),
       ),
   ];
 
@@ -484,6 +546,35 @@ SelectedLocationData buildSelectedLocation(
     announcement: l10n.locationChangedA11y(selectorValue),
   );
 }
+
+String? _classification(
+  OfferingInfo offering,
+  ClassDescriber? classes,
+  AppLocalizations l10n,
+) {
+  final c = offering.offering.classification;
+  if (c == null || classes == null) return null;
+  return '${l10n.classForLabel}: ${classes.describe(c, l10n)}';
+}
+
+StudyFit? _fitOf(OfferingInfo offering, ClassDescriber? classes) {
+  final profile = classes?.profile;
+  if (profile == null || offering.offering.classification == null) return null;
+  return studyFit(offering.offering, profile);
+}
+
+String? _fitNote(
+  OfferingInfo offering,
+  ClassDescriber? classes,
+  AppLocalizations l10n,
+) => switch (_fitOf(offering, classes)) {
+  StudyFit.matches => l10n.classFitsStudies,
+  StudyFit.other => l10n.classOtherStudies,
+  _ => null,
+};
+
+bool _fits(OfferingInfo offering, ClassDescriber? classes) =>
+    _fitOf(offering, classes) == StudyFit.matches;
 
 String? _heading(
   OfferingInfo offering,

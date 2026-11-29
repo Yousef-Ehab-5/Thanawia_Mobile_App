@@ -65,13 +65,15 @@ final class SupabaseCatalogSource implements CatalogSource {
         'offerings',
         'id,teacher_id,branch_id,subject_id,group_label,price_piasters,'
             'price_unit,price_verified_on,verified_on,center_handles_inquiries,'
-            'status,is_demo,offering_grades(grade_id),'
+            'status,is_demo,system_id,track_scope,track_ids,academic_year_id,'
+            'offering_grades(grade_id),'
             'schedule_slots(day,start_time,end_time,valid_from,valid_until)',
       ),
       _all(
         'contact_channels',
         'id,teacher_id,center_id,branch_id,kind,phone_number,verified_on',
       ),
+      _all('track_subjects', 'track_id,subject_id,active', order: 'track_id'),
     ]);
     return CatalogRows(
       subjects: results[0],
@@ -82,17 +84,22 @@ final class SupabaseCatalogSource implements CatalogSource {
       teachers: results[5],
       offerings: results[6],
       contactChannels: results[7],
+      trackSubjects: results[8],
     );
   }
 
-  Future<List<CatalogRow>> _all(String table, String columns) async {
+  Future<List<CatalogRow>> _all(
+    String table,
+    String columns, {
+    String order = 'id',
+  }) async {
     final rows = <CatalogRow>[];
     var from = 0;
     while (true) {
       final page = await _rest
           .from(table)
           .select(columns)
-          .order('id', ascending: true)
+          .order(order, ascending: true)
           .range(from, from + pageSize - 1)
           .timeout(timeout);
       rows.addAll(page);
@@ -184,6 +191,10 @@ final class SupabaseListingsRepository implements ListingsRepository {
 
   @override
   Future<Result<List<Area>>> areas() => _with((e) => e.areas());
+
+  @override
+  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects() =>
+      _with((e) => e.trackSubjects());
 
   @override
   Future<Result<ListingPage<TeacherSummary>>> searchTeachers(

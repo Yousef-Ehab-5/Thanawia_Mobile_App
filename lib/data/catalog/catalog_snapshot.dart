@@ -2,6 +2,7 @@ import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/branch.dart';
 import 'package:thanawia/data/models/education_center.dart';
 import 'package:thanawia/data/models/grade.dart';
+import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/models/teacher.dart';
@@ -24,7 +25,14 @@ final class CatalogSnapshot {
     required Iterable<Branch> branches,
     required Iterable<Teacher> teachers,
     required Iterable<Offering> offerings,
-  }) : subjects = List.unmodifiable(subjects),
+    Map<AcademicTrackId, Set<SubjectId>>? trackSubjects,
+  }) : trackSubjects = trackSubjects == null
+           ? null
+           : Map.unmodifiable({
+               for (final e in trackSubjects.entries)
+                 e.key: Set<SubjectId>.unmodifiable(e.value),
+             }),
+       subjects = List.unmodifiable(subjects),
        grades = List.unmodifiable(grades),
        areas = List.unmodifiable(areas),
        centers = List.unmodifiable(centers),
@@ -41,6 +49,11 @@ final class CatalogSnapshot {
   final List<Branch> branches;
   final List<Teacher> teachers;
   final List<Offering> offerings;
+
+  /// Each track's subject list, from the catalog tables; null when the source
+  /// has none (the demo world). A track missing here has no list: every
+  /// subject.
+  final Map<AcademicTrackId, Set<SubjectId>>? trackSubjects;
 
   void _validate() {
     final subjectIds = _unique(subjects.map((s) => s.id), 'subject');

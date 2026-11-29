@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
@@ -135,7 +136,16 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     l10n: ref.read(appLocalizationsProvider),
     requested: requested,
     areaId: preferences.areaId,
+    classes: _classes(preferences),
   );
+
+  /// Names classifications and compares them with the student's studies.
+  ClassDescriber _classes(StudentPreferences preferences) => ClassDescriber(
+    catalog: ref.read(studyCatalogProvider),
+    profile: studyProfileOf(preferences),
+  );
+
+  StudentPreferences _lastPreferences = const StudentPreferences();
 
   Future<void> _load() async {
     final generation = ++_generation;
@@ -144,6 +154,7 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
         .teacherProfile(request.teacherId);
     final preferences = await _preferences();
     if (!_current(generation)) return;
+    _lastPreferences = preferences;
     switch (result) {
       case Ok(:final value):
         _profile = value;
@@ -170,6 +181,7 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
       locationId,
       ref.read(displayFormattersProvider),
       ref.read(appLocalizationsProvider),
+      classes: _classes(_lastPreferences),
     );
     if (selected == null) return null;
     state = ProfileLoaded(current.data.withSelected(selected));

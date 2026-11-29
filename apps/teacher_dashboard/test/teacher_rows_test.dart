@@ -100,4 +100,29 @@ void main() {
     expect(weekStartOf(CalendarDate(2026, 12, 4)), CalendarDate(2026, 11, 28));
     expect(weekStartOf(CalendarDate(2026, 12, 5)), CalendarDate(2026, 12, 5));
   });
+
+  test('a class classification in words', () {
+    expect(classificationText({'classified': false}), isNull);
+    expect(
+      classificationText({
+        'classified': true,
+        'system': 'Thanaweya Amma',
+        'track_scope': 'listed',
+        'tracks': [
+          {'id': 'ta-science', 'name': 'Science'},
+        ],
+        'academic_year': '2026–2027',
+      }),
+      'Thanaweya Amma · Science · 2026–2027',
+    );
+    expect(
+      classificationText({
+        'classified': true,
+        'system': 'Thanaweya Amma',
+        'track_scope': 'none',
+        'academic_year': '2026–2027',
+      }),
+      'Thanaweya Amma · 2026–2027',
+    );
+  });
 }

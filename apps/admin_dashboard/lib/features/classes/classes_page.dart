@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/classes/classification_dialog.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -27,6 +30,7 @@ class ClassesPage extends ConsumerWidget {
             ('published', 'Listed'),
             ('draft', 'Draft'),
             ('unlisted', 'Archived'),
+            ('unclassified', 'Needs classification'),
           ],
         ),
         ...inlineAsync(
@@ -69,9 +73,13 @@ class _ClassTile extends StatelessWidget {
           tone: c.bookingsEnabled ? PillTone.info : PillTone.neutral,
         ),
         if (c.isDemo) const StatusPill('Demo'),
+        if (!c.classified)
+          const StatusPill('Needs classification', tone: PillTone.warn),
       ],
+      onTap: () => unawaited(showClassificationDialog(context, c)),
       subtitle: [
         if (place.isEmpty) 'Online' else place,
+        c.classificationText ?? 'Not classified yet',
         if (c.periods.isEmpty) 'No current period',
         for (final s in c.periods) _periodLine(s),
       ].join('\n'),

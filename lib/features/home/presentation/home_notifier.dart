@@ -190,6 +190,10 @@ class HomeNotifier extends Notifier<HomeState> {
   int _generation = 0;
   StudentPreferences _preferences = const StudentPreferences();
 
+  /// Each track's subjects from the catalog source (null: not known, then the
+  /// bundled table is used).
+  Map<AcademicTrackId, Set<SubjectId>>? _trackSubjects;
+
   @override
   HomeState build() {
     final demo = ref.watch(demoDataActiveProvider);
@@ -258,6 +262,12 @@ class HomeNotifier extends Notifier<HomeState> {
     // onboarding and Explore (S3-18), never the listings' own.
     final Result<List<Area>> areas = Ok(ref.read(studyCatalogProvider).areas);
     final subjects = await listings.subjects();
+    // Which subjects a track sees comes from the catalog tables when the
+    // source has them (Phase 7A); a failure here only drops the narrowing.
+    _trackSubjects = switch (await listings.trackSubjects()) {
+      Ok(:final value) => value,
+      Err() => null,
+    };
     return switch ((areas, subjects)) {
       (Ok(value: final a), Ok(value: final s)) => Ok((a, s)),
       (Err(:final failure), _) => Err(failure),
@@ -275,6 +285,7 @@ class HomeNotifier extends Notifier<HomeState> {
         filters: ListingFilters(
           areaId: preferences.areaId,
           gradeId: preferences.gradeId,
+          study: studyProfileOf(preferences),
         ),
         modes: {TeachingMode.inPerson},
         sort: TeacherSort.recentlyVerified,
@@ -302,7 +313,10 @@ class HomeNotifier extends Notifier<HomeState> {
   ) async {
     final result = await listings.searchCenters(
       CenterSearch(
-        filters: ListingFilters(areaId: preferences.areaId),
+        filters: ListingFilters(
+          areaId: preferences.areaId,
+          study: studyProfileOf(preferences),
+        ),
         sort: CenterSort.recentlyVerified,
         page: PageRequest(limit: homeCenterCount),
       ),
@@ -322,7 +336,12 @@ class HomeNotifier extends Notifier<HomeState> {
   /// student has no branch, or the narrowing is off).
   bool _inScope(SubjectId subject) {
     if (!ref.read(subjectScopeProvider)) return true;
-    final scope = subjectsFor(_preferences);
+    final track = _preferences.trackId;
+    if (track == null) return true;
+    final fromCatalog = _trackSubjects;
+    final scope = fromCatalog != null
+        ? fromCatalog[track]
+        : subjectsFor(_preferences);
     return scope == null || scope.contains(subject);
   }
 

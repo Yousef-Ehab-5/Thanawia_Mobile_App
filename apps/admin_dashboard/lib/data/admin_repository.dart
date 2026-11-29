@@ -7,6 +7,8 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_dashboard_kit/class_catalog.dart'
+    show ClassCatalog, ClassClassification, classificationMessage;
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 
 /// Everything an administrator reads or changes, through the admin server
@@ -119,6 +121,16 @@ abstract interface class AdminRepository {
     required int offset,
   });
 
+  /// The education catalog a classification chooses from.
+  Future<Result<ClassCatalog>> classCatalog();
+
+  /// The legacy review: classifies an existing class, with a reason.
+  Future<ActionResult> classifyClass(
+    String classId,
+    ClassClassification classification,
+    String reason,
+  );
+
   /// One booking with its history (each view is audited).
   Future<Result<BookingDetail>> bookingDetail(String bookingId);
 
@@ -202,6 +214,14 @@ String adminMessage(Object? reason) => switch (reason) {
   'invalid_role' => 'This change is not available.',
   'unchanged' => 'Nothing changed.',
   'invalid_range' => 'Choose a range of at most a year.',
+  'invalid_system' ||
+  'invalid_year' ||
+  'invalid_track_scope' ||
+  'tracks_required' ||
+  'tracks_not_applicable' ||
+  'invalid_tracks' ||
+  'tracks_missing_for_grade' ||
+  'subject_not_in_tracks' => classificationMessage(reason! as String),
   final other => 'The server refused this change ($other).',
 };
 
@@ -566,6 +586,28 @@ final class SupabaseAdminRepository implements AdminRepository {
     'p_center_id': null,
     'p_offset': offset,
   }, bookingFromJson);
+
+  @override
+  Future<Result<ClassCatalog>> classCatalog() =>
+      _read('class_catalog', const {}, ClassCatalog.fromJson);
+
+  @override
+  Future<ActionResult> classifyClass(
+    String classId,
+    ClassClassification classification,
+    String reason,
+  ) => _change(
+    'admin_classify_offering',
+    {
+      'p_offering_id': classId,
+      'p_system_id': classification.systemId,
+      'p_track_scope': classification.trackScope.key,
+      'p_track_ids': classification.trackIds,
+      'p_academic_year_id': classification.academicYearId,
+      'p_reason': reason,
+    },
+    'The class is classified. The center sees it in its dashboard.',
+  );
 
   @override
   Future<Result<BookingDetail>> bookingDetail(String bookingId) => _read(

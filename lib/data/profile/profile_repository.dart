@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/ids.dart';
 
@@ -157,4 +158,18 @@ class StudentPreferencesNotifier extends AsyncNotifier<StudentPreferences> {
         return failure;
     }
   }
+}
+
+/// The student's studies for matching classes, or null while the system (or
+/// grade) is not chosen: then no class is ranked by fit.
+StudyProfile? studyProfileOf(StudentPreferences p) {
+  final grade = p.gradeId;
+  return switch (p.systemChoice) {
+    DecidedSystem(:final id) when grade != null => StudyProfile(
+      systemId: id,
+      gradeId: grade,
+      trackId: p.trackId,
+    ),
+    _ => null,
+  };
 }

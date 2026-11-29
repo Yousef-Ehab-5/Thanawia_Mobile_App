@@ -43,12 +43,27 @@ class _FilterBody extends ConsumerWidget {
       exploreNotifierProvider.select((s) => s.isTeachers),
     );
     final draft = ref.watch(filterDraftProvider.select((s) => s.draft));
+    final hasStudies = ref.watch(
+      exploreNotifierProvider.select((s) => s.study != null),
+    );
     final notifier = ref.read(filterDraftProvider.notifier);
     if (reference == null) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (hasStudies)
+          _Group(
+            title: l10n.filterGroupStudies,
+            note: l10n.studiesOnlyNote,
+            chips: [
+              AppChoiceChip(
+                label: l10n.studiesOnlyChip,
+                selected: draft.studiesOnly,
+                onTap: notifier.toggleStudiesOnly,
+              ),
+            ],
+          ),
         _Group(
           title: l10n.filterGroupSubject,
           chips: [

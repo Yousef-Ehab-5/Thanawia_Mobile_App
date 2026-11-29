@@ -72,6 +72,10 @@ final class SnapshotListingsRepository implements ListingsRepository {
   );
 
   @override
+  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects() async =>
+      Ok(_data.trackSubjects);
+
+  @override
   Future<Result<ListingPage<TeacherSummary>>> searchTeachers(
     TeacherSearch search,
   ) async {
@@ -90,6 +94,7 @@ final class SnapshotListingsRepository implements ListingsRepository {
       matches,
       search.sort,
       query: search.filters.query,
+      study: search.filters.study,
     );
     return Ok(_page(sorted, search.page));
   }
@@ -113,6 +118,7 @@ final class SnapshotListingsRepository implements ListingsRepository {
       matches,
       search.sort,
       query: search.filters.query,
+      study: search.filters.study,
     );
     return Ok(_page(sorted, search.page));
   }

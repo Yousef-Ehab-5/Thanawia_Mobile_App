@@ -274,6 +274,10 @@ class _ClassCard extends StatelessWidget {
                 'Grades',
                 c.grades.isEmpty ? 'Not set' : c.grades.join(', '),
               ),
+              LabeledValue(
+                'For',
+                c.classification ?? 'Not classified yet by the center',
+              ),
               LabeledValue('Weekly times', timesLabel(c.times)),
               LabeledValue('Price', priceLabel(c.pricePiasters, c.priceUnit)),
             ],

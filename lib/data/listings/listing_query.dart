@@ -1,6 +1,7 @@
 import 'package:thanawia/core/collection_equality.dart';
 import 'package:thanawia/core/money.dart';
 import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 
@@ -15,6 +16,8 @@ final class ListingFilters {
     this.gradeId,
     this.areaId,
     Set<Weekday> days = const {},
+    this.study,
+    this.studiesOnly = false,
   }) : subjectIds = Set.unmodifiable(subjectIds),
        days = Set.unmodifiable(days);
 
@@ -31,6 +34,15 @@ final class ListingFilters {
   /// Matches offerings with a current slot on any of these days.
   final Set<Weekday> days;
 
+  /// The student's studies (Phase 7A). When set, classes that fit come first
+  /// in the "most relevant" and "recently verified" orders; other orders are
+  /// the student's explicit choice and stay as they are.
+  final StudyProfile? study;
+
+  /// Keeps out classes classified for another system, grade or track
+  /// ("Classes for my studies"). Unclassified classes stay: they may fit.
+  final bool studiesOnly;
+
   @override
   bool operator ==(Object other) =>
       other is ListingFilters &&
@@ -38,7 +50,9 @@ final class ListingFilters {
       setsEqual(other.subjectIds, subjectIds) &&
       other.gradeId == gradeId &&
       other.areaId == areaId &&
-      setsEqual(other.days, days);
+      setsEqual(other.days, days) &&
+      other.study == study &&
+      other.studiesOnly == studiesOnly;
 
   @override
   int get hashCode => Object.hash(
@@ -47,6 +61,8 @@ final class ListingFilters {
     gradeId,
     areaId,
     Object.hashAllUnordered(days),
+    study,
+    studiesOnly,
   );
 }
 

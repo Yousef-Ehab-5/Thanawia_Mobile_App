@@ -5,6 +5,7 @@ import 'package:thanawia/core/money.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
+import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/display/listing_card_data.dart';
@@ -73,6 +74,7 @@ final class ExploreFilters {
     Set<TeachingMode> modes = const {},
     this.maxPrice,
     Set<Weekday> days = const {},
+    this.studiesOnly = false,
   }) : subjects = Set.unmodifiable(subjects),
        modes = Set.unmodifiable(modes),
        days = Set.unmodifiable(days);
@@ -88,6 +90,10 @@ final class ExploreFilters {
   final Money? maxPrice;
   final Set<Weekday> days;
 
+  /// "Classes for my studies": hides classes classified for another system,
+  /// grade or track (Phase 7A).
+  final bool studiesOnly;
+
   ExploreFilters withSubjects(Set<SubjectId> value) => ExploreFilters(
     subjects: value,
     gradeId: gradeId,
@@ -95,6 +101,7 @@ final class ExploreFilters {
     modes: modes,
     maxPrice: maxPrice,
     days: days,
+    studiesOnly: studiesOnly,
   );
 
   ExploreFilters withGrade(GradeId? value) => ExploreFilters(
@@ -104,6 +111,7 @@ final class ExploreFilters {
     modes: modes,
     maxPrice: maxPrice,
     days: days,
+    studiesOnly: studiesOnly,
   );
 
   ExploreFilters withArea(AreaId? value) => ExploreFilters(
@@ -113,6 +121,7 @@ final class ExploreFilters {
     modes: modes,
     maxPrice: maxPrice,
     days: days,
+    studiesOnly: studiesOnly,
   );
 
   ExploreFilters withModes(Set<TeachingMode> value) => ExploreFilters(
@@ -122,6 +131,7 @@ final class ExploreFilters {
     modes: value,
     maxPrice: maxPrice,
     days: days,
+    studiesOnly: studiesOnly,
   );
 
   ExploreFilters withMaxPrice(Money? value) => ExploreFilters(
@@ -131,6 +141,7 @@ final class ExploreFilters {
     modes: modes,
     maxPrice: value,
     days: days,
+    studiesOnly: studiesOnly,
   );
 
   ExploreFilters withDays(Set<Weekday> value) => ExploreFilters(
@@ -140,6 +151,17 @@ final class ExploreFilters {
     modes: modes,
     maxPrice: maxPrice,
     days: value,
+    studiesOnly: studiesOnly,
+  );
+
+  ExploreFilters withStudiesOnly(bool value) => ExploreFilters(
+    subjects: subjects,
+    gradeId: gradeId,
+    areaId: areaId,
+    modes: modes,
+    maxPrice: maxPrice,
+    days: days,
+    studiesOnly: value,
   );
 
   @override
@@ -150,7 +172,8 @@ final class ExploreFilters {
       other.areaId == areaId &&
       setsEqual(other.modes, modes) &&
       other.maxPrice == maxPrice &&
-      setsEqual(other.days, days);
+      setsEqual(other.days, days) &&
+      other.studiesOnly == studiesOnly;
 
   @override
   int get hashCode => Object.hash(
@@ -160,11 +183,12 @@ final class ExploreFilters {
     Object.hashAllUnordered(modes),
     maxPrice,
     Object.hashAllUnordered(days),
+    studiesOnly,
   );
 }
 
 /// The kinds of active-filter chips (S05 §4.5).
-enum FilterKind { subject, grade, area, mode, maxPrice, day }
+enum FilterKind { subject, grade, area, mode, maxPrice, day, studies }
 
 /// Names one removable filter value, e.g. (subject, "physics").
 @immutable
@@ -402,9 +426,13 @@ final class ExploreState {
     required this.results,
     this.reference,
     this.searchFocusRequest = 0,
+    this.study,
   });
 
   final ExploreTab tab;
+
+  /// The student's studies (null while the system or grade is not chosen).
+  final StudyProfile? study;
 
   /// The text in the search field, as typed.
   final String query;
@@ -448,6 +476,7 @@ final class ExploreState {
     ExploreReference? reference,
     int? searchFocusRequest,
   }) => ExploreState(
+    study: study,
     tab: tab ?? this.tab,
     query: query ?? this.query,
     activeQuery: activeQuery ?? this.activeQuery,
@@ -476,7 +505,8 @@ final class ExploreState {
       other.sort == sort &&
       other.results == results &&
       other.reference == reference &&
-      other.searchFocusRequest == searchFocusRequest;
+      other.searchFocusRequest == searchFocusRequest &&
+      other.study == study;
 
   @override
   int get hashCode => Object.hash(
@@ -490,5 +520,6 @@ final class ExploreState {
     results,
     reference,
     searchFocusRequest,
+    study,
   );
 }

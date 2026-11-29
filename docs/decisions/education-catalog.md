@@ -41,16 +41,17 @@ The catalog for a pilot area is tens to hundreds of records, so the app reads th
 
 Platform owners manage areas, education systems, grades, tracks, the grade-track options, subjects, the subjects of each track and academic years in the Admin Dashboard (`admin_save_catalog`, `admin_set_catalog_active`). Nothing is deleted: an item is turned off (`active = false`). A trigger (`refuse_inactive_choices`, migration 16) refuses **new or changed** references to an inactive item in student profiles, classes, class grades and branches, while existing records keep it.
 
-### Limitation: classes record no education system or track
+### Class classification (Phase 7A, 29 Nov 2026, migration 21)
 
-A class (offering) records its subject and its grades (`offering_grades`), but not the education system (Thanaweya Amma, American, IGCSE...) or the track (science, mathematics, literary). A Thanaweya Amma science student and an IGCSE student in the same grade can therefore both see the same class.
+Built, replacing the earlier proposal. A class names its **education system**, **grades** (as before), **track scope** (`none`: the grades have no tracks in that system; `all`: every track; `listed`: the tracks in `offerings.track_ids`), **subject** and **academic year**. The tracks are an array column, not a link table: editing them needs no row deletion and every id is validated on write.
 
-**Proposed migration (not built; it changes the class form, so it waits for the owner):**
-1. Two link tables, `offering_systems (offering_id, system_id)` and `offering_tracks (offering_id, track_id)`, with the same RLS as `offering_grades` (public read of published classes, writes only through the center functions).
-2. **Backward compatible:** a class with no rows means "every system" / "every track", so all existing classes keep matching everyone; nothing is rewritten.
-3. `center_save_offering` gains two optional arrays; the Center Dashboard's class form offers them (default: none chosen).
-4. The student app's search engine matches a class when its list is empty or contains the student's system and track; the shared contract tests and the demo world get cases for both.
-5. The inactive-choice trigger is extended to the two tables; the Admin Dashboard's catalog "used by" counts include them.
+**Rules come from the catalog tables only** (`class_classification_problem`): the system, grades, subject and year must be active (the year not ended); tracks are required exactly when a chosen grade has track options in the system (`track_options`); a listed track must be an option of a chosen grade, and each chosen grade with tracks gets at least one; the subject must be on each listed track's subject list (`track_subjects`), and a track with no list (today: Thanaweya Amma "Scientific", Secondary 2) allows any subject. The dashboards' forms apply the same rules from `class_catalog()` (shared code: `packages/thanawia_dashboard_kit/lib/class_catalog.dart`); the server checks everything again.
+
+**Legacy classes are never guessed.** A class saved before migration 21 keeps `system_id` null ("Needs classification"). A listed one stays listed and keeps matching every student, as before. It is classified by its center (the class form requires a classification at the next save) or by an administrator in the Admin Dashboard (Classes → Needs classification), with a reason recorded in the audit log; suggestions (systems and the tracks that fit its subject) are hints only. A class can be listed again only with a valid classification (`center_set_offering_status` refuses `not_classified`).
+
+**Students:** classes whose system, grade and track match the student's come first in Home recommendations and in Explore's "Most relevant" and "Recently verified" orders; explicit orders (price, name) stay as chosen. "Classes for my studies" (Explore filters) hides classes classified for other studies; unclassified classes stay (they may fit). Exploring other options stays possible. The teacher profile shows each classified class's "For: …" line and whether it matches. Which subjects a track sees on Home now comes from `track_subjects` on the server; the bundled table (`lib/data/catalog/subject_scope.dart`) is used only by the fictional demo world and when the server list is unavailable.
+
+**Academic year:** a class names the year it runs in. Booking periods are not yet checked against the year's dates (documented limit).
 
 ## Known limits
 

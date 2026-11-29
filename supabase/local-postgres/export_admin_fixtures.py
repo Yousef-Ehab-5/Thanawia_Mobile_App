@@ -64,6 +64,7 @@ calls = {
     'audit': "select public.admin_audit_log(null, 'all', 'all', null, null, 0, 25)",
     'report': "select public.admin_report(current_date - 29, current_date, null, null)",
     'whoami': "select public.admin_whoami()",
+    'class_catalog': "select public.class_catalog()",
 }
 os.makedirs(OUT, exist_ok=True)
 

@@ -183,6 +183,10 @@ class ConfigurableListings implements ListingsRepository {
       referenceFailure != null ? Err(referenceFailure!) : base.areas();
 
   @override
+  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects() async =>
+      referenceFailure != null ? Err(referenceFailure!) : base.trackSubjects();
+
+  @override
   Future<Result<List<Grade>>> grades() async =>
       referenceFailure != null ? Err(referenceFailure!) : base.grades();
 

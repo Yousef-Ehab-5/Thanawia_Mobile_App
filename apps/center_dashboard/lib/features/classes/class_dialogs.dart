@@ -3,6 +3,7 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
+import 'package:thanawia_dashboard_kit/class_catalog.dart';
 
 // Forms of the Classes and groups page. Each returns the values to save, or
 // null when the staff member closed it; the page sends them to the server and
@@ -49,6 +50,7 @@ final class ClassForm {
     required this.pricePiasters,
     required this.priceUnit,
     required this.gradeIds,
+    required this.classification,
   });
 
   final String teacherId;
@@ -58,6 +60,7 @@ final class ClassForm {
   final int? pricePiasters;
   final String? priceUnit;
   final List<String> gradeIds;
+  final ClassClassification classification;
 }
 
 Future<ClassForm?> showClassDialog(
@@ -84,6 +87,14 @@ class _ClassDialogState extends State<_ClassDialog> {
   late String? branch = widget.existing?.branchId;
   late String? subject = widget.existing?.subjectId;
   late final Set<String> grades = {...?widget.existing?.gradeIds};
+  late String? system = widget.existing?.classification?.systemId;
+  late TrackScope? scope = widget.existing?.classification?.trackScope;
+  late final Set<String> tracks = {
+    ...?widget.existing?.classification?.trackIds,
+  };
+  late String? year =
+      widget.existing?.classification?.academicYearId ??
+      widget.setup.catalog?.years.firstOrNull?.id;
   late String unit = widget.existing?.priceUnit ?? 'per_session';
   late final label = TextEditingController(
     text: widget.existing?.groupLabel ?? '',
@@ -104,12 +115,30 @@ class _ClassDialogState extends State<_ClassDialog> {
 
   void _save() {
     final pounds = int.tryParse(price.text.trim());
-    if (teacher == null || branch == null || subject == null) {
-      setState(() => error = 'Choose the teacher, the branch and the subject.');
+    if (teacher == null || branch == null) {
+      setState(() => error = 'Choose the teacher and the branch.');
       return;
     }
-    if (grades.isEmpty) {
-      setState(() => error = 'Choose at least one grade.');
+    final catalog = widget.setup.catalog;
+    final gradeList = grades.toList();
+    final effectiveScope = _effectiveScope();
+    final trackList = effectiveScope == TrackScope.listed
+        ? tracks.toList()
+        : <String>[];
+    final problem = catalog?.problem(
+      systemId: system,
+      gradeIds: gradeList,
+      scope: effectiveScope,
+      trackIds: trackList,
+      subjectId: subject,
+      yearId: year,
+    );
+    if (catalog == null || problem != null) {
+      setState(
+        () => error = catalog == null
+            ? 'The education catalog did not load. Close and try again.'
+            : classificationMessage(problem!),
+      );
       return;
     }
     if (price.text.trim().isNotEmpty && (pounds == null || pounds < 0)) {
@@ -124,9 +153,43 @@ class _ClassDialogState extends State<_ClassDialog> {
         groupLabel: label.text.trim().isEmpty ? null : label.text.trim(),
         pricePiasters: pounds == null ? null : pounds * 100,
         priceUnit: pounds == null ? null : unit,
-        gradeIds: grades.toList(),
+        gradeIds: gradeList,
+        classification: ClassClassification(
+          systemId: system!,
+          trackScope: effectiveScope!,
+          trackIds: trackList,
+          academicYearId: year!,
+        ),
       ),
     );
+  }
+
+  /// The scope that applies: "no tracks" when the grades have none here.
+  TrackScope? _effectiveScope() {
+    final catalog = widget.setup.catalog;
+    if (catalog == null || system == null) return scope;
+    final scopes = catalog.scopesFor(system!, grades);
+    if (scopes.length == 1) return scopes.single;
+    return scope == TrackScope.none ? null : scope;
+  }
+
+  /// Keeps only the choices still valid after a change upstream.
+  void _prune() {
+    final catalog = widget.setup.catalog;
+    if (catalog == null || system == null) return;
+    final offered = {for (final t in catalog.tracksFor(system!, grades)) t.id};
+    tracks.removeWhere((t) => !offered.contains(t));
+    final scopeNow = _effectiveScope();
+    final allowed = {
+      for (final s in catalog.subjectsFor(
+        system!,
+        grades,
+        scopeNow ?? TrackScope.all,
+        tracks,
+      ))
+        s.id,
+    };
+    if (subject != null && !allowed.contains(subject)) subject = null;
   }
 
   DropdownButtonFormField<String> _pick(
@@ -171,13 +234,6 @@ class _ClassDialogState extends State<_ClassDialog> {
               ),
               const SizedBox(height: AppSpacing.s12),
               _pick(
-                'Subject',
-                subject,
-                s.subjects,
-                (v) => setState(() => subject = v),
-              ),
-              const SizedBox(height: AppSpacing.s12),
-              _pick(
                 'Branch',
                 branch,
                 s.branches,
@@ -192,19 +248,34 @@ class _ClassDialogState extends State<_ClassDialog> {
                   hintText: 'For example: Revision group',
                 ),
               ),
-              Text('Grades', style: context.appText.labelLarge),
-              Wrap(
-                spacing: AppSpacing.s8,
-                children: [
-                  for (final g in s.grades)
-                    FilterChip(
-                      label: Text(g.name),
-                      selected: grades.contains(g.id),
-                      onSelected: (on) => setState(
-                        () => on ? grades.add(g.id) : grades.remove(g.id),
-                      ),
-                    ),
-                ],
+              _ClassificationFields(
+                catalog: s.catalog,
+                system: system,
+                grades: grades,
+                scope: _effectiveScope(),
+                tracks: tracks,
+                subject: subject,
+                year: year,
+                onSystem: (v) => setState(() {
+                  system = v;
+                  scope = null;
+                  _prune();
+                }),
+                onGrade: (id, on) => setState(() {
+                  on ? grades.add(id) : grades.remove(id);
+                  _prune();
+                }),
+                onScope: (v) => setState(() {
+                  scope = v;
+                  if (v != TrackScope.listed) tracks.clear();
+                  _prune();
+                }),
+                onTrack: (id, on) => setState(() {
+                  on ? tracks.add(id) : tracks.remove(id);
+                  _prune();
+                }),
+                onSubject: (v) => setState(() => subject = v),
+                onYear: (v) => setState(() => year = v),
               ),
               const SizedBox(height: AppSpacing.s12),
               Row(
@@ -266,6 +337,154 @@ class _ClassDialogState extends State<_ClassDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(onPressed: _save, child: const Text('Save class')),
+      ],
+    );
+  }
+}
+
+/// The education classification of a class, each choice depending on the one
+/// before: system → grades → tracks → subject; and the academic year.
+class _ClassificationFields extends StatelessWidget {
+  const _ClassificationFields({
+    required this.catalog,
+    required this.system,
+    required this.grades,
+    required this.scope,
+    required this.tracks,
+    required this.subject,
+    required this.year,
+    required this.onSystem,
+    required this.onGrade,
+    required this.onScope,
+    required this.onTrack,
+    required this.onSubject,
+    required this.onYear,
+  });
+
+  final ClassCatalog? catalog;
+  final String? system;
+  final Set<String> grades;
+  final TrackScope? scope;
+  final Set<String> tracks;
+  final String? subject;
+  final String? year;
+  final ValueChanged<String?> onSystem;
+  final void Function(String id, bool on) onGrade;
+  final ValueChanged<TrackScope?> onScope;
+  final void Function(String id, bool on) onTrack;
+  final ValueChanged<String?> onSubject;
+  final ValueChanged<String?> onYear;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = catalog;
+    if (c == null) {
+      return Text(
+        'The education catalog did not load. Close this form and try again.',
+        style: context.appText.bodyMedium,
+      );
+    }
+    final sys = system;
+    final scopes = sys == null
+        ? const <TrackScope>[]
+        : c.scopesFor(sys, grades);
+    final offeredTracks = sys == null
+        ? const <CatalogTrack>[]
+        : c.tracksFor(sys, grades);
+    final subjects = sys == null || grades.isEmpty
+        ? const <CatalogItem>[]
+        : c.subjectsFor(sys, grades, scope ?? TrackScope.all, tracks);
+    DropdownButtonFormField<String> pick(
+      String label,
+      String? value,
+      List<(String, String)> options,
+      ValueChanged<String?> changed,
+    ) => DropdownButtonFormField<String>(
+      key: ValueKey('$label-${options.length}-$value'),
+      initialValue: options.any((o) => o.$1 == value) ? value : null,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        for (final (id, name) in options)
+          DropdownMenuItem(value: id, child: Text(name)),
+      ],
+      onChanged: options.isEmpty ? null : changed,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Education classification', style: context.appText.titleMedium),
+        const SizedBox(height: AppSpacing.s4),
+        Text(
+          'Students see the class first when it matches their system, grade '
+          'and track. Only combinations in the Thanawia catalog are offered.',
+          style: context.appText.caption.copyWith(
+            color: context.appColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        pick('Education system', sys, [
+          for (final s in c.systems) (s.id, s.name),
+        ], onSystem),
+        const SizedBox(height: AppSpacing.s12),
+        Text('Grades', style: context.appText.labelLarge),
+        Wrap(
+          spacing: AppSpacing.s8,
+          children: [
+            for (final g in c.grades)
+              FilterChip(
+                label: Text(g.name),
+                selected: grades.contains(g.id),
+                onSelected: sys == null ? null : (on) => onGrade(g.id, on),
+              ),
+          ],
+        ),
+        if (sys != null && grades.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.s12),
+          Text('Tracks', style: context.appText.labelLarge),
+          if (scopes.length == 1)
+            Text(
+              'These grades have no tracks in this system.',
+              style: context.appText.bodyMedium,
+            )
+          else ...[
+            Wrap(
+              spacing: AppSpacing.s8,
+              children: [
+                ChoiceChip(
+                  label: const Text('All tracks'),
+                  selected: scope == TrackScope.all,
+                  onSelected: (_) => onScope(TrackScope.all),
+                ),
+                ChoiceChip(
+                  label: const Text('Only some tracks'),
+                  selected: scope == TrackScope.listed,
+                  onSelected: (_) => onScope(TrackScope.listed),
+                ),
+              ],
+            ),
+            if (scope == TrackScope.listed)
+              Wrap(
+                spacing: AppSpacing.s8,
+                children: [
+                  for (final t in offeredTracks)
+                    FilterChip(
+                      label: Text(t.name),
+                      selected: tracks.contains(t.id),
+                      onSelected: (on) => onTrack(t.id, on),
+                    ),
+                ],
+              ),
+          ],
+        ],
+        const SizedBox(height: AppSpacing.s12),
+        pick('Subject', subject, [
+          for (final s in subjects) (s.id, s.name),
+        ], onSubject),
+        const SizedBox(height: AppSpacing.s12),
+        pick('Academic year', year, [
+          for (final y in c.years) (y.id, y.label),
+        ], onYear),
       ],
     );
   }

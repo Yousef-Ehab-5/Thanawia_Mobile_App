@@ -1,6 +1,7 @@
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
+import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/education_center.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/price.dart';
@@ -144,8 +145,21 @@ bool _matchesOfferingGroups(OfferingInfo offering, ListingFilters filters) {
       !offering.currentSlots.any((slot) => filters.days.contains(slot.day))) {
     return false;
   }
+  final study = filters.study;
+  if (filters.studiesOnly &&
+      study != null &&
+      studyFit(offering.offering, study) == StudyFit.other) {
+    return false;
+  }
   return true;
 }
+
+/// The best fit of a result's matching classes for [study], as a rank (0 =
+/// fits). A result with no matching class ranks with "unknown".
+int _fitRank(Iterable<OfferingInfo> offerings, StudyProfile study) =>
+    offerings.isEmpty
+    ? StudyFit.unknown.index
+    : bestFit(offerings.map((o) => studyFit(o.offering, study))).index;
 
 bool _contains(String? text, String normalizedQuery) =>
     text != null && normalizeSearchText(text).contains(normalizedQuery);
@@ -156,6 +170,7 @@ List<TeacherSummary> sortTeachers(
   Iterable<TeacherSummary> teachers,
   TeacherSort sort, {
   String query = '',
+  StudyProfile? study,
 }) {
   final normalizedQuery = normalizeSearchText(query);
   int byName(TeacherSummary a, TeacherSummary b) {
@@ -204,7 +219,18 @@ List<TeacherSummary> sortTeachers(
     TeacherSort.recentlyVerified => byRecency,
     TeacherSort.nameAToZ => byName,
   };
-  return teachers.toList()..sort(compare);
+  final fitFirst =
+      study != null &&
+      (sort == TeacherSort.mostRelevant ||
+          sort == TeacherSort.recentlyVerified);
+  if (!fitFirst) return teachers.toList()..sort(compare);
+  final ranks = {
+    for (final t in teachers) t: _fitRank(t.matchingOfferings, study),
+  };
+  return teachers.toList()..sort((a, b) {
+    final byFit = ranks[a]!.compareTo(ranks[b]!);
+    return byFit != 0 ? byFit : compare(a, b);
+  });
 }
 
 /// Sorts center results (S05 §4.8).
@@ -212,6 +238,7 @@ List<CenterSummary> sortCenters(
   Iterable<CenterSummary> centers,
   CenterSort sort, {
   String query = '',
+  StudyProfile? study,
 }) {
   final normalizedQuery = normalizeSearchText(query);
   int byName(CenterSummary a, CenterSummary b) {
@@ -242,7 +269,17 @@ List<CenterSummary> sortCenters(
     CenterSort.recentlyVerified => byRecency,
     CenterSort.nameAToZ => byName,
   };
-  return centers.toList()..sort(compare);
+  final fitFirst =
+      study != null &&
+      (sort == CenterSort.mostRelevant || sort == CenterSort.recentlyVerified);
+  if (!fitFirst) return centers.toList()..sort(compare);
+  final ranks = {
+    for (final c in centers) c: _fitRank(c.matchingOfferings, study),
+  };
+  return centers.toList()..sort((a, b) {
+    final byFit = ranks[a]!.compareTo(ranks[b]!);
+    return byFit != 0 ? byFit : compare(a, b);
+  });
 }
 
 /// Case-insensitive name order (A–Z).

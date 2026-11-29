@@ -34,6 +34,10 @@ abstract interface class ListingsRepository {
   /// Areas in display order.
   Future<Result<List<Area>>> areas();
 
+  /// Each track's subject list from the catalog tables (a track missing has
+  /// no list: every subject), or null when the source has none.
+  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects();
+
   /// Teachers with at least one published offering that satisfies every
   /// active filter at once (S05 §4.10). Home uses this with the student's area
   /// and grade, in-person only, sorted by [TeacherSort.recentlyVerified].

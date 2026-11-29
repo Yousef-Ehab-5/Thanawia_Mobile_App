@@ -6,6 +6,15 @@
    "branch": "A one",
    "center_id": "ad-a",
    "center_name": "AD A",
+   "classification": {
+    "classified": false
+   },
+   "grades": [
+    {
+     "id": "secondary-3",
+     "name": "Secondary 3"
+    }
+   ],
    "id": "ad-o",
    "is_demo": true,
    "periods": [
@@ -20,6 +29,39 @@
     }
    ],
    "status": "published",
+   "subject_id": "physics",
+   "suggestions": [
+    {
+     "needs_tracks": true,
+     "system": "Egyptian Baccalaureate",
+     "system_id": "egyptian-baccalaureate",
+     "tracks": [
+      {
+       "id": "eb-engineering-computer-science",
+       "name": "Engineering and Computer Science"
+      },
+      {
+       "id": "eb-medicine-life-sciences",
+       "name": "Medicine and Life Sciences"
+      }
+     ]
+    },
+    {
+     "needs_tracks": true,
+     "system": "Thanaweya Amma",
+     "system_id": "thanaweya-amma",
+     "tracks": [
+      {
+       "id": "ta-mathematics",
+       "name": "Mathematics"
+      },
+      {
+       "id": "ta-science",
+       "name": "Science"
+      }
+     ]
+    }
+   ],
    "title": "Physics · AD Teacher X"
   },
   {
@@ -27,6 +69,23 @@
    "branch": "Shoubra branch",
    "center_id": "demo-center-horizon",
    "center_name": "Horizon Learning Center",
+   "classification": {
+    "classified": false
+   },
+   "grades": [
+    {
+     "id": "secondary-1",
+     "name": "Secondary 1"
+    },
+    {
+     "id": "secondary-2",
+     "name": "Secondary 2"
+    },
+    {
+     "id": "secondary-3",
+     "name": "Secondary 3"
+    }
+   ],
    "id": "demo-offering-mariam-shoubra-regular",
    "is_demo": true,
    "periods": [
@@ -41,6 +100,55 @@
     }
    ],
    "status": "published",
+   "subject_id": "english",
+   "suggestions": [
+    {
+     "needs_tracks": true,
+     "system": "Egyptian Baccalaureate",
+     "system_id": "egyptian-baccalaureate",
+     "tracks": [
+      {
+       "id": "eb-arts-literature",
+       "name": "Arts and Literature"
+      },
+      {
+       "id": "eb-business",
+       "name": "Business"
+      },
+      {
+       "id": "eb-engineering-computer-science",
+       "name": "Engineering and Computer Science"
+      },
+      {
+       "id": "eb-medicine-life-sciences",
+       "name": "Medicine and Life Sciences"
+      }
+     ]
+    },
+    {
+     "needs_tracks": true,
+     "system": "Thanaweya Amma",
+     "system_id": "thanaweya-amma",
+     "tracks": [
+      {
+       "id": "ta-literary",
+       "name": "Literary"
+      },
+      {
+       "id": "ta-mathematics",
+       "name": "Mathematics"
+      },
+      {
+       "id": "ta-science",
+       "name": "Science"
+      },
+      {
+       "id": "ta-scientific",
+       "name": "Scientific"
+      }
+     ]
+    }
+   ],
    "title": "English · Mariam Adel · Regular group"
   },
   {
@@ -48,6 +156,15 @@
    "branch": "Shoubra branch",
    "center_id": "demo-center-horizon",
    "center_name": "Horizon Learning Center",
+   "classification": {
+    "classified": false
+   },
+   "grades": [
+    {
+     "id": "secondary-3",
+     "name": "Secondary 3"
+    }
+   ],
    "id": "demo-offering-mariam-shoubra-revision",
    "is_demo": true,
    "periods": [
@@ -62,6 +179,51 @@
     }
    ],
    "status": "published",
+   "subject_id": "english",
+   "suggestions": [
+    {
+     "needs_tracks": true,
+     "system": "Egyptian Baccalaureate",
+     "system_id": "egyptian-baccalaureate",
+     "tracks": [
+      {
+       "id": "eb-arts-literature",
+       "name": "Arts and Literature"
+      },
+      {
+       "id": "eb-business",
+       "name": "Business"
+      },
+      {
+       "id": "eb-engineering-computer-science",
+       "name": "Engineering and Computer Science"
+      },
+      {
+       "id": "eb-medicine-life-sciences",
+       "name": "Medicine and Life Sciences"
+      }
+     ]
+    },
+    {
+     "needs_tracks": true,
+     "system": "Thanaweya Amma",
+     "system_id": "thanaweya-amma",
+     "tracks": [
+      {
+       "id": "ta-literary",
+       "name": "Literary"
+      },
+      {
+       "id": "ta-mathematics",
+       "name": "Mathematics"
+      },
+      {
+       "id": "ta-science",
+       "name": "Science"
+      }
+     ]
+    }
+   ],
    "title": "English · Mariam Adel · Revision group"
   },
   {
@@ -69,6 +231,23 @@
    "branch": "Shoubra branch",
    "center_id": "demo-center-nile",
    "center_name": "Nile Academy",
+   "classification": {
+    "classified": false
+   },
+   "grades": [
+    {
+     "id": "secondary-1",
+     "name": "Secondary 1"
+    },
+    {
+     "id": "secondary-2",
+     "name": "Secondary 2"
+    },
+    {
+     "id": "secondary-3",
+     "name": "Secondary 3"
+    }
+   ],
    "id": "demo-offering-heba-nile-shoubra",
    "is_demo": true,
    "periods": [
@@ -83,6 +262,55 @@
     }
    ],
    "status": "published",
+   "subject_id": "arabic",
+   "suggestions": [
+    {
+     "needs_tracks": true,
+     "system": "Egyptian Baccalaureate",
+     "system_id": "egyptian-baccalaureate",
+     "tracks": [
+      {
+       "id": "eb-arts-literature",
+       "name": "Arts and Literature"
+      },
+      {
+       "id": "eb-business",
+       "name": "Business"
+      },
+      {
+       "id": "eb-engineering-computer-science",
+       "name": "Engineering and Computer Science"
+      },
+      {
+       "id": "eb-medicine-life-sciences",
+       "name": "Medicine and Life Sciences"
+      }
+     ]
+    },
+    {
+     "needs_tracks": true,
+     "system": "Thanaweya Amma",
+     "system_id": "thanaweya-amma",
+     "tracks": [
+      {
+       "id": "ta-literary",
+       "name": "Literary"
+      },
+      {
+       "id": "ta-mathematics",
+       "name": "Mathematics"
+      },
+      {
+       "id": "ta-science",
+       "name": "Science"
+      },
+      {
+       "id": "ta-scientific",
+       "name": "Scientific"
+      }
+     ]
+    }
+   ],
    "title": "Arabic · Heba Tarek"
   },
   {
@@ -90,6 +318,19 @@
    "branch": "Shoubra El Kheima branch",
    "center_id": "demo-center-nile",
    "center_name": "Nile Academy",
+   "classification": {
+    "classified": false
+   },
+   "grades": [
+    {
+     "id": "secondary-1",
+     "name": "Secondary 1"
+    },
+    {
+     "id": "secondary-2",
+     "name": "Secondary 2"
+    }
+   ],
    "id": "demo-offering-khaled-nile-kheima",
    "is_demo": true,
    "periods": [
@@ -104,6 +345,31 @@
     }
    ],
    "status": "published",
+   "subject_id": "biology",
+   "suggestions": [
+    {
+     "needs_tracks": true,
+     "system": "Egyptian Baccalaureate",
+     "system_id": "egyptian-baccalaureate",
+     "tracks": [
+      {
+       "id": "eb-medicine-life-sciences",
+       "name": "Medicine and Life Sciences"
+      }
+     ]
+    },
+    {
+     "needs_tracks": true,
+     "system": "Thanaweya Amma",
+     "system_id": "thanaweya-amma",
+     "tracks": [
+      {
+       "id": "ta-scientific",
+       "name": "Scientific"
+      }
+     ]
+    }
+   ],
    "title": "Biology · Khaled Samir"
   },
   {
@@ -111,6 +377,19 @@
    "branch": "Shoubra branch",
    "center_id": "demo-center-nile",
    "center_name": "Nile Academy",
+   "classification": {
+    "classified": false
+   },
+   "grades": [
+    {
+     "id": "secondary-2",
+     "name": "Secondary 2"
+    },
+    {
+     "id": "secondary-3",
+     "name": "Secondary 3"
+    }
+   ],
    "id": "demo-offering-sara-nile-shoubra",
    "is_demo": true,
    "periods": [
@@ -125,6 +404,43 @@
     }
    ],
    "status": "published",
+   "subject_id": "chemistry",
+   "suggestions": [
+    {
+     "needs_tracks": true,
+     "system": "Egyptian Baccalaureate",
+     "system_id": "egyptian-baccalaureate",
+     "tracks": [
+      {
+       "id": "eb-engineering-computer-science",
+       "name": "Engineering and Computer Science"
+      },
+      {
+       "id": "eb-medicine-life-sciences",
+       "name": "Medicine and Life Sciences"
+      }
+     ]
+    },
+    {
+     "needs_tracks": true,
+     "system": "Thanaweya Amma",
+     "system_id": "thanaweya-amma",
+     "tracks": [
+      {
+       "id": "ta-mathematics",
+       "name": "Mathematics"
+      },
+      {
+       "id": "ta-science",
+       "name": "Science"
+      },
+      {
+       "id": "ta-scientific",
+       "name": "Scientific"
+      }
+     ]
+    }
+   ],
    "title": "Chemistry · Sara Mostafa"
   }
  ],

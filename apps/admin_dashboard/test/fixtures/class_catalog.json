@@ -1,0 +1,223 @@
+{
+ "grades": [
+  {
+   "id": "secondary-1",
+   "level": 1,
+   "name": "Secondary 1"
+  },
+  {
+   "id": "secondary-2",
+   "level": 2,
+   "name": "Secondary 2"
+  },
+  {
+   "id": "secondary-3",
+   "level": 3,
+   "name": "Secondary 3"
+  }
+ ],
+ "options": [
+  {
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-arts-literature"
+  },
+  {
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-business"
+  },
+  {
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "grade_id": "secondary-2",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-medicine-life-sciences"
+  },
+  {
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-arts-literature"
+  },
+  {
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-business"
+  },
+  {
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-engineering-computer-science"
+  },
+  {
+   "grade_id": "secondary-3",
+   "system_id": "egyptian-baccalaureate",
+   "track_id": "eb-medicine-life-sciences"
+  },
+  {
+   "grade_id": "secondary-2",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-literary"
+  },
+  {
+   "grade_id": "secondary-2",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-scientific"
+  },
+  {
+   "grade_id": "secondary-3",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-literary"
+  },
+  {
+   "grade_id": "secondary-3",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-mathematics"
+  },
+  {
+   "grade_id": "secondary-3",
+   "system_id": "thanaweya-amma",
+   "track_id": "ta-science"
+  }
+ ],
+ "outcome": "catalog",
+ "subjects": [
+  {
+   "id": "physics",
+   "name": "Physics"
+  },
+  {
+   "id": "chemistry",
+   "name": "Chemistry"
+  },
+  {
+   "id": "math",
+   "name": "Math"
+  },
+  {
+   "id": "english",
+   "name": "English"
+  },
+  {
+   "id": "arabic",
+   "name": "Arabic"
+  },
+  {
+   "id": "biology",
+   "name": "Biology"
+  }
+ ],
+ "systems": [
+  {
+   "id": "egyptian-baccalaureate",
+   "name": "Egyptian Baccalaureate"
+  },
+  {
+   "id": "thanaweya-amma",
+   "name": "Thanaweya Amma"
+  }
+ ],
+ "tracks": [
+  {
+   "has_subject_list": true,
+   "id": "eb-arts-literature",
+   "name": "Arts and Literature",
+   "subjects": [
+    "arabic",
+    "english"
+   ],
+   "system_id": "egyptian-baccalaureate"
+  },
+  {
+   "has_subject_list": true,
+   "id": "eb-business",
+   "name": "Business",
+   "subjects": [
+    "arabic",
+    "english",
+    "math"
+   ],
+   "system_id": "egyptian-baccalaureate"
+  },
+  {
+   "has_subject_list": true,
+   "id": "eb-engineering-computer-science",
+   "name": "Engineering and Computer Science",
+   "subjects": [
+    "arabic",
+    "chemistry",
+    "english",
+    "math",
+    "physics"
+   ],
+   "system_id": "egyptian-baccalaureate"
+  },
+  {
+   "has_subject_list": false,
+   "id": "eb-medicine-life-sciences",
+   "name": "Medicine and Life Sciences",
+   "subjects": null,
+   "system_id": "egyptian-baccalaureate"
+  },
+  {
+   "has_subject_list": true,
+   "id": "ta-literary",
+   "name": "Literary",
+   "subjects": [
+    "arabic",
+    "english"
+   ],
+   "system_id": "thanaweya-amma"
+  },
+  {
+   "has_subject_list": true,
+   "id": "ta-mathematics",
+   "name": "Mathematics",
+   "subjects": [
+    "arabic",
+    "chemistry",
+    "english",
+    "math",
+    "physics"
+   ],
+   "system_id": "thanaweya-amma"
+  },
+  {
+   "has_subject_list": true,
+   "id": "ta-science",
+   "name": "Science",
+   "subjects": [
+    "arabic",
+    "biology",
+    "chemistry",
+    "english",
+    "physics"
+   ],
+   "system_id": "thanaweya-amma"
+  },
+  {
+   "has_subject_list": false,
+   "id": "ta-scientific",
+   "name": "Scientific",
+   "subjects": null,
+   "system_id": "thanaweya-amma"
+  }
+ ],
+ "years": [
+  {
+   "ends_on": "2027-08-31",
+   "id": "2026-2027",
+   "label": "2026–2027",
+   "starts_on": "2026-09-01"
+  },
+  {
+   "ends_on": "2028-08-31",
+   "id": "2027-2028",
+   "label": "2027–2028",
+   "starts_on": "2027-09-01"
+  }
+ ]
+}

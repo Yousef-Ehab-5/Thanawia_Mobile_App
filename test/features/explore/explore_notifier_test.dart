@@ -104,6 +104,30 @@ class _EmptyListings extends ConfigurableListings {
 }
 
 void main() {
+  group('studies (Phase 7A)', () {
+    test('the studies reach the search; the filter is a chip', () async {
+      final c = _container(preferences: studentFixture());
+      final s = await _settled(c);
+      expect(s.study?.trackId, isNotNull);
+      final before = _names(s);
+      _notifier(c).applyFilters(s.filters.withStudiesOnly(true));
+      final filtered = await _settled(c);
+      // The demo classes are not classified: they may fit, so they all stay.
+      expect(_names(filtered), before);
+      expect(
+        [for (final chip in _view(c).chips) chip.label],
+        ['Classes for my studies'],
+      );
+      _notifier(c).removeFilter(const FilterKey(FilterKind.studies));
+      expect((await _settled(c)).filters.studiesOnly, isFalse);
+    });
+
+    test('no study profile without a system', () async {
+      final c = _container();
+      expect((await _settled(c)).study, isNull);
+    });
+  });
+
   group('first load (S05 §3, §4.5)', () {
     test('Teachers tab in the student\'s area and grade', () async {
       final c = _container();

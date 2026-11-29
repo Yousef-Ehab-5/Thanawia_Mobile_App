@@ -124,7 +124,7 @@ abstract class AppLocalizations {
   /// **'Schedule'**
   String get navSchedule;
 
-  /// Heading of the weekly schedule on the teacher profile.
+  /// Heading of the Schedule tab and of the weekly schedule on the teacher profile (one key, two uses).
   ///
   /// In en, this message translates to:
   /// **'Schedule'**
@@ -1784,6 +1784,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opening information: {text}'**
   String openingInformationA11y(String text);
+
+  /// Filter sheet: heading of the studies group (Phase 7A).
+  ///
+  /// In en, this message translates to:
+  /// **'Your studies'**
+  String get filterGroupStudies;
+
+  /// Filter chip: only classes for the student's system, grade and track.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes for my studies'**
+  String get studiesOnlyChip;
+
+  /// Filter sheet: what the studies filter does.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides classes for another system, grade or track. Classes not classified yet stay.'**
+  String get studiesOnlyNote;
+
+  /// Class details: label of the class's education classification.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get classForLabel;
+
+  /// Class details: the center has not classified this class.
+  ///
+  /// In en, this message translates to:
+  /// **'Not classified yet'**
+  String get classNotClassified;
+
+  /// Class classification: open to every track.
+  ///
+  /// In en, this message translates to:
+  /// **'All tracks'**
+  String get classAllTracks;
+
+  /// Class details: the class fits the student's system, grade and track.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches your studies'**
+  String get classFitsStudies;
+
+  /// Class details: the class is classified for other studies.
+  ///
+  /// In en, this message translates to:
+  /// **'For another system, grade or track'**
+  String get classOtherStudies;
 }
 
 class _AppLocalizationsDelegate

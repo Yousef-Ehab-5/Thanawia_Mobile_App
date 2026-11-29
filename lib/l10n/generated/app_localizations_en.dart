@@ -1089,4 +1089,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String openingInformationA11y(String text) {
     return 'Opening information: $text';
   }
+
+  @override
+  String get filterGroupStudies => 'Your studies';
+
+  @override
+  String get studiesOnlyChip => 'Classes for my studies';
+
+  @override
+  String get studiesOnlyNote =>
+      'Hides classes for another system, grade or track. Classes not classified yet stay.';
+
+  @override
+  String get classForLabel => 'For';
+
+  @override
+  String get classNotClassified => 'Not classified yet';
+
+  @override
+  String get classAllTracks => 'All tracks';
+
+  @override
+  String get classFitsStudies => 'Matches your studies';
+
+  @override
+  String get classOtherStudies => 'For another system, grade or track';
 }

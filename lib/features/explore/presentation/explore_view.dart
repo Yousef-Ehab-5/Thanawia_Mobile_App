@@ -191,6 +191,8 @@ List<ExploreChip> buildChips(
     ],
     for (final day in f.days.toList()..sort((a, b) => a.index - b.index))
       chip(FilterKey(FilterKind.day, day.name), formatters.weekday(day)),
+    if (f.studiesOnly)
+      chip(const FilterKey(FilterKind.studies), l10n.studiesOnlyChip),
   ];
 }
 

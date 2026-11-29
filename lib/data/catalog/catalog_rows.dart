@@ -33,6 +33,7 @@ final class CatalogRows {
     required this.teachers,
     required this.offerings,
     this.contactChannels = const [],
+    this.trackSubjects,
   });
 
   final List<CatalogRow> subjects;
@@ -43,6 +44,9 @@ final class CatalogRows {
   final List<CatalogRow> teachers;
   final List<CatalogRow> offerings;
   final List<CatalogRow> contactChannels;
+
+  /// The subjects of each track (`track_subjects`), or null when not read.
+  final List<CatalogRow>? trackSubjects;
 }
 
 /// The public address of a photograph in Supabase Storage.
@@ -96,6 +100,9 @@ CatalogSnapshot snapshotFromRows(
       branches: [for (final r in rows.branches) _branch(r, contacts)],
       teachers: [for (final r in rows.teachers) _teacher(r, contacts, images)],
       offerings: [for (final r in rows.offerings) _offering(r)],
+      trackSubjects: rows.trackSubjects == null
+          ? null
+          : _trackSubjects(rows.trackSubjects!),
     );
   } on FormatException {
     rethrow;
@@ -220,7 +227,41 @@ Offering _offering(CatalogRow r) {
     verification: verification,
     centerHandlesInquiries: _bool(r, 'center_handles_inquiries'),
     status: _status(r),
+    classification: _classification(r),
   );
+}
+
+/// The class's classification (migration 21). Rows read before it existed,
+/// or of a class not classified yet, have none.
+OfferingClassification? _classification(CatalogRow r) {
+  final system = r['system_id'];
+  if (system == null) return null;
+  final scope = switch (_text(r, 'track_scope')) {
+    'none' => TrackScope.none,
+    'all' => TrackScope.all,
+    'listed' => TrackScope.listed,
+    final other => throw FormatException('Unknown track scope: $other'),
+  };
+  return OfferingClassification(
+    systemId: EducationSystemId(system as String),
+    trackScope: scope,
+    trackIds: [
+      for (final t in r['track_ids'] as List<Object?>? ?? const [])
+        AcademicTrackId(t! as String),
+    ],
+    academicYearId: _text(r, 'academic_year_id'),
+  );
+}
+
+/// Active (track, subject) rows → each track's subject list.
+Map<AcademicTrackId, Set<SubjectId>> _trackSubjects(List<CatalogRow> rows) {
+  final result = <AcademicTrackId, Set<SubjectId>>{};
+  for (final r in rows) {
+    final track = AcademicTrackId(_text(r, 'track_id'));
+    final list = result.putIfAbsent(track, () => <SubjectId>{});
+    if (r['active'] != false) list.add(SubjectId(_text(r, 'subject_id')));
+  }
+  return result;
 }
 
 ScheduleSlot _slot(CatalogRow r) => ScheduleSlot(

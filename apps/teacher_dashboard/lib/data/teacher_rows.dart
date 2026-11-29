@@ -31,6 +31,24 @@ List<J> _list<J>(Object? v, J Function(Json) f) => [
   for (final x in (v as List<dynamic>? ?? const [])) f(x as Json),
 ];
 
+/// A class's classification in words, or null when it has none yet.
+String? classificationText(Json? c) {
+  if (c == null || c['classified'] != true) return null;
+  final tracks = switch (c['track_scope']) {
+    'all' => 'All tracks',
+    'listed' => [
+      for (final t in c['tracks'] as List<dynamic>? ?? const [])
+        (t as Json)['name'] as String,
+    ].join(', '),
+    _ => null,
+  };
+  return [
+    c['system'] as String? ?? c['system_id'] as String,
+    ?tracks,
+    c['academic_year'] as String? ?? c['academic_year_id'] as String,
+  ].join(' · ');
+}
+
 TeacherClass classFromJson(Json j) => TeacherClass(
   id: j['offering_id'] as String,
   title: j['title'] as String,
@@ -46,6 +64,7 @@ TeacherClass classFromJson(Json j) => TeacherClass(
   pricePiasters: (j['price_piasters'] as num?)?.toInt(),
   priceUnit: j['price_unit'] as String?,
   bookingsEnabled: j['bookings_enabled'] as bool? ?? false,
+  classification: classificationText(j['classification'] as Json?),
   grades: [for (final g in j['grades'] as List<dynamic>? ?? const []) '$g'],
   times: _list(
     j['times'],

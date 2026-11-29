@@ -108,6 +108,7 @@ class ExploreNotifier extends Notifier<ExploreState> {
       results: from.results,
       reference: from.reference,
       searchFocusRequest: from.searchFocusRequest,
+      study: studyProfileOf(preferences),
     );
   }
 
@@ -161,6 +162,7 @@ class ExploreNotifier extends Notifier<ExploreState> {
       searchFocusRequest: link.focusSearch
           ? state.searchFocusRequest + 1
           : state.searchFocusRequest,
+      study: studyProfileOf(preferences),
     );
     await _reload();
   }
@@ -242,6 +244,7 @@ class ExploreNotifier extends Notifier<ExploreState> {
       modes: filters.modes,
       maxPrice: filters.maxPrice,
       days: filters.days,
+      studiesOnly: filters.studiesOnly,
     );
     state = ExploreState(
       tab: state.tab,
@@ -259,6 +262,7 @@ class ExploreNotifier extends Notifier<ExploreState> {
       results: state.results,
       reference: reference,
       searchFocusRequest: state.searchFocusRequest,
+      study: state.study,
     );
   }
 
@@ -319,6 +323,8 @@ class ExploreNotifier extends Notifier<ExploreState> {
       gradeId: filters.gradeId,
       areaId: filters.areaId,
       days: filters.days,
+      study: state.study,
+      studiesOnly: filters.studiesOnly,
     );
     switch (tab) {
       case ExploreTab.teachers:
@@ -497,6 +503,7 @@ class ExploreNotifier extends Notifier<ExploreState> {
         for (final day in f.days)
           if (day.name != key.id) day,
       }),
+      FilterKind.studies => f.withStudiesOnly(false),
     };
     applyFilters(next);
   }

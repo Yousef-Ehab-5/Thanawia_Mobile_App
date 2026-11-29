@@ -9,6 +9,7 @@ import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
+import 'package:thanawia_dashboard_kit/class_catalog.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 
@@ -262,6 +263,11 @@ final bookingDetailProvider = FutureProvider.autoDispose
       (ref, id) async => _value(await _repo(ref).bookingDetail(id)),
     );
 
+/// The class catalog (choices of a classification).
+final classCatalogProvider = FutureProvider<ClassCatalog>(
+  (ref) async => _value(await _repo(ref).classCatalog()),
+);
+
 /// The catalog stays while the dashboard is open (forms choose from it).
 final catalogProvider = FutureProvider<Catalog>(
   (ref) async => _value(await _repo(ref).catalog()),
@@ -437,6 +443,12 @@ class AdminActions extends Notifier<bool> {
 
   Future<ActionResult> revokeInvitation(String id) =>
       _run(() => _r.revokeInvitation(id));
+
+  Future<ActionResult> classifyClass(
+    String classId,
+    ClassClassification classification,
+    String reason,
+  ) => _run(() => _r.classifyClass(classId, classification, reason));
 
   Future<ActionResult> cancelBooking(String bookingId, String reason) =>
       _run(() => _r.cancelBooking(bookingId, reason));

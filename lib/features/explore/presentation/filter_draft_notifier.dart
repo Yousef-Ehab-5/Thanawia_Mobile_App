@@ -124,6 +124,10 @@ class FilterDraftNotifier extends Notifier<FilterDraftState> {
   /// Single-select; `null` = any price.
   void selectMaxPrice(Money? price) => _change(state.draft.withMaxPrice(price));
 
+  /// "Classes for my studies" on or off.
+  void toggleStudiesOnly() =>
+      _change(state.draft.withStudiesOnly(!state.draft.studiesOnly));
+
   void toggleDay(Weekday day) =>
       _change(state.draft.withDays(_toggled(state.draft.days, day)));
 

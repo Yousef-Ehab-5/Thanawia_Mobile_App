@@ -1,5 +1,6 @@
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/core/value_equality.dart';
+import 'package:thanawia_dashboard_kit/class_catalog.dart';
 
 // Immutable values of the Admin Dashboard (the answers of the admin server
 // functions of migration 17, mapped in admin_rows.dart). Counts and statuses
@@ -985,6 +986,12 @@ final class ClassRow with ValueEquality {
     required this.bookingsEnabled,
     required this.isDemo,
     required this.periods,
+    this.subjectId,
+    this.gradeIds = const [],
+    this.gradeNames = const [],
+    this.classification,
+    this.classificationText,
+    this.suggestions = const [],
   });
 
   final String id;
@@ -996,9 +1003,48 @@ final class ClassRow with ValueEquality {
   final bool bookingsEnabled;
   final bool isDemo;
   final List<PeriodSeats> periods;
+  final String? subjectId;
+  final List<String> gradeIds;
+  final List<String> gradeNames;
+
+  /// Null while the class is not classified (a legacy class, migration 21).
+  final ClassClassification? classification;
+
+  /// The classification in words, as the server names it.
+  final String? classificationText;
+
+  /// Hints for an unclassified class (never applied by themselves).
+  final List<ClassificationHint> suggestions;
+
+  bool get classified => classification != null;
 
   @override
-  List<Object?> get props => [id, status, bookingsEnabled, periods];
+  List<Object?> get props => [
+    id,
+    status,
+    bookingsEnabled,
+    periods,
+    classificationText,
+  ];
+}
+
+/// For one education system: whether the class's grades need a track there,
+/// and the tracks that fit its subject.
+final class ClassificationHint with ValueEquality {
+  const ClassificationHint({
+    required this.systemId,
+    required this.system,
+    required this.needsTracks,
+    required this.tracks,
+  });
+
+  final String systemId;
+  final String system;
+  final bool needsTracks;
+  final List<String> tracks;
+
+  @override
+  List<Object?> get props => [systemId, needsTracks, tracks];
 }
 
 final class RegistrationRow with ValueEquality {

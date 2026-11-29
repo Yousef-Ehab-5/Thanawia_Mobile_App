@@ -1,6 +1,8 @@
 import 'package:thanawia/core/schedule_time.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_dashboard_kit/class_catalog.dart'
+    show ClassClassification, TrackScope;
 
 // The JSON of the admin server functions (migration 17) → immutable values.
 // Pure functions, tested against real PostgreSQL answers (test/fixtures).
@@ -390,7 +392,63 @@ ClassRow classFromJson(Json j) => ClassRow(
   bookingsEnabled: j['bookings_enabled'] as bool? ?? false,
   isDemo: j['is_demo'] as bool? ?? false,
   periods: listOf(j['periods'], periodSeatsFromJson),
+  subjectId: str(j['subject_id']),
+  gradeIds: [
+    for (final g in j['grades'] as List<dynamic>? ?? const [])
+      (g as Json)['id'] as String,
+  ],
+  gradeNames: [
+    for (final g in j['grades'] as List<dynamic>? ?? const [])
+      (g as Json)['name'] as String,
+  ],
+  classification: classificationFromJson(j['classification'] as Json?),
+  classificationText: classificationWords(j['classification'] as Json?),
+  suggestions: listOf(
+    j['suggestions'],
+    (s) => ClassificationHint(
+      systemId: s['system_id'] as String,
+      system: s['system'] as String,
+      needsTracks: s['needs_tracks'] as bool? ?? false,
+      tracks: [
+        for (final t in s['tracks'] as List<dynamic>? ?? const [])
+          (t as Json)['name'] as String,
+      ]..sort(),
+    ),
+  ),
 );
+
+/// The server's classification of a class, or null when it has none.
+ClassClassification? classificationFromJson(Json? c) {
+  final scope = TrackScope.fromKey(c?['track_scope'] as String?);
+  if (c == null || c['classified'] != true || scope == null) return null;
+  return ClassClassification(
+    systemId: c['system_id'] as String,
+    trackScope: scope,
+    trackIds: [
+      for (final t in c['tracks'] as List<dynamic>? ?? const [])
+        (t as Json)['id'] as String,
+    ],
+    academicYearId: c['academic_year_id'] as String,
+  );
+}
+
+/// "Thanaweya Amma · Science · 2026–2027", or null.
+String? classificationWords(Json? c) {
+  if (c == null || c['classified'] != true) return null;
+  final tracks = switch (c['track_scope']) {
+    'all' => 'All tracks',
+    'listed' => [
+      for (final t in c['tracks'] as List<dynamic>? ?? const [])
+        (t as Json)['name'] as String,
+    ].join(', '),
+    _ => null,
+  };
+  return [
+    c['system'] as String? ?? c['system_id'] as String,
+    ?tracks,
+    c['academic_year'] as String? ?? c['academic_year_id'] as String,
+  ].join(' · ');
+}
 
 RegistrationRow registrationFromJson(Json j) => RegistrationRow(
   id: j['id'] as String,

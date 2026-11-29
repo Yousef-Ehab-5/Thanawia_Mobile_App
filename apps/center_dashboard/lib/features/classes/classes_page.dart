@@ -122,6 +122,7 @@ class _List extends ConsumerWidget {
                     pricePiasters: form.pricePiasters,
                     priceUnit: form.priceUnit,
                     gradeIds: form.gradeIds,
+                    classification: form.classification,
                   ),
                 );
                 if (context.mounted) {
@@ -210,6 +211,11 @@ class _ClassCard extends ConsumerWidget {
             children: [
               Text(c.title, style: context.appText.titleMedium),
               AppStatusBadge(label: statusLabel, tone: tone),
+              if (c.classification == null)
+                const AppStatusBadge(
+                  label: 'Needs classification',
+                  tone: AppBadgeTone.warning,
+                ),
               if (c.status == 'published')
                 AppStatusBadge(
                   label: c.bookingsEnabled
@@ -227,6 +233,13 @@ class _ClassCard extends ConsumerWidget {
             runSpacing: AppSpacing.s8,
             children: [
               LabeledValue('Branch', c.branchName),
+              LabeledValue(
+                'Classification',
+                c.classification == null
+                    ? 'Not classified yet: use Edit'
+                    : setup.catalog?.describe(c.classification!) ??
+                          c.classification!.systemId,
+              ),
               LabeledValue(
                 'Grades',
                 gradeNames.isEmpty ? 'None yet' : gradeNames,
@@ -273,6 +286,7 @@ class _ClassCard extends ConsumerWidget {
                       pricePiasters: form.pricePiasters,
                       priceUnit: form.priceUnit,
                       gradeIds: form.gradeIds,
+                      classification: form.classification,
                     ),
                     'Class saved.',
                   );

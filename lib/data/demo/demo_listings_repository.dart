@@ -1,5 +1,6 @@
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/catalog/subject_scope.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_data_set.dart';
 import 'package:thanawia/data/demo/demo_guard.dart';
@@ -48,6 +49,11 @@ final class DemoListingsRepository implements ListingsRepository {
 
   @override
   Future<Result<List<Area>>> areas() => _engine.areas();
+
+  /// The fictional demo world uses the bundled track table (no database).
+  @override
+  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects() async =>
+      Ok(subjectsByTrack);
 
   @override
   Future<Result<ListingPage<TeacherSummary>>> searchTeachers(

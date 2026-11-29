@@ -7,6 +7,9 @@
    "branch_name": "A one",
    "center_id": "td-a",
    "center_name": "TD A",
+   "classification": {
+    "classified": false
+   },
    "grades": [
     "Secondary 3"
    ],

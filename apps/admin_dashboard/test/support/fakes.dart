@@ -12,6 +12,8 @@ import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_dashboard_kit/class_catalog.dart'
+    show ClassCatalog, ClassClassification;
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
 
@@ -328,6 +330,21 @@ final class FakeAdminRepository implements AdminRepository {
     calls.add('bookings:$search:$status:$offset');
     return _or(() => pageOf(fixture('bookings'), bookingFromJson));
   }
+
+  @override
+  Future<Result<ClassCatalog>> classCatalog() async =>
+      _or(() => ClassCatalog.fromJson(fixture('class_catalog')));
+
+  @override
+  Future<ActionResult> classifyClass(
+    String classId,
+    ClassClassification classification,
+    String reason,
+  ) async => _change(
+    'classify:$classId:${classification.systemId}:'
+    '${classification.trackScope.key}:${classification.trackIds.join(',')}:'
+    '${classification.academicYearId}:$reason',
+  );
 
   @override
   Future<Result<BookingDetail>> bookingDetail(String bookingId) async =>

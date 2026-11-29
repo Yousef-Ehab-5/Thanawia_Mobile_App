@@ -4,7 +4,7 @@
   {
    "branches": 1,
    "classes_listed": 1,
-   "created_at": "2026-11-28T20:47:37.680944+02:00",
+   "created_at": "2026-11-28T22:43:41.718451+02:00",
    "enrollments": 1,
    "id": "ad-a",
    "is_demo": true,
@@ -18,9 +18,9 @@
   {
    "branches": 0,
    "classes_listed": 0,
-   "created_at": "2026-11-28T20:47:37.680944+02:00",
+   "created_at": "2026-11-28T22:43:41.718451+02:00",
    "enrollments": 0,
-   "id": "b1d6c1af-4fee-47f0-a350-716084bd9667",
+   "id": "e0e986bc-2afa-452b-9e77-34308006dc5d",
    "is_demo": true,
    "name": "AD New Center",
    "owners": 0,
@@ -32,7 +32,7 @@
   {
    "branches": 2,
    "classes_listed": 3,
-   "created_at": "2026-11-28T20:19:39.541577+02:00",
+   "created_at": "2026-11-28T22:38:14.43872+02:00",
    "enrollments": 0,
    "id": "demo-center-nile",
    "is_demo": true,

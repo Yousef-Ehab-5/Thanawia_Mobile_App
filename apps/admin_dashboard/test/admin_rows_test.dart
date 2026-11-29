@@ -174,4 +174,28 @@ void main() {
       );
     }
   });
+
+  test('classes carry their classification or the review hints', () {
+    final rows = pageOf(fixture('classes'), classFromJson).rows;
+    final legacy = rows.firstWhere((c) => c.id == 'ad-o');
+    expect(legacy.classified, isFalse);
+    expect(legacy.classificationText, isNull);
+    expect(legacy.gradeIds, ['secondary-3']);
+    expect(legacy.subjectId, 'physics');
+    final ta = legacy.suggestions.firstWhere(
+      (h) => h.systemId == 'thanaweya-amma',
+    );
+    expect(ta.needsTracks, isTrue);
+    expect(ta.tracks, containsAll(['Mathematics', 'Science']));
+    expect(ta.tracks, isNot(contains('Literary')));
+    expect(
+      classificationWords({
+        'classified': true,
+        'system': 'Thanaweya Amma',
+        'track_scope': 'all',
+        'academic_year': '2026–2027',
+      }),
+      'Thanaweya Amma · All tracks · 2026–2027',
+    );
+  });
 }

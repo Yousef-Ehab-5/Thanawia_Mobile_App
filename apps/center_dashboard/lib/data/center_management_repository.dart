@@ -4,6 +4,7 @@ import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
+import 'package:thanawia_dashboard_kit/class_catalog.dart';
 
 // The center's own setup (branches, assigned teachers, classes with their
 // grades, weekly times, booking settings and periods) and the server
@@ -83,6 +84,7 @@ final class ManagedClass with ValueEquality {
     required this.times,
     required this.bookingsEnabled,
     required this.periods,
+    this.classification,
   });
 
   final String id;
@@ -103,11 +105,25 @@ final class ManagedClass with ValueEquality {
   final bool bookingsEnabled;
   final List<PeriodRow> periods;
 
+  /// Null for a class made before classification existed (migration 21): it
+  /// must be classified before it can be listed again.
+  final ClassClassification? classification;
+
   String get title =>
       '$subjectName · $teacherName${groupLabel == null ? '' : ' · $groupLabel'}';
 
   @override
-  List<Object?> get props => [id, status, times, periods, bookingsEnabled];
+  List<Object?> get props => [
+    id,
+    status,
+    times,
+    periods,
+    bookingsEnabled,
+    classification?.systemId,
+    classification?.trackScope,
+    classification?.trackIds.join(','),
+    classification?.academicYearId,
+  ];
 }
 
 final class BranchRow with ValueEquality {
@@ -177,6 +193,7 @@ final class CenterSetup with ValueEquality {
     required this.classes,
     required this.branchDetails,
     this.changes = const [],
+    this.catalog,
   });
 
   final List<Option> branches;
@@ -191,6 +208,9 @@ final class CenterSetup with ValueEquality {
 
   /// Lectures moved or canceled, newest first.
   final List<SessionChange> changes;
+
+  /// The education catalog the class form chooses from (class_catalog).
+  final ClassCatalog? catalog;
 
   @override
   List<Object?> get props => [
@@ -217,6 +237,9 @@ final class ManageResult with ValueEquality {
 /// The English sentence for each answer of the center functions.
 String manageMessage(Map<String, dynamic> answer) {
   final reason = answer['reason'] as String?;
+  if (reason != null && _classificationReasons.contains(reason)) {
+    return classificationMessage(reason);
+  }
   return switch (reason) {
     null => 'Saved.',
     'not_found' => 'This is not available to your account at this center.',
@@ -277,6 +300,18 @@ String manageMessage(Map<String, dynamic> answer) {
   };
 }
 
+const _classificationReasons = {
+  'invalid_system',
+  'invalid_year',
+  'invalid_track_scope',
+  'tracks_required',
+  'tracks_not_applicable',
+  'invalid_tracks',
+  'tracks_missing_for_grade',
+  'subject_not_in_tracks',
+  'not_classified',
+};
+
 abstract interface class CenterManagementRepository {
   Future<Result<CenterSetup>> setup(String centerId);
 
@@ -290,6 +325,7 @@ abstract interface class CenterManagementRepository {
     int? pricePiasters,
     String? priceUnit,
     required List<String> gradeIds,
+    required ClassClassification classification,
   });
   Future<ManageResult> setClassStatus(String classId, String status);
   Future<ManageResult> setTimes(String classId, List<WeeklyTime> times);
@@ -327,6 +363,22 @@ abstract interface class CenterManagementRepository {
     String? openingInformation,
     required String status,
   });
+}
+
+/// The classification columns of an offerings row (null when unclassified).
+ClassClassification? classificationFromRow(Map<String, dynamic> o) {
+  final system = o['system_id'] as String?;
+  final scope = TrackScope.fromKey(o['track_scope'] as String?);
+  final year = o['academic_year_id'] as String?;
+  if (system == null || scope == null || year == null) return null;
+  return ClassClassification(
+    systemId: system,
+    trackScope: scope,
+    trackIds: [
+      for (final t in o['track_ids'] as List<dynamic>? ?? const []) '$t',
+    ],
+    academicYearId: year,
+  );
 }
 
 String _date(DateTime d) =>
@@ -371,7 +423,15 @@ final class SupabaseCenterManagementRepository
   @override
   Future<Result<CenterSetup>> setup(String centerId) async {
     try {
-      final (branches, teachers, subjects, grades, areas, classes) = await (
+      final (
+        branches,
+        teachers,
+        subjects,
+        grades,
+        areas,
+        classes,
+        catalog,
+      ) = await (
         _client
             .from('branches')
             .select()
@@ -389,7 +449,8 @@ final class SupabaseCenterManagementRepository
             .from('offerings')
             .select(
               'id,teacher_id,branch_id,subject_id,group_label,status,'
-              'price_piasters,price_unit,teachers(name),subjects(name),'
+              'price_piasters,price_unit,system_id,track_scope,track_ids,'
+              'academic_year_id,teachers(name),subjects(name),'
               'branches!inner(name,center_id),offering_grades(grade_id),'
               'schedule_slots(day,start_time,end_time),'
               'group_booking_settings(bookings_enabled),'
@@ -399,6 +460,7 @@ final class SupabaseCenterManagementRepository
             )
             .eq('branches.center_id', centerId)
             .order('created_at'),
+        _client.rpc<Map<String, dynamic>>('class_catalog'),
       ).wait;
       final periodIds = [
         for (final o in classes)
@@ -471,6 +533,7 @@ final class SupabaseCenterManagementRepository
           subjects: [for (final s in subjects) opt(s)],
           grades: [for (final g in grades) opt(g)],
           areas: [for (final a in areas) opt(a)],
+          catalog: ClassCatalog.fromJson(catalog),
           classes: [
             for (final o in classes)
               ManagedClass(
@@ -519,6 +582,7 @@ final class SupabaseCenterManagementRepository
                   for (final p in o['booking_periods'] as List<dynamic>)
                     _period(p as Map<String, dynamic>),
                 ]..sort((a, b) => a.startsOn.compareTo(b.startsOn)),
+                classification: classificationFromRow(o),
               ),
           ],
         ),
@@ -565,7 +629,8 @@ final class SupabaseCenterManagementRepository
     int? pricePiasters,
     String? priceUnit,
     required List<String> gradeIds,
-  }) => _call('center_save_offering', {
+    required ClassClassification classification,
+  }) => _call('center_save_class', {
     'p_center_id': centerId,
     'p_offering_id': classId,
     'p_teacher_id': teacherId,
@@ -575,6 +640,10 @@ final class SupabaseCenterManagementRepository
     'p_price_piasters': pricePiasters,
     'p_price_unit': priceUnit,
     'p_grade_ids': gradeIds,
+    'p_system_id': classification.systemId,
+    'p_track_scope': classification.trackScope.key,
+    'p_track_ids': classification.trackIds,
+    'p_academic_year_id': classification.academicYearId,
   }, idKey: 'offering_id');
 
   @override
