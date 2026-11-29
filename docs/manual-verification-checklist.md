@@ -202,7 +202,7 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
 
 ## N. Phase 7 (catalog, history, policy, live updates, security, performance) on the hosted development project
 
-**State on 29 Nov 2026: built and verified by Claude, except migration 24.**
+**State on 29 Nov 2026 (evening): built and verified by Claude; migration 24 applied by the owner and verified; migration 26 applied; migration 27 and its schedule prepared locally only.**
 
 * **Migrations applied through the connector and compared kind by kind with a
   local database built from the same files:** 21 (class classification), 22
@@ -211,10 +211,39 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
   columns, 206 constraints, 155 functions, 128 function grants, 77 indexes,
   40 policies, 32 triggers, 51 table grants, RLS on all 35 tables. Versions
   21, 22, 23 and 25 recorded.
-* **Migration 24 is NOT applied on hosted.** The connector's safety check
-  declined it (it changes RLS policies and wraps `accept_invitation`). It is
-  built and tested locally (`security_hardening_test.sql` and every suite).
-  Claude did not try another route.
+* **Migration 24, applied by the owner in the SQL editor, verified by Claude:**
+  the hosted schema is identical, kind by kind, to a local database built from
+  migrations 1 to 25 in file order (315 columns, 208 constraints, 158
+  functions, 117 function grants, 79 indexes, 40 policies, 36 triggers, 51
+  table grants, RLS on 36 tables), so applying 24 after 25 changed nothing
+  else; 24's eight own-row policies and 25's nine set-based member policies
+  are all present. Version 24 recorded afterwards (not executed again).
+* **Migration 26** (lecture-change policy, performance advisor) applied,
+  identical to migrations 1 to 26, recorded. **Migration 27** (maintenance
+  jobs) is NOT applied on hosted, by instruction.
+* **`security_hardening_test.sql` on hosted (rolled back): passed**, now with
+  replay (same and another account) and expired-code checks.
+* **Suspension with sessions issued before it (real sessions):** student,
+  teacher, center staff and center owner: 42 of 44 checks, the 2 misses being
+  the administrator part on `admin2`, whose grants an earlier test had
+  revoked; repeated with a new staff administrator `admin7` (aal2): 12 of 12.
+  Old tokens read nothing of their own, change nothing, lose every role
+  function; new sign-in answers `user_banned`; refresh is refused; the
+  student's Realtime subscription opened before the suspension received no
+  signal although one was written for it (checked on the server); after
+  reactivation everything works again and Realtime delivers again.
+* **Advisors after 26:** see security review findings 45 to 47.
+* **Regression on hosted:** unauthorized attempts 27 of 27 refused; the Phase
+  6 security suite (now re-runnable, staff administrator restored at the end)
+  58 of 58; a new four-role pass 13 of 13 (new period, request with retry,
+  staff confirmation, Schedule, roster, admin report, lecture move seen by the
+  student, the teacher and center staff, cancellation, seats back, history in
+  three views, live signals throughout); the three dashboards sign in and show
+  their data (screenshots `D:\Thanawia_review\phase7\verify\`).
+* **Regression locally:** every SQL suite (16 files) passed; concurrency tests
+  passed with the two new maintenance cases; REST contract and isolation tests
+  38 of 38. No Dart code changed in this verification, so the Flutter suites of
+  the previous run stand (student 1944, Center 39, Teacher 24, Admin 32, kit 5).
 * **SQL tests on hosted (rolled back):** `class_classification_test.sql`
   passed; `lifecycle_history_test.sql` passed without its two checks that
   delete an `auth.users` row and disable a trigger (the connector declined
@@ -285,16 +314,22 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
 
 | # | Action | Expected | Result |
 |---|---|---|---|
-| N1 | **Your decision:** review `supabase/migrations/20261129000024_suspension_and_hardening.sql`, then run it in the SQL editor of the development project (or tell Claude you approve it being applied) | Claude then compares the schema with the files and records version 24 | pending |
-| N2 | Schedule `expire_holds()` and `prune_student_events()` (service role) before real users | holds close on time; signals older than 14 days are removed | pending (production) |
-| N3 | Optional, later: delete the disposable Phase 7 accounts | their grants go with them | pending (your choice) |
+| N1 | Review and apply migration 24 on the development project | Claude compares and records it | **done** (owner applied, Claude verified and recorded, 29 Nov 2026) |
+| N2 | **Your decision:** apply migration 27 (`…000027_maintenance_jobs.sql`) on the development project, then run `supabase/schedules/maintenance_cron.sql` there | `admin_maintenance_status()` shows both jobs running and not overdue | pending (your approval) |
+| N3 | Optional, later: delete the disposable Phase 7 accounts (owner7, staff7, teacher7, admin7) | their grants go with them | pending (your choice) |
 
 **Development data left on purpose** (fictional, `is_demo`): "Phase 7 Demo
 Center" (verified, listed) with "Phase 7 Branch", the class "Group A" and its
 period (booking canceled; the first lecture moved), its registration policy and
 the development student's confirmed registration there; "Phase 7 Demo
 Teacher"; the grants and accepted invitations above; the history, signals and
-audit entries of the journey; a canceled demo request from the Realtime check.
+audit entries of the journey; canceled demo requests from the Realtime checks;
+from the verification: the period "Phase 7 verification month" (booking
+canceled, one lecture moved to 18:00), one same-time "lecture change" on a demo
+period of the Horizon center (needed to produce a signal during the suspension
+check; the time is unchanged), suspension records (all lifted), the account
+`thanawia.dev.admin7@example.com` (staff administrator by invitation, with an
+authenticator), `admin2` left revoked by the Phase 6 revocation test.
 
 ## E. Production-only items (tracked here, not blocking development)
 

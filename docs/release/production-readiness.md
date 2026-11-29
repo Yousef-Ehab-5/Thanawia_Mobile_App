@@ -14,7 +14,7 @@ cannot happen without it).
 1. A production Supabase project, separate from development (1).
 2. A domain, an email provider and email confirmation turned on (3 to 6).
 3. Privacy notice, terms, and a legal decision on minors and guardian consent (11, 12).
-4. Migration 24 (suspension and invitation limits) applied after your review (section 2 below).
+4. The maintenance jobs scheduled (migration 27 and its Supabase Cron script, section 2 below).
 5. Real-device testing on Android and a first iOS build (16, 17).
 6. Written center agreements before any real booking (hard rule 10, D1).
 
@@ -22,16 +22,16 @@ cannot happen without it).
 
 | # | Item | Status | What is needed |
 |---|---|---|---|
-| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 25 in order with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
+| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 27 in order with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
 | 2 | Configuration per environment | Done in code | Apps read only the publishable key from the git-ignored `env/*.json`; a production file is made by you. Release builds refuse demo data. |
 
 ## 2. Database state to review before production
 
 | Item | Status | Notes |
 |---|---|---|
-| Migrations 1 to 23 and 25 | Done on development | Each compared kind by kind with the files after applying. |
-| **Migration 24** (`…000024_suspension_and_hardening.sql`) | **Pending your approval** | Built and tested locally (all SQL suites). Applying it on the development project was declined by the connector's safety check. It changes RLS policies and wraps `accept_invitation`. To apply: open the file, read it, run it in the SQL editor of the development project, then tell Claude to verify and record it. Production gets it with the others. |
-| Scheduled jobs | Pending | `expire_holds()` (closes expired requests; reads already ignore them) and `prune_student_events()` (removes signals older than 14 days) need a schedule (Supabase Cron or an Edge Function, service role). |
+| Migrations 1 to 26 | Done on development | Each compared kind by kind with the files; migration 24 applied by you and verified (identical to 1 to 25 in file order). |
+| **Migration 27** (maintenance jobs) | **Pending your approval** | Built and tested locally; not applied on hosted. |
+| **Scheduled jobs** | **Blocker before real users, pending your approval** | `supabase/schedules/maintenance_cron.sql` (Supabase Cron): hold expiry every 5 minutes, signal cleanup daily at 01:30 UTC. Runs are recorded and visible through `admin_maintenance_status()`; nothing alerts yet (item 15). Run it on development first, then production. |
 
 ## 3. Accounts and authentication
 
@@ -43,7 +43,7 @@ cannot happen without it).
 | 6 | Email confirmation | **Blocker, pending** | Off on development only. Turn on *Confirm email* with the production deep links (A1) once SMTP works; test sign-up end to end. |
 | 7 | Invitation emails | Pending | Codes are shown once in the dashboards and passed by hand in development. Production: send them to the invited address (Edge Function or Auth mailer). Acceptance rules unchanged. |
 | 8 | Password recovery | Partly | Built in the student app and dashboards; needs SMTP (5) and redirect URLs (10). |
-| 9 | Leaked-password protection, session lifetime | Pending, your decision | Leaked-password protection needs a paid Supabase plan. Access-token lifetime (default one hour): shorter limits the window of a stolen token; migration 24 already stops a suspended account's reads. |
+| 9 | Leaked-password protection, session lifetime | Pending, your decision | Leaked-password protection needs a paid Supabase plan. Access-token lifetime (default one hour): shorter limits the window of a stolen token; a suspended account's old token already reads and changes nothing (migration 24, verified with real sessions). |
 | 10 | Redirect URLs | Pending | Add the production app links (verified Android App Links, iOS Universal Links) and the deployed dashboards' HTTPS addresses to the Auth allow-list. |
 
 ## 4. Privacy, minors and data
@@ -59,7 +59,7 @@ cannot happen without it).
 
 | # | Item | Status | What is needed |
 |---|---|---|---|
-| 15 | Monitoring and incident response | Pending | Nothing is monitored today (no crash reporting, no alerting). Decide a crash reporter for the apps (Phase 11 in the plan), log retention, who is called, and a short runbook (suspend an account, revoke a grant, close bookings of a center, restore). |
+| 15 | Monitoring and incident response | Pending | Nothing is monitored today (no crash reporting, no alerting; `admin_maintenance_status()` reports overdue jobs but nobody is alerted). Decide a crash reporter for the apps (Phase 11 in the plan), log retention, who is called, and a short runbook (suspend an account, revoke a grant, close bookings of a center, restore). |
 | 16 | Android device testing | **Blocker, pending** | A physical phone: install, sign up with confirmation, registration-booking-Schedule journey, offline start, deep links (checklist I). |
 | 17 | iOS | **Blocker, pending** | A cloud macOS build (D7), an Apple Developer account, TestFlight on a real iPhone. Never built yet. |
 | 18 | Dashboard hosting | Pending | Three Flutter Web dashboards: a host with HTTPS only, security headers, their addresses in the Auth allow-list. No public deployment has been made. |

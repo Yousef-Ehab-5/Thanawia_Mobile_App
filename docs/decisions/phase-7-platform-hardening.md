@@ -171,9 +171,9 @@ first student's filter received nothing.
 ## 7E. Security review
 
 Findings 33 to 44 in `docs/decisions/accounts-security-review.md`; migration
-`…000024_suspension_and_hardening.sql` (built and tested locally; the hosted
-apply was declined by the connector's safety check and waits for the owner,
-checklist N).
+`…000024_suspension_and_hardening.sql`. The connector declined to apply it;
+the owner reviewed and applied it on the development project on 29 Nov 2026
+and Claude verified it (section "Verification after migration 24" below).
 
 **Suspension, one definition.** A suspended account (an active row in
 `account_suspensions`) can do nothing with Thanawia data until it is
@@ -232,7 +232,7 @@ exactly the rules of `is_center_member` and `is_teacher_account`. The
 administrators' student list counted registrations per student without an
 index on `registrations.student_id`; the index was added. Every SQL suite, the
 concurrency tests and the 38 REST contract and isolation tests pass with it;
-applied to hosted (schema identical to migrations 1 to 23 and 25).
+applied to hosted (schema identical to migrations 1 to 23 and 25 at the time; after the owner applied 24, identical to 1 to 25 in file order).
 
 **Left as measured (no speculative change).** The administrator overview
 (2.3 s), bookings list (1.0 s) and report (1.6 s) at 30 000 bookings are
@@ -268,4 +268,48 @@ this scale (their tests cover layout at 390, 820 and 1 400 px). Accessibility,
 keyboard and text-scale checks are the existing automated suites (student
 screens at 320 dp and 200 % text, keyboard traversal; dashboards at three
 widths), which pass.
+
+## Verification after migration 24 (29 Nov 2026)
+
+The owner applied migration 24 by hand on the development project, after
+migration 25 was already there.
+
+* **Order.** Migrations 24 and 25 change disjoint policies (24: the eight
+  own-row policies; 25: the nine center and teacher member policies). The
+  hosted schema was compared kind by kind with a local database built from
+  migrations 1 to 25 **in file order**: identical (315 columns, 208
+  constraints, 158 functions, 117 function grants, 79 indexes, 40 policies, 36
+  triggers, 51 table grants, RLS on 36 tables). Version 24 was then recorded
+  in the migration history without executing it again.
+* **Migration 25 intact.** On hosted, a student's own bookings are filtered by
+  a hashed set computed once (members) and a one-time active-account check;
+  the local workload rebuilt from migrations 1 to 25 gives the same orders of
+  magnitude as 7F (a student's bookings 4.9 ms, the center console 32 ms).
+* **Migration 26** fixes the one new performance advisor finding (the
+  lecture-change policy, same access rules), applied and identical to 1 to 26.
+
+## Maintenance jobs (migration 27, local only)
+
+| Job | What it does | Batch | Recommended schedule |
+|---|---|---|---|
+| `expire_holds` | Closes pending requests whose hold has ended (status, history, student signal). Seats and decisions already ignore them at read time. | 500 oldest first, skipping rows a decision has locked | every 5 minutes |
+| `prune_signals` | Deletes live-update signals older than 14 days, and run records older than 90 days. | 5 000 | daily, 01:30 UTC |
+
+`run_maintenance(job)` (service role only) runs one batch, never two runs of a
+job at once (the second records "skipped"), records every run in
+`maintenance_runs`, and on failure rolls back its own changes and records the
+error; the next run starts from the current state, so recovery needs no
+action and a backlog after an outage is worked off by the following runs.
+`admin_maintenance_status()` shows each job's last run, outcome, error, last
+success, whether it is overdue (no success for three intervals) and the
+backlog. Tested locally: `maintenance_jobs_test.sql` (expiry with history and
+signals, idempotency, failure rollback and recovery, pruning, privileges,
+status) and the two-connection cases in `concurrency_test.py` (an overlapping
+run is skipped; a run does not wait for, nor change, a booking a center has
+locked, and the next run closes it).
+
+**Not active anywhere.** Migration 27 is not applied on hosted, and the
+schedule is a separate script for the owner (`supabase/schedules/maintenance_cron.sql`,
+Supabase Cron). On hosted today nothing is waiting (no expired pending hold,
+no signal older than 14 days).
 
