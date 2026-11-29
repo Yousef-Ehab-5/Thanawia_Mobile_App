@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/data/auth/auth_repository.dart';
+import 'package:thanawia/data/live/live_sync.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
 import 'package:thanawia/routing/app_keyboard_traversal.dart';
@@ -17,6 +18,36 @@ class ThanawiaApp extends ConsumerStatefulWidget {
 
 class _ThanawiaAppState extends ConsumerState<ThanawiaApp> {
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  /// Live updates listen only while the app is in the foreground (Phase 7D).
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        final live = ref.read(liveSyncProvider.notifier);
+        switch (state) {
+          case AppLifecycleState.resumed:
+            live.setForeground(true);
+          case AppLifecycleState.hidden ||
+              AppLifecycleState.paused ||
+              AppLifecycleState.detached:
+            live.setForeground(false);
+          // A system dialog or the app switcher: still on screen.
+          case AppLifecycleState.inactive:
+            break;
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   /// Tells the student what an email link did. Shown over whatever screen is
   /// open, because the link can arrive at any moment.
@@ -35,6 +66,8 @@ class _ThanawiaAppState extends ConsumerState<ThanawiaApp> {
 
   @override
   Widget build(BuildContext context) {
+    // Starts live updates for the signed-in student (off without one).
+    ref.listen(liveSyncProvider, (_, _) {});
     ref.listen(authLinkEventsProvider, (_, next) {
       final event = next.value;
       if (event != null) _showLinkMessage(event);

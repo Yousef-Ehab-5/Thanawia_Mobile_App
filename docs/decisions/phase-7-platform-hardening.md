@@ -121,3 +121,49 @@ center the teacher names) and the server functions gain that rule.
 
 The student app reads the same policy (the year containing today) and the
 class's own `requires_registration`.
+
+## 7D. Live updates in the student app
+
+Migration `…000023_student_live_updates.sql`; app code `lib/data/live/`.
+
+**Server.** `student_events` is a signal feed: each row has only the student,
+a kind (`registration_changed`, `booking_changed`, `lecture_changed`,
+`period_changed`), the id of the student's own record or booked period, and a
+time. No names, reasons, staff or center identity, nor any other student's
+data. Triggers write it in the same transaction as the change: every lifecycle
+event of the student's registration or booking (7B), a lecture moved or
+canceled in a period where the student has a live booking, and a change of
+such a period's seats, dates or booking switch. RLS: a student reads only their
+own rows; nobody writes. The table is in the `supabase_realtime` publication,
+and Realtime applies the subscriber's RLS. `prune_student_events()` (service
+role only) deletes signals older than 14 days for a scheduled job; a student's
+signals are deleted with the account.
+
+**App.** `LiveSync` (one per session) subscribes for the signed-in student
+only and makes every open screen read again through its repository
+(`dataRevisionProvider`); it never displays a payload.
+
+| Situation | Behaviour |
+|---|---|
+| Signal | Screens read again; signals arriving together are read once (400 ms). |
+| Connection lost (offline, timeout, error) | Read every 60 s until it is back; read once when it reconnects. |
+| App in the background (paused, hidden) | Subscription closed; on return it subscribes again and reads once. A system dialog (inactive) changes nothing. |
+| Sign-out or another account | The subscription is closed before anything else is heard; nothing is kept on the device. |
+| Duplicate notifications | None: in-app notifications are built from the records, so reading again never repeats one. |
+| Local simulation, tests, local REST API | No live connection (`studentChangeFeedProvider` is null); screens read when opened, on pull to refresh and after the student's own changes. |
+
+Capacity: a period's seats are re-read when a signal says a booked period
+changed. For classes the student has not booked, seats are read when the
+class page opens and on pull to refresh (no broadcast of every seat change to
+every student). The server re-checks seats at request time in any case.
+
+In-app only: no push notification, no external service (the owner's
+restriction). Push notifications for reminders and decisions are a production
+dependency (FCM/APNs keys, privacy text), listed in the release checklist.
+The auth session stays in the encrypted secure storage; live updates add no
+storage on the device.
+
+**Verified on hosted (real sessions).** The student subscribed and received
+both signals of a demo booking request and its cancellation, each with only
+`id, student_id, kind, ref_id, at`; a second student subscribing with the
+first student's filter received nothing.

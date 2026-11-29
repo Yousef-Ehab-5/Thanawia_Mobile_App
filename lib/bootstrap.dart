@@ -33,6 +33,7 @@ import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart';
+import 'package:thanawia/data/live/student_change_feed.dart';
 import 'package:thanawia/data/models/account.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/profile/account_profile_repository.dart';
@@ -300,6 +301,12 @@ List<Override> _bookingOverrides() {
     lifecycleHistoryRepositoryProvider.overrideWith(
       (ref) => SupabaseLifecycleHistoryRepository(records(ref)),
     ),
+    // Live updates over Supabase Realtime (Phase 7D); not for the local
+    // development REST API, which has no Realtime.
+    if (SupabaseConfig.isConfigured && SupabaseConfig.catalogRestUrl.isEmpty)
+      studentChangeFeedProvider.overrideWithValue(
+        SupabaseStudentChangeFeed(Supabase.instance.client),
+      ),
     scheduleRepositoryProvider.overrideWith(
       (ref) => SupabaseScheduleRepository(records(ref)),
     ),
