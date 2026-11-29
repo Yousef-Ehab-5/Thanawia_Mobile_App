@@ -15,6 +15,7 @@ import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/design_system/widgets/app_timeline.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/booking/presentation/booking_notifiers.dart';
 import 'package:thanawia/features/booking/presentation/booking_widgets.dart';
@@ -169,6 +170,21 @@ class BookingDetailScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (state.history case final history?) ...[
+          const SizedBox(height: AppSpacing.s12),
+          AppTimeline(
+            title: 'History',
+            note: history.note,
+            entries: [
+              for (final line in history.lines)
+                AppTimelineEntry(
+                  title: line.title,
+                  when: line.when,
+                  detail: line.reason,
+                ),
+            ],
+          ),
+        ],
         if (state.message != null) ...[
           const SizedBox(height: AppSpacing.s12),
           AppMessageBanner(

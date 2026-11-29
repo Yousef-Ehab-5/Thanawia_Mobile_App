@@ -59,6 +59,7 @@ calls = {
     'registrations': "select public.admin_registrations('', 'all', null, 0, 5)",
     'bookings': "select public.admin_bookings('AD', 'all', null, 0, 25)",
     'booking_detail': "select public.admin_booking_detail(current_setting('ad.booking')::uuid)",
+    'booking_history': "select public.admin_lifecycle_history('booking', current_setting('ad.booking')::uuid)",
     'catalog': "select public.admin_catalog()",
     'grants': "select public.admin_grants('all', 'active', 'ad-', 0, 25)",
     'audit': "select public.admin_audit_log(null, 'all', 'all', null, null, 0, 25)",

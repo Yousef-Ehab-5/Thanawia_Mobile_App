@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
@@ -9,10 +8,12 @@ import 'package:thanawia/data/booking/booking_rules.dart';
 import 'package:thanawia/data/booking/conflict_rules.dart';
 import 'package:thanawia/data/booking/group_directory_repository.dart';
 import 'package:thanawia/data/booking/staff_repository.dart';
+import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/models/booking.dart';
 import 'package:thanawia/data/models/group_summary.dart';
 import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/display/history_lines.dart';
 
 // ---------------------------------------------------------------------------
 // The teacher's "Book a class" section (R2, prototype).
@@ -490,12 +491,17 @@ final class BookingDetailLoaded extends BookingDetailState {
     required this.summary,
     this.busy = false,
     this.message,
+    this.history,
   });
 
   final BookingDetails details;
   final GroupSummary? summary;
   final bool busy;
   final String? message;
+
+  /// The server's history of this booking; null while it is not kept (the
+  /// local simulation) or could not be read (the page still works).
+  final HistoryView? history;
 }
 
 final bookingDetailProvider = NotifierProvider.autoDispose
@@ -529,12 +535,19 @@ class BookingDetailNotifier extends Notifier<BookingDetailState> {
         state = BookingDetailFailed(notFound: failure is NotFoundFailure);
       case Ok(:final value):
         final names = await directory.summaries([value.booking.groupId]);
+        final history = await ref
+            .read(lifecycleHistoryRepositoryProvider)
+            .history(HistoryEntity.booking, id.value);
         if (!ref.mounted) return;
         state = BookingDetailLoaded(
           details: value,
           summary: names is Ok<Map<OfferingId, GroupSummary>>
               ? names.value[value.booking.groupId]
               : null,
+          history: switch (history) {
+            Ok(:final value) => historyView(value),
+            Err() => null,
+          },
         );
     }
   }
@@ -547,6 +560,7 @@ class BookingDetailNotifier extends Notifier<BookingDetailState> {
       details: s.details,
       summary: s.summary,
       busy: true,
+      history: s.history,
     );
     final result = await ref.read(bookingRepositoryProvider).cancel(id);
     if (!ref.mounted) return;
@@ -557,6 +571,7 @@ class BookingDetailNotifier extends Notifier<BookingDetailState> {
         state = BookingDetailLoaded(
           details: s.details,
           summary: s.summary,
+          history: s.history,
           message: switch (decision) {
             ContactCenterToCancel(:final reason) =>
               reason == ContactReason.periodStarted
@@ -570,6 +585,7 @@ class BookingDetailNotifier extends Notifier<BookingDetailState> {
         state = BookingDetailLoaded(
           details: s.details,
           summary: s.summary,
+          history: s.history,
           message: 'We couldn\'t cancel it. Please try again.',
         );
     }

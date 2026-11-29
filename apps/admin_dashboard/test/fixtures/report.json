@@ -31,7 +31,7 @@
   "enrollments": 1,
   "unique_students": 1
  },
- "from": "2026-10-30",
+ "from": "2026-10-31",
  "occupancy": [
   {
    "center": "AD A",
@@ -154,16 +154,8 @@
   "unique_students": 1,
   "waiting": 0
  },
- "to": "2026-11-28",
+ "to": "2026-11-29",
  "weeks": [
-  {
-   "bookings": 0,
-   "centers": 0,
-   "registrations": 0,
-   "students": 0,
-   "teachers": 0,
-   "week_start": "2026-10-24"
-  },
   {
    "bookings": 0,
    "centers": 0,

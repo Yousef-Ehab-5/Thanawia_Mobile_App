@@ -2,11 +2,11 @@
  "outcome": "page",
  "rows": [
   {
-   "created_at": "2026-11-28T22:43:41.718451+02:00",
+   "created_at": "2026-11-29T16:47:08.979741+02:00",
    "decided_at": null,
    "email": "ad-newowner@example.test",
-   "expires_at": "2026-12-05T22:43:41.718451+02:00",
-   "id": "87a39258-cb4e-4620-8939-69a25fa2a7fb",
+   "expires_at": "2026-12-06T16:47:08.979741+02:00",
+   "id": "2e33f3f4-4ae6-4d8b-86cd-71e400e22b31",
    "invited_by": "ad-owner@example.test",
    "revocable": true,
    "role": "center_owner",

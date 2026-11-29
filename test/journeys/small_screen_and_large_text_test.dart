@@ -8,6 +8,7 @@ import 'package:thanawia/data/booking/staff_repository.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_booking_providers.dart';
+import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/registration.dart';
 import 'package:thanawia/data/registration/registration_repository.dart';
@@ -34,6 +35,36 @@ Future<void> _visit(
   expect(error, isNull, reason: '$path: $error');
 }
 
+/// A server history with long lines, so the History card is laid out too.
+final class _LongHistory implements LifecycleHistoryRepository {
+  const _LongHistory();
+
+  @override
+  Future<Result<LifecycleHistory>> history(
+    HistoryEntity entity,
+    String id,
+  ) async => Ok(
+    LifecycleHistory(
+      complete: false,
+      events: [
+        HistoryEvent(
+          kind: HistoryEventKind.bookingRequested,
+          at: DateTime.utc(2026, 11, 17, 9),
+          actor: HistoryActor.student,
+        ),
+        HistoryEvent(
+          kind: HistoryEventKind.bookingCanceled,
+          at: DateTime.utc(2026, 11, 17, 11),
+          actor: HistoryActor.thanawia,
+          reason:
+              'The center closed for repairs this month and every class was '
+              'moved to the next period, so this booking was canceled.',
+        ),
+      ],
+    ),
+  );
+}
+
 void main() {
   setUpAll(loadInterFont);
 
@@ -51,7 +82,10 @@ void main() {
       setPhoneScreen(tester, widthDp: width, heightDp: 1600, textScale: scale);
       final container = await startThanawia(
         tester,
-        overrides: demoOverrides(prototypeSections: true),
+        overrides: demoOverrides(
+          prototypeSections: true,
+          history: const _LongHistory(),
+        ),
       );
 
       // A registration (confirmed) and a booking (pending) to look at.

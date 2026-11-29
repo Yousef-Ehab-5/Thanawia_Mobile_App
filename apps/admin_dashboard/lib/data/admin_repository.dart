@@ -10,6 +10,7 @@ import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart'
     show ClassCatalog, ClassClassification, classificationMessage;
 import 'package:thanawia_dashboard_kit/image_picking.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
 /// Everything an administrator reads or changes, through the admin server
 /// functions of migration 17. Each one checks, on the server, an active
@@ -133,6 +134,9 @@ abstract interface class AdminRepository {
 
   /// One booking with its history (each view is audited).
   Future<Result<BookingDetail>> bookingDetail(String bookingId);
+
+  /// The lifecycle history of a registration or booking (Phase 7B; audited).
+  Future<Result<DashboardHistory>> history(String entity, String id);
 
   /// The exceptional cancellation (platform owners, a reason of at least 10
   /// characters, audited, under the same seat lock as every booking change).
@@ -607,6 +611,13 @@ final class SupabaseAdminRepository implements AdminRepository {
       'p_reason': reason,
     },
     'The class is classified. The center sees it in its dashboard.',
+  );
+
+  @override
+  Future<Result<DashboardHistory>> history(String entity, String id) => _read(
+    'admin_lifecycle_history',
+    {'p_entity': entity, 'p_id': id},
+    dashboardHistoryFromJson,
   );
 
   @override

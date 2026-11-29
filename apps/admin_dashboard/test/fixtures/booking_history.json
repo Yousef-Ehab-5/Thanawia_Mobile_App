@@ -1,0 +1,31 @@
+{
+ "complete": true,
+ "confirmed_at": "2026-11-29T16:47:08.979741+02:00",
+ "entity": "booking",
+ "events": [
+  {
+   "actor": "student",
+   "at": "2026-11-29T16:47:08.979741+02:00",
+   "details": {
+    "hold_ends_at": "2026-12-01T16:47:08.979741+02:00",
+    "period_id": "ad-p"
+   },
+   "event": "booking_requested",
+   "id": 50,
+   "to": "pending"
+  },
+  {
+   "actor": "center_owner",
+   "at": "2026-11-29T16:47:08.979741+02:00",
+   "details": {},
+   "event": "booking_confirmed",
+   "from": "pending",
+   "id": 51,
+   "to": "confirmed"
+  }
+ ],
+ "id": "45e3e9a9-f07f-4217-9fbc-bee6b54cb5b0",
+ "outcome": "history",
+ "recorded_since": "2026-11-29T16:47:08.979741+02:00",
+ "status": "confirmed"
+}

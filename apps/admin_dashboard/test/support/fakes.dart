@@ -15,6 +15,7 @@ import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart'
     show ClassCatalog, ClassClassification;
 import 'package:thanawia_dashboard_kit/image_picking.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
 
 /// The answers of the admin server functions for a fixed scenario, exported
@@ -345,6 +346,10 @@ final class FakeAdminRepository implements AdminRepository {
     '${classification.trackScope.key}:${classification.trackIds.join(',')}:'
     '${classification.academicYearId}:$reason',
   );
+
+  @override
+  Future<Result<DashboardHistory>> history(String entity, String id) async =>
+      _or(() => dashboardHistoryFromJson(fixture('booking_history')));
 
   @override
   Future<Result<BookingDetail>> bookingDetail(String bookingId) async =>

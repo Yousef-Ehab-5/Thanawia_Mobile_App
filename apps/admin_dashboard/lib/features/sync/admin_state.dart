@@ -5,12 +5,12 @@ import 'package:thanawia/core/cairo_time.dart';
 import 'package:thanawia/core/calendar_math.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
-
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 
 /// Bumped by Refresh and after every change: every read watches it, so the
@@ -257,6 +257,12 @@ final bookingsProvider = FutureProvider.autoDispose<PageOf<BookingRow>>((
     ).bookings(search: q.search, status: q.filter, offset: q.offset),
   );
 });
+
+/// The lifecycle history of a registration or booking: (entity, id).
+final lifecycleHistoryProvider = FutureProvider.autoDispose
+    .family<DashboardHistory, (String, String)>(
+      (ref, key) async => _value(await _repo(ref).history(key.$1, key.$2)),
+    );
 
 final bookingDetailProvider = FutureProvider.autoDispose
     .family<BookingDetail, String>(

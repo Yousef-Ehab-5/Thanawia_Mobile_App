@@ -12,6 +12,7 @@ import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
+import 'package:thanawia_center_dashboard/ui/history_button.dart';
 import 'package:thanawia_center_dashboard/ui/reason_dialog.dart';
 import 'package:thanawia_center_dashboard/ui/status_badges.dart';
 import 'package:thanawia_dashboard_kit/page_body.dart';
@@ -234,6 +235,12 @@ class BookingRequestCard extends ConsumerWidget {
               ],
             ),
           ],
+          const SizedBox(height: AppSpacing.s8),
+          HistoryButton(
+            entity: 'booking',
+            id: b.id.value,
+            subject: booking.studentName,
+          ),
         ],
       ),
     );

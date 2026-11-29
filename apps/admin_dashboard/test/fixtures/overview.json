@@ -5,28 +5,28 @@
     "id": "demo-center-horizon",
     "is_demo": true,
     "name": "Horizon Learning Center",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-center-nile",
     "is_demo": true,
     "name": "Nile Academy",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-center-delta",
     "is_demo": true,
     "name": "Delta Study Hub",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
-    "id": "e0e986bc-2afa-452b-9e77-34308006dc5d",
+    "id": "0ff9c5d9-459f-4310-9b8b-c0bdefcf343a",
     "is_demo": true,
     "name": "AD New Center",
-    "since": "2026-11-28T22:43:41.718451+02:00",
+    "since": "2026-11-29T16:47:08.979741+02:00",
     "status": "draft"
    }
   ],
@@ -37,9 +37,9 @@
    {
     "action": "invite",
     "actor": "ad-owner@example.test",
-    "at": "2026-11-28T22:43:41.718451+02:00",
+    "at": "2026-11-29T16:47:08.979741+02:00",
     "entity": "role_invitation",
-    "entity_id": "87a39258-cb4e-4620-8939-69a25fa2a7fb",
+    "entity_id": "2e33f3f4-4ae6-4d8b-86cd-71e400e22b31",
     "reason": null
    }
   ],
@@ -48,63 +48,63 @@
     "id": "demo-teacher-omar-nabil",
     "is_demo": true,
     "name": "Omar Nabil",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-teacher-mariam-adel",
     "is_demo": true,
     "name": "Mariam Adel",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-teacher-ahmed-hossam",
     "is_demo": true,
     "name": "Ahmed Hossam",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-teacher-sara-mostafa",
     "is_demo": true,
     "name": "Sara Mostafa",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-teacher-khaled-samir",
     "is_demo": true,
     "name": "Khaled Samir",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-teacher-heba-tarek",
     "is_demo": true,
     "name": "Heba Tarek",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "demo-teacher-youssef-fathy",
     "is_demo": true,
     "name": "Youssef Fathy",
-    "since": "2026-11-28T22:38:14.43872+02:00",
+    "since": "2026-11-29T16:40:04.731145+02:00",
     "status": "published"
    },
    {
     "id": "ad-tx",
     "is_demo": true,
     "name": "AD Teacher X",
-    "since": "2026-11-28T22:43:41.718451+02:00",
+    "since": "2026-11-29T16:47:08.979741+02:00",
     "status": "published"
    },
    {
-    "id": "49192bb5-93ab-4136-b8e8-5720e18d2c1d",
+    "id": "16c9b8cd-b4ee-4dc3-8403-8f084f14463d",
     "is_demo": true,
     "name": "AD New Teacher",
-    "since": "2026-11-28T22:43:41.718451+02:00",
+    "since": "2026-11-29T16:47:08.979741+02:00",
     "status": "draft"
    }
   ]
@@ -143,25 +143,25 @@
   {
    "action": "create",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD New Center",
    "entity": "center",
-   "entity_id": "e0e986bc-2afa-452b-9e77-34308006dc5d",
+   "entity_id": "0ff9c5d9-459f-4310-9b8b-c0bdefcf343a",
    "reason": null
   },
   {
    "action": "invite",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD A",
    "entity": "role_invitation",
-   "entity_id": "87a39258-cb4e-4620-8939-69a25fa2a7fb",
+   "entity_id": "2e33f3f4-4ae6-4d8b-86cd-71e400e22b31",
    "reason": null
   },
   {
    "action": "unlist",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD A",
    "entity": "center",
    "entity_id": "ad-a",
@@ -170,7 +170,7 @@
   {
    "action": "publish",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD A",
    "entity": "center",
    "entity_id": "ad-a",
@@ -179,10 +179,10 @@
   {
    "action": "create",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": null,
    "entity": "teacher",
-   "entity_id": "49192bb5-93ab-4136-b8e8-5720e18d2c1d",
+   "entity_id": "16c9b8cd-b4ee-4dc3-8403-8f084f14463d",
    "reason": null
   }
  ]

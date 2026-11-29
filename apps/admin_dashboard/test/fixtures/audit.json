@@ -2,15 +2,15 @@
  "outcome": "page",
  "rows": [
   {
-   "action": "view",
+   "action": "view_history",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD A",
    "details": {
     "by_admin": true
    },
    "entity": "booking",
-   "entity_id": "c8e955f0-46cd-4fbf-8bea-3e12f87dacbe",
+   "entity_id": "45e3e9a9-f07f-4217-9fbc-bee6b54cb5b0",
    "id": 100,
    "outcome": "done",
    "reason": null
@@ -18,21 +18,35 @@
   {
    "action": "view",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
+   "center_name": "AD A",
+   "details": {
+    "by_admin": true
+   },
+   "entity": "booking",
+   "entity_id": "45e3e9a9-f07f-4217-9fbc-bee6b54cb5b0",
+   "id": 99,
+   "outcome": "done",
+   "reason": null
+  },
+  {
+   "action": "view",
+   "actor": "ad-owner@example.test",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": null,
    "details": {
     "by_admin": true
    },
    "entity": "student",
-   "entity_id": "8852d67b-32df-4485-b6b8-02e2b9b821fb",
-   "id": 99,
+   "entity_id": "c858fcb0-9143-4c99-977a-8300b0a8d719",
+   "id": 98,
    "outcome": "done",
    "reason": null
   },
   {
    "action": "publish",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD A",
    "details": {
     "by_admin": true,
@@ -49,14 +63,14 @@
    },
    "entity": "center",
    "entity_id": "ad-a",
-   "id": 98,
+   "id": 97,
    "outcome": "done",
    "reason": null
   },
   {
    "action": "unlist",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD A",
    "details": {
     "by_admin": true,
@@ -73,14 +87,14 @@
    },
    "entity": "center",
    "entity_id": "ad-a",
-   "id": 97,
+   "id": 96,
    "outcome": "done",
    "reason": "Fixture reason"
   },
   {
    "action": "invite",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD A",
    "details": {
     "by_admin": true,
@@ -89,15 +103,15 @@
     "teacher_id": null
    },
    "entity": "role_invitation",
-   "entity_id": "87a39258-cb4e-4620-8939-69a25fa2a7fb",
-   "id": 96,
+   "entity_id": "2e33f3f4-4ae6-4d8b-86cd-71e400e22b31",
+   "id": 95,
    "outcome": "done",
    "reason": null
   },
   {
    "action": "create",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": null,
    "details": {
     "by_admin": true,
@@ -106,15 +120,15 @@
     "subject": "math"
    },
    "entity": "teacher",
-   "entity_id": "49192bb5-93ab-4136-b8e8-5720e18d2c1d",
-   "id": 95,
+   "entity_id": "16c9b8cd-b4ee-4dc3-8403-8f084f14463d",
+   "id": 94,
    "outcome": "done",
    "reason": null
   },
   {
    "action": "create",
    "actor": "ad-owner@example.test",
-   "at": "2026-11-28T22:43:41.718451+02:00",
+   "at": "2026-11-29T16:47:08.979741+02:00",
    "center_name": "AD New Center",
    "details": {
     "by_admin": true,
@@ -122,11 +136,11 @@
     "name": "AD New Center"
    },
    "entity": "center",
-   "entity_id": "e0e986bc-2afa-452b-9e77-34308006dc5d",
-   "id": 94,
+   "entity_id": "0ff9c5d9-459f-4310-9b8b-c0bdefcf343a",
+   "id": 93,
    "outcome": "done",
    "reason": null
   }
  ],
- "total": 7
+ "total": 8
 }

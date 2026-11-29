@@ -1,14 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/booking/group_directory_repository.dart';
 import 'package:thanawia/data/booking/staff_repository.dart';
+import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/registration.dart';
 import 'package:thanawia/data/registration/registration_repository.dart';
 import 'package:thanawia/data/registration/registration_rules.dart';
+import 'package:thanawia/display/history_lines.dart';
 
 sealed class RegistrationStatusState {
   const RegistrationStatusState();
@@ -30,12 +31,17 @@ final class RegistrationStatusLoaded extends RegistrationStatusState {
     required this.centerName,
     this.busy = false,
     this.message,
+    this.history,
   });
 
   final Registration registration;
   final String centerName;
   final bool busy;
   final String? message;
+
+  /// The server's history of this registration; null while it is not kept
+  /// (the local simulation) or could not be read.
+  final HistoryView? history;
 }
 
 final registrationStatusProvider = NotifierProvider.autoDispose
@@ -67,12 +73,21 @@ class RegistrationStatusNotifier extends Notifier<RegistrationStatusState> {
     final directory = ref.read(groupDirectoryRepositoryProvider);
     final result = await ref.read(registrationRepositoryProvider).get(id);
     final names = await directory.centerNames();
+    final history = result is Ok
+        ? await ref
+              .read(lifecycleHistoryRepositoryProvider)
+              .history(HistoryEntity.registration, id.value)
+        : null;
     if (!ref.mounted) return;
     switch (result) {
       case Err(:final failure):
         state = RegistrationStatusFailed(notFound: failure is NotFoundFailure);
       case Ok(:final value):
         state = RegistrationStatusLoaded(
+          history: switch (history) {
+            Ok(:final value) => historyView(value),
+            _ => null,
+          },
           registration: value,
           centerName: switch (names) {
             Ok(value: final n) => n[value.centerId] ?? 'the center',
@@ -90,6 +105,7 @@ class RegistrationStatusNotifier extends Notifier<RegistrationStatusState> {
       registration: s.registration,
       centerName: s.centerName,
       busy: true,
+      history: s.history,
     );
     final result = await ref.read(registrationRepositoryProvider).cancel(id);
     if (!ref.mounted) return;
@@ -101,6 +117,7 @@ class RegistrationStatusNotifier extends Notifier<RegistrationStatusState> {
       state = RegistrationStatusLoaded(
         registration: s.registration,
         centerName: s.centerName,
+        history: s.history,
         message: 'We couldn\'t cancel it. Please try again.',
       );
       return;

@@ -10,6 +10,7 @@ import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 import 'package:thanawia_dashboard_kit/page_body.dart';
 
 /// Every booking, as the server reads it now (an ended hold reads as
@@ -126,6 +127,15 @@ class BookingDetailView extends ConsumerWidget {
                   : '${b.seatsLeft} of ${b.quota}',
             ),
           ]),
+          const SectionTitle('Lifecycle history'),
+          Consumer(
+            builder: (context, ref, _) => DashboardHistoryView(
+              history: ref.watch(lifecycleHistoryProvider(('booking', id))),
+              onRetry: () =>
+                  ref.invalidate(lifecycleHistoryProvider(('booking', id))),
+              showActorIds: true,
+            ),
+          ),
           const SectionTitle('Administrator actions on this booking'),
           if (b.history.isEmpty)
             Text(

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
 import 'support/fakes.dart';
 
@@ -107,6 +108,21 @@ void main() {
     // history holds administrator actions only (none yet here).
     expect(d.decidedAt, isNotNull);
     expect(d.history, isEmpty);
+  });
+
+  test('the lifecycle history of a booking, from the server', () {
+    final h = dashboardHistoryFromJson(fixture('booking_history'));
+    expect(h.complete, isTrue);
+    expect(h.confirmedAt, isNotNull);
+    expect(
+      [for (final e in h.events) (e.event, e.actor)],
+      [('booking_requested', 'student'), ('booking_confirmed', 'center_owner')],
+    );
+    expect(h.events.every((e) => e.actorId == null), isTrue);
+    expect(
+      dashboardHistoryTitle(h.events[1]),
+      'Booking confirmed by a center owner',
+    );
   });
 
   test('catalog: every kind, links named from their items', () {

@@ -20,6 +20,7 @@ import 'package:thanawia/data/demo/demo_books_repository.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/demo/demo_staff_repositories.dart';
+import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/external_launcher.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
@@ -53,6 +54,7 @@ List<Override> demoOverrides({
   bool realGate = false,
   DemoBookingWorld? bookingWorld,
   ScheduleRepository? schedule,
+  LifecycleHistoryRepository? history,
   bool prototypeSections = false,
   AuthRepository? accounts,
   bool subjectScope = false,
@@ -102,6 +104,9 @@ List<Override> demoOverrides({
       DemoNotificationsRepository(world),
     ),
     staffRepositoryProvider.overrideWithValue(DemoStaffRepository(world)),
+    lifecycleHistoryRepositoryProvider.overrideWithValue(
+      history ?? const NoLifecycleHistoryRepository(),
+    ),
     booksRepositoryProvider.overrideWithValue(const DemoBooksRepository()),
     if (!realGate) studyGateProvider.overrideWithValue(StudyGate.ready),
     // A recording fake: no test ever opens a dialer, WhatsApp or maps.

@@ -16,6 +16,7 @@ import 'package:thanawia_center_dashboard/data/center_management_repository.dart
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
 // NO SERVER: the Classes and groups page over an in-memory fake of the center
 // functions. The fake applies the same refusals the server does for the cases
@@ -54,6 +55,27 @@ final class _Accounts implements DashboardAccountRepository {
 
 final class _FakeManagement implements CenterManagementRepository {
   _FakeManagement(this.classes);
+
+  @override
+  Future<Result<DashboardHistory>> history(String entity, String id) async =>
+      Ok(
+        DashboardHistory(
+          complete: true,
+          confirmedAt: DateTime.utc(2026, 11, 20, 8),
+          events: [
+            DashboardHistoryEvent(
+              event: '${entity}_requested',
+              actor: 'student',
+              at: DateTime.utc(2026, 11, 19, 8),
+            ),
+            DashboardHistoryEvent(
+              event: '${entity}_confirmed',
+              actor: 'center_staff',
+              at: DateTime.utc(2026, 11, 20, 8),
+            ),
+          ],
+        ),
+      );
 
   final List<ManagedClass> classes;
   final calls = <String>[];

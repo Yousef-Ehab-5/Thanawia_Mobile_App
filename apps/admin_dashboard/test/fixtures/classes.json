@@ -20,12 +20,12 @@
    "periods": [
     {
      "confirmed": 1,
-     "ends_on": "2027-01-01",
+     "ends_on": "2027-01-02",
      "held": 0,
      "label": "AD month",
      "quota": 4,
      "seats_left": 3,
-     "starts_on": "2026-12-05"
+     "starts_on": "2026-12-06"
     }
    ],
    "status": "published",

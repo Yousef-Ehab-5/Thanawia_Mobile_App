@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
@@ -18,13 +19,14 @@ import 'package:thanawia/data/models/booking.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/registration.dart';
-
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_report_repository.dart';
 import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
+import 'package:thanawia_center_dashboard/ui/history_button.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
 // NO SERVER: the dashboard over the student app's in-memory demo world, which
 // passes the same registration and booking contract as the Supabase
@@ -184,6 +186,7 @@ Future<ProviderContainer> _start(
   DemoBookingWorld? world,
   ConsoleChangeFeed? feed,
   CenterReportRepository? reports,
+  List<Override> extra = const [],
 }) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1;
@@ -198,6 +201,7 @@ Future<ProviderContainer> _start(
       if (feed != null) consoleChangeFeedProvider.overrideWithValue(feed),
       if (reports != null)
         centerReportRepositoryProvider.overrideWithValue(reports),
+      ...extra,
     ],
   );
   addTearDown(container.dispose);
@@ -316,6 +320,48 @@ void main() {
     expect(booking.view, BookingView.confirmed);
     // It left the Pending list.
     expect(find.text('No booking requests waiting'), findsOneWidget);
+  });
+
+  testWidgets('a request shows its history from the server', (tester) async {
+    final (world, bookingId) = await _worldWithRequest();
+    final asked = <(String, String)>[];
+    final container = await _start(
+      tester,
+      accounts: _Accounts(id: 'staff-1', centers: [_horizon]),
+      world: world,
+      extra: [
+        centerHistoryProvider.overrideWith((ref, key) async {
+          asked.add(key);
+          return DashboardHistory(
+            complete: false,
+            events: [
+              DashboardHistoryEvent(
+                event: 'booking_requested',
+                actor: 'student',
+                at: DateTime.utc(2026, 11, 19, 8),
+              ),
+              DashboardHistoryEvent(
+                event: 'booking_rejected',
+                actor: 'center_staff',
+                at: DateTime.utc(2026, 11, 20, 8),
+                reason: 'The group is full',
+              ),
+            ],
+          );
+        }),
+      ],
+    );
+    container
+        .read(dashboardSectionProvider.notifier)
+        .open(DashboardSection.bookings);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(asked, [('booking', bookingId.value)]);
+    expect(find.text('Booking requested by the student'), findsOneWidget);
+    expect(find.text('Booking rejected by center staff'), findsOneWidget);
+    expect(find.text('“The group is full”'), findsOneWidget);
+    expect(find.textContaining('older than the history'), findsOneWidget);
   });
 
   testWidgets('rejecting needs a reason and releases the seat', (tester) async {

@@ -5,6 +5,7 @@ import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
+import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
 // The center's own setup (branches, assigned teachers, classes with their
 // grades, weekly times, booking settings and periods) and the server
@@ -315,6 +316,9 @@ const _classificationReasons = {
 abstract interface class CenterManagementRepository {
   Future<Result<CenterSetup>> setup(String centerId);
 
+  /// The history of a registration or booking of the center (Phase 7B).
+  Future<Result<DashboardHistory>> history(String entity, String id);
+
   Future<ManageResult> saveClass({
     required String centerId,
     String? classId,
@@ -417,6 +421,20 @@ final class SupabaseCenterManagementRepository
             ? 'You\'re offline. Nothing was changed.'
             : 'Something went wrong. Nothing was changed.',
       );
+    }
+  }
+
+  @override
+  Future<Result<DashboardHistory>> history(String entity, String id) async {
+    try {
+      final answer = await _client.rpc<Map<String, dynamic>>(
+        'center_lifecycle_history',
+        params: {'p_entity': entity, 'p_id': id},
+      );
+      if (answer['outcome'] != 'history') return const Err(NotFoundFailure());
+      return Ok(dashboardHistoryFromJson(answer));
+    } on Object catch (e) {
+      return Err(catalogFailure(e));
     }
   }
 

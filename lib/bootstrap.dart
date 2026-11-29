@@ -28,6 +28,7 @@ import 'package:thanawia/data/demo/demo_books_repository.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_staff_repositories.dart';
 import 'package:thanawia/data/demo/prototype_demo_data.dart';
+import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
@@ -38,6 +39,7 @@ import 'package:thanawia/data/profile/account_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/data/registration/registration_repository.dart';
 import 'package:thanawia/data/supabase/supabase_booking_repositories.dart';
+import 'package:thanawia/data/supabase/supabase_lifecycle_history.dart';
 import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
 import 'package:thanawia/data/supabase/supabase_student_records.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
@@ -273,6 +275,10 @@ List<Override> _bookingOverrides() {
       staffRepositoryProvider.overrideWith(
         (ref) => DemoStaffRepository(ref.watch(demoBookingWorldProvider)),
       ),
+      // The simulation keeps no server history; the pages show none.
+      lifecycleHistoryRepositoryProvider.overrideWithValue(
+        const NoLifecycleHistoryRepository(),
+      ),
     ];
   }
   debugPrint(
@@ -290,6 +296,9 @@ List<Override> _bookingOverrides() {
     ),
     bookingRepositoryProvider.overrideWith(
       (ref) => SupabaseBookingRepository(records(ref)),
+    ),
+    lifecycleHistoryRepositoryProvider.overrideWith(
+      (ref) => SupabaseLifecycleHistoryRepository(records(ref)),
     ),
     scheduleRepositoryProvider.overrideWith(
       (ref) => SupabaseScheduleRepository(records(ref)),

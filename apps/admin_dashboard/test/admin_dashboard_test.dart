@@ -275,6 +275,12 @@ void main() {
     await _start(tester, repo: repo, section: AdminSection.bookings);
     await tester.tap(find.textContaining('Ad Student').first);
     await tester.pumpAndSettle();
+    // The booking's lifecycle history, from the server.
+    expect(find.text('Lifecycle history'), findsOneWidget);
+    expect(
+      find.text('Booking confirmed by a center owner', skipOffstage: false),
+      findsOneWidget,
+    );
     await tester.ensureVisible(find.text('Cancel this booking'));
     await tester.tap(find.text('Cancel this booking'));
     await tester.pumpAndSettle();
