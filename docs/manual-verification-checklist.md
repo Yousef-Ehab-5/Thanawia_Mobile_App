@@ -256,6 +256,32 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
   notifications, bookings); administrator at aal1 (`mfa_required`); visitors.
 * **Phase 6 security checks re-run:** 57 of 57 passed after migrations 21 to 25.
 * **Performance:** measured on the local synthetic workload only (Phase 7F).
+* **Screens on hosted** (screenshots in `D:\Thanawia_review\phase7\`, outside
+  the repository; no password, token or invitation code visible; the emails
+  shown are the fictional development accounts): Center Dashboard: C1
+  registration policy cards (this year first), C2 a registration's history, C3
+  the policy dialog with "What a change does", C4 a booking's history, C5 the
+  class with its classification and "Annual registration: needed before
+  booking". Teacher Dashboard: T1 the class "For: Thanaweya Amma ·
+  Mathematics, Science · 2026–2027", T2 the "Lecture moved" notification.
+  Admin Dashboard: A1 the booking's lifecycle history (requested, confirmed by
+  center staff, canceled by the student) and the audited view, A2 legacy
+  classes under "Needs classification". Student app (Android emulator, debug
+  build, `BOOKING_SOURCE=server`): S0 Home with the matching teacher first, S1b
+  notifications (registration confirmed, booking confirmed, lecture moved),
+  S1c the booking page with its History card, S2a/S2b Explore with "Classes for
+  my studies" (7 teachers), S3 the teacher's class "For: … · Matches your
+  studies".
+* **Regression (29 Nov 2026, after everything above):** student app 0 analyzer
+  issues, 1944 tests passed, 55 skipped (54 need the local REST stack and ran
+  separately: 38/38 contract and isolation tests on local PostgreSQL +
+  PostgREST; 1 is the benchmark, run on request); Center Dashboard 39, Teacher
+  Dashboard 24, Admin Dashboard 32, kit 5, all analyzers clean; every local SQL
+  suite (15 files) passed; concurrency tests passed.
+* **Defect found while capturing and fixed** (commit `68a1db2`): the Supabase
+  Dart client sorts descending by default, so the Center Dashboard showed next
+  year's policy first and reversed branches, subjects, grades, areas, classes
+  and the teacher search. Every `order()` now states its direction.
 
 | # | Action | Expected | Result |
 |---|---|---|---|
