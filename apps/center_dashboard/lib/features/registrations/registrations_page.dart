@@ -12,6 +12,7 @@ import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
+import 'package:thanawia_center_dashboard/features/registrations/registration_policy.dart';
 import 'package:thanawia_center_dashboard/ui/history_button.dart';
 import 'package:thanawia_center_dashboard/ui/reason_dialog.dart';
 import 'package:thanawia_center_dashboard/ui/status_badges.dart';
@@ -33,9 +34,18 @@ class RegistrationFilter extends Notifier<RegistrationStatus?> {
 /// or reject, always on the version the staff member is looking at (the
 /// server refuses a decision on an older version).
 class RegistrationsPage extends ConsumerWidget {
-  const RegistrationsPage({required this.view, super.key});
+  const RegistrationsPage({
+    required this.view,
+    required this.centerId,
+    this.canEdit = false,
+    super.key,
+  });
 
   final CenterView view;
+  final String centerId;
+
+  /// Owners change the annual registration policy; staff read it.
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,6 +53,8 @@ class RegistrationsPage extends ConsumerWidget {
     final shown = view.registrationsIn(status);
     return PageBody(
       children: [
+        RegistrationPolicySection(centerId: centerId, canEdit: canEdit),
+        const SizedBox(height: AppSpacing.s8),
         StatusFilter<RegistrationStatus>(
           options: [
             for (final (s, label) in const [

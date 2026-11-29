@@ -409,6 +409,8 @@ class _SectionBody extends ConsumerWidget {
         ),
         DashboardSection.registrations => RegistrationsPage(
           view: CenterView.of(value, center.centerId),
+          centerId: center.centerId,
+          canEdit: center.role == 'center_owner',
         ),
         DashboardSection.students => StudentsPage(
           view: CenterView.of(value, center.centerId),

@@ -234,6 +234,12 @@ class _ClassCard extends ConsumerWidget {
             children: [
               LabeledValue('Branch', c.branchName),
               LabeledValue(
+                'Annual registration',
+                c.requiresRegistration
+                    ? 'Needed before booking'
+                    : 'Not needed for this class',
+              ),
+              LabeledValue(
                 'Classification',
                 c.classification == null
                     ? 'Not classified yet: use Edit'
@@ -321,10 +327,34 @@ class _ClassCard extends ConsumerWidget {
                       (repo) => repo.setBookingSettings(
                         c.id,
                         enabled: !c.bookingsEnabled,
+                        requiresRegistration: c.requiresRegistration,
                       ),
                       c.bookingsEnabled ? 'Bookings closed.' : 'Bookings open.',
                     ),
                   ),
+                ),
+              if (c.status != 'unlisted')
+                AppSecondaryButton(
+                  label: c.requiresRegistration
+                      ? 'Book without registration'
+                      : 'Require registration',
+                  onPressed: () => unawaited(() async {
+                    final yes = await _confirmRegistrationRule(
+                      context,
+                      requireIt: !c.requiresRegistration,
+                    );
+                    if (!yes || !context.mounted) return;
+                    await change(
+                      (repo) => repo.setBookingSettings(
+                        c.id,
+                        enabled: c.bookingsEnabled,
+                        requiresRegistration: !c.requiresRegistration,
+                      ),
+                      c.requiresRegistration
+                          ? 'New requests no longer need a registration.'
+                          : 'New requests need a confirmed registration.',
+                    );
+                  }()),
                 ),
               if (c.status != 'unlisted')
                 AppSecondaryButton(
@@ -494,4 +524,46 @@ class _PeriodTile extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Changing whether a class needs the annual registration says what it does
+/// to existing bookings (nothing) before it is saved (Phase 7C).
+Future<bool> _confirmRegistrationRule(
+  BuildContext context, {
+  required bool requireIt,
+}) async {
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(
+        requireIt
+            ? 'Require a registration for this class?'
+            : 'Let students book this class without a registration?',
+      ),
+      content: SizedBox(
+        width: 480,
+        child: Text(
+          requireIt
+              ? 'From now on, a student needs a registration at your center '
+                    'for the academic year before booking. Bookings already '
+                    'requested or confirmed are not changed.'
+              : 'From now on, students can request this class without a '
+                    'registration at your center. Bookings already requested '
+                    'or confirmed are not changed, and you still confirm every '
+                    'request yourself.',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Keep as it is'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Change'),
+        ),
+      ],
+    ),
+  );
+  return yes ?? false;
 }

@@ -70,3 +70,54 @@ never copied into the history.
 none). Center Dashboard: a "History" button on every booking request and
 registration card. Admin Dashboard: "Lifecycle history" in the booking detail
 and a history dialog on every registration row.
+
+## 7C. Annual registration policy in the Center Dashboard
+
+No migration: the existing `center_set_registration_policy` (migration 9,
+owners only, every value validated on the server) is used as it is.
+
+**What was built.** The Registrations page starts with one card per planned
+academic year (the year containing today and the next one): whether the center
+accepts applications, the window, the fee (paid at the center; the app takes no
+money), applications per student, how long booking requests are held, the
+cancellation notice, how many listed classes need a registration, and what
+students must provide (name, grade, area, guardian name and mobile; own mobile,
+school and note optional). Owners change it in a dialog that checks the same
+ranges as the server and says what a change does; staff read it.
+
+**Impact of a change (stated in the dialog, verified in the server code).**
+
+| Change | Effect |
+|---|---|
+| Applications off, or a shorter window | New applications only (`submit_registration`). Confirmed registrations and bookings stay valid; waiting applications can still be decided (`decide_registration` does not read the policy). |
+| Fee | New applications (the fee is copied onto each registration when sent). |
+| Hold | New booking requests (`hold_ends_at` is fixed when requested). |
+| Cancellation notice | Every booking from then on, confirmed ones included (`cancel_booking` reads the policy when the student cancels). |
+
+**Inconsistency resolved.** The Center Dashboard always sent
+`p_requires_registration = true` when opening or closing bookings, silently
+turning the rule back on for a class set otherwise. It now reads the class's
+`requires_registration`, sends it back unchanged, and offers an explicit
+"Book without registration" / "Require registration" action with a
+confirmation that existing bookings are not changed. A student with a pending
+registration may still request (the server allows it); confirmation still
+needs a confirmed registration (hard rule 10).
+
+**Known limitation (documented, not changed).** Applications are accepted only
+under the policy of the academic year that contains today
+(`current_policy`), so a center cannot take applications for next year before
+that year starts. Changing this is a product decision (early registration);
+the dashboard shows the next year's card so the owner can prepare it.
+
+**Online classes: ownership (review).** A center class is always in person at
+one of the center's branches (`branch_id` required by the center functions;
+migration 9). An offering with no branch (online) has no center: no center
+owner, staff member or center policy applies to it, `booking_center()` is null
+and its history has no center. Such offerings exist only in the synthetic
+catalog; nothing in the dashboards creates them, and a teacher booking flow is
+out of scope (owner, Phase 7: no teacher booking management). Before online
+classes take bookings, the owner decides who confirms them (the teacher, or a
+center the teacher names) and the server functions gain that rule.
+
+The student app reads the same policy (the year containing today) and the
+class's own `requires_registration`.

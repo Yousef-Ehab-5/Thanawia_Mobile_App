@@ -14,6 +14,7 @@ import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
+import 'package:thanawia_center_dashboard/features/registrations/registration_policy.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
 import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
@@ -94,6 +95,9 @@ final class _FakeManagement implements CenterManagementRepository {
   ];
   final changes = <SessionChange>[];
 
+  /// Saved registration policies by academic year.
+  final policies = <String, RegistrationPolicyRow>{};
+
   /// Seats taken in each period (confirmed bookings and live holds).
   final used = <String, int>{};
 
@@ -102,6 +106,7 @@ final class _FakeManagement implements CenterManagementRepository {
     String? status,
     List<WeeklyTime>? times,
     bool? bookingsEnabled,
+    bool? requiresRegistration,
     List<PeriodRow>? periods,
   }) => ManagedClass(
     id: c.id,
@@ -120,6 +125,7 @@ final class _FakeManagement implements CenterManagementRepository {
     bookingsEnabled: bookingsEnabled ?? c.bookingsEnabled,
     periods: periods ?? c.periods,
     classification: c.classification,
+    requiresRegistration: requiresRegistration ?? c.requiresRegistration,
   );
 
   void _replace(String id, ManagedClass Function(ManagedClass) change) {
@@ -139,6 +145,15 @@ final class _FakeManagement implements CenterManagementRepository {
       branchDetails: List.of(branches),
       changes: List.of(changes),
       catalog: testCatalog,
+      years: [
+        AcademicYearRow(
+          id: '2026-2027',
+          label: '2026–2027',
+          startsOn: DateTime(2026, 9),
+          endsOn: DateTime(2027, 8, 31),
+        ),
+      ],
+      policies: List.of(policies.values),
     ),
   );
 
@@ -182,9 +197,46 @@ final class _FakeManagement implements CenterManagementRepository {
   Future<ManageResult> setBookingSettings(
     String classId, {
     required bool enabled,
+    required bool requiresRegistration,
   }) async {
-    calls.add('bookings:$enabled');
-    _replace(classId, (c) => _copy(c, bookingsEnabled: enabled));
+    calls.add('bookings:$enabled:$requiresRegistration');
+    _replace(
+      classId,
+      (c) => _copy(
+        c,
+        bookingsEnabled: enabled,
+        requiresRegistration: requiresRegistration,
+      ),
+    );
+    return const ManageResult(true, 'Saved.');
+  }
+
+  @override
+  Future<ManageResult> savePolicy({
+    required String centerId,
+    required String yearId,
+    required bool enabled,
+    required DateTime opensOn,
+    required DateTime closesOn,
+    required int? feePiasters,
+    required int submissionLimit,
+    required int holdHours,
+    required int cancelNoticeHours,
+  }) async {
+    calls.add(
+      'policy:$centerId:$yearId:$enabled:${opensOn.day}-${closesOn.day}:'
+      '$feePiasters:$submissionLimit:$holdHours:$cancelNoticeHours',
+    );
+    policies[yearId] = RegistrationPolicyRow(
+      yearId: yearId,
+      enabled: enabled,
+      opensOn: opensOn,
+      closesOn: closesOn,
+      feePiasters: feePiasters,
+      submissionLimit: submissionLimit,
+      holdHours: holdHours,
+      cancelNoticeHours: cancelNoticeHours,
+    );
     return const ManageResult(true, 'Saved.');
   }
 
@@ -721,6 +773,121 @@ void main() {
         find.textContaining('Moved 29 Nov 2026, 18:00 to 29 Nov 2026, 16:00'),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Registration policy (Phase 7C)', () {
+    test('the status of a year in words, and the form checks', () {
+      final p = RegistrationPolicyRow(
+        yearId: 'y',
+        enabled: true,
+        opensOn: DateTime(2026, 9),
+        closesOn: DateTime(2026, 9, 30),
+        feePiasters: null,
+        submissionLimit: 3,
+        holdHours: 48,
+        cancelNoticeHours: 24,
+      );
+      expect(
+        policyStatus(null, DateTime(2026, 9, 5)),
+        startsWith('Not set up'),
+      );
+      expect(
+        policyStatus(p, DateTime(2026, 8, 30)),
+        'Applications open on 1 Sep 2026.',
+      );
+      expect(
+        policyStatus(p, DateTime(2026, 9, 5)),
+        'Accepting applications until 30 Sep 2026.',
+      );
+      expect(
+        policyStatus(p, DateTime(2026, 10)),
+        'Applications closed on 30 Sep 2026.',
+      );
+      String? check({
+        String fee = '',
+        String limit = '3',
+        String hold = '48',
+        String notice = '24',
+        int closesDay = 30,
+      }) => policyProblem(
+        opensOn: DateTime(2026, 9, 10),
+        closesOn: DateTime(2026, 9, closesDay),
+        fee: fee,
+        limit: limit,
+        hold: hold,
+        notice: notice,
+      );
+      expect(check(), isNull);
+      expect(check(fee: '250'), isNull);
+      expect(check(closesDay: 9), isNotNull);
+      expect(check(limit: '0'), isNotNull);
+      expect(check(limit: '11'), isNotNull);
+      expect(check(hold: '11'), isNotNull);
+      expect(check(hold: '73'), isNotNull);
+      expect(check(notice: '23'), isNotNull);
+      expect(check(notice: '337'), isNotNull);
+    });
+
+    testWidgets('an owner sets up the year and sees what changes do', (
+      tester,
+    ) async {
+      final fake = _FakeManagement([_class()]);
+      await _start(tester, fake, section: DashboardSection.registrations);
+      expect(find.text('Annual registration · 2026–2027'), findsOneWidget);
+      expect(find.textContaining('Not set up'), findsOneWidget);
+      expect(find.text('1 of 1 listed classes'), findsNothing);
+
+      await tester.tap(find.text('Set up registration'));
+      await tester.pumpAndSettle();
+      expect(find.text('What a change does'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Applications per student'),
+        '0',
+      );
+      await tester.tap(find.text('Save policy'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Applications per student: from 1 to 10.'),
+        findsOneWidget,
+      );
+      expect(fake.calls, isEmpty);
+
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Applications per student'),
+        '2',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Registration fee (EGP)'),
+        '150',
+      );
+      await tester.tap(find.text('Save policy'));
+      await tester.pumpAndSettle();
+      expect(fake.calls.single, startsWith('policy:center-a:2026-2027:true:'));
+      expect(fake.calls.single, endsWith(':15000:2:48:24'));
+      expect(find.text('Registration policy saved.'), findsOneWidget);
+      expect(
+        find.textContaining('Accepting applications until'),
+        findsOneWidget,
+      );
+      expect(find.text('EGP 150, paid at the center'), findsOneWidget);
+    });
+
+    testWidgets('a class can be booked without a registration, on purpose', (
+      tester,
+    ) async {
+      final fake = _FakeManagement([_class()]);
+      await _start(tester, fake);
+      expect(find.text('Needed before booking'), findsOneWidget);
+      await tester.tap(find.text('Book without registration'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('are not changed'), findsOneWidget);
+      await tester.tap(find.text('Change'));
+      await tester.pumpAndSettle();
+      // The booking switch keeps its value; only the rule changes.
+      expect(fake.calls, ['bookings:false:false']);
+      expect(find.text('Not needed for this class'), findsOneWidget);
+      // Opening bookings keeps the class's own rule (it used to be reset).
     });
   });
 }

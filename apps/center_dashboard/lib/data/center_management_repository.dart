@@ -86,6 +86,7 @@ final class ManagedClass with ValueEquality {
     required this.bookingsEnabled,
     required this.periods,
     this.classification,
+    this.requiresRegistration = true,
   });
 
   final String id;
@@ -106,6 +107,10 @@ final class ManagedClass with ValueEquality {
   final bool bookingsEnabled;
   final List<PeriodRow> periods;
 
+  /// Whether a booking needs a confirmed annual registration at the center
+  /// (group_booking_settings.requires_registration; true when not set).
+  final bool requiresRegistration;
+
   /// Null for a class made before classification existed (migration 21): it
   /// must be classified before it can be listed again.
   final ClassClassification? classification;
@@ -120,6 +125,7 @@ final class ManagedClass with ValueEquality {
     times,
     periods,
     bookingsEnabled,
+    requiresRegistration,
     classification?.systemId,
     classification?.trackScope,
     classification?.trackIds.join(','),
@@ -195,6 +201,8 @@ final class CenterSetup with ValueEquality {
     required this.branchDetails,
     this.changes = const [],
     this.catalog,
+    this.years = const [],
+    this.policies = const [],
   });
 
   final List<Option> branches;
@@ -213,6 +221,19 @@ final class CenterSetup with ValueEquality {
   /// The education catalog the class form chooses from (class_catalog).
   final ClassCatalog? catalog;
 
+  /// Academic years, oldest first.
+  final List<AcademicYearRow> years;
+
+  /// The center's annual registration policy of each year that has one.
+  final List<RegistrationPolicyRow> policies;
+
+  RegistrationPolicyRow? policyFor(String yearId) {
+    for (final p in policies) {
+      if (p.yearId == yearId) return p;
+    }
+    return null;
+  }
+
   @override
   List<Object?> get props => [
     branches,
@@ -220,6 +241,69 @@ final class CenterSetup with ValueEquality {
     classes,
     branchDetails,
     changes,
+    years,
+    policies,
+  ];
+}
+
+final class AcademicYearRow with ValueEquality {
+  const AcademicYearRow({
+    required this.id,
+    required this.label,
+    required this.startsOn,
+    required this.endsOn,
+  });
+
+  final String id;
+  final String label;
+  final DateTime startsOn;
+  final DateTime endsOn;
+
+  @override
+  List<Object?> get props => [id, label, startsOn, endsOn];
+}
+
+/// A center's annual registration policy for one academic year
+/// (registration_policies; set through center_set_registration_policy).
+final class RegistrationPolicyRow with ValueEquality {
+  const RegistrationPolicyRow({
+    required this.yearId,
+    required this.enabled,
+    required this.opensOn,
+    required this.closesOn,
+    required this.feePiasters,
+    required this.submissionLimit,
+    required this.holdHours,
+    required this.cancelNoticeHours,
+  });
+
+  final String yearId;
+
+  /// Whether the center accepts applications at all for the year.
+  final bool enabled;
+  final DateTime opensOn;
+  final DateTime closesOn;
+
+  /// Paid at the center, outside the app; null = no fee.
+  final int? feePiasters;
+  final int submissionLimit;
+  final int holdHours;
+  final int cancelNoticeHours;
+
+  /// Whether a student can send an application on [day].
+  bool acceptsOn(DateTime day) =>
+      enabled && !day.isBefore(opensOn) && !day.isAfter(closesOn);
+
+  @override
+  List<Object?> get props => [
+    yearId,
+    enabled,
+    opensOn,
+    closesOn,
+    feePiasters,
+    submissionLimit,
+    holdHours,
+    cancelNoticeHours,
   ];
 }
 
@@ -336,6 +420,20 @@ abstract interface class CenterManagementRepository {
   Future<ManageResult> setBookingSettings(
     String classId, {
     required bool enabled,
+    required bool requiresRegistration,
+  });
+
+  /// Saves the annual registration policy of a year (owners only).
+  Future<ManageResult> savePolicy({
+    required String centerId,
+    required String yearId,
+    required bool enabled,
+    required DateTime opensOn,
+    required DateTime closesOn,
+    required int? feePiasters,
+    required int submissionLimit,
+    required int holdHours,
+    required int cancelNoticeHours,
   });
   Future<ManageResult> savePeriod({
     required String classId,
@@ -449,6 +547,8 @@ final class SupabaseCenterManagementRepository
         areas,
         classes,
         catalog,
+        years,
+        policies,
       ) = await (
         _client
             .from('branches')
@@ -471,7 +571,7 @@ final class SupabaseCenterManagementRepository
               'academic_year_id,teachers(name),subjects(name),'
               'branches!inner(name,center_id),offering_grades(grade_id),'
               'schedule_slots(day,start_time,end_time),'
-              'group_booking_settings(bookings_enabled),'
+              'group_booking_settings(bookings_enabled,requires_registration),'
               'booking_periods(id,label,kind,starts_on,ends_on,opens_on,'
               'price_piasters,quota,bookings_open,'
               'period_sessions(session_date,start_time,end_time))',
@@ -479,6 +579,17 @@ final class SupabaseCenterManagementRepository
             .eq('branches.center_id', centerId)
             .order('created_at'),
         _client.rpc<Map<String, dynamic>>('class_catalog'),
+        _client
+            .from('academic_years')
+            .select('id,label,starts_on,ends_on')
+            .order('starts_on'),
+        _client
+            .from('registration_policies')
+            .select(
+              'academic_year_id,enabled,opens_on,closes_on,fee_piasters,'
+              'submission_limit,hold_hours,cancel_notice_hours',
+            )
+            .eq('center_id', centerId),
       ).wait;
       final periodIds = [
         for (final o in classes)
@@ -552,6 +663,28 @@ final class SupabaseCenterManagementRepository
           grades: [for (final g in grades) opt(g)],
           areas: [for (final a in areas) opt(a)],
           catalog: ClassCatalog.fromJson(catalog),
+          years: [
+            for (final y in years)
+              AcademicYearRow(
+                id: y['id'] as String,
+                label: y['label'] as String,
+                startsOn: DateTime.parse(y['starts_on'] as String),
+                endsOn: DateTime.parse(y['ends_on'] as String),
+              ),
+          ],
+          policies: [
+            for (final p in policies)
+              RegistrationPolicyRow(
+                yearId: p['academic_year_id'] as String,
+                enabled: p['enabled'] as bool,
+                opensOn: DateTime.parse(p['opens_on'] as String),
+                closesOn: DateTime.parse(p['closes_on'] as String),
+                feePiasters: p['fee_piasters'] as int?,
+                submissionLimit: p['submission_limit'] as int,
+                holdHours: p['hold_hours'] as int,
+                cancelNoticeHours: p['cancel_notice_hours'] as int,
+              ),
+          ],
           classes: [
             for (final o in classes)
               ManagedClass(
@@ -596,6 +729,11 @@ final class SupabaseCenterManagementRepository
                             as Map<String, dynamic>?)?['bookings_enabled']
                         as bool?) ??
                     false,
+                requiresRegistration:
+                    ((o['group_booking_settings']
+                            as Map<String, dynamic>?)?['requires_registration']
+                        as bool?) ??
+                    true,
                 periods: [
                   for (final p in o['booking_periods'] as List<dynamic>)
                     _period(p as Map<String, dynamic>),
@@ -681,10 +819,36 @@ final class SupabaseCenterManagementRepository
   Future<ManageResult> setBookingSettings(
     String classId, {
     required bool enabled,
+    required bool requiresRegistration,
   }) => _call('center_set_booking_settings', {
     'p_offering_id': classId,
     'p_enabled': enabled,
-    'p_requires_registration': true,
+    // The class's own setting, never a fixed value (Phase 7C: the dashboard
+    // used to send true and silently overwrite it).
+    'p_requires_registration': requiresRegistration,
+  });
+
+  @override
+  Future<ManageResult> savePolicy({
+    required String centerId,
+    required String yearId,
+    required bool enabled,
+    required DateTime opensOn,
+    required DateTime closesOn,
+    required int? feePiasters,
+    required int submissionLimit,
+    required int holdHours,
+    required int cancelNoticeHours,
+  }) => _call('center_set_registration_policy', {
+    'p_center_id': centerId,
+    'p_academic_year_id': yearId,
+    'p_enabled': enabled,
+    'p_opens_on': _date(opensOn),
+    'p_closes_on': _date(closesOn),
+    'p_fee_piasters': feePiasters,
+    'p_submission_limit': submissionLimit,
+    'p_hold_hours': holdHours,
+    'p_cancel_notice_hours': cancelNoticeHours,
   });
 
   @override
