@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import threading
+import time
 import uuid
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -203,6 +204,44 @@ def main():
             if active != 1 or accepted != 1:
                 print("FAIL: more than one active registration")
                 ok = False
+
+            # 4. Maintenance (migration 27): two runs of a job at once, and a run
+            # meeting a booking that a center is deciding at that moment.
+            booking = conn.execute(
+                "select id from public.bookings where idempotency_key = 'cc-same-key-1'").fetchone()[0]
+            conn.execute("update public.bookings set hold_ends_at = now() - interval '1 hour' "
+                         "where id = %s", (booking,))
+            first, second = run_sql.connect(), run_sql.connect()
+            first.autocommit = second.autocommit = False
+            first.execute("select public.run_maintenance('prune_signals')").fetchone()  # holds its job lock
+            overlap = second.execute("select public.run_maintenance('prune_signals')").fetchone()[0]
+            second.commit()
+            first.commit()
+            print(f"two runs of a job at once: the second answered {overlap.get('outcome')!r}")
+            if overlap.get("outcome") != "skipped":
+                print("FAIL: overlapping maintenance runs")
+                ok = False
+            # A center holds the row (as decide_booking does with FOR UPDATE).
+            first.execute("select 1 from public.bookings where id = %s for update", (booking,))
+            started = time.monotonic()
+            run = second.execute("select public.run_maintenance('expire_holds')").fetchone()[0]
+            second.commit()
+            waited = time.monotonic() - started
+            untouched = conn.execute("select status from public.bookings where id = %s",
+                                     (booking,)).fetchone()[0]
+            first.rollback()
+            run2 = second.execute("select public.run_maintenance('expire_holds')").fetchone()[0]
+            second.commit()
+            closed = conn.execute("select status, expired_hold from public.bookings where id = %s",
+                                  (booking,)).fetchone()
+            print(f"hold expiry while a center holds the booking: done in {waited:.2f} s, booking "
+                  f"{untouched}; next run: {run2.get('outcome')}, booking {closed[0]} (expired {closed[1]})")
+            if (run.get("outcome") != "done" or waited > 2 or untouched != "pending"
+                    or closed != ("canceled", True)):
+                print("FAIL: maintenance waited on, or raced with, a decision")
+                ok = False
+            first.close()
+            second.close()
     finally:
         if control:
             # Put the real functions back (this recreates the whole test database,
