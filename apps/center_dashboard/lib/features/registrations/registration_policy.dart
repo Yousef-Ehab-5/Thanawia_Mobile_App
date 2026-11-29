@@ -46,10 +46,11 @@ String policyStatus(RegistrationPolicyRow? p, DateTime today) {
 
 /// The academic years a center plans: the one containing [today] and the
 /// next one (never a year that has ended).
-List<AcademicYearRow> plannedYears(CenterSetup setup, DateTime today) => [
+/// The current year first, whatever order the years were read in.
+List<AcademicYearRow> plannedYears(CenterSetup setup, DateTime today) => ([
   for (final y in setup.years)
     if (!y.endsOn.isBefore(today)) y,
-].take(2).toList();
+]..sort((a, b) => a.startsOn.compareTo(b.startsOn))).take(2).toList();
 
 /// The annual registration policy of the center, at the top of the
 /// Registrations page: what students need, when they can apply, and what a

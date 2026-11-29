@@ -554,15 +554,24 @@ final class SupabaseCenterManagementRepository
             .from('branches')
             .select()
             .eq('center_id', centerId)
-            .order('sort_order'),
+            .order('sort_order', ascending: true),
         _client
             .from('teacher_center_affiliations')
             .select('teacher_id,teachers(name)')
             .eq('center_id', centerId)
             .eq('status', 'active'),
-        _client.from('subjects').select('id,name').order('curriculum_order'),
-        _client.from('grades').select('id,name').order('level'),
-        _client.from('areas').select('id,name').order('sort_order'),
+        _client
+            .from('subjects')
+            .select('id,name')
+            .order('curriculum_order', ascending: true),
+        _client
+            .from('grades')
+            .select('id,name')
+            .order('level', ascending: true),
+        _client
+            .from('areas')
+            .select('id,name')
+            .order('sort_order', ascending: true),
         _client
             .from('offerings')
             .select(
@@ -577,12 +586,12 @@ final class SupabaseCenterManagementRepository
               'period_sessions(session_date,start_time,end_time))',
             )
             .eq('branches.center_id', centerId)
-            .order('created_at'),
+            .order('created_at', ascending: true),
         _client.rpc<Map<String, dynamic>>('class_catalog'),
         _client
             .from('academic_years')
             .select('id,label,starts_on,ends_on')
-            .order('starts_on'),
+            .order('starts_on', ascending: true),
         _client
             .from('registration_policies')
             .select(

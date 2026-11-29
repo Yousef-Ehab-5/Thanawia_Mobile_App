@@ -818,6 +818,27 @@ void main() {
         hold: hold,
         notice: notice,
       );
+      // The current year first, then the next, never an ended one.
+      AcademicYearRow year(String id, int from) => AcademicYearRow(
+        id: id,
+        label: id,
+        startsOn: DateTime(from, 9),
+        endsOn: DateTime(from + 1, 8, 31),
+      );
+      final setup = CenterSetup(
+        branches: const [],
+        teachers: const [],
+        subjects: const [],
+        grades: const [],
+        areas: const [],
+        classes: const [],
+        branchDetails: const [],
+        years: [year('next', 2027), year('old', 2025), year('now', 2026)],
+      );
+      expect(
+        [for (final y in plannedYears(setup, DateTime(2026, 11, 29))) y.id],
+        ['now', 'next'],
+      );
       expect(check(), isNull);
       expect(check(fee: '250'), isNull);
       expect(check(closesDay: 9), isNotNull);

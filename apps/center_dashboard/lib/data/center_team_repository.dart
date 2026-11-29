@@ -291,7 +291,7 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
           .select('id,name,subjects(name)')
           .eq('status', 'published')
           .ilike('name', '%$pattern%')
-          .order('name')
+          .order('name', ascending: true)
           .limit(20);
       return Ok([
         for (final r in rows)
