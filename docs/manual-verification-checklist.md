@@ -200,6 +200,76 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
 
 **Development data left on purpose** (fictional, `is_demo`): "Phase 6 Demo Center" (listed, verified) with "Phase 6 branch", the class "Phase 6 group" and its December period (booking canceled; the 12 Dec lecture stays moved), its 2026–2027 registration policy and the development student's confirmed registration there; "Phase 6 Demo Teacher" (listed, verified, linked to teacher3); the grants above; three revoked and two accepted invitations; the audit entries. Existing demo centers and teachers show "To verify" (migration 16 added verification with that default; demo records may stay listed).
 
+## N. Phase 7 (catalog, history, policy, live updates, security, performance) on the hosted development project
+
+**State on 29 Nov 2026: built and verified by Claude, except migration 24.**
+
+* **Migrations applied through the connector and compared kind by kind with a
+  local database built from the same files:** 21 (class classification), 22
+  (lifecycle history), 23 (student live updates), 25 (RLS performance). After
+  25 the hosted schema is identical to migrations 1 to 23 plus 25: 312
+  columns, 206 constraints, 155 functions, 128 function grants, 77 indexes,
+  40 policies, 32 triggers, 51 table grants, RLS on all 35 tables. Versions
+  21, 22, 23 and 25 recorded.
+* **Migration 24 is NOT applied on hosted.** The connector's safety check
+  declined it (it changes RLS policies and wraps `accept_invitation`). It is
+  built and tested locally (`security_hardening_test.sql` and every suite).
+  Claude did not try another route.
+* **SQL tests on hosted (rolled back):** `class_classification_test.sql`
+  passed; `lifecycle_history_test.sql` passed without its two checks that
+  delete an `auth.users` row and disable a trigger (the connector declined
+  them; they pass locally); `student_live_updates_test.sql` passed without the
+  client-delete check (passes locally).
+* **Real Realtime check:** the development student received both signals of a
+  demo request and its cancellation (five columns only); a second student
+  subscribing with the first student's filter received nothing.
+* **Disposable development accounts added** (through the normal sign-up; passwords
+  only in the scratchpad file named in M): `thanawia.dev.owner7@example.com`
+  (owner of "Phase 7 Demo Center", by invitation), `thanawia.dev.staff7@example.com`
+  (staff there, by the owner's invitation), `thanawia.dev.teacher7@example.com`
+  (account of "Phase 7 Demo Teacher", by invitation).
+* **Journey, 27 of 27 steps, real sessions, the functions the apps call:**
+  1 admin creates and verifies a center; 2 owner accepts the invitation; 3
+  owner invites staff; 4 staff joins and is refused branches and the policy; 5
+  admin creates and verifies a teacher; 6 teacher accepts; 7 the center asks
+  the teacher; 8 the teacher accepts; 9 the owner sets the 2026-2027
+  registration policy; 10 a class without tracks for Secondary 3 is refused
+  (`tracks_required`), the class for Science and Mathematics is saved; 11 times,
+  a period of 4 lectures and 5 seats, listed, bookings open; 12 the
+  development student (Thanaweya Amma, Secondary 3, Science) sees it and it
+  fits; 13 registration sent; 14 staff confirms it; 15 the student sees the
+  decision and a live signal; 16 booking requested (pending); 17 staff
+  confirms; 18 the Schedule has the lectures and `confirmed_at`; 19 the
+  teacher's roster lists the student (name only); 20 the admin report counts
+  1 request, 1 confirmation, 1 enrollment; 21 the owner moves a lecture with a
+  reason; 22 the student and the teacher both receive it; 23 the student
+  cancels; 24 seats back to 5 of 5; 25 the roster is empty; 26 the history is
+  requested, confirmed, canceled, with actors per viewer and no account ids
+  for the student or the center; 27 the admin report shows the cancellation
+  and no active enrollment.
+* **Unauthorized attempts, 27 of 27 refused:** another student (booking,
+  registration, history, signals, cancel); the student outside their role
+  (decide, center and admin histories, direct writes and status changes,
+  reading the history table); another center's owner (registration, booking,
+  decision, history, class); staff (invite staff, admin report); owner (admin
+  action); teachers (decide registrations, another teacher's roster and
+  notifications, bookings); administrator at aal1 (`mfa_required`); visitors.
+* **Phase 6 security checks re-run:** 57 of 57 passed after migrations 21 to 25.
+* **Performance:** measured on the local synthetic workload only (Phase 7F).
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| N1 | **Your decision:** review `supabase/migrations/20261129000024_suspension_and_hardening.sql`, then run it in the SQL editor of the development project (or tell Claude you approve it being applied) | Claude then compares the schema with the files and records version 24 | pending |
+| N2 | Schedule `expire_holds()` and `prune_student_events()` (service role) before real users | holds close on time; signals older than 14 days are removed | pending (production) |
+| N3 | Optional, later: delete the disposable Phase 7 accounts | their grants go with them | pending (your choice) |
+
+**Development data left on purpose** (fictional, `is_demo`): "Phase 7 Demo
+Center" (verified, listed) with "Phase 7 Branch", the class "Group A" and its
+period (booking canceled; the first lecture moved), its registration policy and
+the development student's confirmed registration there; "Phase 7 Demo
+Teacher"; the grants and accepted invitations above; the history, signals and
+audit entries of the journey; a canceled demo request from the Realtime check.
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - **Admin Dashboard before real use:** the first production platform owner made by a reviewed one-time operation after checking the person's identity, with two-step verification set up at once; a written recovery procedure for a lost authenticator (today only the Supabase console can remove a factor; no dashboard function resets it); deliver invitation codes by email (same provider as below); decide the JWT expiry (a suspended account keeps reading its own rows until its token expires, up to one hour); turn on leaked-password protection (security advisor; plan-dependent, your decision); deploy the dashboard only behind HTTPS and add its address to the Auth redirect allow-list; limit the number of administrators and name their access in the privacy notice.

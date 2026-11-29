@@ -1,0 +1,82 @@
+# Production release readiness
+
+Prepared 29 Nov 2026 at the end of Phase 7. For the owner: what is done, what
+is still needed before real students, centers and teachers use Thanawia, and
+which items block a release. **Nothing here has been decided, bought,
+deployed or switched on by Claude.** Each pending item says who acts and how.
+
+Status words: **Done** (built and verified, evidence named), **Partly**,
+**Pending** (not started or waiting for a decision), **Blocker** (a release
+cannot happen without it).
+
+## Summary of blockers
+
+1. A production Supabase project, separate from development (1).
+2. A domain, an email provider and email confirmation turned on (3 to 6).
+3. Privacy notice, terms, and a legal decision on minors and guardian consent (11, 12).
+4. Migration 24 (suspension and invitation limits) applied after your review (section 2 below).
+5. Real-device testing on Android and a first iOS build (16, 17).
+6. Written center agreements before any real booking (hard rule 10, D1).
+
+## 1. Environments
+
+| # | Item | Status | What is needed |
+|---|---|---|---|
+| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 25 in order with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
+| 2 | Configuration per environment | Done in code | Apps read only the publishable key from the git-ignored `env/*.json`; a production file is made by you. Release builds refuse demo data. |
+
+## 2. Database state to review before production
+
+| Item | Status | Notes |
+|---|---|---|
+| Migrations 1 to 23 and 25 | Done on development | Each compared kind by kind with the files after applying. |
+| **Migration 24** (`…000024_suspension_and_hardening.sql`) | **Pending your approval** | Built and tested locally (all SQL suites). Applying it on the development project was declined by the connector's safety check. It changes RLS policies and wraps `accept_invitation`. To apply: open the file, read it, run it in the SQL editor of the development project, then tell Claude to verify and record it. Production gets it with the others. |
+| Scheduled jobs | Pending | `expire_holds()` (closes expired requests; reads already ignore them) and `prune_student_events()` (removes signals older than 14 days) need a schedule (Supabase Cron or an Edge Function, service role). |
+
+## 3. Accounts and authentication
+
+| # | Item | Status | What is needed |
+|---|---|---|---|
+| 3 | Platform owner provisioning | Partly | Development owner made with `supabase/dev/bootstrap_platform_owner.sql`. Production: one reviewed, one-time operation after checking the person's identity; two-step verification enrolled at once; **at least two platform owners**. |
+| 4 | MFA recovery (lost authenticator) | Procedure written | No bypass exists. Each administrator enrolls a backup factor; if all are lost: a platform owner revokes the grant, identity is checked out of band, the Supabase project owner removes the factors in the Supabase dashboard, the person enrolls again (security review, finding 41). Decide whether center owners must use two-step verification too (recommended). |
+| 5 | Email domain and SMTP | **Blocker, pending** | A Thanawia-owned domain (you buy it), then a transactional provider (Resend was chosen, A1 to A9): DNS records, a sending-only key, SMTP settings in Supabase, sender address. |
+| 6 | Email confirmation | **Blocker, pending** | Off on development only. Turn on *Confirm email* with the production deep links (A1) once SMTP works; test sign-up end to end. |
+| 7 | Invitation emails | Pending | Codes are shown once in the dashboards and passed by hand in development. Production: send them to the invited address (Edge Function or Auth mailer). Acceptance rules unchanged. |
+| 8 | Password recovery | Partly | Built in the student app and dashboards; needs SMTP (5) and redirect URLs (10). |
+| 9 | Leaked-password protection, session lifetime | Pending, your decision | Leaked-password protection needs a paid Supabase plan. Access-token lifetime (default one hour): shorter limits the window of a stolen token; migration 24 already stops a suspended account's reads. |
+| 10 | Redirect URLs | Pending | Add the production app links (verified Android App Links, iOS Universal Links) and the deployed dashboards' HTTPS addresses to the Auth allow-list. |
+
+## 4. Privacy, minors and data
+
+| # | Item | Status | What is needed |
+|---|---|---|---|
+| 11 | Privacy notice and terms | **Blocker, pending** | Written by you or your counsel. Must name what each party sees: centers see their applicants' forms; teachers see confirmed students' names; administrators see names, studies and statuses (audited); the history of each booking and registration is kept. Support email and policy URL are yours to provide. |
+| 12 | Minors and guardian consent | **Blocker, legal decision** | Students are under 18. Minimum age, guardian consent and its record are legal decisions (A5, A6). The registration form already asks for a guardian's name and mobile. |
+| 13 | Deletion and retention | Partly | Account deletion deletes the student's profile, registrations, bookings, history and signals (tested). Decide retention for audit entries, ended registrations and bookings, and signals (14 days in code). |
+| 14 | Backups | Pending | Choose the plan's backup level (point-in-time recovery is plan-dependent) and test one restore into a scratch project. |
+
+## 5. Operations
+
+| # | Item | Status | What is needed |
+|---|---|---|---|
+| 15 | Monitoring and incident response | Pending | Nothing is monitored today (no crash reporting, no alerting). Decide a crash reporter for the apps (Phase 11 in the plan), log retention, who is called, and a short runbook (suspend an account, revoke a grant, close bookings of a center, restore). |
+| 16 | Android device testing | **Blocker, pending** | A physical phone: install, sign up with confirmation, registration-booking-Schedule journey, offline start, deep links (checklist I). |
+| 17 | iOS | **Blocker, pending** | A cloud macOS build (D7), an Apple Developer account, TestFlight on a real iPhone. Never built yet. |
+| 18 | Dashboard hosting | Pending | Three Flutter Web dashboards: a host with HTTPS only, security headers, their addresses in the Auth allow-list. No public deployment has been made. |
+| 19 | Google Play | Pending | Final application ID and name (D2; `com.example.thanawia` cannot be published), signing key kept by you, store listing, Data safety form, account deletion URL, closed testing (12 testers for 14 days for a new personal account). |
+| 20 | App Store | Pending | Bundle ID, privacy labels, review notes, deletion in the app (done) and on the web. |
+| 21 | Closed pilot | Pending | A small group of real centers with **written agreements** before any real booking (hard rule 10, D1 open); real listings entered and verified; demo data never in production (enforced in code). |
+| 22 | Rollback | Partly | Each migration has an undo note (development only; destructive undo files under `supabase/rollbacks/` for older ones). For production: take a backup before each migration, apply in a maintenance window, keep the previous app versions available, and prefer forward fixes for data. |
+| 23 | Performance at volume | Partly | Measured on a synthetic workload (Phase 7F). Administrator overview, bookings and report take 1 to 2.3 s at 30 000 bookings: acceptable now; revisit before that volume. Measure start-up on a real phone. |
+
+## What is done (evidence)
+
+* Four applications on one backend with server-enforced roles and isolation;
+  27-step journey and 27 negative checks with real sessions on development;
+  57 earlier security checks still pass (checklist N).
+* Registration and booking integrity: period lock, idempotency, expiry at read
+  time, staff decisions, seat re-check; concurrency tests pass.
+* Lifecycle history, live updates, explicit class classification, registration
+  policy in the Center Dashboard (Phase 7A to 7D).
+* Security review findings 1 to 44 (`docs/decisions/accounts-security-review.md`).
+* Secrets: none in the repository or its history (scan of 29 Nov 2026).
