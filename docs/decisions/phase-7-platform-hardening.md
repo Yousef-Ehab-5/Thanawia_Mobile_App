@@ -288,12 +288,12 @@ migration 25 was already there.
 * **Migration 26** fixes the one new performance advisor finding (the
   lecture-change policy, same access rules), applied and identical to 1 to 26.
 
-## Maintenance jobs (migration 27, local only)
+## Maintenance jobs (migration 27)
 
 | Job | What it does | Batch | Recommended schedule |
 |---|---|---|---|
 | `expire_holds` | Closes pending requests whose hold has ended (status, history, student signal). Seats and decisions already ignore them at read time. | 500 oldest first, skipping rows a decision has locked | every 5 minutes |
-| `prune_signals` | Deletes live-update signals older than 14 days, and run records older than 90 days. | 5 000 | daily, 01:30 UTC |
+| `prune_signals` | Deletes live-update signals older than 14 days (nothing else). | 5 000 | daily, 01:30 UTC |
 
 `run_maintenance(job)` (service role only) runs one batch, never two runs of a
 job at once (the second records "skipped"), records every run in
@@ -308,8 +308,11 @@ status) and the two-connection cases in `concurrency_test.py` (an overlapping
 run is skipped; a run does not wait for, nor change, a booking a center has
 locked, and the next run closes it).
 
-**Not active anywhere.** Migration 27 is not applied on hosted, and the
-schedule is a separate script for the owner (`supabase/schedules/maintenance_cron.sql`,
-Supabase Cron). On hosted today nothing is waiting (no expired pending hold,
-no signal older than 14 days).
+**Active on the development project only** (owner's approval, 30 Nov 2026):
+migration 27 applied and identical to migrations 1 to 27; pg_cron enabled;
+`thanawia-expire-holds` every 5 minutes and `thanawia-prune-signals` daily at
+01:30 UTC. One change before applying: the cleanup no longer deletes the jobs'
+own run records after 90 days, so the jobs change nothing beyond expired holds
+and signals older than 14 days. Verification: checklist O. Operating
+procedure (pause, resume, monitor, failures): `docs/operations/maintenance-jobs.md`.
 

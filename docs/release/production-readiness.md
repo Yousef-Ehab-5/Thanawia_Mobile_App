@@ -14,7 +14,7 @@ cannot happen without it).
 1. A production Supabase project, separate from development (1).
 2. A domain, an email provider and email confirmation turned on (3 to 6).
 3. Privacy notice, terms, and a legal decision on minors and guardian consent (11, 12).
-4. The maintenance jobs scheduled (migration 27 and its Supabase Cron script, section 2 below).
+4. The maintenance jobs scheduled on the production project (done and verified on development, section 2 below).
 5. Real-device testing on Android and a first iOS build (16, 17).
 6. Written center agreements before any real booking (hard rule 10, D1).
 
@@ -29,9 +29,8 @@ cannot happen without it).
 
 | Item | Status | Notes |
 |---|---|---|
-| Migrations 1 to 26 | Done on development | Each compared kind by kind with the files; migration 24 applied by you and verified (identical to 1 to 25 in file order). |
-| **Migration 27** (maintenance jobs) | **Pending your approval** | Built and tested locally; not applied on hosted. |
-| **Scheduled jobs** | **Blocker before real users, pending your approval** | `supabase/schedules/maintenance_cron.sql` (Supabase Cron): hold expiry every 5 minutes, signal cleanup daily at 01:30 UTC. Runs are recorded and visible through `admin_maintenance_status()`; nothing alerts yet (item 15). Run it on development first, then production. |
+| Migrations 1 to 27 | Done on development | Each compared kind by kind with the files; migration 24 applied by you and verified (identical to 1 to 25 in file order); 27 applied with your approval (identical to 1 to 27). |
+| **Scheduled jobs** | **Active on development (30 Nov 2026); blocker for production** | Supabase Cron on development: hold expiry every 5 minutes, signal cleanup daily at 01:30 UTC; scheduled runs verified (checklist O). Operating procedure: `docs/operations/maintenance-jobs.md`. For production: run `supabase/schedules/maintenance_cron.sql` there after migration 27. Runs are recorded and visible through `admin_maintenance_status()`; nothing alerts yet (item 15). |
 
 ## 3. Accounts and authentication
 
@@ -68,6 +67,12 @@ cannot happen without it).
 | 21 | Closed pilot | Pending | A small group of real centers with **written agreements** before any real booking (hard rule 10, D1 open); real listings entered and verified; demo data never in production (enforced in code). |
 | 22 | Rollback | Partly | Each migration has an undo note (development only; destructive undo files under `supabase/rollbacks/` for older ones). For production: take a backup before each migration, apply in a maintenance window, keep the previous app versions available, and prefer forward fixes for data. |
 | 23 | Performance at volume | Partly | Measured on a synthetic workload (Phase 7F). Administrator overview, bookings and report take 1 to 2.3 s at 30 000 bookings: acceptable now; revisit before that volume. Measure start-up on a real phone. |
+
+## Next phase
+
+Major feature development is frozen (owner, 30 Nov 2026). The production
+setup is proposed in `docs/decisions/phase-8-production-infrastructure-proposal.md`;
+nothing is created or bought until you approve it.
 
 ## What is done (evidence)
 

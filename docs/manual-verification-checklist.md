@@ -315,7 +315,7 @@ Verified by Claude on 27 Nov 2026 (headless Edge driven over the DevTools protoc
 | # | Action | Expected | Result |
 |---|---|---|---|
 | N1 | Review and apply migration 24 on the development project | Claude compares and records it | **done** (owner applied, Claude verified and recorded, 29 Nov 2026) |
-| N2 | **Your decision:** apply migration 27 (`…000027_maintenance_jobs.sql`) on the development project, then run `supabase/schedules/maintenance_cron.sql` there | `admin_maintenance_status()` shows both jobs running and not overdue | pending (your approval) |
+| N2 | Apply migration 27 and the schedules on the development project | both jobs run, not overdue | **done** (owner approved, 30 Nov 2026; section O) |
 | N3 | Optional, later: delete the disposable Phase 7 accounts (owner7, staff7, teacher7, admin7) | their grants go with them | pending (your choice) |
 
 **Development data left on purpose** (fictional, `is_demo`): "Phase 7 Demo
@@ -330,6 +330,64 @@ period of the Horizon center (needed to produce a signal during the suspension
 check; the time is unchanged), suspension records (all lifted), the account
 `thanawia.dev.admin7@example.com` (staff administrator by invitation, with an
 authenticator), `admin2` left revoked by the Phase 6 revocation test.
+
+## O. Maintenance jobs on the hosted DEVELOPMENT project (owner's approval, 30 Nov 2026)
+
+**State: active and verified on development only.** Times below are UTC on
+29 Nov 2026 (30 Nov in Cairo).
+
+* **Target checked:** the only project in the organization, "Thanawia"
+  (`aqrbdpgqtdbzohkoyzbb`, eu-central-1), the one the apps' development
+  configuration points to.
+* **Review before applying:** the jobs write only (1) an update of bookings
+  that are `pending` and past `hold_ends_at` (status, ended by the system,
+  expired hold, decision time; no delete); (2) a delete of `student_events`
+  older than 14 days (nothing references that table); (3) their own run
+  records. Existing triggers add one history row and one signal per expired
+  hold (insert only); the teacher feed ignores pending-to-canceled; the
+  suspension guard is inactive without a signed-in identity. Registrations,
+  accounts, the audit log and the lifecycle history are never changed or
+  deleted. **One change was made before applying:** the cleanup also deleted
+  the jobs' own run records after 90 days; removed, so nothing beyond holds
+  and old signals is affected.
+* **Migration 27** applied, the hosted schema identical kind by kind to a
+  local database built from migrations 1 to 27 (322 columns, 212 constraints,
+  162 functions, 119 function grants, 81 indexes, 40 policies, 36 triggers,
+  51 table grants, RLS on 37 tables); version recorded. Only the service role
+  (and the database owner) can execute `run_maintenance`; the batch functions
+  are not executable by any API role.
+* **Hosted check before activation** (`supabase/checks/maintenance_hosted_check.sql`,
+  rolled back): passed. A student, a center owner, an administrator and a
+  visitor cannot run the jobs or read their records; an injected failure
+  (the run carries a suspended account's identity) is recorded as `failed`
+  with `23514` and changes nothing; the next run recovers (the hold closed,
+  one history row, one signal); a repeated run finds nothing; the cleanup
+  removes exactly the 5 old signals and nothing else; the administrator's
+  status view answers and a center owner is refused.
+* **pg_cron enabled; schedules active** (owned by `postgres`):
+  `thanawia-expire-holds` `*/5 * * * *`, `thanawia-prune-signals` `30 1 * * *`.
+* **Scheduled runs observed:** 22:35:00 `succeeded`, recorded `done`, 0 rows
+  (nothing due); 22:40:00 while Claude held the job's lock: recorded
+  `skipped`, the scheduler still `succeeded` (no waiting); 22:45:00 `done`
+  again. The cleanup's first scheduled run is at 01:30 UTC and was not yet
+  observed; its exact command was run once by hand as `postgres` (the
+  scheduler's role): `done`, 0 rows.
+* **Pause and resume** of `thanawia-prune-signals` with `cron.alter_job`:
+  inactive, then active again, schedule unchanged.
+* **Real sessions through the API:** the administrator's status view
+  (staff administrator at aal2) shows both jobs `done`, not overdue, no
+  backlog; an administrator at aal1 gets `mfa_required`; a center owner and a
+  student get `not_found`; running a job is refused for a student (403), a
+  visitor (401) and an administrator (403).
+* **Regression after activation:** unauthorized attempts 27 of 27 refused;
+  security suite 58 of 58; four-role pass 13 of 13; local SQL suites (16
+  files) and concurrency tests (including the two maintenance cases) passed;
+  analyzers of the student app and the three dashboards report no issues.
+
+| # | Action | Expected | Result |
+|---|---|---|---|
+| O1 | Look at the cleanup's first scheduled run after 01:30 UTC: `select * from public.maintenance_runs order by started_at desc limit 5;` | a `prune_signals` row with outcome `done` | pending (time) |
+| O2 | Decide alerts for overdue or failed jobs (production monitoring) | someone is told when a job stops | pending (Phase 8) |
 
 ## E. Production-only items (tracked here, not blocking development)
 
