@@ -25,7 +25,8 @@
 -- * Idempotent: both jobs select by state (pending and expired; older than 14
 --   days), so running again only finds what is left. A backlog after an outage
 --   is worked off by the next runs, 500 or 5 000 rows each.
--- * Runs older than 90 days are removed by prune_signals.
+-- * Run records are kept (a few hundred a day); their retention is a later
+--   decision, not something a job does on its own.
 --
 -- MONITORING: admin_maintenance_status() (administrators at aal2): for each
 -- job, the last run, its outcome, rows and error, the last success, whether it
@@ -94,7 +95,6 @@ begin
                    order by s.id
                    limit greatest(1, least(coalesce(p_limit, 5000), 50000)));
   get diagnostics n = row_count;
-  delete from public.maintenance_runs r where r.started_at < now() - interval '90 days';
   return n;
 end;
 $$;

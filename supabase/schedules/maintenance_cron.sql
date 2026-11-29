@@ -1,8 +1,12 @@
 -- Thanawia: schedules for the two maintenance jobs (migration 27).
 --
--- NOT A MIGRATION. NOT RUN BY CLAUDE. Run it yourself, once, in the SQL editor
--- of the project you approve it for, after migration 27 is applied there.
--- It uses Supabase Cron (the pg_cron extension, included in every plan).
+-- NOT A MIGRATION. Run once, in the SQL editor of a project the owner has
+-- approved it for, after migration 27 is applied there. It uses Supabase Cron
+-- (the pg_cron extension, included in every plan).
+--
+-- History: run on the DEVELOPMENT project on 30 Nov 2026 (29 Nov 22:3x UTC)
+-- with the owner's approval; operating procedure in
+-- docs/operations/maintenance-jobs.md. Never run on a production project.
 --
 -- Recommended schedules (pg_cron uses UTC):
 -- * expire_holds every 5 minutes. Seats and decisions already ignore expired
