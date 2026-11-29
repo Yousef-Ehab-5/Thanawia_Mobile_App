@@ -8,3 +8,6 @@ tags:
   local_postgrest:
     # The local PostgreSQL + PostgREST test database (not hosted Supabase).
     timeout: 3x
+  benchmark:
+    # Timings at production scale (Phase 7F); run on request only.
+    skip: "Benchmark: run with --tags benchmark"

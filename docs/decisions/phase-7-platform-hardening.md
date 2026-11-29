@@ -167,3 +167,105 @@ storage on the device.
 both signals of a demo booking request and its cancellation, each with only
 `id, student_id, kind, ref_id, at`; a second student subscribing with the
 first student's filter received nothing.
+
+## 7E. Security review
+
+Findings 33 to 44 in `docs/decisions/accounts-security-review.md`; migration
+`…000024_suspension_and_hardening.sql` (built and tested locally; the hosted
+apply was declined by the connector's safety check and waits for the owner,
+checklist N).
+
+**Suspension, one definition.** A suspended account (an active row in
+`account_suspensions`) can do nothing with Thanawia data until it is
+reactivated; its data is kept and comes back on reactivation.
+
+| Layer | Behaviour once migration 24 is applied |
+|---|---|
+| Sign-in, refresh | Refused (Auth ban, refresh tokens revoked; migrations 17 and 19) |
+| Roles (center, teacher, administrator) | Ignored by every check at once (migrations 16, 17) |
+| Own rows through the API or Realtime with an unexpired token | Not returned (own-row policies require `is_active_account()`) |
+| Own changes (requests, edits, cancellations, corrections, profile) | Refused by the database (23514) |
+| Others acting on its records (center, administrator, system) | Still possible |
+| Deleting the account | Still possible (privacy) |
+
+## 7F. Performance and reliability
+
+Bounded synthetic workload on the **local** PostgreSQL only
+(`supabase/local-postgres/perf_workload.py`; its own database; 60 centers,
+180 branches, 400 teachers, 2 400 classes, 4 800 periods with 19 200
+lectures, 20 000 students, 15 000 registrations, 30 000 bookings with 45 000
+history rows and 45 000 signals). No load was sent to the hosted project.
+Each figure is the median of 5 runs, as the role that asks (anon, student,
+center owner, teacher, administrator at aal2).
+
+| What the apps ask for | Before (ms) | After migration 25 (ms) |
+|---|---:|---:|
+| Discovery: whole class catalog (2 400 classes with grades and times, anon) | 103 | 106 |
+| Class catalog for the forms | 1.1 | 1.2 |
+| Class page: seats of every period | 1.3 | 1.5 |
+| Student: my bookings | **8 565** | **3.2** |
+| Student: my registrations | **1 014** | **1.6** |
+| Student: lecture changes of booked periods | 14 | 1.3 |
+| Student: history of one booking | 30 | 1.4 |
+| Student: request a booking | 4.2 | 0.9 |
+| Center: bookings of the center (console read) | **302** | **26** |
+| Center: every booking it may see | 8 696 | 4.3 |
+| Center: registrations | 36 | 0.7 |
+| Center: confirm a booking | 66 | 5.2 |
+| Center: report, 30 days | 28 | 7.8 |
+| Teacher: roster | 5.5 | 1.4 |
+| Teacher: overview | 319 | 109 |
+| Teacher: schedule, 4 weeks | 5.6 | 3.6 |
+| Admin: overview | 2 693 | 2 321 |
+| Admin: students, first page | **41 731** | **806** |
+| Admin: students, search | 222 | 225 |
+| Admin: bookings, first page | 1 222 | 1 046 |
+| Admin: report, 30 days | 1 358 | 1 566 |
+
+**Cause and fix (migration 25).** PostgreSQL combines permissive policies with
+OR, so the center members' policy ran for every row, even when a student read
+their own two bookings: a function call per row, and on bookings a subquery
+through three tables under their own RLS. The policies now test membership in
+sets computed once per query by caller-only helpers (`my_center_ids`,
+`my_center_branch_ids`, `my_center_period_ids`, `my_teacher_ids`) that apply
+exactly the rules of `is_center_member` and `is_teacher_account`. The
+administrators' student list counted registrations per student without an
+index on `registrations.student_id`; the index was added. Every SQL suite, the
+concurrency tests and the 38 REST contract and isolation tests pass with it;
+applied to hosted (schema identical to migrations 1 to 23 and 25).
+
+**Left as measured (no speculative change).** The administrator overview
+(2.3 s), bookings list (1.0 s) and report (1.6 s) at 30 000 bookings are
+dominated by seat availability computed once per period (4 800 calls) and
+whole-table aggregates. They are administrator pages opened occasionally; a
+set-based availability function is the change to make when real volumes
+approach this workload.
+
+**Concurrency.** `concurrency_test.py` after migrations 22 to 25: 12 students
+racing for 3 seats, 3 booked and 9 told there were no seats; the same request
+sent 8 times at once, 1 booking; a registration submitted 6 times at once,
+1 active.
+
+**Discovery on the phone** (`test/performance/discovery_engine_benchmark_test.dart`,
+run with `--tags benchmark`; debug test VM, so a release build is faster):
+mapping 2 400 classes to the catalog 15.5 ms; teacher search without filters
+7.3 ms, recommended for the student 5.7 ms, text search 13.8 ms, subject +
+grade + area 5.0 ms; center search 3.3 ms; teacher and center pages under
+1 ms.
+
+**Start-up** (profile build, Android emulator Pixel 7a, API 37, software GPU,
+measured with `am start -W` and `flutter run --profile --trace-startup`):
+cold start 2.8 to 4.5 s once the emulator had settled (7 to 14 s while it was
+still booting); warm (hot) start 0.29 to 0.47 s. Trace: framework ready at
+1.52 s, first frame built at 1.69 s, first frame on screen at 3.55 s; the
+app's own work after the framework is ready is 171 ms. The rest is engine
+start and the emulator's first-frame rasterization; a real phone is needed for
+representative figures (release checklist).
+
+**Not measured here.** Session restore and offline recovery times on a real
+phone, Realtime latency under load, and the dashboards' browser rendering at
+this scale (their tests cover layout at 390, 820 and 1 400 px). Accessibility,
+keyboard and text-scale checks are the existing automated suites (student
+screens at 320 dp and 200 % text, keyboard traversal; dashboards at three
+widths), which pass.
+
