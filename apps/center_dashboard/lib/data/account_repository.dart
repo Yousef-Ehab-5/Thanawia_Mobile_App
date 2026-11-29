@@ -6,7 +6,8 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
 import 'package:thanawia_dashboard_kit/load_failure.dart';
-import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
+    show SignInOutcome, tooManyCodeAttemptsMessage;
 
 export 'package:thanawia_dashboard_kit/load_failure.dart';
 export 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
@@ -164,6 +165,9 @@ final class SupabaseDashboardAccountRepository
         'accept_staff_invitation',
         params: {'p_code': code},
       );
+      if (answer['reason'] == 'too_many_attempts') {
+        return const JoinOutcome.refused(tooManyCodeAttemptsMessage);
+      }
       final name = answer['center_name'] as String? ?? 'the center';
       final role = answer['role'] as String?;
       // The server accepted a teacher or administrator code here: say where

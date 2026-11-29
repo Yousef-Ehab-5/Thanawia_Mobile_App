@@ -9,7 +9,8 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
-import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
+    show SignInOutcome, tooManyCodeAttemptsMessage;
 
 /// The administrator's session: Supabase Auth (kept in the browser, so a
 /// reload signs back in), two-step verification with an authenticator app
@@ -247,6 +248,9 @@ final class SupabaseAdminAccountRepository implements AdminAccountRepository {
         'accept_invitation',
         params: {'p_code': code.trim()},
       );
+      if (answer['reason'] == 'too_many_attempts') {
+        return const ActionResult(false, tooManyCodeAttemptsMessage);
+      }
       final outcome = answer['outcome'];
       if (outcome != 'joined' && outcome != 'already_member') {
         return const ActionResult(false, invalidAdminInvitationMessage);

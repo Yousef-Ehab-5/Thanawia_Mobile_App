@@ -7,7 +7,8 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
 import 'package:thanawia_dashboard_kit/load_failure.dart';
-import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
+import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
+    show SignInOutcome, tooManyCodeAttemptsMessage;
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
 
 /// Accounts for the Teacher Dashboard: Supabase Auth for the session (kept in
@@ -192,6 +193,9 @@ final class SupabaseTeacherAccountRepository
         'accept_invitation',
         params: {'p_code': code.trim()},
       );
+      if (answer['reason'] == 'too_many_attempts') {
+        return const ActionResult(false, tooManyCodeAttemptsMessage);
+      }
       if (answer['reason'] == 'teacher_already_linked') {
         return const ActionResult(
           false,

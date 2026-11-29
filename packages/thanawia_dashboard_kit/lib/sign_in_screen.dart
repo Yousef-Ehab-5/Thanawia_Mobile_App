@@ -199,3 +199,8 @@ class MissingConfigurationApp extends StatelessWidget {
     );
   }
 }
+
+/// The answer when an account sent 10 wrong invitation codes within an hour
+/// (migration 24).
+const tooManyCodeAttemptsMessage =
+    'Too many wrong codes from this account. Wait an hour, then try again.';
