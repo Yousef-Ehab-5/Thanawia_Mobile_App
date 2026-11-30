@@ -7,6 +7,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -143,6 +144,12 @@ class _TeacherFormState extends ConsumerState<_TeacherForm> {
       setState(() => _error = 'Choose the main subject.');
       return;
     }
+    // A new teacher: first make sure the person is not already listed.
+    if (widget.teacher == null &&
+        !await confirmNotDuplicate(context, ref, _name.text.trim())) {
+      return;
+    }
+    if (!mounted) return;
     final r = await ref
         .read(adminActionsProvider.notifier)
         .saveTeacher(
@@ -354,6 +361,7 @@ class TeacherDetailView extends ConsumerWidget {
                 style: context.appText.bodyMedium,
               ),
           ],
+          TeacherOnboardingSection(teacherId: t.id, teacherName: t.name),
           const SectionTitle('Teacher account'),
           if (t.account != null) ...[
             ListRow(

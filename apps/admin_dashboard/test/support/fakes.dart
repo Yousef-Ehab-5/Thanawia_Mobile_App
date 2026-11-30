@@ -12,6 +12,7 @@ import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
 import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart'
     show ClassCatalog, ClassClassification;
@@ -436,3 +437,133 @@ final tinyPng = PickedImage(
   name: 'cover.png',
   contentType: 'image/png',
 );
+
+/// The onboarding functions (migrations 28 and 29), in memory.
+final class FakeOnboarding implements OnboardingRepository {
+  FakeOnboarding({this.similar = const []});
+
+  final List<String> calls = [];
+  final List<SimilarTeacher> similar;
+  final List<AgreementRow> agreements = [];
+  final List<ProfileReview> reviews = [
+    ProfileReview(
+      accountId: 'acc-owner',
+      email: 'owner@example.test',
+      name: 'Old Owner',
+      status: 'review',
+      roles: const ['center_owner'],
+      registrations: 0,
+      bookings: 0,
+      createdAt: DateTime.utc(2026, 11, 25),
+    ),
+  ];
+
+  ActionResult _ok(String call) {
+    calls.add(call);
+    return const ActionResult(true, 'Saved.');
+  }
+
+  @override
+  Future<Result<CenterOnboarding>> center(String centerId) async => Ok(
+    CenterOnboarding(
+      demo: false,
+      reasons: [
+        'center_not_verified',
+        if (!agreements.any((a) => a.status == 'active'))
+          'no_agreement_in_effect',
+        'real_bookings_not_open',
+      ],
+      realBookingsOpen: false,
+      nameAr: null,
+      businessEmail: null,
+      website: null,
+      hasLogo: false,
+      branches: const [
+        BranchPlace(
+          id: 'br-1',
+          name: 'Main branch',
+          address: '1 Test Street',
+          latitude: null,
+          longitude: null,
+          verifiedOn: null,
+        ),
+      ],
+      agreements: List.of(agreements),
+    ),
+  );
+
+  @override
+  Future<ActionResult> recordAgreement({
+    required String centerId,
+    required String reference,
+    required CalendarDate signedOn,
+    required CalendarDate effectiveFrom,
+    required CalendarDate? effectiveUntil,
+    required String statement,
+  }) async {
+    agreements.add(
+      AgreementRow(
+        id: 'agr-1',
+        reference: reference,
+        signedOn: signedOn,
+        effectiveFrom: effectiveFrom,
+        effectiveUntil: effectiveUntil,
+        status: 'active',
+        recordedBy: 'owner@example.test',
+        recordedAt: DateTime.utc(2026, 11, 28, 10),
+      ),
+    );
+    return _ok('agreement:$centerId:$reference:$signedOn:$effectiveFrom');
+  }
+
+  @override
+  Future<ActionResult> revokeAgreement(
+    String agreementId,
+    String reason,
+  ) async => _ok('revoke:$agreementId:$reason');
+
+  @override
+  Future<ActionResult> saveCenterDetails({
+    required String centerId,
+    required String nameAr,
+    required String businessEmail,
+    required String website,
+  }) async => _ok('centerDetails:$centerId:$nameAr:$businessEmail:$website');
+
+  @override
+  Future<ActionResult> verifyBranchAddress(
+    String branchId,
+    String reason,
+  ) async => _ok('verifyAddress:$branchId:$reason');
+
+  @override
+  Future<Result<TeacherOnboarding>> teacher(String teacherId) async =>
+      const Ok(TeacherOnboarding(nameAr: null, subjectIds: ['physics']));
+
+  @override
+  Future<ActionResult> saveTeacherDetails({
+    required String teacherId,
+    required String nameAr,
+    required List<String> subjectIds,
+  }) async => _ok('teacherDetails:$teacherId:$nameAr:${subjectIds.join(',')}');
+
+  @override
+  Future<Result<List<SimilarTeacher>>> similarTeachers(
+    String name,
+    String nameAr,
+  ) async {
+    calls.add('similar:$name');
+    return Ok(similar);
+  }
+
+  @override
+  Future<Result<List<ProfileReview>>> profileReviews() async =>
+      Ok(List.of(reviews));
+
+  @override
+  Future<ActionResult> resolveProfileReview(
+    String accountId, {
+    required bool student,
+    required String reason,
+  }) async => _ok('review:$accountId:$student:$reason');
+}

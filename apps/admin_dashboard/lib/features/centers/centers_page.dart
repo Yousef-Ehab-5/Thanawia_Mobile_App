@@ -7,6 +7,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -237,6 +238,7 @@ class CenterDetailView extends ConsumerWidget {
                   style: context.appText.bodyMedium,
                 ),
             ],
+            CenterOnboardingSection(centerId: c.id, centerName: c.name),
             SectionTitle(
               'Owners and staff',
               trailing: FilledButton.icon(

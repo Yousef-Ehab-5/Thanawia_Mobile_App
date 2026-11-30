@@ -180,6 +180,9 @@ begin
   if j -> 'rows' -> 0 ->> 'status' <> 'revoked' or not (j -> 'reasons') @> '["no_agreement_in_effect"]' then
     raise exception 'agreements list: %', j;
   end if;
+  if jsonb_typeof(j -> 'details') <> 'object' or jsonb_typeof(j -> 'branches') <> 'array' then
+    raise exception 'agreements view without details or branches: %', j;
+  end if;
   reset role;
   if (select bookings_enabled from public.group_booking_settings where offering_id = 'ca-g') then
     raise exception 'bookings stayed open after revocation';
@@ -223,6 +226,10 @@ begin
   if public.admin_save_teacher_details('ca-t-real', 'أحمد سمير', array['physics', 'math']) ->> 'outcome' <> 'saved'
      or public.admin_save_teacher_details('ca-t-real', null, array['no-such']) ->> 'reason' <> 'invalid_subject' then
     raise exception 'teacher details';
+  end if;
+  j := public.admin_teacher_details('ca-t-real');
+  if j ->> 'outcome' <> 'details' or not (j -> 'subject_ids') @> '["math", "physics"]' then
+    raise exception 'teacher details: %', j;
   end if;
   reset role;
   if (select address_verified_on from public.branches where id = 'ca-real-1') is null then

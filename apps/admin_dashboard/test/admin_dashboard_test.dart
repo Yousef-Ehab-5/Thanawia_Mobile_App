@@ -7,6 +7,7 @@ import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia_admin_dashboard/app.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
+import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
@@ -23,6 +24,7 @@ Future<ProviderContainer> _start(
   FakeAccounts? accounts,
   FakeAdminRepository? repo,
   FakePicker? picker,
+  FakeOnboarding? onboarding,
   Size size = const Size(1400, 1100),
   AdminSection? section,
 }) async {
@@ -40,6 +42,9 @@ Future<ProviderContainer> _start(
       ),
       adminRepositoryProvider.overrideWithValue(repo ?? FakeAdminRepository()),
       imageFilePickerProvider.overrideWithValue(picker ?? FakePicker()),
+      onboardingRepositoryProvider.overrideWithValue(
+        onboarding ?? FakeOnboarding(),
+      ),
       refreshIntervalProvider.overrideWithValue(null),
     ],
   );
@@ -200,6 +205,114 @@ void main() {
     expect(find.textContaining('are NOT canceled'), findsOneWidget);
     await _reason(tester, 'Agreement expired', 'Suspend');
     expect(repo.calls, contains('centerState:ad-a:suspend:Agreement expired'));
+  });
+
+  testWidgets("an agreement is recorded only with the owner's statement", (
+    tester,
+  ) async {
+    final onboarding = FakeOnboarding();
+    await _start(tester, onboarding: onboarding, section: AdminSection.centers);
+    await tester.tap(find.text('AD A'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('•  No written agreement is in effect today.'),
+      findsOneWidget,
+    );
+    final record = find.text('Record a signed agreement');
+    Future<void> fillForm() async {
+      await tester.ensureVisible(record);
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      Future<void> fill(String label, String text) =>
+          tester.enterText(find.widgetWithText(TextField, label), text);
+      await fill('Agreement reference', 'TH-AGR-TEST-1');
+      await fill('Signed on', '2026-11-20');
+      await fill('Effective from', '2026-12-01');
+      await fill(
+        'Your statement for the audit log',
+        'Signed copy in the office file, both sides signed',
+      );
+    }
+
+    // Without the box ticked, nothing is recorded.
+    await fillForm();
+    await tester.tap(find.widgetWithText(FilledButton, 'Record agreement'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('confirm that you hold'), findsOneWidget);
+    expect(onboarding.calls, isEmpty);
+
+    await fillForm();
+    await tester.tap(find.byType(CheckboxListTile));
+    await tester.tap(find.widgetWithText(FilledButton, 'Record agreement'));
+    await tester.pumpAndSettle();
+    expect(onboarding.calls, [
+      'agreement:ad-a:TH-AGR-TEST-1:2026-11-20:2026-12-01',
+    ]);
+    // Recorded, but the other conditions still keep real bookings closed.
+    expect(find.text('In effect'), findsOneWidget);
+    expect(find.text('•  The center is not verified.'), findsOneWidget);
+    expect(find.textContaining('closed on the whole platform'), findsOneWidget);
+  });
+
+  testWidgets('an old student profile is decided with a reason, kept', (
+    tester,
+  ) async {
+    final onboarding = FakeOnboarding();
+    await _start(
+      tester,
+      onboarding: onboarding,
+      section: AdminSection.approvals,
+      // Tall enough for the reviews below the verification queues.
+      size: const Size(1400, 2600),
+    );
+    final decide = find.text('Not a student');
+    expect(find.text('owner@example.test'), findsOneWidget);
+    await tester.tap(decide);
+    await tester.pumpAndSettle();
+    await _reason(tester, 'Center owner account only', 'Keep as not a student');
+    expect(onboarding.calls, [
+      'review:acc-owner:false:Center owner account only',
+    ]);
+  });
+
+  testWidgets('a new teacher with a similar name is checked first', (
+    tester,
+  ) async {
+    final repo = FakeAdminRepository();
+    final onboarding = FakeOnboarding(
+      similar: const [
+        SimilarTeacher(
+          id: 't-1',
+          name: 'Ahmed Samir',
+          nameAr: null,
+          isDemo: false,
+          status: 'published',
+        ),
+      ],
+    );
+    await _start(
+      tester,
+      repo: repo,
+      onboarding: onboarding,
+      section: AdminSection.teachers,
+    );
+    await tester.tap(find.text('New teacher'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Full name'),
+      'Mr. Ahmed Samir',
+    );
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownMenuItem<String>).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Create the draft'));
+    await tester.pumpAndSettle();
+    expect(onboarding.calls, ['similar:Mr. Ahmed Samir']);
+    expect(find.text('This teacher may already exist'), findsOneWidget);
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(repo.calls.where((c) => c.startsWith('saveTeacher')), isEmpty);
   });
 
   testWidgets('center owner invitation: the code is shown once', (

@@ -319,7 +319,8 @@ begin
 end;
 $$;
 
--- Administrators: the agreements of a center and its eligibility.
+-- Administrators: the agreements of a center, its eligibility, its business
+-- details and its branches' positions and address checks.
 create function public.admin_center_agreements(p_center_id text)
 returns jsonb
 language plpgsql
@@ -338,6 +339,13 @@ begin
     'demo', (select c.is_demo from public.centers c where c.id = p_center_id),
     'reasons', to_jsonb(public.booking_block_reasons(p_center_id)),
     'real_bookings_open', coalesce((select f.real_bookings_enabled from public.platform_flags f), false),
+    'details', (select jsonb_build_object('name_ar', c.name_ar, 'business_email', c.business_email,
+                                          'website', c.website, 'logo_path', c.logo_path)
+                  from public.centers c where c.id = p_center_id),
+    'branches', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', b.id, 'name', b.name, 'address', b.address, 'latitude', b.latitude,
+        'longitude', b.longitude, 'address_verified_on', b.address_verified_on) order by b.sort_order, b.name)
+      from public.branches b where b.center_id = p_center_id), '[]'::jsonb),
     'rows', coalesce((select jsonb_agg(jsonb_build_object(
         'id', a.id, 'reference', a.reference, 'signed_on', a.signed_on,
         'effective_from', a.effective_from, 'effective_until', a.effective_until,
@@ -588,6 +596,28 @@ begin
 end;
 $$;
 
+-- Administrators: a teacher's Arabic name and approved subjects.
+create function public.admin_teacher_details(p_teacher_id text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  g text := public.admin_gate();
+begin
+  if g is not null then return jsonb_build_object('reason', g); end if;
+  if not exists (select 1 from public.teachers t where t.id = p_teacher_id) then
+    return jsonb_build_object('reason', 'not_found');
+  end if;
+  return jsonb_build_object('outcome', 'details',
+    'name_ar', (select t.name_ar from public.teachers t where t.id = p_teacher_id),
+    'subject_ids', coalesce((select jsonb_agg(s.subject_id order by s.subject_id)
+                               from public.teacher_subjects s where s.teacher_id = p_teacher_id), '[]'::jsonb));
+end;
+$$;
+
 -- Administrators: teachers that may be the same person, before creating one.
 create function public.admin_find_similar_teachers(p_name text, p_name_ar text)
 returns jsonb
@@ -627,6 +657,7 @@ revoke all on function public.center_save_branch_location(text, numeric, numeric
 revoke all on function public.admin_verify_branch_address(text, text) from public, anon;
 revoke all on function public.admin_save_teacher_details(text, text, text[]) from public, anon;
 revoke all on function public.admin_find_similar_teachers(text, text) from public, anon;
+revoke all on function public.admin_teacher_details(text) from public, anon;
 grant execute on function public.center_booking_eligibility(text) to authenticated;
 grant execute on function public.admin_center_agreements(text) to authenticated;
 grant execute on function public.admin_record_agreement(text, text, date, date, date, text) to authenticated;
@@ -637,5 +668,6 @@ grant execute on function public.center_save_branch_location(text, numeric, nume
 grant execute on function public.admin_verify_branch_address(text, text) to authenticated;
 grant execute on function public.admin_save_teacher_details(text, text, text[]) to authenticated;
 grant execute on function public.admin_find_similar_teachers(text, text) to authenticated;
+grant execute on function public.admin_teacher_details(text) to authenticated;
 
 commit;

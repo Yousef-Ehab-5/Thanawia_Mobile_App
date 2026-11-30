@@ -8,6 +8,7 @@ import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia_admin_dashboard/app.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
+import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
@@ -41,6 +42,9 @@ Future<void> main() async {
         ),
         adminRepositoryProvider.overrideWithValue(
           SupabaseAdminRepository(client),
+        ),
+        onboardingRepositoryProvider.overrideWithValue(
+          SupabaseOnboardingRepository(client),
         ),
         imageFilePickerProvider.overrideWithValue(const BrowserImagePicker()),
       ],

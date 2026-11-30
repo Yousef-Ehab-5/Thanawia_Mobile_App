@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
@@ -95,6 +96,7 @@ class ApprovalsPage extends ConsumerWidget {
             ),
           for (final t in q.teachersToVerify)
             item('teacher', t, AdminSection.teachers, AdminList.teachers),
+          const ProfileReviewsSection(),
         ],
       ),
     );
