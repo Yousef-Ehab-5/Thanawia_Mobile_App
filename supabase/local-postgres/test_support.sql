@@ -118,7 +118,9 @@ begin
   insert into public.branches (id, center_id, name, area_id, status, verified_on, is_demo)
   values (x || '-branch', x || '-center', 'Main', 'shoubra', 'published', today, true);
   insert into public.teachers (id, name, main_subject_id, status, is_demo)
-  values (x || '-teacher', 'Contract Teacher', 'physics', 'published', true);
+  values (x || '-teacher', 'Contract Teacher', 'physics', 'published', true),
+         -- Real and demo never mix (migration 29): the real group has a real teacher.
+         (x || '-real-teacher', 'Contract Real Teacher', 'physics', 'published', false);
   insert into public.teacher_center_affiliations (teacher_id, center_id, status)
   values (x || '-teacher', x || '-center', 'active');
   insert into public.offerings (id, teacher_id, branch_id, subject_id, status, verified_on, is_demo) values
@@ -126,7 +128,7 @@ begin
     (x || '-last', x || '-teacher', x || '-branch', 'physics', 'published', today, true),
     (x || '-stale', x || '-teacher', x || '-branch', 'physics', 'published', today, true),
     (x || '-online', x || '-teacher', null, 'physics', 'published', today, true),
-    (x || '-closed', x || '-teacher', null, 'physics', 'published', today, false);
+    (x || '-closed', x || '-real-teacher', null, 'physics', 'published', today, false);
   insert into public.offering_grades (offering_id, grade_id)
   select o, 'secondary-3' from unnest(array[x || '-main', x || '-last', x || '-stale', x || '-online', x || '-closed']) o;
   insert into public.group_booking_settings (offering_id, bookings_enabled, requires_registration, agreement_reference, is_demo) values
@@ -134,8 +136,9 @@ begin
     (x || '-last', true, true, null, true),
     (x || '-stale', true, true, null, true),
     (x || '-online', true, false, null, true),
-    -- A real (non-demo) group with nobody to confirm: takes no bookings.
-    (x || '-closed', true, false, 'AGR-CONTRACT-TEST', false);
+    -- A real (non-demo) group: closed. It cannot be opened without a verified
+    -- center, a written agreement in effect and the platform switch (migration 29).
+    (x || '-closed', false, false, null, false);
   insert into public.role_grants (account_id, role, center_id) values (operator, 'center_owner', x || '-center');
   insert into public.registration_policies
     (center_id, academic_year_id, enabled, opens_on, closes_on, fee_piasters, submission_limit,
