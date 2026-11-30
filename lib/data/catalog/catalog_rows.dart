@@ -148,6 +148,7 @@ EducationCenter _center(
   return EducationCenter(
     id: CenterId(id),
     name: _text(r, 'name'),
+    nameAr: _textOrNull(r, 'name_ar'),
     description: _textOrNull(r, 'description'),
     coverUrl: images.centerCover(_textOrNull(r, 'cover_path')),
     isDemo: _bool(r, 'is_demo'),
@@ -183,6 +184,7 @@ Teacher _teacher(
   return Teacher(
     id: TeacherId(id),
     name: _text(r, 'name'),
+    nameAr: _textOrNull(r, 'name_ar'),
     mainSubjectId: SubjectId(_text(r, 'main_subject_id')),
     about: _textOrNull(r, 'about'),
     photoUrl: images.teacherPhoto(_textOrNull(r, 'photo_path')),

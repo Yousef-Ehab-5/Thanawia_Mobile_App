@@ -20,7 +20,9 @@ final class Teacher {
     this.photoUrl,
     Iterable<ContactChannel> contactChannels = const [],
     this.status = ListingStatus.published,
+    String? nameAr,
   }) : name = requireText(name, 'name'),
+       nameAr = requireTextOrNull(nameAr, 'nameAr'),
        about = requireTextOrNull(about, 'about'),
        contactChannels = requireContactChannels(
          contactChannels,
@@ -31,6 +33,9 @@ final class Teacher {
 
   /// Full name, e.g. "Omar Nabil".
   final String name;
+
+  /// The name in Arabic, when Thanawia recorded it (search finds it too).
+  final String? nameAr;
 
   /// The subject shown on cards and under the name on the profile.
   final SubjectId mainSubjectId;
@@ -60,6 +65,7 @@ final class Teacher {
       other is Teacher &&
       other.id == id &&
       other.name == name &&
+      other.nameAr == nameAr &&
       other.mainSubjectId == mainSubjectId &&
       other.about == about &&
       other.photoUrl == photoUrl &&
@@ -71,6 +77,7 @@ final class Teacher {
   int get hashCode => Object.hash(
     id,
     name,
+    nameAr,
     mainSubjectId,
     about,
     photoUrl,

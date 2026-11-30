@@ -51,16 +51,15 @@ final class SupabaseCatalogSource implements CatalogSource {
       _all('subjects', 'id,name,curriculum_order,icon_key'),
       _all('areas', 'id,name,governorate,sort_order'),
       _all('grades', 'id,name,level'),
-      _all('centers', 'id,name,description,cover_path,status,is_demo'),
+      // Every readable column: the Arabic name exists from migration 29 on,
+      // and an older schema must still load (it simply has none).
+      _all('centers', '*'),
       _all(
         'branches',
         'id,center_id,name,area_id,address,opening_information,sort_order,'
             'verified_on,status,is_demo',
       ),
-      _all(
-        'teachers',
-        'id,name,main_subject_id,about,photo_path,status,is_demo',
-      ),
+      _all('teachers', '*'),
       _all(
         'offerings',
         'id,teacher_id,branch_id,subject_id,group_label,price_piasters,'

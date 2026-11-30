@@ -15,7 +15,9 @@ final class EducationCenter {
     this.coverUrl,
     Iterable<ContactChannel> contactChannels = const [],
     this.status = ListingStatus.published,
+    String? nameAr,
   }) : name = requireText(name, 'name'),
+       nameAr = requireTextOrNull(nameAr, 'nameAr'),
        description = requireTextOrNull(description, 'description'),
        contactChannels = requireContactChannels(
          contactChannels,
@@ -26,6 +28,9 @@ final class EducationCenter {
 
   /// e.g. "Horizon Learning Center".
   final String name;
+
+  /// The name in Arabic, when known (search finds it too).
+  final String? nameAr;
 
   /// `null` hides the description.
   final String? description;
@@ -48,6 +53,7 @@ final class EducationCenter {
       other is EducationCenter &&
       other.id == id &&
       other.name == name &&
+      other.nameAr == nameAr &&
       other.description == description &&
       other.coverUrl == coverUrl &&
       listsEqual(other.contactChannels, contactChannels) &&

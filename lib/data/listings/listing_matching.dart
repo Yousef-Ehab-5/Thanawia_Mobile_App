@@ -75,6 +75,7 @@ bool _teacherOfferingMatches(
   // center name and area of the offering's branch.
   return query.isEmpty ||
       _contains(teacher.name, query) ||
+      _contains(teacher.nameAr, query) ||
       _contains(offering.subject.name, query) ||
       _contains(branch?.center.name, query) ||
       _contains(branch?.area.name, query);
@@ -110,6 +111,7 @@ CenterSummary? matchCenter({
     final placeMatchesQuery =
         query.isEmpty ||
         _contains(center.name, query) ||
+        _contains(center.nameAr, query) ||
         _contains(branch.area.name, query);
     final offerings = [
       for (final offering in offeringsAt(branch.branch.id))
