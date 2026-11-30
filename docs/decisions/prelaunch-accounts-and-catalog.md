@@ -248,6 +248,9 @@ migration 9. No undo deletes accounts or bookings.
 - SQL (local PostgreSQL 17, migrations 1 to 29): **all files passed**,
   including `account_architecture_test.sql`, `invitation_activation_test.sql`
   and `catalog_agreements_test.sql`; concurrency tests passed.
+- REST contract and isolation tests on the local PostgREST: **38 passed** (the
+  contract fixture's real group now has a real teacher and stays closed: it
+  mixed demo and real records, which migration 29 refuses).
 - Hosted (migration 28 only): `account_architecture_test.sql` steps 1 to 10
   passed (step 11, deleting a test user, left out: the connector declined such
   deletes before; deletion is covered by the earlier hosted delete-account
