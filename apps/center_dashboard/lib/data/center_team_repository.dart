@@ -120,6 +120,11 @@ final class CenterProfile with ValueEquality {
     required this.coverPath,
     required this.coverUrl,
     required this.isDemo,
+    this.nameAr,
+    this.businessEmail,
+    this.website,
+    this.logoPath,
+    this.logoUrl,
   });
 
   final String name;
@@ -128,8 +133,24 @@ final class CenterProfile with ValueEquality {
   final String? coverUrl;
   final bool isDemo;
 
+  /// Business details (pre-launch refinement, Part 8).
+  final String? nameAr;
+  final String? businessEmail;
+  final String? website;
+  final String? logoPath;
+  final String? logoUrl;
+
   @override
-  List<Object?> get props => [name, description, coverPath, isDemo];
+  List<Object?> get props => [
+    name,
+    description,
+    coverPath,
+    isDemo,
+    nameAr,
+    businessEmail,
+    website,
+    logoPath,
+  ];
 }
 
 final class CenterTeam with ValueEquality {
@@ -177,6 +198,15 @@ abstract interface class CenterTeamRepository {
     required String? description,
     required String? coverPath,
   });
+
+  /// The Arabic name, business email, website and logo (owners only).
+  Future<ManageResult> saveDetails(
+    String centerId, {
+    required String? nameAr,
+    required String? businessEmail,
+    required String? website,
+    required String? logoPath,
+  });
 }
 
 final class SupabaseCenterTeamRepository implements CenterTeamRepository {
@@ -220,7 +250,9 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
         ),
         _client
             .from('centers')
-            .select('name,description,cover_path,is_demo')
+            // Every column the account may read (the business details exist
+            // from migration 29 on; older schemas simply lack them).
+            .select()
             .eq('id', centerId)
             .single(),
         _client.rpc<List<dynamic>>(
@@ -229,6 +261,7 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
         ),
       ).wait;
       final cover = center['cover_path'] as String?;
+      final logo = center['logo_path'] as String?;
       return Ok(
         CenterTeam(
           assignments: [
@@ -273,6 +306,13 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
                 ? null
                 : _client.storage.from(bucket).getPublicUrl(cover),
             isDemo: center['is_demo'] as bool? ?? false,
+            nameAr: center['name_ar'] as String?,
+            businessEmail: center['business_email'] as String?,
+            website: center['website'] as String?,
+            logoPath: logo,
+            logoUrl: logo == null
+                ? null
+                : _client.storage.from(bucket).getPublicUrl(logo),
           ),
         ),
       );
@@ -396,6 +436,21 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
     'p_center_id': centerId,
     'p_description': description,
     'p_cover_path': coverPath,
+  });
+
+  @override
+  Future<ManageResult> saveDetails(
+    String centerId, {
+    required String? nameAr,
+    required String? businessEmail,
+    required String? website,
+    required String? logoPath,
+  }) => _call('center_save_details', {
+    'p_center_id': centerId,
+    'p_name_ar': nameAr,
+    'p_business_email': businessEmail,
+    'p_website': website,
+    'p_logo_path': logoPath,
   });
 }
 

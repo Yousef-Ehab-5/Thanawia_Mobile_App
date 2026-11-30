@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
+import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
@@ -143,6 +145,24 @@ class _Branches extends ConsumerWidget {
                 );
                 if (form != null) await save(form, existing: b);
               }()),
+              onLocation: () => unawaited(() async {
+                final position = await showLocationDialog(context, b);
+                if (position == null) return;
+                final r = await notifier.run(
+                  (repo) => repo.saveBranchLocation(
+                    b.id,
+                    latitude: position.$1,
+                    longitude: position.$2,
+                  ),
+                );
+                if (context.mounted) {
+                  showDecisionMessage(
+                    context,
+                    ok: r.ok,
+                    message: r.ok ? 'Map position saved.' : r.message,
+                  );
+                }
+              }()),
               onStatus: (status) => unawaited(
                 save(
                   BranchForm(
@@ -172,9 +192,11 @@ class _BranchCard extends StatelessWidget {
     required this.allClasses,
     required this.onEdit,
     required this.onStatus,
+    required this.onLocation,
   });
 
   final bool canEdit;
+  final VoidCallback onLocation;
   final BranchRow branch;
   final String? areaName;
   final int listedClasses;
@@ -211,6 +233,25 @@ class _BranchCard extends StatelessWidget {
               LabeledValue('Address', b.address ?? 'Not set'),
               LabeledValue('Opening hours', b.openingInformation ?? 'Not set'),
               LabeledValue('Classes', '$listedClasses listed of $allClasses'),
+              LabeledValue(
+                'Map position',
+                b.latitude == null
+                    ? 'Not set'
+                    : '${b.latitude!.toStringAsFixed(5)}, '
+                          '${b.longitude!.toStringAsFixed(5)}',
+              ),
+              LabeledValue(
+                'Address checked by Thanawia',
+                b.addressVerifiedOn == null
+                    ? 'Not yet'
+                    : fmtDateYear(
+                        CalendarDate(
+                          b.addressVerifiedOn!.year,
+                          b.addressVerifiedOn!.month,
+                          b.addressVerifiedOn!.day,
+                        ),
+                      ),
+              ),
             ],
           ),
           if (canEdit) ...[
@@ -220,6 +261,10 @@ class _BranchCard extends StatelessWidget {
               runSpacing: AppSpacing.s8,
               children: [
                 AppSecondaryButton(label: 'Edit', onPressed: onEdit),
+                AppSecondaryButton(
+                  label: 'Map position',
+                  onPressed: onLocation,
+                ),
                 if (b.status != 'published')
                   AppTonalButton(
                     label: 'List for students',
@@ -370,4 +415,110 @@ class _BranchDialogState extends State<_BranchDialog> {
       ],
     );
   }
+}
+
+/// Asks a branch's position on the map (decimal degrees, as copied from a map
+/// app). Both empty clears it. Changing it clears Thanawia's address check.
+Future<(double?, double?)?> showLocationDialog(
+  BuildContext context,
+  BranchRow branch,
+) => showDialog<(double?, double?)>(
+  context: context,
+  builder: (_) => _LocationDialog(branch: branch),
+);
+
+class _LocationDialog extends StatefulWidget {
+  const _LocationDialog({required this.branch});
+
+  final BranchRow branch;
+
+  @override
+  State<_LocationDialog> createState() => _LocationDialogState();
+}
+
+class _LocationDialogState extends State<_LocationDialog> {
+  late final _lat = TextEditingController(
+    text: widget.branch.latitude?.toString() ?? '',
+  );
+  late final _lng = TextEditingController(
+    text: widget.branch.longitude?.toString() ?? '',
+  );
+  String? _error;
+
+  @override
+  void dispose() {
+    _lat.dispose();
+    _lng.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final lat = _lat.text.trim();
+    final lng = _lng.text.trim();
+    if (lat.isEmpty && lng.isEmpty) {
+      Navigator.of(context).pop((null, null));
+      return;
+    }
+    final a = double.tryParse(lat);
+    final b = double.tryParse(lng);
+    if (a == null || b == null || a.abs() > 90 || b.abs() > 180) {
+      setState(
+        () => _error =
+            'Enter both numbers, for example 30.0444 and 31.2357, or leave '
+            'both empty.',
+      );
+      return;
+    }
+    Navigator.of(context).pop((a, b));
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Map position of ${widget.branch.name}'),
+    content: SizedBox(
+      width: 420,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Copy the position from a map app (decimal degrees). Thanawia '
+            'checks the address again after a change.',
+            style: context.appText.bodyMedium.copyWith(
+              color: context.appColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          TextField(
+            controller: _lat,
+            decoration: const InputDecoration(labelText: 'Latitude'),
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: true,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          TextField(
+            controller: _lng,
+            decoration: InputDecoration(
+              labelText: 'Longitude',
+              errorText: _error,
+              errorMaxLines: 3,
+            ),
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: true,
+            ),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _save, child: const Text('Save position')),
+    ],
+  );
 }

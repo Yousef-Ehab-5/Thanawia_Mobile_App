@@ -62,6 +62,18 @@ final class _Accounts implements DashboardAccountRepository {
 final class _FakeManagement implements CenterManagementRepository {
   _FakeManagement(this.classes);
 
+  BookingEligibility? eligibility;
+
+  @override
+  Future<ManageResult> saveBranchLocation(
+    String branchId, {
+    required double? latitude,
+    required double? longitude,
+  }) async {
+    calls.add('location:$branchId:$latitude:$longitude');
+    return const ManageResult(true, 'Saved.');
+  }
+
   @override
   Future<Result<DashboardHistory>> history(String entity, String id) async =>
       Ok(
@@ -159,6 +171,7 @@ final class _FakeManagement implements CenterManagementRepository {
         ),
       ],
       policies: List.of(policies.values),
+      eligibility: eligibility,
     ),
   );
 
@@ -630,6 +643,37 @@ void main() {
     expect(fake.classes.single.periods.single.quota, 10);
   });
 
+  testWidgets('a real center sees what is missing before bookings open', (
+    tester,
+  ) async {
+    final fake = _FakeManagement([])
+      ..eligibility = const BookingEligibility(
+        demo: false,
+        eligible: false,
+        reasons: ['no_agreement_in_effect', 'real_bookings_not_open'],
+      );
+    await _start(tester, fake);
+    expect(
+      find.text('Real bookings are not open for your center yet'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('no written agreement'), findsOneWidget);
+    expect(find.textContaining('not opened real bookings'), findsOneWidget);
+    expect(find.textContaining('not verified'), findsNothing);
+  });
+
+  testWidgets('a demo center sees the simulation note instead', (tester) async {
+    final fake = _FakeManagement([])
+      ..eligibility = const BookingEligibility(
+        demo: true,
+        eligible: true,
+        reasons: [],
+      );
+    await _start(tester, fake);
+    expect(find.textContaining('labelled simulation'), findsOneWidget);
+    expect(find.textContaining('Real bookings are not open'), findsNothing);
+  });
+
   testWidgets('archived classes are filtered apart from listed ones', (
     tester,
   ) async {
@@ -704,6 +748,30 @@ void main() {
       expect(fake.calls, ['branch:Second branch:draft']);
       expect(find.text('Second branch'), findsOneWidget);
       expect(find.text('Draft'), findsOneWidget);
+    });
+
+    testWidgets('an owner gives a branch its map position', (tester) async {
+      final fake = _FakeManagement([]);
+      await _start(tester, fake, section: DashboardSection.branches);
+      expect(find.text('Not yet'), findsOneWidget);
+      await tester.tap(find.text('Map position').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Latitude'),
+        '30.0444',
+      );
+      await tester.tap(find.text('Save position'));
+      await tester.pumpAndSettle();
+      // One number alone is refused before anything is sent.
+      expect(find.textContaining('Enter both numbers'), findsOneWidget);
+      expect(fake.calls, isEmpty);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Longitude'),
+        '31.2357',
+      );
+      await tester.tap(find.text('Save position'));
+      await tester.pumpAndSettle();
+      expect(fake.calls, ['location:branch-1:30.0444:31.2357']);
     });
 
     testWidgets('a branch with listed classes is not archived', (tester) async {

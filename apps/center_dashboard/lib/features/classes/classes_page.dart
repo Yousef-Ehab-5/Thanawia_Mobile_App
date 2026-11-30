@@ -15,6 +15,7 @@ import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 import 'package:thanawia_center_dashboard/features/classes/class_dialogs.dart';
+import 'package:thanawia_center_dashboard/features/classes/real_bookings_panel.dart';
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
@@ -99,8 +100,13 @@ class _List extends ConsumerWidget {
       for (final c in setup.classes)
         if (filter == null || c.status == filter) c,
     ];
+    final eligibility = setup.eligibility;
     return PageBody(
       children: [
+        if (eligibility != null) ...[
+          RealBookingsPanel(eligibility: eligibility),
+          const SizedBox(height: AppSpacing.s16),
+        ],
         Wrap(
           spacing: AppSpacing.s12,
           runSpacing: AppSpacing.s12,

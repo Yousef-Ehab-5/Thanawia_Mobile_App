@@ -78,4 +78,38 @@ class CenterTeamNotifier extends AsyncNotifier<CenterTeam> {
           repo.saveProfile(centerId, description: description, coverPath: path),
     );
   }
+
+  /// Uploads a new logo (if any) to the center's folder, then saves the
+  /// business details with it.
+  Future<ManageResult> saveDetails({
+    required String? nameAr,
+    required String? businessEmail,
+    required String? website,
+    required String? logoPath,
+    PickedImage? newLogo,
+    required String fileStem,
+  }) async {
+    var path = logoPath;
+    if (newLogo != null) {
+      final ext = switch (newLogo.contentType) {
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        _ => 'jpg',
+      };
+      final uploaded = await ref
+          .read(centerTeamRepositoryProvider)
+          .uploadCover(centerId, '$fileStem.$ext', newLogo);
+      if (!uploaded.ok) return uploaded;
+      path = uploaded.id;
+    }
+    return run(
+      (repo) => repo.saveDetails(
+        centerId,
+        nameAr: nameAr,
+        businessEmail: businessEmail,
+        website: website,
+        logoPath: path,
+      ),
+    );
+  }
 }

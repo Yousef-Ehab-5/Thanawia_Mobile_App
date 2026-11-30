@@ -196,7 +196,204 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.s16),
+        _DetailsCard(center: widget.center, profile: p),
       ],
+    );
+  }
+}
+
+/// Business details (pre-launch refinement, Part 8): the Arabic name, the
+/// center's business email and website, and its logo. Students' search finds
+/// the center by its Arabic name too.
+class _DetailsCard extends ConsumerStatefulWidget {
+  const _DetailsCard({required this.center, required this.profile});
+
+  final CenterAccess center;
+  final CenterProfile profile;
+
+  @override
+  ConsumerState<_DetailsCard> createState() => _DetailsCardState();
+}
+
+class _DetailsCardState extends ConsumerState<_DetailsCard> {
+  late final nameAr = TextEditingController(text: widget.profile.nameAr ?? '');
+  late final email = TextEditingController(
+    text: widget.profile.businessEmail ?? '',
+  );
+  late final website = TextEditingController(
+    text: widget.profile.website ?? '',
+  );
+  PickedImage? newLogo;
+  bool removeLogo = false;
+  bool saving = false;
+  String? error;
+
+  @override
+  void dispose() {
+    nameAr.dispose();
+    email.dispose();
+    website.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pick() async {
+    final image = await ref.read(imageFilePickerProvider).pick();
+    if (image == null || !mounted) return;
+    setState(() {
+      if (image.bytes.length > _ProfileFormState.maxBytes ||
+          !const [
+            'image/jpeg',
+            'image/png',
+            'image/webp',
+          ].contains(image.contentType)) {
+        error = 'Use a JPEG, PNG or WebP image under 2 MB.';
+      } else {
+        newLogo = image;
+        removeLogo = false;
+        error = null;
+      }
+    });
+  }
+
+  String? _text(TextEditingController c) {
+    final t = c.text.trim();
+    return t.isEmpty ? null : t;
+  }
+
+  Future<void> _save() async {
+    final site = _text(website);
+    final mail = _text(email);
+    if (site != null && !site.startsWith('https://')) {
+      setState(() => error = 'The website must start with https://.');
+      return;
+    }
+    if (mail != null && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(mail)) {
+      setState(() => error = 'Enter a valid business email.');
+      return;
+    }
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    final r = await ref
+        .read(centerTeamProvider(widget.center.centerId).notifier)
+        .saveDetails(
+          nameAr: _text(nameAr),
+          businessEmail: mail,
+          website: site,
+          logoPath: removeLogo ? null : widget.profile.logoPath,
+          newLogo: newLogo,
+          fileStem:
+              'logo-${ref.read(clockProvider).now().millisecondsSinceEpoch}',
+        );
+    if (!mounted) return;
+    setState(() => saving = false);
+    showDecisionMessage(
+      context,
+      ok: r.ok,
+      message: r.ok ? 'Business details saved.' : r.message,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.profile;
+    final logoUrl = removeLogo ? null : p.logoUrl;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Business details', style: context.appText.labelLarge),
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            'Only your center\'s own business contacts. Thanawia checks them '
+            'before your center is verified.',
+            style: context.appText.caption.copyWith(
+              color: context.appColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox.square(
+                  dimension: 72,
+                  child: newLogo != null
+                      ? Image.memory(newLogo!.bytes, fit: BoxFit.cover)
+                      : logoUrl != null
+                      ? Image.network(
+                          logoUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const _NoPhoto(),
+                        )
+                      : const _NoPhoto(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Wrap(
+                  spacing: AppSpacing.s8,
+                  children: [
+                    AppSecondaryButton(
+                      label: 'Choose a logo',
+                      onPressed: saving ? null : () => unawaited(_pick()),
+                    ),
+                    if (newLogo != null || (p.logoPath != null && !removeLogo))
+                      TextButton(
+                        onPressed: saving
+                            ? null
+                            : () => setState(() {
+                                newLogo = null;
+                                removeLogo = true;
+                              }),
+                        child: const Text('Remove logo'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          TextField(
+            controller: nameAr,
+            textDirection: TextDirection.rtl,
+            maxLength: 120,
+            decoration: const InputDecoration(
+              labelText: 'Center name in Arabic',
+            ),
+          ),
+          TextField(
+            controller: email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Business email'),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          TextField(
+            controller: website,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(
+              labelText: 'Website (optional, starts with https://)',
+            ),
+          ),
+          if (error != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            Text(
+              error!,
+              style: context.appText.bodyMedium.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.s12),
+          AppPrimaryButton(
+            label: 'Save business details',
+            loading: saving,
+            onPressed: saving ? null : () => unawaited(_save()),
+          ),
+        ],
+      ),
     );
   }
 }

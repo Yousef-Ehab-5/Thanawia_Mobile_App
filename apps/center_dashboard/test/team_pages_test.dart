@@ -91,6 +91,18 @@ final class _FakeTeam implements CenterTeamRepository {
   );
 
   @override
+  Future<ManageResult> saveDetails(
+    String centerId, {
+    required String? nameAr,
+    required String? businessEmail,
+    required String? website,
+    required String? logoPath,
+  }) async {
+    calls.add('details:$nameAr:$businessEmail:$website');
+    return const ManageResult(true, 'Saved.');
+  }
+
+  @override
   Future<Result<CenterTeam>> team(String centerId) async => Ok(
     CenterTeam(
       assignments: List.of(assignments),
@@ -446,5 +458,58 @@ void main() {
       findsOneWidget,
     );
     expect(team.calls, isEmpty);
+  });
+
+  testWidgets('business details: checked first, then the logo and details', (
+    tester,
+  ) async {
+    final team = _FakeTeam();
+    await _start(
+      tester,
+      role: 'center_owner',
+      team: team,
+      section: DashboardSection.profile,
+      picked: PickedImage(bytes: _png, name: 'l.png', contentType: 'image/png'),
+    );
+    // A taller window: the details card sits below the cover photo.
+    tester.view.physicalSize = const Size(1400, 2400);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Center name in Arabic'),
+      'مركز الاختبار',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+        TextField,
+        'Website (optional, starts with https://)',
+      ),
+      'http://example.test',
+    );
+    final save = find.text('Save business details');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(find.text('The website must start with https://.'), findsOneWidget);
+    expect(team.calls, isEmpty);
+
+    await tester.enterText(
+      find.widgetWithText(
+        TextField,
+        'Website (optional, starts with https://)',
+      ),
+      'https://example.test',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Business email'),
+      'office@example.test',
+    );
+    await tester.tap(find.text('Choose a logo'));
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    final stem = DateTime.utc(2026, 11, 27, 10).millisecondsSinceEpoch;
+    expect(team.calls, [
+      'upload:center-a/logo-$stem.png:${_png.length}',
+      'details:مركز الاختبار:office@example.test:https://example.test',
+    ]);
   });
 }

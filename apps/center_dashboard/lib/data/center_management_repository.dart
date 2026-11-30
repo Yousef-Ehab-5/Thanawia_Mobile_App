@@ -141,6 +141,9 @@ final class BranchRow with ValueEquality {
     required this.address,
     required this.openingInformation,
     required this.status,
+    this.latitude,
+    this.longitude,
+    this.addressVerifiedOn,
   });
 
   final String id;
@@ -148,6 +151,13 @@ final class BranchRow with ValueEquality {
   final String areaId;
   final String? address;
   final String? openingInformation;
+
+  /// The branch's position on the map, when the center gave one.
+  final double? latitude;
+  final double? longitude;
+
+  /// When Thanawia checked the address (cleared when it changes).
+  final DateTime? addressVerifiedOn;
 
   /// `draft`, `published` (shown to students) or `unlisted` (archived).
   final String status;
@@ -160,8 +170,56 @@ final class BranchRow with ValueEquality {
     address,
     openingInformation,
     status,
+    latitude,
+    longitude,
+    addressVerifiedOn,
   ];
 }
+
+/// Whether the center's real classes can take bookings, and why not
+/// (center_booking_eligibility). Demo centers are never blocked by it.
+final class BookingEligibility with ValueEquality {
+  const BookingEligibility({
+    required this.demo,
+    required this.eligible,
+    required this.reasons,
+    this.agreementReference,
+    this.agreementUntil,
+  });
+
+  final bool demo;
+  final bool eligible;
+
+  /// `center_not_verified`, `center_suspended`, `no_agreement_in_effect`,
+  /// `real_bookings_not_open`.
+  final List<String> reasons;
+  final String? agreementReference;
+  final DateTime? agreementUntil;
+
+  @override
+  List<Object?> get props => [
+    demo,
+    eligible,
+    reasons,
+    agreementReference,
+    agreementUntil,
+  ];
+}
+
+/// The words for one reason real bookings cannot open.
+String eligibilityReasonText(String reason) => switch (reason) {
+  'center_not_verified' =>
+    'Thanawia has not verified your center yet. Verification happens after '
+        'Thanawia checks your center\'s details with you.',
+  'center_suspended' => 'Your center is suspended by Thanawia.',
+  'no_agreement_in_effect' =>
+    'There is no written agreement between your center and Thanawia in '
+        'effect today. Thanawia records it after both sides sign.',
+  'real_bookings_not_open' =>
+    'Thanawia has not opened real bookings on the platform yet. Until then, '
+        'students can see your classes but cannot book them.',
+  _ => 'A condition for real bookings is not met yet.',
+};
 
 /// A lecture a center moved or canceled (newDate null), with the reason the
 /// booked students see.
@@ -203,7 +261,11 @@ final class CenterSetup with ValueEquality {
     this.catalog,
     this.years = const [],
     this.policies = const [],
+    this.eligibility,
   });
+
+  /// Whether real bookings can open (null when it could not be read).
+  final BookingEligibility? eligibility;
 
   final List<Option> branches;
   final List<Option> teachers;
@@ -243,6 +305,7 @@ final class CenterSetup with ValueEquality {
     changes,
     years,
     policies,
+    eligibility,
   ];
 }
 
@@ -345,8 +408,14 @@ String manageMessage(Map<String, dynamic> answer) {
       'The teacher already teaches at that time in another class '
           '(${answer['day']}, ${answer['start']}).',
     'agreement_required' =>
-      'Bookings for this group open only after a written center agreement '
-          'with Thanawia.',
+      'Bookings for this class cannot open yet: see "Real bookings" at the '
+          'top of this page for what is missing.',
+    'invalid_location' =>
+      'Enter both the latitude and the longitude (for example 30.0444 and '
+          '31.2357), or leave both empty.',
+    'invalid_details' =>
+      'Check the details: a valid business email, and a website starting with '
+          'https://.',
     'invalid_dates' =>
       'Check the dates: the period must end on or after its first day, open '
           'before it starts, and not end in the past.',
@@ -464,6 +533,14 @@ abstract interface class CenterManagementRepository {
     String? address,
     String? openingInformation,
     required String status,
+  });
+
+  /// Saves (or clears, with both null) a branch's position on the map. A
+  /// change clears Thanawia's address check.
+  Future<ManageResult> saveBranchLocation(
+    String branchId, {
+    required double? latitude,
+    required double? longitude,
   });
 }
 
@@ -616,6 +693,7 @@ final class SupabaseCenterManagementRepository
                 .inFilter('period_id', periodIds)
                 .order('changed_at', ascending: false)
                 .limit(200);
+      final eligibility = await _eligibility(centerId);
       Option opt(Map<String, dynamic> r) =>
           Option(r['id'] as String, r['name'] as String);
       const days = [
@@ -629,6 +707,7 @@ final class SupabaseCenterManagementRepository
       ];
       return Ok(
         CenterSetup(
+          eligibility: eligibility,
           branches: [for (final b in branches) opt(b)],
           branchDetails: [
             for (final b in branches)
@@ -639,6 +718,11 @@ final class SupabaseCenterManagementRepository
                 address: b['address'] as String?,
                 openingInformation: b['opening_information'] as String?,
                 status: b['status'] as String,
+                latitude: (b['latitude'] as num?)?.toDouble(),
+                longitude: (b['longitude'] as num?)?.toDouble(),
+                addressVerifiedOn: b['address_verified_on'] == null
+                    ? null
+                    : DateTime.parse(b['address_verified_on'] as String),
               ),
           ],
           changes: [
@@ -922,6 +1006,39 @@ final class SupabaseCenterManagementRepository
     'p_opening_information': openingInformation,
     'p_status': status,
   }, idKey: 'branch_id');
+
+  @override
+  Future<ManageResult> saveBranchLocation(
+    String branchId, {
+    required double? latitude,
+    required double? longitude,
+  }) => _call('center_save_branch_location', {
+    'p_branch_id': branchId,
+    'p_latitude': latitude,
+    'p_longitude': longitude,
+  });
+
+  /// Read on its own: a problem here never hides the rest of the setup.
+  Future<BookingEligibility?> _eligibility(String centerId) async {
+    try {
+      final a = await _client.rpc<Map<String, dynamic>>(
+        'center_booking_eligibility',
+        params: {'p_center_id': centerId},
+      );
+      if (a['outcome'] != 'eligibility') return null;
+      final agreement = a['agreement'] as Map<String, dynamic>?;
+      final until = agreement?['effective_until'] as String?;
+      return BookingEligibility(
+        demo: a['demo'] as bool? ?? false,
+        eligible: a['eligible'] as bool? ?? false,
+        reasons: [for (final r in a['reasons'] as List<dynamic>? ?? []) '$r'],
+        agreementReference: agreement?['reference'] as String?,
+        agreementUntil: until == null ? null : DateTime.parse(until),
+      );
+    } on Object {
+      return null;
+    }
+  }
 }
 
 final centerManagementRepositoryProvider = Provider<CenterManagementRepository>(
