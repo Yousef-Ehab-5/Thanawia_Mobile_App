@@ -26,6 +26,7 @@ SignUpData contractStudent(String tag, {String password = 'secret123'}) =>
       secondName: 'Adel',
       lastName: 'Hassan',
       dateOfBirth: CalendarDate(2010, 5, 3),
+      whatsappNumber: '010 1234 5678',
       email: 'contract-$tag@example.test',
       password: password,
       study: const StudentPreferences(

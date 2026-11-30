@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia/data/auth/auth_repository.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/demo/demo_auth_repository.dart';
 import 'package:thanawia/data/models/account.dart';
@@ -26,6 +28,7 @@ SignUpData _signUpData() => SignUpData(
   secondName: 'Adel',
   lastName: 'Hassan',
   dateOfBirth: CalendarDate(2010, 5, 3),
+  whatsappNumber: '010 1234 5678',
   email: 'mariam@example.com',
   password: 'secret123',
   study: const StudentPreferences(
@@ -181,8 +184,9 @@ void main() {
     await tester.enterText(fields.at(0), 'Mariam');
     await tester.enterText(fields.at(1), 'Adel');
     await tester.enterText(fields.at(2), 'Hassan');
-    await tester.enterText(fields.at(3), 'mariam@example.com');
-    await tester.enterText(fields.at(4), 'secret123');
+    await tester.enterText(fields.at(3), '010 1234 5678');
+    await tester.enterText(fields.at(4), 'mariam@example.com');
+    await tester.enterText(fields.at(5), 'secret123');
     await tester.pumpAndSettle();
 
     // Date of birth: the picker opens on a 16-year-old; confirm it.
@@ -210,6 +214,72 @@ void main() {
     expect(auth.current!.fullName, 'Mariam Adel Hassan');
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.byType(SignInScreen), findsNothing);
+  });
+
+  testWidgets(
+    'an account without a student profile completes one, then opens Home',
+    (tester) async {
+      setPhoneScreen(tester, widthDp: 393, heightDp: 2400);
+      final auth = _auth()
+        ..addAccountWithoutStudentProfile('owner@example.com', 'secret123');
+      await startThanawia(tester, overrides: demoOverrides(accounts: auth));
+      await tester.enterText(find.byType(TextField).at(0), 'owner@example.com');
+      await tester.enterText(find.byType(TextField).at(1), 'secret123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pumpAndSettle();
+
+      // Not turned away: offered the student profile, with no email or
+      // password fields.
+      expect(find.text('Complete your student profile'), findsOneWidget);
+      expect(find.text('Email'), findsNothing);
+      expect(auth.current, isNull);
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'Mona');
+      await tester.enterText(fields.at(1), 'Adel');
+      await tester.enterText(fields.at(2), 'Sami');
+      await tester.enterText(fields.at(3), '010 1234 5678');
+      await tester.pumpAndSettle();
+      await _scrollTo(tester, find.text('Date of birth').first);
+      await tester.tap(find.text('Date of birth').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await _choose(tester, 'Area', 'Shoubra');
+      await _choose(tester, 'Education system', 'Thanaweya Amma');
+      await _choose(tester, 'Grade', 'Secondary 1');
+
+      final button = find.widgetWithText(FilledButton, 'Save student profile');
+      await _scrollTo(tester, button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(auth.current!.fullName, 'Mona Adel Sami');
+      expect(find.byType(HomeScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets('"Not a student? Sign out" leaves without a profile', (
+    tester,
+  ) async {
+    setPhoneScreen(tester, widthDp: 393, heightDp: 2400);
+    final auth = _auth()
+      ..addAccountWithoutStudentProfile('staff@example.com', 'secret123');
+    await startThanawia(tester, overrides: demoOverrides(accounts: auth));
+    await tester.enterText(find.byType(TextField).at(0), 'staff@example.com');
+    await tester.enterText(find.byType(TextField).at(1), 'secret123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
+    final leave = find.text('Not a student? Sign out');
+    await _scrollTo(tester, leave);
+    await tester.tap(leave);
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(auth.current, isNull);
+    // Signing in again offers the profile again: nothing was created.
+    expect(
+      await auth.signIn(email: 'staff@example.com', password: 'secret123'),
+      const Ok<AuthOutcome>(NeedsStudentProfile('staff@example.com')),
+    );
   });
 
   testWidgets('signing out leads back to Sign in', (tester) async {

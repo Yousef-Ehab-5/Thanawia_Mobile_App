@@ -14,6 +14,7 @@ enum SignUpField {
   secondName,
   lastName,
   dateOfBirth,
+  whatsapp,
   email,
   password,
   area,
@@ -60,6 +61,25 @@ bool isValidEmail(String raw) {
   return email.length <= 254 && _email.hasMatch(email);
 }
 
+/// [raw] as an international number (`+201012345678`), the form the server
+/// stores, or `null` when it is not a phone number. Egyptian numbers may be
+/// typed the local way (`010 1234 5678`); spaces, dashes, dots and brackets are
+/// ignored. The server applies the same rule (`normalize_phone`).
+String? normalizePhone(String raw) {
+  final v = raw.replaceAll(RegExp(r'[\s().-]'), '');
+  final String e164;
+  if (RegExp(r'^01[0-9]{9}$').hasMatch(v)) {
+    e164 = '+20${v.substring(1)}';
+  } else if (RegExp(r'^00[1-9]').hasMatch(v)) {
+    e164 = '+${v.substring(2)}';
+  } else if (RegExp(r'^20[0-9]{10}$').hasMatch(v)) {
+    e164 = '+$v';
+  } else {
+    e164 = v;
+  }
+  return RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(e164) ? e164 : null;
+}
+
 /// Whether [password] is at least 8 characters with a letter and a digit.
 bool isStrongPassword(String password) =>
     password.length >= minPasswordLength &&
@@ -79,10 +99,14 @@ int ageOn(CalendarDate born, CalendarDate today) {
 /// What is wrong with [data]; empty when the account can be created. Study
 /// details follow the same catalog as onboarding: a track is required exactly
 /// when the system and grade have tracks.
+///
+/// With [includeAccount] false (completing the student profile of an account
+/// that already exists) the email and password are not checked.
 List<SignUpIssue> validateSignUp(
   SignUpData data, {
   required StudyCatalog catalog,
   required CalendarDate today,
+  bool includeAccount = true,
 }) {
   final issues = <SignUpIssue>[];
 
@@ -115,13 +139,27 @@ List<SignUpIssue> validateSignUp(
     }
   }
 
-  if (data.email.trim().isEmpty) {
+  if (data.whatsappNumber.trim().isEmpty) {
+    issues.add(
+      const SignUpIssue(SignUpField.whatsapp, SignUpIssueKind.required),
+    );
+  } else if (normalizePhone(data.whatsappNumber) == null) {
+    issues.add(
+      const SignUpIssue(SignUpField.whatsapp, SignUpIssueKind.invalid),
+    );
+  }
+
+  if (!includeAccount) {
+    // The account exists already: only the student's own details follow.
+  } else if (data.email.trim().isEmpty) {
     issues.add(const SignUpIssue(SignUpField.email, SignUpIssueKind.required));
   } else if (!isValidEmail(data.email)) {
     issues.add(const SignUpIssue(SignUpField.email, SignUpIssueKind.invalid));
   }
 
-  if (data.password.isEmpty) {
+  if (!includeAccount) {
+    // As above.
+  } else if (data.password.isEmpty) {
     issues.add(
       const SignUpIssue(SignUpField.password, SignUpIssueKind.required),
     );

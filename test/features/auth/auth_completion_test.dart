@@ -28,6 +28,7 @@ SignUpData _data({String email = 'mariam@example.com'}) => SignUpData(
   secondName: 'Adel',
   lastName: 'Hassan',
   dateOfBirth: CalendarDate(2010, 5, 3),
+  whatsappNumber: '010 1234 5678',
   email: email,
   password: 'secret123',
   study: const StudentPreferences(
@@ -67,8 +68,9 @@ Future<void> _signUpThroughTheForm(
   await tester.enterText(fields.at(0), 'Mariam');
   await tester.enterText(fields.at(1), 'Adel');
   await tester.enterText(fields.at(2), 'Hassan');
-  await tester.enterText(fields.at(3), email);
-  await tester.enterText(fields.at(4), 'secret123');
+  await tester.enterText(fields.at(3), '010 1234 5678');
+  await tester.enterText(fields.at(4), email);
+  await tester.enterText(fields.at(5), 'secret123');
   await tester.pumpAndSettle();
   await _scrollTo(tester, find.text('Date of birth').first);
   await tester.tap(find.text('Date of birth').first);

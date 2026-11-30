@@ -74,6 +74,19 @@ final class NeedsEmailConfirmation extends AuthOutcome {
   List<Object?> get props => [email];
 }
 
+/// The email and password are right, but the account has no student profile
+/// yet (an account made for a dashboard, or a profile under review). The
+/// session is kept so the person can complete a student profile; nothing
+/// student-only opens before that (pre-launch refinement, Part 3).
+final class NeedsStudentProfile extends AuthOutcome {
+  const NeedsStudentProfile(this.email);
+
+  final String email;
+
+  @override
+  List<Object?> get props => [email];
+}
+
 /// The request was refused for [reason].
 final class AuthRefused extends AuthOutcome {
   const AuthRefused(this.reason);
@@ -107,6 +120,13 @@ abstract interface class AuthRepository {
   });
 
   Future<Result<bool>> signOut();
+
+  /// Completes the student profile of the account that signed in with
+  /// [NeedsStudentProfile]: the names, date of birth, WhatsApp number and
+  /// study details of [data] (its email and password are ignored). Gives
+  /// [SignedIn] when done. The server checks everything again and never gives
+  /// a role through this.
+  Future<Result<AuthOutcome>> completeStudentProfile(SignUpData data);
 
   /// Sends a reset link to [email] (always reports success: it must not reveal
   /// whether an account exists).

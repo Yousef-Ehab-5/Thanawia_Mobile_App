@@ -27,8 +27,15 @@ import 'package:thanawia/features/auth/presentation/auth_notifiers.dart';
 /// study details (area, education system, grade and branch). The branch is asked
 /// only when the system and grade have branches, with the choices of that system
 /// and grade. The account and the student's profile are created together.
+///
+/// With [completeProfile] it is "Complete your student profile": the same
+/// student details without email and password, for an account that signed in
+/// without a student profile (for example a center owner who is also a
+/// student). Leaving it signs that account out again.
 class SignUpScreen extends ConsumerStatefulWidget {
-  const SignUpScreen({super.key});
+  const SignUpScreen({this.completeProfile = false, super.key});
+
+  final bool completeProfile;
 
   @override
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
@@ -38,6 +45,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _first = TextEditingController();
   final _second = TextEditingController();
   final _last = TextEditingController();
+  final _whatsapp = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
 
@@ -46,6 +54,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     _first.dispose();
     _second.dispose();
     _last.dispose();
+    _whatsapp.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -58,17 +67,27 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           firstName: _first.text,
           secondName: _second.text,
           lastName: _last.text,
+          whatsappNumber: _whatsapp.text,
           email: _email.text,
           password: _password.text,
         );
   }
 
   void _back() {
+    if (widget.completeProfile) {
+      unawaited(_leave());
+      return;
+    }
     if (context.canPop()) {
       context.pop();
     } else {
       context.go(RoutePaths.signInPath);
     }
+  }
+
+  Future<void> _leave() async {
+    await ref.read(signUpProvider.notifier).leave();
+    if (mounted) context.go(RoutePaths.signInPath);
   }
 
   Future<void> _pickDate() async {
@@ -212,16 +231,26 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       );
     }
 
+    final completing = widget.completeProfile;
     return AppPage(
-      title: 'Create account',
+      title: completing ? 'Student profile' : 'Create account',
       onBack: _back,
       children: [
-        const AppHeading(
-          'Create your account',
-          subtitle:
-              'It takes a minute. You can change your study details '
-              'later in Profile.',
-        ),
+        if (completing)
+          const AppHeading(
+            'Complete your student profile',
+            subtitle:
+                'Your account has no student profile yet (for example, it '
+                'was made for a dashboard). Add your student details to use '
+                'Thanawia as a student. Your other roles do not change.',
+          )
+        else
+          const AppHeading(
+            'Create your account',
+            subtitle:
+                'It takes a minute. You can change your study details '
+                'later in Profile.',
+          ),
         const SizedBox(height: AppSpacing.s16),
         _section(context, 'About you'),
         AppTextField(
@@ -262,39 +291,61 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           error: issues[SignUpField.dateOfBirth],
           onTap: () => unawaited(_pickDate()),
         ),
-        _section(context, 'Your account'),
-        AppTextField(
-          label: 'Email',
-          controller: _email,
-          icon: Icons.mail_outline,
-          keyboardType: TextInputType.emailAddress,
-          errorText: issues[SignUpField.email],
-          autofillHints: const [AutofillHints.email],
-          textInputAction: TextInputAction.next,
-          onChanged: (_) => _typed(),
-        ),
         const SizedBox(height: AppSpacing.s12),
         AppTextField(
-          label: 'Password',
-          controller: _password,
-          icon: Icons.lock_outline,
-          obscurable: true,
-          showPasswordLabel: 'Show password',
-          hidePasswordLabel: 'Hide password',
-          errorText: issues[SignUpField.password],
-          autofillHints: const [AutofillHints.newPassword],
-          textInputAction: TextInputAction.done,
+          label: 'WhatsApp number',
+          controller: _whatsapp,
+          icon: Icons.phone_outlined,
+          keyboardType: TextInputType.phone,
+          errorText: issues[SignUpField.whatsapp],
+          autofillHints: const [AutofillHints.telephoneNumber],
+          textInputAction: TextInputAction.next,
           onChanged: (_) => _typed(),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4, left: 4),
           child: Text(
-            'At least 8 characters, with a letter and a number.',
+            'A mobile number with WhatsApp, for example 010 1234 5678.',
             style: context.appText.caption.copyWith(
               color: colors.textSecondary,
             ),
           ),
         ),
+        if (!completing) ...[
+          _section(context, 'Your account'),
+          AppTextField(
+            label: 'Email',
+            controller: _email,
+            icon: Icons.mail_outline,
+            keyboardType: TextInputType.emailAddress,
+            errorText: issues[SignUpField.email],
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => _typed(),
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          AppTextField(
+            label: 'Password',
+            controller: _password,
+            icon: Icons.lock_outline,
+            obscurable: true,
+            showPasswordLabel: 'Show password',
+            hidePasswordLabel: 'Hide password',
+            errorText: issues[SignUpField.password],
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.done,
+            onChanged: (_) => _typed(),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4),
+            child: Text(
+              'At least 8 characters, with a letter and a number.',
+              style: context.appText.caption.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+        ],
         _section(context, 'Your studies'),
         selector(
           label: 'Area',
@@ -382,15 +433,18 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         ],
         const SizedBox(height: AppSpacing.s16),
         AppPrimaryButton(
-          label: 'Create account',
+          label: completing ? 'Save student profile' : 'Create account',
           expand: true,
           loading: state.submitting,
-          onPressed: () => unawaited(notifier.submit()),
+          onPressed: () =>
+              unawaited(notifier.submit(completeProfile: completing)),
         ),
         const SizedBox(height: AppSpacing.s8),
         Align(
           child: AppTextLink(
-            label: 'I already have an account',
+            label: completing
+                ? 'Not a student? Sign out'
+                : 'I already have an account',
             onPressed: _back,
           ),
         ),

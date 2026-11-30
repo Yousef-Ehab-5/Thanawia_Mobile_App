@@ -44,6 +44,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // An account without a student profile (made for a dashboard) is offered
+    // "Complete your student profile" instead of being turned away.
+    ref.listen(signInProvider, (previous, next) {
+      if (next.needsStudentProfile &&
+          !(previous?.needsStudentProfile ?? false)) {
+        context.go(RoutePaths.completeProfilePath);
+      }
+    });
     final state = ref.watch(signInProvider);
     final text = context.appText;
     final colors = context.appColors;

@@ -84,7 +84,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     if (ref.read(authRequiredProvider)) {
       final atAuth =
           location.path == RoutePaths.signInPath ||
-          location.path == RoutePaths.signUpPath;
+          location.path == RoutePaths.signUpPath ||
+          location.path == RoutePaths.completeProfilePath;
       final signedIn = ref.read(signedInAccountProvider) != null;
       if (!signedIn) return atAuth ? null : RoutePaths.signInPath;
       if (atAuth) return RoutePaths.homePath;
@@ -275,6 +276,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: RoutePaths.signUpPath,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const SignUpScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.completeProfilePath,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SignUpScreen(completeProfile: true),
       ),
       GoRoute(
         path: RoutePaths.resetPasswordPath,

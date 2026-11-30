@@ -106,6 +106,10 @@ abstract final class RoutePaths {
   static const String registrationsPath = '/registrations';
   static const String signInPath = '/sign-in';
   static const String signUpPath = '/sign-up';
+
+  /// "Complete your student profile", for an account that signed in without
+  /// one (an account made for a dashboard).
+  static const String completeProfilePath = '/complete-profile';
   static const String resetPasswordPath = '/reset-password';
   static const String deleteAccountPath = '/delete-account';
 

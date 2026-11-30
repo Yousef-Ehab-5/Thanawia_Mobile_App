@@ -27,6 +27,7 @@ final class DemoAuthRepository implements AuthRepository {
        _accounts = sharing?._accounts ?? {},
        _passwords = sharing?._passwords ?? {},
        _unconfirmed = sharing?._unconfirmed ?? {},
+       _withoutProfile = sharing?._withoutProfile ?? {},
        _serialBox = sharing?._serialBox ?? [0] {
     if (signedIn != null) {
       _passwords[normalizeEmail(signedIn.email)] = 'password1';
@@ -47,6 +48,19 @@ final class DemoAuthRepository implements AuthRepository {
   /// Whether new accounts must "confirm their email" first (to show that flow).
   bool requireEmailConfirmation = false;
   final Set<String> _unconfirmed;
+
+  /// Accounts with no student profile (made for a dashboard), by email, with
+  /// their passwords. Signing in gives [NeedsStudentProfile].
+  final Map<String, String> _withoutProfile;
+
+  /// The account that signed in without a student profile and may complete
+  /// one now.
+  String? _pendingOnboarding;
+
+  /// Adds an account that has no student profile, like a center owner's
+  /// account made through a dashboard invitation (for tests and the demo).
+  void addAccountWithoutStudentProfile(String email, String password) =>
+      _withoutProfile[normalizeEmail(email)] = password;
 
   final StreamController<AuthLinkEvent> _links =
       StreamController<AuthLinkEvent>.broadcast();
@@ -136,7 +150,7 @@ final class DemoAuthRepository implements AuthRepository {
       return const Ok(AuthRefused(AuthRefusal.invalidData));
     }
     final email = normalizeEmail(data.email);
-    if (_accounts.containsKey(email)) {
+    if (_accounts.containsKey(email) || _withoutProfile.containsKey(email)) {
       // Like the real server: with "confirm email" on, an existing address gets
       // the same answer as a new one (nothing reveals the account); with it off
       // (development), the clear message.
@@ -169,6 +183,11 @@ final class DemoAuthRepository implements AuthRepository {
     required String password,
   }) async {
     final key = normalizeEmail(email);
+    final bare = _withoutProfile[key];
+    if (bare != null && bare == password) {
+      _pendingOnboarding = key;
+      return Ok(NeedsStudentProfile(key));
+    }
     final account = _accounts[key];
     if (account == null || _passwords[key] != password) {
       return const Ok(AuthRefused(AuthRefusal.invalidCredentials));
@@ -181,7 +200,37 @@ final class DemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<AuthOutcome>> completeStudentProfile(SignUpData data) async {
+    final key = _pendingOnboarding;
+    if (key == null) return const Err(UnexpectedFailure('not signed in'));
+    final issues = validateSignUp(
+      data,
+      catalog: _catalog,
+      today: clock.today(),
+      includeAccount: false,
+    );
+    if (issues.isNotEmpty) {
+      return const Ok(AuthRefused(AuthRefusal.invalidData));
+    }
+    final account = StudentAccount(
+      id: 'demo-account-${++_serialBox[0]}',
+      email: key,
+      firstName: data.firstName.trim(),
+      secondName: data.secondName.trim(),
+      lastName: data.lastName.trim(),
+      dateOfBirth: data.dateOfBirth!,
+      study: data.study,
+    );
+    _passwords[key] = _withoutProfile.remove(key)!;
+    _accounts[key] = account;
+    _pendingOnboarding = null;
+    _set(account);
+    return Ok(SignedIn(account));
+  }
+
+  @override
   Future<Result<bool>> signOut() async {
+    _pendingOnboarding = null;
     _setRecovery(false);
     _set(null);
     return const Ok(true);

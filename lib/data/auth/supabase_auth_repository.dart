@@ -137,9 +137,10 @@ final class SupabaseAuthRepository implements AuthRepository {
     try {
       final fresh = await _loadProfile(user.id, user.email ?? '');
       if (_current?.id == user.id) _set(fresh);
-    } on PostgrestException catch (e) {
-      // PGRST116: no row (the profile is gone with its account).
-      if (e.code == 'PGRST116' && _current?.id == user.id) {
+    } on _NoStudentProfile {
+      // The profile is gone with its account, or is no longer an active
+      // student profile: the app no longer opens as signed in.
+      if (_current?.id == user.id) {
         await _forgetProfile();
         _set(null);
       }
@@ -194,14 +195,18 @@ final class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
-  /// Loads the profile of a student who just got a session. If it cannot be
-  /// read, the session is dropped again, so the app never holds a session it
-  /// cannot show a profile for (the student simply signs in again).
+  /// Loads the profile of a student who just got a session. An account with no
+  /// active student profile keeps its session but is not signed in to the app:
+  /// it is offered "Complete your student profile" ([NeedsStudentProfile]).
+  /// Any other problem drops the session again, so the app never holds a
+  /// session it cannot explain (the student simply signs in again).
   Future<Result<AuthOutcome>> _finish(String id, String email) async {
     try {
       final account = await _loadProfile(id, email);
       _set(account);
       return Ok(SignedIn(account));
+    } on _NoStudentProfile {
+      return Ok(NeedsStudentProfile(email));
     } on Object catch (e) {
       try {
         await _client.auth.signOut();
@@ -244,6 +249,8 @@ final class SupabaseAuthRepository implements AuthRepository {
         study.gradeId == null) {
       return const Ok(AuthRefused(AuthRefusal.invalidData));
     }
+    final whatsapp = normalizePhone(data.whatsappNumber);
+    if (whatsapp == null) return const Ok(AuthRefused(AuthRefusal.invalidData));
     final email = normalizeEmail(data.email);
     final captchaToken = await _captcha.solve(CaptchaAction.signUp);
     if (_captcha.enabled && captchaToken == null) {
@@ -256,7 +263,13 @@ final class SupabaseAuthRepository implements AuthRepository {
         password: data.password,
         emailRedirectTo: authRedirectUrl,
         captchaToken: captchaToken,
+        // Only the person's own details: the server writes the account and
+        // student profiles from them, then clears this metadata. It is never
+        // used to decide what the account may do (roles come only from
+        // invitations).
         data: {
+          'account_kind': 'student',
+          'whatsapp_number': whatsapp,
           'first_name': data.firstName.trim(),
           'second_name': data.secondName.trim(),
           'last_name': data.lastName.trim(),
@@ -310,6 +323,50 @@ final class SupabaseAuthRepository implements AuthRepository {
       return await _finish(user.id, key);
     } on AuthException catch (e) {
       return _fromAuthException(e);
+    } on Object catch (e) {
+      return Err(_infrastructure(e));
+    } finally {
+      _busy--;
+    }
+  }
+
+  @override
+  Future<Result<AuthOutcome>> completeStudentProfile(SignUpData data) async {
+    final user = _client.auth.currentUser;
+    if (user == null) return const Err(UnexpectedFailure('not signed in'));
+    final study = data.study;
+    final system = study.systemChoice;
+    final born = data.dateOfBirth;
+    final whatsapp = normalizePhone(data.whatsappNumber);
+    if (system is! DecidedSystem ||
+        born == null ||
+        whatsapp == null ||
+        study.areaId == null ||
+        study.gradeId == null) {
+      return const Ok(AuthRefused(AuthRefusal.invalidData));
+    }
+    _busy++;
+    try {
+      final answer = await _client.rpc<Map<String, dynamic>>(
+        'complete_student_onboarding',
+        params: {
+          'p_first_name': data.firstName.trim(),
+          'p_second_name': data.secondName.trim(),
+          'p_last_name': data.lastName.trim(),
+          'p_date_of_birth': _dateText(born),
+          'p_whatsapp_number': whatsapp,
+          'p_area_id': study.areaId!.value,
+          'p_system_id': system.id.value,
+          'p_grade_id': study.gradeId!.value,
+          'p_track_id': study.trackId?.value,
+        },
+      );
+      final outcome = answer['outcome'];
+      // "already_student": another phone finished first; just load it.
+      if (outcome != 'student' && answer['reason'] != 'already_student') {
+        return const Ok(AuthRefused(AuthRefusal.invalidData));
+      }
+      return await _finish(user.id, normalizeEmail(user.email ?? ''));
     } on Object catch (e) {
       return Err(_infrastructure(e));
     } finally {
@@ -477,7 +534,12 @@ final class SupabaseAuthRepository implements AuthRepository {
         .from('student_profiles')
         .select()
         .eq('id', id)
-        .single();
+        .maybeSingle();
+    // No profile, or one that is not an active student profile (kept for an
+    // administrator's review, or retired): not a student in the app.
+    if (row == null || (row['status'] ?? 'active') != 'active') {
+      throw const _NoStudentProfile();
+    }
     final account = _accountFromRow(row, id, email);
     await _rememberProfile(id, row);
     return account;
@@ -590,4 +652,9 @@ bool isLinkFailure(Object error) {
         message.contains('error in url');
   }
   return false;
+}
+
+/// The account has no active student profile.
+final class _NoStudentProfile implements Exception {
+  const _NoStudentProfile();
 }

@@ -19,12 +19,14 @@ SignUpData _data({
   CalendarDate? born,
   String email = 'mariam@example.com',
   String password = 'secret123',
+  String whatsapp = '010 1234 5678',
   StudentPreferences? study,
 }) => SignUpData(
   firstName: first,
   secondName: second,
   lastName: last,
   dateOfBirth: born ?? CalendarDate(2010, 5, 3),
+  whatsappNumber: whatsapp,
   email: email,
   password: password,
   study:
@@ -71,6 +73,39 @@ void main() {
     });
   });
 
+  group('WhatsApp number', () {
+    test('is required and must be a mobile number', () {
+      expect(_fields(_data(whatsapp: '')), {SignUpField.whatsapp});
+      expect(_fields(_data(whatsapp: '12345')), {SignUpField.whatsapp});
+      expect(_fields(_data(whatsapp: 'not a phone')), {SignUpField.whatsapp});
+      expect(_fields(_data(whatsapp: '+20 101 234 5678')), isEmpty);
+    });
+
+    test('is stored in the international form, like the server', () {
+      expect(normalizePhone('010 1234 5678'), '+201012345678');
+      expect(normalizePhone('(010) 1234-5678'), '+201012345678');
+      expect(normalizePhone('00201012345678'), '+201012345678');
+      expect(normalizePhone('201012345678'), '+201012345678');
+      expect(normalizePhone('+447700900123'), '+447700900123');
+      expect(normalizePhone('0101234'), isNull);
+      expect(normalizePhone(''), isNull);
+    });
+  });
+
+  test('completing a profile does not ask the email or password again', () {
+    final d = _data(email: '', password: '');
+    expect(_fields(d), {SignUpField.email, SignUpField.password});
+    expect(
+      validateSignUp(
+        d,
+        catalog: bundledStudyCatalog,
+        today: _today,
+        includeAccount: false,
+      ),
+      isEmpty,
+    );
+  });
+
   group('date of birth', () {
     test('is required', () {
       final d = SignUpData(
@@ -78,6 +113,7 @@ void main() {
         secondName: 'Adel',
         lastName: 'Hassan',
         dateOfBirth: null,
+        whatsappNumber: '010 1234 5678',
         email: 'a@b.co',
         password: 'secret123',
         study: _study(thanaweyaAmma, secondary1),

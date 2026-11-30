@@ -65,12 +65,16 @@ final class SignUpData with ValueEquality {
     required this.email,
     required this.password,
     required this.study,
+    this.whatsappNumber = '',
   });
 
   final String firstName;
   final String secondName;
   final String lastName;
   final CalendarDate? dateOfBirth;
+
+  /// The student's WhatsApp number as typed (normalized when sent).
+  final String whatsappNumber;
   final String email;
   final String password;
   final StudentPreferences study;
@@ -81,6 +85,7 @@ final class SignUpData with ValueEquality {
     secondName,
     lastName,
     dateOfBirth,
+    whatsappNumber,
     email,
     password,
     study.areaId,

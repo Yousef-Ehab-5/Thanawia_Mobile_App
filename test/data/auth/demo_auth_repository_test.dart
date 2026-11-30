@@ -24,6 +24,7 @@ SignUpData _signUp({
   secondName: 'Adel',
   lastName: 'Hassan',
   dateOfBirth: CalendarDate(2010, 5, 3),
+  whatsappNumber: '010 1234 5678',
   email: email,
   password: password,
   study:

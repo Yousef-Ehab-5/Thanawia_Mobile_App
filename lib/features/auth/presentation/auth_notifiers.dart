@@ -65,6 +65,10 @@ String signUpIssueText(SignUpIssue issue) => switch ((
     'Choose your date of birth.',
   (SignUpField.dateOfBirth, _) =>
     'The student must be between $minStudentAge and $maxStudentAge years old.',
+  (SignUpField.whatsapp, SignUpIssueKind.required) =>
+    'Enter your WhatsApp number.',
+  (SignUpField.whatsapp, _) =>
+    'Enter a mobile number, for example 010 1234 5678.',
   (SignUpField.email, SignUpIssueKind.required) => 'Enter your email address.',
   (SignUpField.email, _) => 'Enter a valid email address.',
   (SignUpField.password, SignUpIssueKind.required) => 'Choose a password.',
@@ -82,9 +86,18 @@ String signUpIssueText(SignUpIssue issue) => switch ((
 
 /// The sign-in screen's state.
 final class SignInState {
-  const SignInState({this.submitting = false, this.message, this.info});
+  const SignInState({
+    this.submitting = false,
+    this.message,
+    this.info,
+    this.needsStudentProfile = false,
+  });
 
   final bool submitting;
+
+  /// The account signed in but has no student profile yet: the screen opens
+  /// "Complete your student profile".
+  final bool needsStudentProfile;
 
   /// An error to show above the button.
   final String? message;
@@ -118,6 +131,8 @@ class SignInNotifier extends Notifier<SignInState> {
         state = SignInState(message: _failureText(failure));
       case Ok(value: AuthRefused(:final reason)):
         state = SignInState(message: _refusalText(reason));
+      case Ok(value: NeedsStudentProfile()):
+        state = const SignInState(needsStudentProfile: true);
       case Ok():
         // Signed in: the router leads on to Home.
         state = const SignInState();
@@ -159,6 +174,7 @@ final class SignUpState {
     this.secondName = '',
     this.lastName = '',
     this.dateOfBirth,
+    this.whatsappNumber = '',
     this.email = '',
     this.password = '',
     this.study = const StudentPreferences(),
@@ -175,6 +191,7 @@ final class SignUpState {
   final String secondName;
   final String lastName;
   final CalendarDate? dateOfBirth;
+  final String whatsappNumber;
   final String email;
   final String password;
   final StudentPreferences study;
@@ -203,6 +220,7 @@ final class SignUpState {
     String? secondName,
     String? lastName,
     CalendarDate? dateOfBirth,
+    String? whatsappNumber,
     String? email,
     String? password,
     StudentPreferences? study,
@@ -219,6 +237,7 @@ final class SignUpState {
     secondName: secondName ?? this.secondName,
     lastName: lastName ?? this.lastName,
     dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+    whatsappNumber: whatsappNumber ?? this.whatsappNumber,
     email: email ?? this.email,
     password: password ?? this.password,
     study: study ?? this.study,
@@ -300,6 +319,7 @@ class SignUpNotifier extends Notifier<SignUpState> {
     String? firstName,
     String? secondName,
     String? lastName,
+    String? whatsappNumber,
     String? email,
     String? password,
   }) {
@@ -307,6 +327,7 @@ class SignUpNotifier extends Notifier<SignUpState> {
       firstName: firstName,
       secondName: secondName,
       lastName: lastName,
+      whatsappNumber: whatsappNumber,
       email: email,
       password: password,
       clearMessage: true,
@@ -369,13 +390,23 @@ class SignUpNotifier extends Notifier<SignUpState> {
     }
   }
 
-  Future<void> submit() async {
+  /// Leaves "Complete your student profile" without completing it: the
+  /// account's session ends, so nothing stays signed in half-way.
+  Future<void> leave() async {
+    await ref.read(authRepositoryProvider).signOut();
+  }
+
+  /// Sends the form: creates the account and the student profile, or, with
+  /// [completeProfile], adds the student profile to the account that signed
+  /// in without one (its email and password are not asked again).
+  Future<void> submit({bool completeProfile = false}) async {
     if (state.submitting) return;
     final data = SignUpData(
       firstName: state.firstName,
       secondName: state.secondName,
       lastName: state.lastName,
       dateOfBirth: state.dateOfBirth,
+      whatsappNumber: state.whatsappNumber,
       email: state.email,
       password: state.password,
       study: state.study,
@@ -384,6 +415,7 @@ class SignUpNotifier extends Notifier<SignUpState> {
       data,
       catalog: _catalog,
       today: ref.read(clockProvider).today(),
+      includeAccount: !completeProfile,
     );
     if (issues.isNotEmpty) {
       state = state.copyWith(
@@ -397,7 +429,10 @@ class SignUpNotifier extends Notifier<SignUpState> {
       issues: const {},
       clearMessage: true,
     );
-    final result = await ref.read(authRepositoryProvider).signUp(data);
+    final repository = ref.read(authRepositoryProvider);
+    final result = completeProfile
+        ? await repository.completeStudentProfile(data)
+        : await repository.signUp(data);
     if (!ref.mounted) return;
     switch (result) {
       case Err(:final failure):
