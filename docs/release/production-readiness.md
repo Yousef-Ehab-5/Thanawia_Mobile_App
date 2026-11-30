@@ -16,19 +16,22 @@ cannot happen without it).
 3. Privacy notice, terms, and a legal decision on minors and guardian consent (11, 12).
 4. The maintenance jobs scheduled on the production project (done and verified on development, section 2 below).
 5. Real-device testing on Android and a first iOS build (16, 17).
-6. Written center agreements before any real booking (hard rule 10, D1).
+6. Written center agreements before any real booking (hard rule 10, D1): recorded by a platform owner in the Admin Dashboard (migration 29); real bookings also need the platform switch, which stays off until you decide commercial launch.
+7. Migration 29 applied (development first, checklist P1), and a reviewed import of the real catalog from validated CSV files (`docs/decisions/prelaunch-accounts-and-catalog.md`, section 7).
 
 ## 1. Environments
 
 | # | Item | Status | What is needed |
 |---|---|---|---|
-| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 27 in order with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
+| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 29 in order with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
 | 2 | Configuration per environment | Done in code | Apps read only the publishable key from the git-ignored `env/*.json`; a production file is made by you. Release builds refuse demo data. |
 
 ## 2. Database state to review before production
 
 | Item | Status | Notes |
 |---|---|---|
+| Migration 28 (accounts separated from student profiles) | Done on development (30 Nov 2026, checklist P) | 15 old student profiles of role holders kept as "review" for your decision. |
+| Migration 29 (catalog onboarding, agreements, booking gate) | **Pending on development** (the connector declined it; checklist P1) | Then on production with the others. The platform switch `real_bookings_enabled` is created off and has no function to change it. |
 | Migrations 1 to 27 | Done on development | Each compared kind by kind with the files; migration 24 applied by you and verified (identical to 1 to 25 in file order); 27 applied with your approval (identical to 1 to 27). |
 | **Scheduled jobs** | **Active on development (30 Nov 2026); blocker for production** | Supabase Cron on development: hold expiry every 5 minutes, signal cleanup daily at 01:30 UTC; scheduled runs verified (checklist O). Operating procedure: `docs/operations/maintenance-jobs.md`. For production: run `supabase/schedules/maintenance_cron.sql` there after migration 27. Runs are recorded and visible through `admin_maintenance_status()`; nothing alerts yet (item 15). |
 
@@ -40,7 +43,7 @@ cannot happen without it).
 | 4 | MFA recovery (lost authenticator) | Procedure written | No bypass exists. Each administrator enrolls a backup factor; if all are lost: a platform owner revokes the grant, identity is checked out of band, the Supabase project owner removes the factors in the Supabase dashboard, the person enrolls again (security review, finding 41). Decide whether center owners must use two-step verification too (recommended). |
 | 5 | Email domain and SMTP | **Blocker, pending** | A Thanawia-owned domain (you buy it), then a transactional provider (Resend was chosen, A1 to A9): DNS records, a sending-only key, SMTP settings in Supabase, sender address. |
 | 6 | Email confirmation | **Blocker, pending** | Off on development only. Turn on *Confirm email* with the production deep links (A1) once SMTP works; test sign-up end to end. |
-| 7 | Invitation emails | Pending | Codes are shown once in the dashboards and passed by hand in development. Production: send them to the invited address (Edge Function or Auth mailer). Acceptance rules unchanged. |
+| 7 | Invitation emails | Pending | Codes are shown once in the dashboards and passed by hand in development. Production: send them to the invited address (Edge Function or Auth mailer). Acceptance rules unchanged. "Activate your account" in production: create the account, confirm the email, sign in, enter the code (needs 5 and 6). |
 | 8 | Password recovery | Partly | Built in the student app and dashboards; needs SMTP (5) and redirect URLs (10). |
 | 9 | Leaked-password protection, session lifetime | Pending, your decision | Leaked-password protection needs a paid Supabase plan. Access-token lifetime (default one hour): shorter limits the window of a stolen token; a suspended account's old token already reads and changes nothing (migration 24, verified with real sessions). |
 | 10 | Redirect URLs | Pending | Add the production app links (verified Android App Links, iOS Universal Links) and the deployed dashboards' HTTPS addresses to the Auth allow-list. |
@@ -49,7 +52,7 @@ cannot happen without it).
 
 | # | Item | Status | What is needed |
 |---|---|---|---|
-| 11 | Privacy notice and terms | **Blocker, pending** | Written by you or your counsel. Must name what each party sees: centers see their applicants' forms; teachers see confirmed students' names; administrators see names, studies and statuses (audited); the history of each booking and registration is kept. Support email and policy URL are yours to provide. |
+| 11 | Privacy notice and terms | **Blocker, pending** | Written by you or your counsel. Must name the student's WhatsApp number and every account's name and mobile (new, 30 Nov 2026), and what each party sees: centers see their applicants' forms; teachers see confirmed students' names; administrators see names, studies and statuses (audited); the history of each booking and registration is kept. Support email and policy URL are yours to provide. |
 | 12 | Minors and guardian consent | **Blocker, legal decision** | Students are under 18. Minimum age, guardian consent and its record are legal decisions (A5, A6). The registration form already asks for a guardian's name and mobile. |
 | 13 | Deletion and retention | Partly | Account deletion deletes the student's profile, registrations, bookings, history and signals (tested). Decide retention for audit entries, ended registrations and bookings, and signals (14 days in code). |
 | 14 | Backups | Pending | Choose the plan's backup level (point-in-time recovery is plan-dependent) and test one restore into a scratch project. |

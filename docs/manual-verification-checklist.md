@@ -389,6 +389,41 @@ authenticator), `admin2` left revoked by the Phase 6 revocation test.
 | O1 | Look at the cleanup's first scheduled run after 01:30 UTC: `select * from public.maintenance_runs order by started_at desc limit 5;` | a `prune_signals` row with outcome `done` | pending (time) |
 | O2 | Decide alerts for overdue or failed jobs (production monitoring) | someone is told when a job stops | pending (Phase 8) |
 
+## P. Pre-launch refinement: accounts and catalog onboarding (30 Nov 2026)
+
+Record: `docs/decisions/prelaunch-accounts-and-catalog.md`.
+
+**Done by Claude on the DEVELOPMENT project (30 Nov 2026):**
+
+* **Migration 28 applied and recorded** (`20261130000028`, checksum md5
+  `37df3d97…`). Before and after: 18 accounts, 18 student profiles (now 3
+  active, 15 review, none deleted), 18 account profiles created, 1 active
+  platform owner (unchanged), 4 MFA factors (unchanged).
+* Hosted SQL tests, rolled back and checked for leftovers:
+  `account_architecture_test.sql` steps 1 to 10 passed (step 11 deletes a test
+  user and was left out); `invitation_activation_test.sql` passed.
+* Real sessions with fictional `uat8.*@example.com` accounts: **21/21 passed**
+  (student sign-up with WhatsApp; refused without it; bare account; metadata
+  claiming a role ignored; staff activation; wrong-email, used and revoked
+  codes refused; a student accepting a staff role; a staff account becoming a
+  student; existing accounts working; a review profile cannot book).
+* Through the real UIs against hosted: Center Dashboard activation (staff
+  only, no student profile); the owner's business details and branch map
+  position screens; Admin Dashboard activation form; the student app's
+  WhatsApp field and "Complete your student profile" on the emulator.
+  Screenshots: `D:/Thanawia_review/prelaunch/`.
+
+**Not done: the connector declined migration 29.** Nothing was retried or
+split to get around that.
+
+| # | Action (owner) | Expected | Result |
+|---|---|---|---|
+| P1 | In the Supabase SQL editor of the **development** project, run the whole file `supabase/migrations/20261130000029_catalog_onboarding_and_agreements.sql` | "Success. No rows returned" | pending |
+| P2 | Tell Claude it is applied | Claude compares the hosted schema with the file, records version `20261130000029`, runs `catalog_agreements_test.sql` rolled back, and checks the real-booking gate with real sessions | pending |
+| P3 | Decide how the administrator steps are tested: you invite a development administrator again from your Admin Dashboard (Permissions, Invite an administrator, a `@example.com` address Claude creates), or you run them yourself | center-owner, teacher and administrator activation tested with real sessions; agreement recording on a real or test center | pending (your choice: you revoked `thanawia.dev.admin1` and `admin7` on 30 Nov 2026, and Claude does not recreate administrators) |
+| P4 | Admin Dashboard, Approvals, "Student profiles to review": decide the 15 profiles (including your development accounts) | each kept as a student or as not a student, with a reason; nothing deleted | pending |
+| P5 | Record a real center's written agreement only when you hold it signed by both sides (Centers, the center, Written agreement) | the center shows "In effect"; bookings still closed while the platform switch is off | pending (no real agreement exists) |
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - **Admin Dashboard before real use:** the first production platform owner made by a reviewed one-time operation after checking the person's identity, with two-step verification set up at once; a written recovery procedure for a lost authenticator (today only the Supabase console can remove a factor; no dashboard function resets it); deliver invitation codes by email (same provider as below); decide the JWT expiry (a suspended account keeps reading its own rows until its token expires, up to one hour); turn on leaked-password protection (security advisor; plan-dependent, your decision); deploy the dashboard only behind HTTPS and add its address to the Auth redirect allow-list; limit the number of administrators and name their access in the privacy notice.

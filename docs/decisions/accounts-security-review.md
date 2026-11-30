@@ -93,6 +93,16 @@ real-session checks and the Phase 7 real-session checks (checklist N).
 | 46 | Advisors after migration 26 (29 Nov 2026) | Review | Security: 2 anonymous SECURITY DEFINER functions (seat counts, by design, finding 35); 97 caller-checked functions (finding 36; the 7 new ones are the caller-only helpers of migrations 24 and 25 and `accept_invitation`); 5 tables without policies by design (finding 37, now with `invitation_attempts`); leaked-password protection (finding 44, plan-dependent). Performance: 33 unindexed foreign keys (INFO: lookup and authorship columns; they matter only when a referenced row is deleted, for example an account, and are acceptable at development volume; revisit with real volume); 7 unused indexes (INFO: development traffic is tiny; `registrations_student_idx` and the history and signal indexes were added for measured queries, Phase 7F); 8 tables with several permissive policies (WARN: by design, own rows, members and public; since migration 25 each is decided once per query) |
 | 47 | Maintenance jobs were documented but not built | Reliability | **Built (migration 27); applied and scheduled on the development project only, with the owner's approval (30 Nov 2026); verified there (checklist O); not callable by any signed-in account or visitor:** batched hold expiry that skips rows a decision has locked, batched cleanup of signals older than 14 days (nothing else is deleted), one run at a time, every run recorded, failures recorded and rolled back, administrator status view. The pg_cron schedule is a separate script for the owner (`supabase/schedules/maintenance_cron.sql`) |
 
+### Pre-launch refinement (30 Nov 2026, migrations 28 and 29)
+
+Findings 48 to 55 (every new account became a student; profile data from
+editable metadata; student-only writes without a student profile; no record of
+written agreements; real and demo mixing; duplicate teachers; public business
+details; development activation without email confirmation) are recorded with
+their status in `docs/decisions/prelaunch-accounts-and-catalog.md`, section 9.
+Migration 28 is applied and verified on hosted; migration 29 is pending there
+(the connector declined it; checklist P).
+
 ## Before real users (checklist)
 
 1. ~~Run `…000003`~~ (applied 25 Nov 2026). Still to run and report: both SQL test files, the hosted state check, and the metadata of an older account (T1 to T4).
