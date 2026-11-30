@@ -12,6 +12,7 @@ import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart'
     show ClassCatalog, ClassClassification;
 import 'package:thanawia_dashboard_kit/image_picking.dart';
@@ -45,6 +46,10 @@ final class FakeAccounts implements AdminAccountRepository {
 
   /// A code that makes the account an administrator.
   String? joinable;
+
+  @override
+  Future<ActivationResult> activate(ActivationForm form) async =>
+      const ActivationResult.refused('Not used in this test.');
 
   @override
   String? get accountId => id;

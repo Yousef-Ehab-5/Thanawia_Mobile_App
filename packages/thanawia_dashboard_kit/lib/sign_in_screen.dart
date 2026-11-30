@@ -21,6 +21,7 @@ class DashboardSignInScreen extends StatefulWidget {
     required this.intro,
     required this.onSignIn,
     this.onRequestReset,
+    this.activationPage,
     super.key,
   });
 
@@ -30,6 +31,9 @@ class DashboardSignInScreen extends StatefulWidget {
 
   /// Sends a reset link to the email; `false` when it could not be sent.
   final Future<bool> Function(String email)? onRequestReset;
+
+  /// The "Activate your account" page for invited people (null: not offered).
+  final Widget Function()? activationPage;
 
   @override
   State<DashboardSignInScreen> createState() => _DashboardSignInScreenState();
@@ -158,6 +162,29 @@ class _DashboardSignInScreenState extends State<DashboardSignInScreen> {
                   loading: _busy,
                   onPressed: () => unawaited(_signIn()),
                 ),
+                if (widget.activationPage != null) ...[
+                  const SizedBox(height: AppSpacing.s16),
+                  AppSecondaryButton(
+                    label: 'Activate your account',
+                    expand: true,
+                    onPressed: _busy
+                        ? null
+                        : () => unawaited(
+                            Navigator.of(context).push(
+                              MaterialPageRoute<String>(
+                                builder: (_) => widget.activationPage!(),
+                              ),
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    'Invited by Thanawia or your center? Create your account '
+                    'with your invitation code.',
+                    textAlign: TextAlign.center,
+                    style: context.appText.caption,
+                  ),
+                ],
                 if (widget.onRequestReset != null) ...[
                   const SizedBox(height: AppSpacing.s8),
                   Center(

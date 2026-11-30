@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
@@ -30,6 +31,10 @@ final class FakeAccounts implements TeacherAccountRepository {
   final recoveries = StreamController<void>.broadcast();
   final resets = <String>[];
   final newPasswords = <String>[];
+
+  @override
+  Future<ActivationResult> activate(ActivationForm form) async =>
+      const ActivationResult.refused('Not used in this test.');
 
   @override
   String? get accountId => id;

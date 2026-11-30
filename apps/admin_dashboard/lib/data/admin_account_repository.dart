@@ -8,6 +8,7 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show SignInOutcome, tooManyCodeAttemptsMessage;
@@ -48,6 +49,10 @@ abstract interface class AdminAccountRepository {
   /// Accepts an administrator invitation sent to this account's own,
   /// confirmed email (migration 16). The account joins as staff.
   Future<ActionResult> acceptInvitation(String code);
+
+  /// "Activate your account" for an invited administrator. Two-step
+  /// verification is still set up before any administrator data opens.
+  Future<ActivationResult> activate(ActivationForm form);
 }
 
 final class SupabaseAdminAccountRepository implements AdminAccountRepository {
@@ -240,6 +245,26 @@ final class SupabaseAdminAccountRepository implements AdminAccountRepository {
       return _offlineOr(e, 'We couldn\'t check the code. Try again.');
     }
   }
+
+  @override
+  Future<ActivationResult> activate(ActivationForm form) =>
+      activateWithInvitation(
+        _client,
+        form,
+        kind: 'admin',
+        redeem: (code) async {
+          final r = await acceptInvitation(code);
+          return r.ok
+              ? ActivationResult.done(
+                  '${r.message} Next, set up two-step verification with an '
+                  'authenticator app.',
+                )
+              : ActivationResult.refused(
+                  'Your account is ready, but the invitation code could not be '
+                  'used. ${r.message}',
+                );
+        },
+      );
 
   @override
   Future<ActionResult> acceptInvitation(String code) async {

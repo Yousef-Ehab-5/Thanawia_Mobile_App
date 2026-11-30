@@ -16,6 +16,7 @@ import 'package:thanawia_center_dashboard/data/center_management_repository.dart
 import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 
 // NO SERVER: the Teachers, Staff and Center profile pages over in-memory
 // fakes. The server rules (owner only, no escalation, own photo folder) are
@@ -25,6 +26,10 @@ final class _Accounts implements DashboardAccountRepository {
   _Accounts(this.role);
 
   final String role;
+
+  @override
+  Future<ActivationResult> activate(ActivationForm form) async =>
+      const ActivationResult.refused('Not used in this test.');
 
   @override
   String? get accountId => 'member-1';

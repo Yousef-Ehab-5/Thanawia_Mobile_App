@@ -26,6 +26,7 @@ import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 import 'package:thanawia_center_dashboard/ui/history_button.dart';
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
 // NO SERVER: the dashboard over the student app's in-memory demo world, which
@@ -48,6 +49,10 @@ final class _Accounts implements DashboardAccountRepository {
   final String joinAs;
   final joinCodes = <String>[];
   final _changes = StreamController<String?>.broadcast();
+
+  @override
+  Future<ActivationResult> activate(ActivationForm form) async =>
+      const ActivationResult.refused('Not used in this test.');
 
   @override
   String? get accountId => id;

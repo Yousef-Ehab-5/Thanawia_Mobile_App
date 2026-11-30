@@ -9,6 +9,7 @@ import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
@@ -51,6 +52,14 @@ class AuthGate extends ConsumerWidget {
             'and students at every center.',
         onSignIn: accounts.signIn,
         onRequestReset: accounts.requestPasswordReset,
+        activationPage: () => DashboardActivationScreen(
+          dashboardName: 'Teacher Dashboard',
+          intro:
+              'For teachers invited by Thanawia. Your account is linked to the '
+              'teacher profile Thanawia prepared for you. Use the email the '
+              'invitation was sent to.',
+          onActivate: accounts.activate,
+        ),
       ),
       AsyncData() => const _TeacherGate(),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),

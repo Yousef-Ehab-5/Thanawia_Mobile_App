@@ -17,6 +17,9 @@ dependencies:
   # The student app's package: design system, core types and formatters.
   thanawia:
     path: ../..
+  # Account activation (account_activation.dart): the same version the
+  # student app and the three dashboards pin.
+  supabase_flutter: 2.18.3
   # Browser APIs for the photo file dialog (browser_image_picker.dart).
   web: 1.1.1
 

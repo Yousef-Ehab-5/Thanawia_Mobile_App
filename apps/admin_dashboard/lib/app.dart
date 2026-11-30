@@ -14,6 +14,7 @@ import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/settings/password_form.dart';
 import 'package:thanawia_admin_dashboard/features/shell/admin_shell.dart';
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
@@ -51,6 +52,15 @@ class AuthGate extends ConsumerWidget {
             'authenticator app.',
         onSignIn: accounts.signIn,
         onRequestReset: accounts.requestPasswordReset,
+        activationPage: () => DashboardActivationScreen(
+          dashboardName: 'Admin Dashboard',
+          askPhone: false,
+          intro:
+              'Only with an administrator invitation from a Thanawia platform '
+              'owner. After activating, you set up two-step verification '
+              'before anything opens.',
+          onActivate: accounts.activate,
+        ),
       ),
       AsyncData() => const _AccessGate(),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),

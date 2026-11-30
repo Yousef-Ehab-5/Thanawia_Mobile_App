@@ -6,6 +6,7 @@ import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show SignInOutcome, tooManyCodeAttemptsMessage;
@@ -41,6 +42,9 @@ abstract interface class TeacherAccountRepository {
   /// Accepts a teacher invitation from Thanawia sent to this account's own,
   /// confirmed email (migration 16). Links the account to that teacher.
   Future<ActionResult> acceptInvitation(String code);
+
+  /// "Activate your account" for an invited teacher (see the Center Dashboard).
+  Future<ActivationResult> activate(ActivationForm form);
 }
 
 /// Where a code for another role gave access, or `null` for a teacher code.
@@ -185,6 +189,23 @@ final class SupabaseTeacherAccountRepository
       return Err(catalogFailure(e));
     }
   }
+
+  @override
+  Future<ActivationResult> activate(ActivationForm form) =>
+      activateWithInvitation(
+        _client,
+        form,
+        kind: 'teacher',
+        redeem: (code) async {
+          final r = await acceptInvitation(code);
+          return r.ok
+              ? ActivationResult.done(r.message)
+              : ActivationResult.refused(
+                  'Your account is ready, but the invitation code could not be '
+                  'used. ${r.message}',
+                );
+        },
+      );
 
   @override
   Future<ActionResult> acceptInvitation(String code) async {

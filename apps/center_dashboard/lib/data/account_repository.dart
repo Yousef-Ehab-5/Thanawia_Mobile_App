@@ -5,6 +5,7 @@ import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show SignInOutcome, tooManyCodeAttemptsMessage;
@@ -81,6 +82,10 @@ abstract interface class DashboardAccountRepository {
 
   /// Accepts a staff invitation sent to this account's own, confirmed email.
   Future<JoinOutcome> acceptInvitation(String code);
+
+  /// "Activate your account": creates the invited person's account (or opens
+  /// their existing one) without school details, then redeems the code.
+  Future<ActivationResult> activate(ActivationForm form);
 }
 
 final class SupabaseDashboardAccountRepository
@@ -157,6 +162,30 @@ final class SupabaseDashboardAccountRepository
       return Err(catalogFailure(e));
     }
   }
+
+  @override
+  Future<ActivationResult> activate(
+    ActivationForm form,
+  ) => activateWithInvitation(
+    _client,
+    form,
+    kind: 'center',
+    redeem: (code) async {
+      final joined = await acceptInvitation(code);
+      if (!joined.ok) {
+        return ActivationResult.refused(
+          'Your account is ready, but the invitation code could not be used. '
+          '${joined.message}',
+        );
+      }
+      return ActivationResult.done(
+        joined.alreadyMember
+            ? 'You already belong to ${joined.centerName}.'
+            : 'Welcome. You are now ${joined.role == 'center_owner' ? 'an owner' : 'a staff member'} '
+                  'of ${joined.centerName}.',
+      );
+    },
+  );
 
   @override
   Future<JoinOutcome> acceptInvitation(String code) async {

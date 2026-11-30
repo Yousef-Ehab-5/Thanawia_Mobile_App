@@ -16,6 +16,7 @@ import 'package:thanawia_center_dashboard/data/center_management_repository.dart
 import 'package:thanawia_center_dashboard/features/console/console_notifier.dart';
 import 'package:thanawia_center_dashboard/features/registrations/registration_policy.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
+import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
 import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
@@ -25,6 +26,10 @@ import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 // server rules themselves are tested in supabase/tests/center_management_test.sql.
 
 final class _Accounts implements DashboardAccountRepository {
+  @override
+  Future<ActivationResult> activate(ActivationForm form) async =>
+      const ActivationResult.refused('Not used in this test.');
+
   @override
   String? get accountId => 'owner-1';
 
