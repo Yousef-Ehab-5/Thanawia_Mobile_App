@@ -50,6 +50,14 @@ begin
   values ('sl-g', 'sl-t', 'sl-c-1', 'physics', 'published', current_date);
   insert into public.offering_grades values ('sl-g', 'secondary-3');
   insert into public.role_grants (account_id, role, center_id) values (ids[3], 'center_owner', 'sl-c');
+  -- Real test centers take bookings only when the center is verified, has an
+  -- agreement in effect and the platform gate is open (migration 29). This
+  -- rolled-back test opens them for its own real centers only.
+  update public.platform_flags set real_bookings_enabled = true;
+  update public.centers set verification_status = 'verified' where id like 'sl-%' and not is_demo;
+  insert into public.center_agreements (center_id, reference, signed_on, effective_from, recorded_by)
+  select c.id, 'TEST-' || c.id, current_date - 30, current_date - 30, gen_random_uuid()
+    from public.centers c where c.id like 'sl-%' and not c.is_demo;
   insert into public.group_booking_settings (offering_id, bookings_enabled, requires_registration, agreement_reference)
   values ('sl-g', true, false, 'AGR-SL');
   insert into public.booking_periods (id, offering_id, kind, label, starts_on, ends_on, opens_on,

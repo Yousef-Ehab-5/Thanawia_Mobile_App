@@ -146,6 +146,14 @@ begin
       values ('rb-group-a', true)$q$) <> '23514' then
     raise exception 'a real group was opened for bookings without an agreement';
   end if;
+  -- Real test centers take bookings only when the center is verified, has an
+  -- agreement in effect and the platform gate is open (migration 29). This
+  -- rolled-back test opens them for its own real centers only.
+  update public.platform_flags set real_bookings_enabled = true;
+  update public.centers set verification_status = 'verified' where id like 'rb-%' and not is_demo;
+  insert into public.center_agreements (center_id, reference, signed_on, effective_from, recorded_by)
+  select c.id, 'TEST-' || c.id, current_date - 30, current_date - 30, gen_random_uuid()
+    from public.centers c where c.id like 'rb-%' and not c.is_demo;
   insert into public.group_booking_settings (offering_id, bookings_enabled, requires_registration, agreement_reference)
   values ('rb-group-a', true, true, 'AGR-TEST-A'),
          ('rb-group-b', true, false, 'AGR-TEST-B');

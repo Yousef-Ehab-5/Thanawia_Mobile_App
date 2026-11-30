@@ -1,4 +1,5 @@
-"""Overbooking and double-submission races, with REAL simultaneous connections.
+"""Overbooking and double-submission races (demo fixtures: the real-booking gate
+of migration 29 is tested in the SQL suites; the race logic is the same), with REAL simultaneous connections.
 
 Hard rule 7: "Overbooking is prevented on the server ... and covered by concurrency
 tests." Each simulated student is its own database connection; a barrier starts
@@ -62,15 +63,15 @@ def setup(conn):
         )
         students.append(sid)
     conn.execute("""
-      insert into public.centers (id, name, status) values ('cc-center', 'CC Center', 'published');
-      insert into public.branches (id, center_id, name, area_id, status, verified_on)
-        values ('cc-branch', 'cc-center', 'CC', 'shoubra', 'published', current_date);
-      insert into public.teachers (id, name, main_subject_id, status)
-        values ('cc-teacher', 'CC Teacher', 'physics', 'published');
+      insert into public.centers (id, name, status, is_demo) values ('cc-center', 'CC Center', 'published', true);
+      insert into public.branches (id, center_id, name, area_id, status, verified_on, is_demo)
+        values ('cc-branch', 'cc-center', 'CC', 'shoubra', 'published', current_date, true);
+      insert into public.teachers (id, name, main_subject_id, status, is_demo)
+        values ('cc-teacher', 'CC Teacher', 'physics', 'published', true);
       insert into public.teacher_center_affiliations (teacher_id, center_id, status)
         values ('cc-teacher', 'cc-center', 'active');
-      insert into public.offerings (id, teacher_id, branch_id, subject_id, status, verified_on)
-        values ('cc-group', 'cc-teacher', 'cc-branch', 'physics', 'published', current_date);
+      insert into public.offerings (id, teacher_id, branch_id, subject_id, status, verified_on, is_demo)
+        values ('cc-group', 'cc-teacher', 'cc-branch', 'physics', 'published', current_date, true);
       insert into public.group_booking_settings (offering_id, bookings_enabled, requires_registration, agreement_reference)
         values ('cc-group', true, false, 'AGR-CONCURRENCY-TEST');
       insert into public.role_grants (account_id, role, center_id)

@@ -38,10 +38,13 @@ begin
   insert into public.branches (id, center_id, name, area_id, status, verified_on, is_demo) values
     ('cm-a-1', 'cm-a', 'A one', 'shoubra', 'published', current_date, true),
     ('cm-b-1', 'cm-b', 'B one', 'ain-shams', 'published', current_date, false);
-  insert into public.teachers (id, name, main_subject_id, status) values
-    ('cm-t1', 'CM Teacher', 'physics', 'published'), ('cm-t2', 'CM Other', 'math', 'published');
+  -- Demo teachers for the demo center A, a real teacher for the real center B
+  -- (demo and real records never mix, migration 29).
+  insert into public.teachers (id, name, main_subject_id, status, is_demo) values
+    ('cm-t1', 'CM Teacher', 'physics', 'published', true), ('cm-t2', 'CM Other', 'math', 'published', true),
+    ('cm-t3', 'CM Real Teacher', 'physics', 'published', false);
   insert into public.teacher_center_affiliations (teacher_id, center_id, status) values
-    ('cm-t1', 'cm-a', 'active'), ('cm-t1', 'cm-b', 'active');
+    ('cm-t1', 'cm-a', 'active'), ('cm-t3', 'cm-b', 'active');
   insert into public.role_grants (account_id, role, center_id) values
     (ids[1], 'center_owner', 'cm-a'), (ids[2], 'center_staff', 'cm-a'), (ids[3], 'center_owner', 'cm-b');
 end;
@@ -83,10 +86,16 @@ begin
   j := cm_test.call(format($q$select public.center_set_slots(%L, '[{"day":"sunday","start":"10:00","end":"11:00"}]')$q$, off_id));
   if j ->> 'reason' is distinct from 'not_found' then raise exception 'B set times: %', j; end if;
   -- B's own class for the same teacher, to test the teacher's timetable.
-  j := cm_test.call($q$select public.center_save_offering('cm-b', null, 'cm-t1', 'cm-b-1', 'physics', null, 15000, 'per_session', array['secondary-3'])$q$);
+  j := cm_test.call($q$select public.center_save_offering('cm-b', null, 'cm-t3', 'cm-b-1', 'physics', null, 15000, 'per_session', array['secondary-3'])$q$);
   b_off := j ->> 'offering_id';
   j := cm_test.call(format($q$select public.center_set_slots(%L, '[{"day":"monday","start":"18:00","end":"20:00"}]')$q$, b_off));
   if j ->> 'outcome' is distinct from 'saved' then raise exception 'B times: %', j; end if;
+  -- The same teacher's other class (a second demo group at A), to test the
+  -- teacher's timetable across classes.
+  perform cm_test.as_user('owner_a');
+  j := cm_test.call($q$select public.center_save_offering('cm-a', null, 'cm-t1', 'cm-a-1', 'physics', 'G2', 15000, 'per_session', array['secondary-3'])$q$);
+  j := cm_test.call(format($q$select public.center_set_slots(%L, '[{"day":"monday","start":"18:00","end":"20:00"}]')$q$, j ->> 'offering_id'));
+  if j ->> 'outcome' is distinct from 'saved' then raise exception 'second class times: %', j; end if;
 
   -- Times: overlapping slots, the teacher busy elsewhere, then valid times.
   perform cm_test.as_user('staff_a');
