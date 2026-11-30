@@ -36,6 +36,10 @@ No new third-party package. The kit (sign-in screen, page layout, brand mark, fo
 
 No new third-party package. It depends on `thanawia` (path), `thanawia_dashboard_kit` (path), `flutter_riverpod` 3.5.0 and `supabase_flutter` 2.18.3, the same pins as the other dashboards. Two-step verification uses the MFA API already inside `supabase_flutter` (gotrue 2.27.3: `auth.mfa.enroll`, `challengeAndVerify`, `listFactors`, `getAuthenticatorAssuranceLevel`). Verified: `flutter pub get`, `flutter analyze` (0 issues), `flutter test` (29), a web build and the hosted journey.
 
+### Dashboard kit: account activation (pre-launch refinement, 30 Nov 2026)
+
+No new third-party package. `packages/thanawia_dashboard_kit` now also depends directly on `supabase_flutter` 2.18.3 (the same exact pin as the root and all three dashboards, already in every lock file), for the shared "Activate your account" step (`lib/account_activation.dart`: create or open the account with `auth.signUp` / `signInWithPassword`, then the dashboard redeems its invitation). Nothing was downloaded; no permission, manifest or platform change. Verified: `flutter pub get`, `flutter analyze` (0 issues) and `flutter test` of the kit and of the three dashboards.
+
 **Exact pins:** `flutter pub add` wrote exact versions. They are kept on purpose: upgrades happen only as a reviewed change.
 
 ### Indirect (transitive) packages brought in
