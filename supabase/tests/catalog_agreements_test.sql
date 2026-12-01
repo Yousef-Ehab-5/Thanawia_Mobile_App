@@ -94,6 +94,16 @@ begin
      or public.normalize_search_text('Mr. Ahmed  Samir') <> 'ahmed samir' then
     raise exception 'search normalization';
   end if;
+  -- The same, with exact expected values written as escapes (migration 30:
+  -- an editor or clipboard cannot change these): "a. ahmad" -> "ahmad",
+  -- "dr. mona" -> "mona", ta marbuta -> ha, alef maqsura -> ya.
+  if public.normalize_search_text(U&'\0623. \0623\064E\062D\0652\0645\064E\062F') <> U&'\0627\062D\0645\062F'
+     or public.normalize_search_text(U&'\062F\0643\062A\0648\0631 \0645\0646\0649') <> U&'\0645\0646\064A'
+     or public.normalize_search_text(U&'\0645\062F\0631\0633\0629') <> U&'\0645\062F\0631\0633\0647'
+     or public.normalize_search_text(U&'\0645\0633\0639\0648\062F') <> U&'\0645\0633\0639\0648\062F' then
+    raise exception 'search normalization (escaped values): %',
+      public.normalize_search_text(U&'\0623. \0623\064E\062D\0652\0645\064E\062F');
+  end if;
 
   -- 3. Booking eligibility of a real center: everything missing at first.
   set local role authenticated;
