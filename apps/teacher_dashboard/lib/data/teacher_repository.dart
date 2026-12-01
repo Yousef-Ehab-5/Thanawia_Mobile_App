@@ -198,7 +198,11 @@ final class SupabaseTeacherRepository implements TeacherRepository {
       // record"), listed or not.
       final row = await _client
           .from('teachers')
-          .select('name,about,photo_path,status,is_demo,subjects(name)')
+          .select(
+            // The main subject (the link is named since migration 29).
+            'name,about,photo_path,status,is_demo,'
+            'subjects!teachers_main_subject_id_fkey(name)',
+          )
           .eq('id', teacherId)
           .single();
       final photo = row['photo_path'] as String?;

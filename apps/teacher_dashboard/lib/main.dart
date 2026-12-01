@@ -8,6 +8,7 @@ import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
+import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show MissingConfigurationApp;
 import 'package:thanawia_teacher_dashboard/app.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
   final client = Supabase.instance.client;
   runApp(
     ProviderScope(
+      retry: dashboardRetry,
       overrides: [
         clockProvider.overrideWithValue(const SystemClock()),
         teacherAccountRepositoryProvider.overrideWithValue(

@@ -35,6 +35,7 @@ Future<void> main() async {
   final accounts = SupabaseDashboardAccountRepository(client);
   runApp(
     ProviderScope(
+      retry: dashboardRetry,
       overrides: [
         clockProvider.overrideWithValue(const SystemClock()),
         dashboardAccountRepositoryProvider.overrideWithValue(accounts),

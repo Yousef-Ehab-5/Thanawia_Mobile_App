@@ -242,7 +242,11 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
       final (assignments, members, center, invitations) = await (
         _client
             .from('teacher_center_affiliations')
-            .select('teacher_id,status,teachers(name,subjects(name))')
+            .select(
+              // The main subject: since migration 29 teachers also reach
+              // subjects through teacher_subjects, so the link is named.
+              'teacher_id,status,teachers(name,subjects!teachers_main_subject_id_fkey(name))',
+            )
             .eq('center_id', centerId),
         _client.rpc<List<dynamic>>(
           'center_members',
@@ -328,7 +332,7 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
       final pattern = query.trim().replaceAll(RegExp(r'[%_\\]'), '');
       final rows = await _client
           .from('teachers')
-          .select('id,name,subjects(name)')
+          .select('id,name,subjects!teachers_main_subject_id_fkey(name)')
           .eq('status', 'published')
           .ilike('name', '%$pattern%')
           .order('name', ascending: true)
