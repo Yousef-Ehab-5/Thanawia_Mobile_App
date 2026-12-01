@@ -418,11 +418,69 @@ split to get around that.
 
 | # | Action (owner) | Expected | Result |
 |---|---|---|---|
-| P1 | In the Supabase SQL editor of the **development** project, run the whole file `supabase/migrations/20261130000029_catalog_onboarding_and_agreements.sql` | "Success. No rows returned" | pending |
-| P2 | Tell Claude it is applied | Claude compares the hosted schema with the file, records version `20261130000029`, runs `catalog_agreements_test.sql` rolled back, and checks the real-booking gate with real sessions | pending |
-| P3 | Decide how the administrator steps are tested: you invite a development administrator again from your Admin Dashboard (Permissions, Invite an administrator, a `@example.com` address Claude creates), or you run them yourself | center-owner, teacher and administrator activation tested with real sessions; agreement recording on a real or test center | pending (your choice: you revoked `thanawia.dev.admin1` and `admin7` on 30 Nov 2026, and Claude does not recreate administrators) |
+| P1 | In the Supabase SQL editor of the **development** project, run the whole file `supabase/migrations/20261130000029_catalog_onboarding_and_agreements.sql` | "Success. No rows returned" | **done by the owner (1 Dec 2026)** |
+| P2 | Tell Claude it is applied | Claude compares the hosted schema with the file, records version `20261130000029`, runs `catalog_agreements_test.sql` rolled back, and checks the real-booking gate with real sessions | **done (1 Dec 2026)**, see below; one function arrived with corrupted Arabic and was corrected by migration 30 |
+| P3 | Decide how the administrator steps are tested: you invite a development administrator again from your Admin Dashboard (Permissions, Invite an administrator, a `@example.com` address Claude creates), or you run them yourself | center-owner, teacher and administrator activation tested with real sessions; agreement recording on a real or test center | **decided: you test them yourself** with your own accounts (guide below, P7 to P9) |
 | P4 | Admin Dashboard, Approvals, "Student profiles to review": decide the 15 profiles (including your development accounts) | each kept as a student or as not a student, with a reason; nothing deleted | pending |
 | P5 | Record a real center's written agreement only when you hold it signed by both sides (Centers, the center, Written agreement) | the center shows "In effect"; bookings still closed while the platform switch is off | pending (no real agreement exists) |
+
+**Done by Claude on 1 Dec 2026 (after the owner applied migration 29):**
+
+* **Schema:** hosted compared with migrations 1 to 29 kind by kind (columns
+  357, constraints 238, indexes 87, policies 43, RLS 41, table grants 54,
+  triggers 48, function grants 139: identical). Functions: 184 of 185
+  identical; `normalize_search_text` differed because its Arabic letters had
+  been re-encoded (UTF-8 read as Windows-1252) on the way into the SQL editor.
+  **Migration 29 recorded without rerunning it. Migration 30
+  (`…000030_search_text_ascii.sql`, the same function written with Unicode
+  escapes only; identical results on 24 sample names) applied and recorded.
+  Hosted = migrations 1 to 30 in every compared kind.**
+* **Your account:** platform-owner grant active since 30 Nov 2026 11:37 UTC,
+  unchanged; one verified authenticator factor, unchanged; not suspended or
+  banned. The only active administrator. Not used by Claude.
+* **Hosted SQL tests (rolled back, nothing left behind):** the catalog and
+  agreement test (without its step that switches real bookings on: instead, a
+  verified center with an agreement still cannot open a real class and a
+  student cannot book); the invitation activation test (owner, teacher and
+  administrator invitations accepted by an account without a student profile;
+  administrator at the staff level and blocked until two-step verification).
+* **Real sessions:** migration 29 functions 47/47 (agreements, eligibility,
+  business details, positions, similar teachers, profile reviews: every role
+  refused except the right one; a new account activated as staff only);
+  journey 25/27 with 0 failures (the two administrator steps skipped: no
+  development administrator); negative checks 26/27 refused for the expected
+  reason, the 27th also refused but with "not found" instead of "two-step
+  verification needed", because that former administrator no longer is one;
+  integration 12/12 (administrator report skipped).
+* **Search:** the student app's own catalog loader and search engine against
+  hosted found the fictional Delta Study Hub by English and Arabic name,
+  including hamza, vowel-mark and spacing variants; an unrelated Arabic query
+  found nothing. Server normalization matched for the same variants.
+* **State after all checks:** real-bookings switch off; no agreement; no real
+  class open; no real booking; no mixed demo and real record; 27 accounts
+  (fictional test accounts added: `uat8.*`, `uat9.staff@example.com`).
+* **Defect found and fixed:** migration 29 made the API embed of `subjects`
+  from `teachers` ambiguous, which broke the Center Dashboard's Teachers and
+  Center profile pages and the Teacher Dashboard's profile (commit `6054d56`);
+  verified through the UIs against hosted. The same commit makes the
+  dashboards show an error at once instead of retrying for about 40 seconds.
+* **The four applications against hosted:** student app on the emulator
+  (sign-in, Home, Explore search, Schedule of server-confirmed bookings);
+  Center and Teacher dashboards in the browser; Admin Dashboard sign-in and
+  activation screens (its signed-in functions are for your own test, P7).
+  Screenshots: `D:/Thanawia_review/prelaunch2/`.
+
+**Your own tests** (guide: `docs/testing/prelaunch-onboarding-manual-test-guide.md`):
+
+| # | Action (owner) | Expected | Result |
+|---|---|---|---|
+| P6 | Guide section 1: your platform-owner account | Overview opens; Platform owner | pending |
+| P7 | Guide section 2: administrator onboarding | staff level only; two-step verification before anything opens | pending |
+| P8 | Guide section 3: teacher onboarding (duplicate warning, Arabic name and subjects, activation) | linked to the chosen teacher profile; no school details | pending |
+| P9 | Guide section 4: center owner and staff onboarding, business details, map position, address check | owner of that center only; staff limited; address check cleared by a change | pending |
+| P10 | Guide section 5: an existing account accepts another role | one account, two roles | pending |
+| P11 | Guide section 6: the real-booking gate (without recording an agreement) | reasons shown; real bookings refused | pending |
+| P12 | Guide section 7: student sign-up with WhatsApp, Complete your student profile, Arabic search, profile reviews | as described | pending |
 
 ## E. Production-only items (tracked here, not blocking development)
 

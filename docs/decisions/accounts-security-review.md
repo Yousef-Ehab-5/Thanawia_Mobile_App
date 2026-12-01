@@ -101,7 +101,11 @@ written agreements; real and demo mixing; duplicate teachers; public business
 details; development activation without email confirmation) are recorded with
 their status in `docs/decisions/prelaunch-accounts-and-catalog.md`, section 9.
 Migration 28 is applied and verified on hosted; migration 29 is pending there
-(the connector declined it; checklist P).
+(the connector declined it; checklist P). **1 Dec 2026:** migration 29 applied
+by the owner and verified; findings 56 to 58 (an Arabic function corrupted in
+transit, fixed by migration 30; an ambiguous API embed that broke three
+dashboard pages, fixed; dashboards hiding errors behind retries, fixed) are in
+the same record, section 12.
 
 ## Before real users (checklist)
 

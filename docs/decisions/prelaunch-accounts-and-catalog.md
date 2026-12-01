@@ -7,13 +7,13 @@ invitation review, catalog onboarding and data collection, center agreements
 and the booking gate, the production import strategy, the compatibility
 analysis, the security review and the test results.
 
-**Status on the hosted development project:** migration 28 is applied and
-recorded (30 Nov 2026). **Migration 29 is not applied: the Supabase connector
-declined it**, and it was not retried or split to get around that. The owner
-applies it in the SQL editor (checklist P). Until then the hosted project keeps
-the earlier agreement rule (migration 6: a real group needs an agreement
-reference to open), and the apps run without the new fields (they read them
-tolerantly).
+**Status on the hosted development project (1 Dec 2026):** migrations 28,
+29 and 30 are applied and recorded; the hosted schema is identical to
+migrations 1 to 30 in every compared kind. Migration 28 was applied by Claude
+(30 Nov 2026). The connector declined migration 29; the owner applied it in
+the SQL editor (1 Dec 2026) and Claude recorded it without rerunning it.
+Migration 30 corrects the one function whose Arabic letters were corrupted on
+the way into the editor (section 12).
 
 ## 1. What was wrong (owner's UAT findings)
 
@@ -281,8 +281,9 @@ and widget tests and are listed for the owner in checklist P.
 
 ## 11. Remaining production blockers (added to the release checklist)
 
-1. Apply migration 29 on development (owner, SQL editor), then the checks of
-   checklist P.
+1. (Done 1 Dec 2026: migration 29 applied by the owner, verified; migration 30
+   applied.) Production applies migrations 1 to 30 **from the files, never by
+   copying text** (finding 56).
 2. Email confirmation, SMTP and invitation emails (release items 5 to 7):
    activation in production needs them.
 3. Written agreements with real centers, recorded by a platform owner; the
@@ -291,3 +292,40 @@ and widget tests and are listed for the owner in checklist P.
    project exists.
 5. Privacy notice: name the WhatsApp number and the account profile (name,
    phone) among the data collected.
+
+## 12. Verification after migration 29 (1 Dec 2026)
+
+**Findings 56 to 58**
+
+| # | Finding | Status |
+|---|---|---|
+| 56 | `normalize_search_text` reached the hosted project with its Arabic letters re-encoded (UTF-8 read as Windows-1252) when migration 29 was copied into the SQL editor; Arabic duplicate checks and title removal did not work there. Every other object matched | **Fixed (migration 30):** the function written with Unicode escapes only; identical results; the SQL test now also checks exact escaped values. Lesson for production: apply migrations from the files (CLI or file upload), and compare the schema afterwards, as done here |
+| 57 | Migration 29's `teacher_subjects` made the API embed of `subjects` from `teachers` ambiguous (PGRST201): the Center Dashboard's Teachers and Center profile pages and the Teacher Dashboard's profile could not load. Not caught locally because no test ran the dashboards' own queries against the API | **Fixed (`6054d56`):** the three queries name `teachers_main_subject_id_fkey`; verified on hosted through the UIs; a guard test scans every application's queries for the ambiguous form |
+| 58 | The dashboards kept Riverpod's default retries, so a permanent error showed a spinner for about 40 seconds before the error screen | **Fixed (`6054d56`):** only offline reads are retried, three times at most; other errors show "Try again" at once |
+
+**Results** (details in checklist P, 1 Dec 2026)
+
+- Schema comparison: identical to migrations 1 to 30 (after migration 30).
+- Your platform-owner grant and authenticator: unchanged; not used.
+- Hosted SQL tests, rolled back, nothing kept: catalog and agreements (the step
+  that switches real bookings on was replaced by a check that a verified
+  center with an agreement still cannot open a real class or take a booking);
+  invitation activation (owner, teacher and administrator without a student
+  profile; administrator at staff level, blocked until two-step verification).
+- Real sessions: migration 29 functions 47/47; journey 25 passed, 2 skipped
+  (administrator), 0 failed; negative checks 27/27 refused (one with a
+  different reason: the former administrator is no longer one); integration
+  12/12 (administrator report skipped).
+- Search: the app's own catalog loader and search engine against hosted found
+  a fictional center by English and Arabic name with spelling variants.
+- State: switch off; no agreement; no real class open; no real booking; no
+  mixed records.
+- All four applications connected to hosted and working (student app on the
+  emulator; Center and Teacher dashboards in the browser; Admin Dashboard
+  sign-in and activation screens).
+- After the fixes: Center Dashboard 43, Teacher Dashboard 24, Admin Dashboard
+  35, kit 11 tests passed; analyzers 0 issues.
+
+**Left for the owner:** the administrator, teacher and center onboarding with
+your own accounts (`docs/testing/prelaunch-onboarding-manual-test-guide.md`,
+checklist P6 to P12), and the decisions on the 15 profiles under review (P4).
