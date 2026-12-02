@@ -4,6 +4,8 @@ Owner approval: 2 Dec 2026 ("QR-based booking, lecture check-in and attendance r
 
 ## 0. The specification I was asked to follow
 
+> **Update, 2 Dec 2026:** the owner has since reviewed the original specification against this record and accepted the 150-second ticket validity, the 60-minute check-in window and the 15-minute late threshold for V1. The paragraph below is what I wrote at the time.
+
 The owner's message says "proceed with the previously provided QR booking specification". **No such document exists** in this conversation, the repository, `docs/documents/` or the earlier session transcripts I could read. I worked from the bullet list in the approval message and recorded every design decision below so the owner can compare it with the specification they have in mind and ask for changes. If the specification differs on any point, the points most likely to differ are marked **(decision)**.
 
 ## 1. What was built
@@ -96,9 +98,60 @@ Screenshots (kept outside the repository, `D:\Thanawia_tools\screenshots\qr-tick
 
 What this does not show: a phone camera or a browser webcam reading the QR (the decode was done from a screenshot by OpenCV, not by the dashboard's jsQR scanner), the hosted project, or the three dashboards in a browser.
 
-## 10. Not verified (be explicit)
+## 10. Owner's verification review (2 Dec 2026, after provisional acceptance)
 
-- The tickets SQL test on the hosted project (declined; the owner can paste the file into the SQL editor: it rolls back).
-- A real-session browser run of the Center Dashboard scanner against the hosted project with a physical webcam, and of the Teacher and Admin attendance pages against hosted data. The widget tests, the local SQL and the emulator run cover the logic; the camera path is covered only by the fake scanner and by a decoded screenshot of the app's real QR code (§9).
+The owner accepted the QR implementation provisionally and accepted for V1: ticket validity of about 150 seconds, a 60-minute check-in window and a 15-minute late threshold. Fourteen requirements were to be shown, not assumed. Migration 35 and `supabase/tests/qr_verification_test.sql` were written for this; the evidence below is from the **local PostgreSQL** (every migration, every SQL test, the race tests) and the widget tests. **Nothing in this section was run against the hosted project**: the owner asked for hosted real-session checks only after Q1 is approved and completed.
+
+### 10.1 Requirement matrix
+
+| # | Requirement | Result | Evidence and limits |
+|---|---|---|---|
+| 1 | Student attendance history | **Shown, with a limit** | `my_tickets` returns the student's own lectures with the recorded status (present, late, absent, excused, or none yet); another student's records are not visible (SQL section 1). The student app now lists the latest 10 finished lectures in Schedule, each opening its ticket, which shows the recorded result (widget test). Limits: it is lecture by lecture, with no dedicated history screen or export; history of a booking that was later canceled is not listed (only confirmed bookings are) |
+| 2 | Audited corrections | **Fixed and shown** | The attendance history (`attendance_events`: previous and new status, method, actor role, reason, time) shows every step of a five-step correction chain, including a scan after "absent". **Gap found:** teachers' changes and scans after "absent" were not in the audit log, and the event history cannot be read by any client. **Migration 35** writes an audit-log row with actor, role, previous status and the reason for every manual record and every correction, whoever makes it; administrators find it in the audit page (SQL section 2) |
+| 3 | Explicit staff confirmation before recording | **Gap found and fixed** | A scan used to record at once. **Migration 35:** `center_scan_ticket` and `center_verify_ticket_code` take `p_record`; `false` runs every check and returns who it is, the class, what it would record and the cash balance, writing nothing (no attendance, no event, no signal); the dashboard shows "Confirm check-in" and "Not this student" and records only on confirm (SQL section 3; widget tests including "not this student" and offline). Limit: confirmation is a dashboard step; an authorized staff member calling the function directly can still record with the default `p_record = true`. Every other rule is enforced either way |
+| 4 | Per-lecture and monthly payment handling | **Shown** | A payment belongs to a booking, and a booking to one period: a month, a course or a single lecture, each with its own price. A month paid in two instalments shows the same balance on every lecture of that month; a single-lecture booking and next month's booking are separate balances; none of them can be overpaid; attendance and payment never change each other (SQL section 4). Design limit: the monthly fee is not split per lecture |
+| 5 | Duplicate cash receipt prevention | **Shown** | One receipt per `(booking, key)`: a retry returns the same receipt, even with a different amount (the amount is not changed); a receipt can never exceed what is due; 8 identical simultaneous requests gave 1 row, and two simultaneous full payments gave 1 (race test) |
+| 6 | Wrong-center, wrong-branch, wrong-lecture protection | **Gap found and fixed** | Wrong center was refused before. The scanner was not tied to the lecture on screen, so a ticket of another branch, group or time of the same center was accepted into **its own** lecture. **Migration 35:** the scanner of a lecture passes the lecture; any other ticket is refused as `wrong_lecture`, logged, not recorded, and the answer names the lecture it belongs to (tested for another branch at the same hour, another time, another day and another period). Typed codes were already scoped to one lecture. Limit: staff are scoped to a center, not to a branch; "wrong branch" is prevented by the lecture check, not by a branch permission |
+| 7 | Invalidation after cancellations and changes | **Shown with the real functions** | After `cancel_booking_by_center`: no ticket, scan refused, off the roster. After a canceled lecture and after a moved lecture (`center_reschedule_session`): the old ticket no longer exists, the new time works and checks in. A suspended student has no ticket and cannot be checked in (SQL section 7 and 10). Student-side `cancel_booking` is the same status change (the fixture's period had started, where the rules send the student to the center) |
+| 8 | No extra seat use | **Shown** | Seats used and the group's availability are identical before and after a check-in, a manual mark and a cash receipt; the booking count did not change (SQL section 8) |
+| 9 | Atomic concurrent scans | **Shown** | Real concurrent connections: one QR scanned 8 times at once gave 1 check-in, 7 duplicates, 1 attendance row, 1 history row (re-run on 2 Dec 2026 with migration 35) |
+| 10 | Suspended and revoked staff access | **Shown** | A revoked grant and a suspended account lose scanning, typed codes, manual marking, cash, the lecture list and the roster at once, and get access back when the grant is restored or the suspension lifted; the same for teachers (SQL section 10) |
+| 11 | Secure manual codes and rate limiting | **Shown** | Code format, one code per lecture and per student, scoped to the lecture, 30 failures in 10 minutes block the member for scans **and** codes, and do not block another member (SQL section 11). Not shown: guessing resistance beyond the 40-bit argument in finding 64 |
+| 12 | No offline attendance without the server | **Shown by design and by test** | The dashboard only reads the QR text; recording is a server call. Offline, the screens say "Nothing was recorded", keep the ticket up for another try and never show a success; there is no local queue anywhere. The student's ticket also needs the server (a QR code older than 150 seconds is dropped) |
+| 13 | Accurate teacher and admin statistics | **Shown against an independent count** | 25 students with every status: the teacher's per-lecture counts equal a direct count of the same facts; the administrator's totals for a center equal it exactly; per-center and per-day figures add up to the totals; no name, e-mail or phone number in any administrator answer (SQL section 13). Semantics to know: a record stays counted if the booking is canceled afterwards (the student did attend) while "expected" counts confirmed bookings only, so "recorded" can exceed "expected" for that lecture |
+| 14 | Secure QR token | **Shown** | 82 characters: a version, the booking reference, date, time, a 30-second window and a 22-character signature; no name, grade, price, e-mail or phone, and the student's own id is not in it. Changing the booking, date, time or signature makes it invalid; clients cannot call the token, code or signature functions or read the secret; the scan log keeps verdicts and references, never the token text. Notes: the booking reference is a random identifier (pseudonymous, not anonymous); the signature check is an ordinary string comparison, which a timing attack cannot use through a database call, and the key is unreadable |
+
+### 10.2 Actual camera scanning, simulated scanning and screenshot decoding
+
+Each way of "scanning" that was used, and what it proves:
+
+| Method | What happened | What it proves | What it does not prove |
+|---|---|---|---|
+| **Physical camera** (a webcam or a phone reading the screen of another phone) | **Not done.** Owner test Q2 | n/a | n/a |
+| **Browser camera pipeline with a synthetic camera device** (2 Dec 2026) | Headless Edge ran the dashboard's own scanner class (`BrowserQrScanner`: `getUserMedia` plus the vendored jsQR) from `apps/center_dashboard/tool/camera_harness.dart`, with a Chrome fake video device playing a video of the ticket QR taken from the emulator screen. The page decoded the 82-character text, **identical** to OpenCV's decode of the same picture | The real browser media path and the real decoder read the app's QR code | A physical lens, lighting, focus, a phone screen's glare, permission prompts on other browsers; it does not sign in or call a server |
+| **Screenshot decoding** (2 Dec 2026, emulator) | A screenshot of the student app was decoded with OpenCV (a different decoder from the dashboard's) and the text was sent to the real server function as a center staff member | The app's QR text is accepted by the real server and checks the student in; a repeat is a duplicate | It did not go through the dashboard or any camera |
+| **Fake scanner in widget tests** | A test double pushes text into the dashboard | The screens' behavior (confirm, cancel, refusals, offline) | Everything about cameras and decoding |
+
+### 10.3 Further findings (66 to 72)
+
+| # | Finding | Result |
+|---|---|---|
+| 66 | No explicit staff confirmation before attendance was recorded | **Fixed** (migration 35, dashboard) |
+| 67 | The scanner was not bound to the lecture or branch it was opened on | **Fixed** (migration 35, dashboard) |
+| 68 | Teachers' corrections, and a ticket scanned after "absent", were not in the audit log; the event history is unreadable by any client | **Fixed** for the audit log (migration 35: actor, role, previous status, reason). The event history stays append-only and unreadable by clients |
+| 69 | Finished lectures in the Schedule said "attended or finished", which claimed attendance that nobody had recorded, and had no per-lecture result | **Fixed:** honest wording; each of the latest 10 finished lectures opens its ticket with the recorded result |
+| 70 | Deleting a student account deletes the center's cash receipts for that student (cascade) | **Documented, not changed** (provisional; `docs/decisions/attendance-data-retention.md`, question R1) |
+| 71 | `teacher_events` (one row per check-in) are never pruned | **Documented, not changed**; to be pruned like `student_events` after the retention decision |
+| 72 | Staff permissions are center-wide: no branch-level staff role exists | **Documented**; the lecture-bound scanner covers the check-in; a branch-level role would be a new feature for you to decide on |
+
+### 10.4 Where migration 35 stands
+
+Migration 35 (`20261202000035_confirm_scope_audit.sql`) is applied on the **local** database only. It replaces three function signatures (the old ones are dropped because two overloads with defaults would make a two-argument API call ambiguous); the old two-argument calls keep working through the defaults, so `tickets_attendance_test.sql` (Q1) is valid before and after it. **The hosted project is not yet on migration 35**, and the Center Dashboard's scanner now sends the new arguments, so against the hosted project it needs 35 first. It will be applied after Q1 on your word, and compared with the file.
+
+## 12. Not verified (be explicit)
+
+- The tickets SQL test on the hosted project (Q1, owner), and then every real-session hosted check (the dashboards in a browser with the owner's and the dedicated development accounts, the teacher, center and administrator views against hosted data), which the owner asked to run only after Q1.
+- A physical camera reading a ticket (Q2); see §10.2 for what the synthetic-camera and screenshot runs do and do not show.
+- Migration 35 on the hosted project (§10.4).
 - Android and iOS builds on physical devices; iOS in general.
-- Production: HTTPS and camera permission on the real domain, retention rules for attendance and scan logs, the legal basis for recording minors' attendance.
+- Production: HTTPS and camera permission on the real domain, retention rules (`attendance-data-retention.md`), the legal basis for recording minors' attendance.

@@ -484,16 +484,32 @@ split to get around that.
 
 ## Q. QR tickets, check-in, attendance and cash (2 Dec 2026)
 
-Design, decisions and findings: `docs/decisions/qr-tickets-and-attendance.md`. Step-by-step manual test: `docs/testing/qr-attendance-manual-test-guide.md`.
+Design, decisions, the 14-point verification matrix and findings: `docs/decisions/qr-tickets-and-attendance.md` (§10). Step-by-step manual test: `docs/testing/qr-attendance-manual-test-guide.md`. Data retention: `docs/decisions/attendance-data-retention.md` (provisional; nothing changed).
 
-- [x] Migrations 31 to 34 applied to the hosted development project and recorded in the migration history (34 applied by Claude on 2 Dec 2026 through the connector; the function text and its grants were read back).
-- [x] Hosted, rolled back: `supabase/tests/attendance_views_test.sql` and `supabase/tests/cash_payments_test.sql` passed (the attendance views run was scoped to its own center id so existing hosted rows could not change the totals).
-- [ ] **Q1. Run `supabase/tests/tickets_attendance_test.sql` in the hosted SQL editor.** The connector declined to run it, so Claude did not retry or split it. It creates synthetic rows inside one transaction and ends with `rollback;`. Success: the Messages tab shows `ticket and attendance tests passed`; afterwards `select count(*) from public.centers where id like 'tk-%'` returns 0.
-- [ ] **Q2. Center Dashboard scanner with a real webcam** against the hosted project (guide section B). Success: a student's QR from the app is read, "Checked in" appears, a second scan says "Already checked in".
-- [ ] **Q3. Student app ticket on the hosted project** (guide section A), including airplane mode and the 30-second QR change.
-- [ ] **Q4. Teacher Dashboard Attendance** with a demo teacher while a center scans (guide section C), and the Notifications list showing no check-in lines.
-- [ ] **Q5. Admin Dashboard Attendance** with your own account at two-step verification (guide section D); an agreement recorded for a future date reads "Starts <date>".
-- [ ] **Q6. Review the decision flagged in finding 63** (the change to the account-deletion test's allow-list) and the privacy decisions in §5 of the decision record.
+**Status: accepted provisionally by the owner (2 Dec 2026), pending the hosted and physical checks below. Feature freeze is back in force: nothing further is being built for this milestone.**
+
+### Done (actual results)
+
+- [x] Migrations 31 to 34 applied to the hosted development project and recorded (34 on 2 Dec 2026; function text and grants read back).
+- [x] Hosted, rolled back: `attendance_views_test.sql` and `cash_payments_test.sql` passed (the attendance views run was scoped to its own center id).
+- [x] Local PostgreSQL, 2 Dec 2026: every migration (1 to 35) and every SQL test, including the new `qr_verification_test.sql` (all 14 requirements that a database can show): ALL OK. Race tests: 1 check-in out of 8 simultaneous scans; 1 receipt out of 8 identical and out of 2 full payments: passed.
+- [x] Student app: analyze clean; 1992 tests passed, 55 skipped (existing). Center Dashboard 55 passed, Teacher Dashboard 31, Admin Dashboard 40 (the Teacher and Admin suites were not touched by the verification work).
+- [x] **Emulator (Android, local API):** ticket shown, QR decoded **from a screenshot** by OpenCV and submitted as center staff to the real server function: checked in, repeat refused as a duplicate, the ticket changed to "Checked in" by itself.
+- [x] **Browser camera pipeline with a SYNTHETIC camera device** (Edge headless, Chrome fake video device): the dashboard's own scanner decoded the app's 82-character QR through `getUserMedia` + jsQR, identical to OpenCV's decode. **This is not a physical camera.**
+- [x] Gaps found by the review and fixed in **migration 35 (local only)**: explicit staff confirmation, lecture-bound scanning (wrong lecture or branch), audit-log rows for teachers' and scan-after-absent corrections; student history in Schedule.
+
+### Remaining, in this order
+
+- [ ] **Q1 (owner). Run `supabase/tests/tickets_attendance_test.sql` in the hosted SQL editor.** The connector declined it, so Claude did not retry or split it. It rolls back. Success: `ticket and attendance tests passed`, then `select count(*) from public.centers where id like 'tk-%'` returns 0. The file is unchanged by migration 35 and stays valid before and after it.
+- [ ] **Q1b. Apply migration 35 to the hosted project** (needs your word after Q1; Claude can apply it through the connector or you can paste the file; then the schema is compared with the file). Until then the hosted Center Dashboard's scanner, which now sends the new arguments, will not work against hosted.
+- [ ] **Q1c. Run `supabase/tests/qr_verification_test.sql` on hosted** (rolls back; look for `qr verification tests passed`).
+- [ ] **Hosted real-session checks with fictional data (Claude, after Q1 is complete):** the Center Dashboard (preview, confirm, wrong lecture, revoked staff), the Teacher Dashboard and the student app against hosted, with the dedicated development accounts only. **No administrator account will be created.** Not started.
+- [ ] **Q2 (owner). A physical camera** (a laptop webcam, then a phone) reading a ticket in the Center Dashboard (guide section B). The only item that no synthetic run can replace.
+- [ ] **Q3 (owner). The student app ticket on the hosted project** (guide A), including airplane mode.
+- [ ] **Q4 (owner). Teacher Dashboard Attendance** with a demo teacher while a center scans (guide C), and no check-in lines in Notifications.
+- [ ] **Q5 (owner, owner-only). Admin Dashboard Attendance** with your own account at two-step verification (guide D), and a future-dated agreement reading "Starts <date>".
+- [ ] **Q6 (owner). Retention and privacy decisions:** R1 to R7 in `attendance-data-retention.md`, and the allow-list change in `delete_account_test.sql` (finding 63).
+- [ ] **Physical-testing requirements still open:** a physical Android phone running the student app against hosted; real lighting, glare and distance for QR reading; a second browser (Safari, Firefox) for the camera permission prompt; iOS in a cloud build.
 
 ## E. Production-only items (tracked here, not blocking development)
 

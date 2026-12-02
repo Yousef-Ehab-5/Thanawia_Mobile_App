@@ -25,12 +25,16 @@ Written 2 Dec 2026. The automated results are in `docs/decisions/qr-tickets-and-
 Sign in as the demo center's operator. Open **Check-in** in the side menu.
 
 1. Today's lectures show with counts: Expected, Present, Late, Absent, Excused, Not recorded. Open the lecture.
-2. **Scan tickets**: allow the camera. Hold the student's phone (or the emulator window) in front of the camera. A green result names the student, the class and the cash balance: **Checked in** (or **Checked in late** more than 15 minutes after the start).
-3. Scan the same QR code again: **Already checked in**, with the time of the first check-in. No second record is made.
-4. **Type a ticket code**: type the backup code from the student's phone (spaces and lower case are fine). A wrong code is refused; thirty wrong tries in ten minutes block that staff member for a while.
+2. **Scan tickets**: allow the camera and hold the student's phone in front of it. The dashboard first shows **Confirm check-in**: the student's name, the class, whether it will be recorded as present or late, and the cash balance. **Nothing is recorded yet.** Press **Confirm check-in** to record it (**Checked in**, or **Checked in late** more than 15 minutes after the start), or **Not this student** to drop it (nothing is written).
+3. Scan the same QR code again: **Already checked in**, with the time of the first check-in. No second record is made. A QR code of a **different lecture** (another branch, group or time of your center) is refused with the lecture it belongs to ("This ticket is for ... not this lecture"); nothing is recorded.
+4. **Type a ticket code** (button **Find ticket**): type the backup code from the student's phone (spaces and lower case are fine). It also shows **Confirm check-in** before recording. A wrong code is refused; thirty wrong tries in ten minutes block that staff member for a while.
 5. In the student app the ticket changes to **Checked in** within a few seconds (it asks the server again, and a live signal makes it faster).
 6. A student who did not come: the roster row shows **Not recorded**. **Mark…** then Absent / Excused / Present / Late. A reason is always required and is kept in the lecture's history with your name. Marking is possible from one hour before the lecture.
 7. **Cash**: opens the student's receipts. **Record cash** takes an amount (never more than what is due) and an optional note. A student can attend with a balance due, and pay without having attended. Only a center **owner** can cancel a receipt (it stays in the list as cancelled).
+
+### Camera pipeline without a webcam (optional, for a developer)
+
+`apps/center_dashboard/tool/camera_harness.dart` shows only the dashboard's scanner and writes what it reads into the page title. Built with `flutter build web -t tool/camera_harness.dart --output build/camera_harness` and opened in Edge or Chrome started with `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --use-file-for-fake-video-capture=<a .y4m video of a QR code>`, it proves the browser camera path and the decoder; it is **not** a physical camera, and it calls no server.
 
 ## C. The teacher
 
@@ -69,4 +73,4 @@ In the Center Dashboard, **Classes**, the **Open bookings** button for a **real*
 
 ## What this guide does not cover
 
-Physical QR scanning on a **phone's** camera in the browser, production HTTPS and camera permission prompts on other browsers, Android and iOS builds on real devices, and anything about real students. Those are listed in `docs/release/production-readiness.md`.
+A **physical** camera of any kind (a laptop webcam, a phone), production HTTPS and camera permission prompts on other browsers, Android and iOS builds on real devices, and anything about real students. Those are listed in `docs/release/production-readiness.md`.
