@@ -486,7 +486,9 @@ split to get around that.
 
 Design, decisions, the 14-point matrix, the verification rounds and findings 59 to 76: `docs/decisions/qr-tickets-and-attendance.md` (§10, §11, §13). Manual tests: `docs/testing/qr-attendance-manual-test-guide.md`; the physical camera test step by step: `docs/testing/qr-physical-camera-test.md`. Retention (provisional, nothing changed): `docs/decisions/attendance-data-retention.md`. Tooling: `tool/hosted_qr_checks/`. The feature freeze is in force.
 
-**Status (2 Dec 2026): migration 35 is applied, verified and recorded on the hosted development project; the hosted SQL tests, the real-session checks and the live-sync check pass, except the updated tickets SQL test (Q1d) and everything that needs a physical camera, the dashboards in a browser, or the owner's administrator session.**
+**Status (2 Dec 2026): the hosted QR backend verification is PROVISIONALLY ACCEPTED by the owner, pending the owner's personal manual acceptance testing. Migration 35 is applied, verified and recorded on the hosted development project; the hosted SQL tests, the real-session checks and the live-sync check pass. PENDING (all owner): Q1d, Q2, Q3, Q4, Q5 below.**
+
+**Standing instructions until the owner finishes acceptance testing:** the hosted schema and migration history are preserved (migrations 1 to 35); real bookings stay disabled; the eight disposable accounts and the draft `rh-*` fixture are **kept and not deleted**; the `attendance_recorded` cleanup proposal (`supabase/proposed/`) stays inactive; account-deletion and retention behaviour stay unchanged; the feature freeze is in force; no accounts are created and nothing is pushed, merged, deployed or purchased. **Next milestone, after manual acceptance:** production infrastructure and preparation for the first real educational center pilot.
 
 ### Done (actual results)
 
@@ -505,7 +507,7 @@ Design, decisions, the 14-point matrix, the verification rounds and findings 59 
 - [ ] **Q4 (owner). The Center and Teacher Dashboards in a browser against hosted:** the center's preview/confirm flow and wrong-lecture message; the teacher's read-only Attendance page following a scan. Use the `studenta`-style disposable accounts only if you want; or your demo accounts.
 - [ ] **Q5 (owner, owner-only). Admin Dashboard Attendance** with your own account at two-step verification (guide D) and a future-dated agreement reading "Starts <date>". Not run by Claude: no administrator account may be created or used.
 - [ ] **Q6 (owner). Decisions:** the cleanup of `attendance_recorded` signals (prepared; approve to apply); retention and privacy R1 to R7 including the cash-receipt cascade; whether teachers should ever edit attendance (today: no); the allow-list change in `delete_account_test.sql` (finding 63).
-- [ ] **Housekeeping (owner's call):** eight disposable accounts (`qvhost-cc3893-*@example.test`) and the `rh-*` fixture rows (draft, demo-flagged) remain on the development project. Deleting accounts needs your approval; tell Claude to remove the fixture rows or leave them.
+- [ ] **Housekeeping: nothing to do until you finish testing.** The eight disposable accounts (`qvhost-cc3893-*@example.test`, passwords in the git-ignored `env/hosted_test_accounts.json`) and the `rh-*` fixture rows (draft, demo-flagged, invisible in the catalog) are **kept on the development project by your instruction**. The `rh-p1` lecture was today only: for new manual tests make a lecture for the day you test (guide section A) or use your own demo data. Removal later needs your approval.
 - [ ] **Physical-testing requirements still open:** a physical Android phone running the student app against hosted; real lighting, glare and distance for QR reading; a second browser (Safari, Firefox) for the camera permission prompt; iOS in a cloud build.
 
 ## E. Production-only items (tracked here, not blocking development)
