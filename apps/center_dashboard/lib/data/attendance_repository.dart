@@ -144,7 +144,14 @@ final class RosterStudent with ValueEquality {
 }
 
 /// What a scan or a typed code did.
-enum ScanKind { checkedIn, alreadyCheckedIn, refused }
+enum ScanKind {
+  /// Every check passed and **nothing was recorded yet**: the staff member
+  /// confirms (or not). Only a confirmed call writes attendance.
+  ready,
+  checkedIn,
+  alreadyCheckedIn,
+  refused,
+}
 
 final class ScanOutcome with ValueEquality {
   const ScanOutcome({
@@ -161,6 +168,7 @@ final class ScanOutcome with ValueEquality {
     this.date,
     this.start,
     this.method,
+    this.wasMarked,
   });
 
   final ScanKind kind;
@@ -181,10 +189,21 @@ final class ScanOutcome with ValueEquality {
   final String? start;
   final String? method;
 
+  /// For [ScanKind.ready]: the status already recorded for this lecture
+  /// (checking in would correct it), or `null`.
+  final String? wasMarked;
+
   bool get ok => kind != ScanKind.refused;
 
   @override
-  List<Object?> get props => [kind, reason, studentName, bookingId, status];
+  List<Object?> get props => [
+    kind,
+    reason,
+    studentName,
+    bookingId,
+    status,
+    wasMarked,
+  ];
 }
 
 /// The sentence for a refusal of the check-in or recording functions.
@@ -196,6 +215,9 @@ String attendanceMessage(String? reason) => switch (reason) {
     'This QR code has expired. Ask the student to refresh their ticket (it '
         'changes every 30 seconds) and scan again.',
   'wrong_center' => 'This ticket is for another center.',
+  'wrong_lecture' =>
+    'This ticket is for a different lecture, so it was not accepted here. '
+        'Nothing was recorded.',
   'not_confirmed' =>
     'This booking is not confirmed (it may have been canceled).',
   'session_not_found' =>
@@ -234,13 +256,23 @@ abstract interface class AttendanceRepository {
     LectureRow lecture,
   );
 
-  Future<Result<ScanOutcome>> scan(String centerId, String token);
+  /// Checks a ticket's QR text **for [lecture]**. With [record] false nothing
+  /// is written and the answer is [ScanKind.ready] (or a refusal); the staff
+  /// member then confirms with [record] true. A ticket of another lecture or
+  /// branch is refused by the server.
+  Future<Result<ScanOutcome>> scan(
+    String centerId,
+    String token, {
+    required LectureRow lecture,
+    bool record = true,
+  });
 
   Future<Result<ScanOutcome>> verifyCode(
     String centerId,
     LectureRow lecture,
-    String code,
-  );
+    String code, {
+    bool record = true,
+  });
 
   Future<ManageResult> setAttendance(
     String centerId, {
@@ -380,16 +412,32 @@ final class SupabaseAttendanceRepository implements AttendanceRepository {
     final session = detail?['session'] as Map<String, dynamic>?;
     final reason = a['reason'] as String?;
     final kind = switch (a['outcome']) {
+      'ready' => ScanKind.ready,
       'checked_in' => ScanKind.checkedIn,
       'already_checked_in' => ScanKind.alreadyCheckedIn,
       _ => ScanKind.refused,
     };
+    var message = kind == ScanKind.refused
+        ? attendanceMessage(reason ?? 'not_found')
+        : '';
+    if (kind == ScanKind.refused &&
+        reason == 'wrong_lecture' &&
+        detail != null) {
+      // Say which lecture the ticket is for, so the staff member can send the
+      // student to the right place.
+      final where = [
+        detail['class_title'],
+        if (detail['branch_name'] != null) detail['branch_name'],
+      ].join(' · ');
+      message =
+          'This ticket is for $where'
+          '${session == null ? '' : ', ${session['date']} at ${session['start']}'}'
+          ', not this lecture. Nothing was recorded.';
+    }
     return ScanOutcome(
       kind: kind,
       reason: reason,
-      message: kind == ScanKind.refused
-          ? attendanceMessage(reason ?? 'not_found')
-          : '',
+      message: message,
       studentName: detail?['student_name'] as String?,
       classTitle: detail?['class_title'] as String?,
       status: a['status'] as String?,
@@ -402,15 +450,25 @@ final class SupabaseAttendanceRepository implements AttendanceRepository {
       date: session?['date'] as String?,
       start: session?['start'] as String?,
       method: a['method'] as String?,
+      wasMarked: a['was_marked'] as String?,
     );
   }
 
   @override
-  Future<Result<ScanOutcome>> scan(String centerId, String token) async {
+  Future<Result<ScanOutcome>> scan(
+    String centerId,
+    String token, {
+    required LectureRow lecture,
+    bool record = true,
+  }) async {
     try {
       final a = await _rpc('center_scan_ticket', {
         'p_center_id': centerId,
         'p_token': token,
+        'p_record': record,
+        'p_period_id': lecture.periodId,
+        'p_date': _dateText(lecture.date),
+        'p_start': lecture.start,
       });
       if (a['outcome'] == null) {
         return Ok(
@@ -431,8 +489,9 @@ final class SupabaseAttendanceRepository implements AttendanceRepository {
   Future<Result<ScanOutcome>> verifyCode(
     String centerId,
     LectureRow lecture,
-    String code,
-  ) async {
+    String code, {
+    bool record = true,
+  }) async {
     try {
       final a = await _rpc('center_verify_ticket_code', {
         'p_center_id': centerId,
@@ -440,6 +499,7 @@ final class SupabaseAttendanceRepository implements AttendanceRepository {
         'p_date': _dateText(lecture.date),
         'p_start': lecture.start,
         'p_code': code,
+        'p_record': record,
       });
       if (a['outcome'] == null) {
         return Ok(

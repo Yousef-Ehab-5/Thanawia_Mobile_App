@@ -384,8 +384,11 @@ class _LectureView extends ConsumerWidget {
                 showDialog<void>(
                   context: context,
                   barrierDismissible: false,
-                  builder: (_) =>
-                      ScanDialog(center: center, onChanged: refreshAll),
+                  builder: (_) => ScanDialog(
+                    center: center,
+                    lecture: lecture,
+                    onChanged: refreshAll,
+                  ),
                 ),
               ),
             ),
@@ -614,6 +617,11 @@ class ScanResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = outcome;
     final (title, tone, icon) = switch (o.kind) {
+      ScanKind.ready => (
+        'Confirm check-in',
+        AppBannerTone.info,
+        Icons.how_to_reg_outlined,
+      ),
       ScanKind.checkedIn => (
         o.status == 'late' ? 'Checked in (late)' : 'Checked in',
         AppBannerTone.success,
@@ -643,6 +651,7 @@ class ScanResultCard extends StatelessWidget {
                 Icon(
                   icon,
                   color: switch (tone) {
+                    AppBannerTone.info => Theme.of(context).colorScheme.primary,
                     AppBannerTone.success => colors.success,
                     AppBannerTone.warning => const Color(0xFFB45309),
                     _ => Theme.of(context).colorScheme.error,
@@ -656,6 +665,19 @@ class ScanResultCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.s8),
               Text(o.studentName!, style: context.appText.titleLarge),
               if (o.classTitle != null) Text(o.classTitle!),
+            ],
+            if (o.kind == ScanKind.ready) ...[
+              const SizedBox(height: AppSpacing.s8),
+              Text(
+                'Will be recorded as '
+                '${o.status == 'late' ? 'late' : 'present'}. Nothing is '
+                'recorded until you confirm.',
+              ),
+              if (o.wasMarked != null)
+                Text(
+                  'Currently marked ${statusLabel(o.wasMarked!).toLowerCase()}'
+                  '; confirming corrects it (kept in the history).',
+                ),
             ],
             if (o.kind == ScanKind.alreadyCheckedIn && o.checkedInAt != null)
               Text(
@@ -699,9 +721,18 @@ class ScanResultCard extends StatelessWidget {
 
 /// The camera and the last answer. Stays open for the next student.
 class ScanDialog extends ConsumerStatefulWidget {
-  const ScanDialog({required this.center, required this.onChanged, super.key});
+  const ScanDialog({
+    required this.center,
+    required this.lecture,
+    required this.onChanged,
+    super.key,
+  });
 
   final CenterAccess center;
+
+  /// The lecture this scanner is open on: the server refuses tickets of any
+  /// other lecture or branch.
+  final LectureRow lecture;
   final VoidCallback onChanged;
 
   @override
@@ -710,6 +741,11 @@ class ScanDialog extends ConsumerStatefulWidget {
 
 class _ScanDialogState extends ConsumerState<ScanDialog> {
   ScanOutcome? _outcome;
+
+  /// A ticket the server accepted for checking in, waiting for the staff
+  /// member's confirmation. Nothing is recorded until then.
+  ScanOutcome? _pending;
+  String? _pendingCode;
   String? _problem;
   String? _failure;
   bool _busy = false;
@@ -718,8 +754,10 @@ class _ScanDialogState extends ConsumerState<ScanDialog> {
 
   Future<void> _onCode(String code) async {
     final now = ref.read(clockProvider).now();
-    // The same QR is read many times a second: handle it once.
+    // The same QR is read many times a second: handle it once. While a ticket
+    // waits for confirmation the camera is ignored.
     if (_busy ||
+        _pending != null ||
         (code == _lastCode &&
             _lastAt != null &&
             now.difference(_lastAt!) < const Duration(seconds: 5))) {
@@ -730,24 +768,69 @@ class _ScanDialogState extends ConsumerState<ScanDialog> {
     _lastAt = now;
     final r = await ref
         .read(attendanceRepositoryProvider)
-        .scan(widget.center.centerId, code);
+        .scan(
+          widget.center.centerId,
+          code,
+          lecture: widget.lecture,
+          record: false,
+        );
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      switch (r) {
+        case Ok(:final value) when value.kind == ScanKind.ready:
+          _pending = value;
+          _pendingCode = code;
+          _outcome = null;
+          _failure = null;
+        case Ok(:final value):
+          _outcome = value;
+          _failure = null;
+        case Err(:final failure):
+          _outcome = null;
+          _failure = _offlineMessage(failure);
+      }
+    });
+  }
+
+  String _offlineMessage(Failure failure) => failure is OfflineFailure
+      ? "You're offline. Nothing was recorded; scan again when you are back "
+            'online.'
+      : 'Something went wrong. Nothing was recorded; scan again.';
+
+  /// The staff member confirmed: now, and only now, attendance is recorded.
+  Future<void> _confirm() async {
+    final code = _pendingCode;
+    if (_busy || code == null) return;
+    setState(() => _busy = true);
+    final r = await ref
+        .read(attendanceRepositoryProvider)
+        .scan(widget.center.centerId, code, lecture: widget.lecture);
     if (!mounted) return;
     setState(() {
       _busy = false;
       switch (r) {
         case Ok(:final value):
           _outcome = value;
+          _pending = null;
+          _pendingCode = null;
           _failure = null;
         case Err(:final failure):
-          _outcome = null;
-          _failure = failure is OfflineFailure
-              ? 'You\'re offline. Nothing was recorded; scan again when you '
-                    'are back online.'
-              : 'Something went wrong. Nothing was recorded; scan again.';
+          // Not recorded: keep the ticket on screen so the staff member can
+          // confirm again or cancel.
+          _failure = _offlineMessage(failure);
       }
     });
     widget.onChanged();
   }
+
+  void _cancel() => setState(() {
+    _pending = null;
+    _pendingCode = null;
+    _outcome = null;
+    _failure = null;
+    _lastAt = null;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -791,10 +874,28 @@ class _ScanDialogState extends ConsumerState<ScanDialog> {
               const SizedBox(height: AppSpacing.s12),
               if (_failure != null)
                 AppMessageBanner(message: _failure!, tone: AppBannerTone.error),
-              if (o != null)
+              if (_pending != null) ...[
+                ScanResultCard(outcome: _pending!),
+                const SizedBox(height: AppSpacing.s8),
+                Wrap(
+                  spacing: AppSpacing.s8,
+                  runSpacing: AppSpacing.s8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton(
+                      onPressed: _busy ? null : () => unawaited(_confirm()),
+                      child: const Text('Confirm check-in'),
+                    ),
+                    TextButton(
+                      onPressed: _busy ? null : _cancel,
+                      child: const Text('Not this student'),
+                    ),
+                  ],
+                ),
+              ] else if (o != null)
                 ScanResultCard(
                   outcome: o,
-                  onCash: o.bookingId == null
+                  onCash: o.bookingId == null || !o.ok
                       ? null
                       : () => unawaited(
                           showDialog<void>(
@@ -853,6 +954,11 @@ class CodeDialog extends ConsumerStatefulWidget {
 class _CodeDialogState extends ConsumerState<CodeDialog> {
   final _code = TextEditingController();
   ScanOutcome? _outcome;
+
+  /// A code the server accepted, waiting for the staff member's confirmation
+  /// (nothing is recorded before it).
+  ScanOutcome? _pending;
+  String? _pendingCode;
   String? _failure;
   bool _busy = false;
 
@@ -862,28 +968,73 @@ class _CodeDialogState extends ConsumerState<CodeDialog> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  String _offlineMessage(Failure failure) => failure is OfflineFailure
+      ? "You're offline. Nothing was recorded."
+      : 'Something went wrong. Nothing was recorded.';
+
+  /// Looks the code up: nothing is recorded.
+  Future<void> _find() async {
     if (_busy || _code.text.trim().isEmpty) return;
+    setState(() => _busy = true);
+    final code = _code.text;
+    final r = await ref
+        .read(attendanceRepositoryProvider)
+        .verifyCode(
+          widget.center.centerId,
+          widget.lecture,
+          code,
+          record: false,
+        );
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      switch (r) {
+        case Ok(:final value) when value.kind == ScanKind.ready:
+          _pending = value;
+          _pendingCode = code;
+          _outcome = null;
+          _failure = null;
+        case Ok(:final value):
+          _outcome = value;
+          _pending = null;
+          _failure = null;
+        case Err(:final failure):
+          _failure = _offlineMessage(failure);
+      }
+    });
+  }
+
+  /// The staff member confirmed: now attendance is recorded.
+  Future<void> _confirm() async {
+    final code = _pendingCode;
+    if (_busy || code == null) return;
     setState(() => _busy = true);
     final r = await ref
         .read(attendanceRepositoryProvider)
-        .verifyCode(widget.center.centerId, widget.lecture, _code.text);
+        .verifyCode(widget.center.centerId, widget.lecture, code);
     if (!mounted) return;
     setState(() {
       _busy = false;
       switch (r) {
         case Ok(:final value):
           _outcome = value;
+          _pending = null;
+          _pendingCode = null;
           _failure = null;
           if (value.ok) _code.clear();
         case Err(:final failure):
-          _failure = failure is OfflineFailure
-              ? 'You\'re offline. Nothing was recorded.'
-              : 'Something went wrong. Nothing was recorded.';
+          _failure = _offlineMessage(failure);
       }
     });
     widget.onChanged();
   }
+
+  void _cancel() => setState(() {
+    _pending = null;
+    _pendingCode = null;
+    _outcome = null;
+    _failure = null;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -910,15 +1061,34 @@ class _CodeDialogState extends ConsumerState<CodeDialog> {
                 autofocus: true,
                 textCapitalization: TextCapitalization.characters,
                 decoration: const InputDecoration(labelText: 'Ticket code'),
-                onSubmitted: (_) => unawaited(_submit()),
+                enabled: _pending == null,
+                onSubmitted: (_) => unawaited(_find()),
               ),
               const SizedBox(height: AppSpacing.s12),
               if (_failure != null)
                 AppMessageBanner(message: _failure!, tone: AppBannerTone.error),
-              if (o != null)
+              if (_pending != null) ...[
+                ScanResultCard(outcome: _pending!),
+                const SizedBox(height: AppSpacing.s8),
+                Wrap(
+                  spacing: AppSpacing.s8,
+                  runSpacing: AppSpacing.s8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton(
+                      onPressed: _busy ? null : () => unawaited(_confirm()),
+                      child: const Text('Confirm check-in'),
+                    ),
+                    TextButton(
+                      onPressed: _busy ? null : _cancel,
+                      child: const Text('Not this student'),
+                    ),
+                  ],
+                ),
+              ] else if (o != null)
                 ScanResultCard(
                   outcome: o,
-                  onCash: o.bookingId == null
+                  onCash: o.bookingId == null || !o.ok
                       ? null
                       : () => unawaited(
                           showDialog<void>(
@@ -941,10 +1111,11 @@ class _CodeDialogState extends ConsumerState<CodeDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Close'),
         ),
-        FilledButton(
-          onPressed: _busy ? null : () => unawaited(_submit()),
-          child: const Text('Check in'),
-        ),
+        if (_pending == null)
+          FilledButton(
+            onPressed: _busy ? null : () => unawaited(_find()),
+            child: const Text('Find ticket'),
+          ),
       ],
     );
   }

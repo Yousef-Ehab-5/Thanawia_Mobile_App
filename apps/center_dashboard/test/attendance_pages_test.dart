@@ -159,11 +159,24 @@ final class _FakeAttendance implements AttendanceRepository {
     LectureRow lecture,
   ) async => Ok(List.of(students));
 
-  ScanOutcome _scanOf(String name, String bookingId, {bool again = false}) {
+  /// When set, every recording call fails like a lost connection (a preview
+  /// still works): the screens must say nothing was recorded.
+  Failure? recordFails;
+
+  ScanOutcome _scanOf(
+    String name,
+    String bookingId, {
+    bool again = false,
+    bool preview = false,
+  }) {
     final s = students.firstWhere((x) => x.bookingId == bookingId);
-    if (!again) _mark(bookingId, 'present', 'qr');
+    if (!again && !preview) _mark(bookingId, 'present', 'qr');
     return ScanOutcome(
-      kind: again ? ScanKind.alreadyCheckedIn : ScanKind.checkedIn,
+      kind: again
+          ? ScanKind.alreadyCheckedIn
+          : preview
+          ? ScanKind.ready
+          : ScanKind.checkedIn,
       message: '',
       studentName: name,
       classTitle: 'Physics · Mr. Test',
@@ -176,14 +189,39 @@ final class _FakeAttendance implements AttendanceRepository {
   }
 
   @override
-  Future<Result<ScanOutcome>> scan(String centerId, String token) async {
-    calls.add('scan:$token');
+  Future<Result<ScanOutcome>> scan(
+    String centerId,
+    String token, {
+    required LectureRow lecture,
+    bool record = true,
+  }) async {
+    calls.add(
+      'scan:$token:${record ? 'record' : 'preview'}:${lecture.periodId}',
+    );
+    if (record && recordFails != null) return Err(recordFails!);
     switch (token) {
       case 'TQ1.sara':
         final done = students
             .firstWhere((s) => s.bookingId == 'b-sara')
             .attendance;
-        return Ok(_scanOf('Sara Hassan', 'b-sara', again: done != null));
+        return Ok(
+          _scanOf(
+            'Sara Hassan',
+            'b-sara',
+            again: done != null,
+            preview: !record,
+          ),
+        );
+      case 'TQ1.other':
+        return const Ok(
+          ScanOutcome(
+            kind: ScanKind.refused,
+            reason: 'wrong_lecture',
+            message:
+                'This ticket is for Maths · Branch Two, 2026-11-27 at 12:00, '
+                'not this lecture. Nothing was recorded.',
+          ),
+        );
       case 'TQ1.old':
         return Ok(
           ScanOutcome(
@@ -207,11 +245,13 @@ final class _FakeAttendance implements AttendanceRepository {
   Future<Result<ScanOutcome>> verifyCode(
     String centerId,
     LectureRow lecture,
-    String code,
-  ) async {
-    calls.add('code:$code');
+    String code, {
+    bool record = true,
+  }) async {
+    calls.add('code:$code:${record ? 'record' : 'preview'}');
+    if (record && recordFails != null) return Err(recordFails!);
     if (code.replaceAll('-', '').toUpperCase() == 'K7QM2XPR') {
-      return Ok(_scanOf('Sara Hassan', 'b-sara'));
+      return Ok(_scanOf('Sara Hassan', 'b-sara', preview: !record));
     }
     return Ok(
       ScanOutcome(
@@ -355,7 +395,70 @@ void main() {
     },
   );
 
-  testWidgets('a scan checks the student in; a second scan says so', (
+  testWidgets(
+    'a scan shows who it is and records nothing until the staff confirm',
+    (tester) async {
+      final fake = _FakeAttendance();
+      final scanner = _FakeScanner();
+      await _start(tester, fake, scanner);
+      await _openLecture(tester);
+      await tester.tap(find.text('Scan tickets'));
+      await tester.pumpAndSettle();
+      expect(find.text('camera preview'), findsOneWidget);
+      expect(find.text('Waiting for a ticket…'), findsOneWidget);
+
+      scanner.push!('TQ1.sara');
+      await tester.pumpAndSettle();
+      // Looked up for this lecture, not recorded.
+      expect(fake.calls, ['scan:TQ1.sara:preview:period-1']);
+      expect(find.text('Confirm check-in'), findsWidgets);
+      expect(find.text('Sara Hassan'), findsWidgets);
+      expect(
+        find.textContaining('Nothing is recorded until you confirm'),
+        findsOneWidget,
+      );
+      expect(
+        fake.students.firstWhere((s) => s.bookingId == 'b-sara').attendance,
+        isNull,
+      );
+      // While the ticket waits, the camera is ignored.
+      scanner.push!('TQ1.old');
+      await tester.pumpAndSettle();
+      expect(fake.calls, hasLength(1));
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Confirm check-in'));
+      await tester.pumpAndSettle();
+      expect(fake.calls.last, 'scan:TQ1.sara:record:period-1');
+      expect(find.text('Checked in'), findsOneWidget);
+      expect(find.text('Cash: EGP 800 due (none recorded).'), findsOneWidget);
+      expect(find.text('Record cash'), findsWidgets);
+      expect(
+        fake.students.firstWhere((s) => s.bookingId == 'b-sara').attendance,
+        isNotNull,
+      );
+      // The same QR read again a moment later is not sent twice.
+      scanner.push!('TQ1.sara');
+      await tester.pumpAndSettle();
+      expect(
+        fake.calls.where((c) => c.startsWith('scan:TQ1.sara')),
+        hasLength(2),
+      );
+
+      // Not a valid ticket, and an expired one: said in words.
+      scanner.push!('hello');
+      await tester.pumpAndSettle();
+      expect(find.text('Not accepted'), findsOneWidget);
+      expect(
+        find.textContaining('not a valid Thanawia ticket'),
+        findsOneWidget,
+      );
+      scanner.push!('TQ1.old');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('has expired'), findsOneWidget);
+    },
+  );
+
+  testWidgets('"Not this student" records nothing and the camera resumes', (
     tester,
   ) async {
     final fake = _FakeAttendance();
@@ -364,28 +467,73 @@ void main() {
     await _openLecture(tester);
     await tester.tap(find.text('Scan tickets'));
     await tester.pumpAndSettle();
-    expect(find.text('camera preview'), findsOneWidget);
+    scanner.push!('TQ1.sara');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not this student'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm check-in'), findsNothing);
     expect(find.text('Waiting for a ticket…'), findsOneWidget);
-
+    expect(fake.calls, ['scan:TQ1.sara:preview:period-1']);
+    expect(
+      fake.students.firstWhere((s) => s.bookingId == 'b-sara').attendance,
+      isNull,
+    );
+    // The same ticket can be read again at once.
     scanner.push!('TQ1.sara');
     await tester.pumpAndSettle();
-    expect(find.text('Checked in'), findsOneWidget);
-    expect(find.text('Sara Hassan'), findsWidgets);
-    expect(find.text('Cash: EGP 800 due (none recorded).'), findsOneWidget);
-    expect(find.text('Record cash'), findsWidgets);
-    // The same QR read again a moment later is not sent twice.
-    scanner.push!('TQ1.sara');
-    await tester.pumpAndSettle();
-    expect(fake.calls.where((c) => c == 'scan:TQ1.sara'), hasLength(1));
+    expect(find.text('Confirm check-in'), findsWidgets);
+  });
 
-    // Not a valid ticket, and an expired one: said in words.
-    scanner.push!('hello');
+  testWidgets('a ticket of another lecture is refused with where it belongs', (
+    tester,
+  ) async {
+    final fake = _FakeAttendance();
+    final scanner = _FakeScanner();
+    await _start(tester, fake, scanner);
+    await _openLecture(tester);
+    await tester.tap(find.text('Scan tickets'));
+    await tester.pumpAndSettle();
+    scanner.push!('TQ1.other');
     await tester.pumpAndSettle();
     expect(find.text('Not accepted'), findsOneWidget);
-    expect(find.textContaining('not a valid Thanawia ticket'), findsOneWidget);
-    scanner.push!('TQ1.old');
+    expect(find.textContaining('Maths · Branch Two'), findsOneWidget);
+    expect(find.textContaining('not this lecture'), findsOneWidget);
+    expect(find.text('Confirm check-in'), findsNothing);
+    expect(
+      fake.students.every((s) => s.attendance == null || s.bookingId == 'b-x'),
+      isTrue,
+    );
+  });
+
+  testWidgets('offline: nothing is recorded and nothing looks recorded', (
+    tester,
+  ) async {
+    final fake = _FakeAttendance()..recordFails = const OfflineFailure();
+    final scanner = _FakeScanner();
+    await _start(tester, fake, scanner);
+    await _openLecture(tester);
+    await tester.tap(find.text('Scan tickets'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('has expired'), findsOneWidget);
+    scanner.push!('TQ1.sara');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm check-in'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining("You're offline. Nothing was recorded"),
+      findsOneWidget,
+    );
+    // The ticket stays up for another try; no success is shown anywhere.
+    expect(find.text('Checked in'), findsNothing);
+    expect(find.text('Confirm check-in'), findsWidgets);
+    expect(
+      fake.students.firstWhere((s) => s.bookingId == 'b-sara').attendance,
+      isNull,
+    );
+    // Back online: confirming works.
+    fake.recordFails = null;
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm check-in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checked in'), findsOneWidget);
   });
 
   testWidgets('a camera that cannot open points to the typed code', (
@@ -403,7 +551,7 @@ void main() {
     expect(find.textContaining('Type a ticket code'), findsWidgets);
   });
 
-  testWidgets('typing the code checks in; a wrong code is refused', (
+  testWidgets('typing the code finds the ticket; confirming records it', (
     tester,
   ) async {
     final fake = _FakeAttendance();
@@ -412,15 +560,26 @@ void main() {
     await tester.tap(find.text('Type a ticket code'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'AAAA-BBBB');
-    await tester.tap(find.widgetWithText(FilledButton, 'Check in'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Find ticket'));
     await tester.pumpAndSettle();
     expect(find.text('Not accepted'), findsOneWidget);
     expect(find.textContaining('does not match a ticket'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'k7qm-2xpr');
-    await tester.tap(find.widgetWithText(FilledButton, 'Check in'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Find ticket'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm check-in'), findsWidgets);
+    expect(
+      fake.students.firstWhere((s) => s.bookingId == 'b-sara').attendance,
+      isNull,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm check-in'));
     await tester.pumpAndSettle();
     expect(find.text('Checked in'), findsOneWidget);
-    expect(fake.calls, ['code:AAAA-BBBB', 'code:k7qm-2xpr']);
+    expect(fake.calls, [
+      'code:AAAA-BBBB:preview',
+      'code:k7qm-2xpr:preview',
+      'code:k7qm-2xpr:record',
+    ]);
   });
 
   testWidgets('marking by hand asks for a reason and refreshes the row', (

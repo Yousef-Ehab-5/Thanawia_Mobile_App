@@ -263,13 +263,62 @@ class _Loaded extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              '${fmtSessions(s.past.length)} attended or finished.',
+              '${fmtSessions(s.past.length)} finished. Open one to see how '
+              'the center recorded your attendance.',
               style: context.appText.bodyMedium.copyWith(
                 color: context.appColors.textSecondary,
               ),
             ),
           ),
         );
+        // The most recent finished lectures; each opens its ticket, which
+        // shows the result the center or teacher recorded (the server's
+        // record, not a guess).
+        for (final item in s.past.take(10)) {
+          final g = state.groups[item.groupId];
+          children.add(
+            _Tile(
+              onTap: () => context.push(
+                RoutePaths.ticket(
+                  item.bookingId.value,
+                  item.session.date,
+                  item.session.start,
+                ),
+              ),
+              semanticLabel:
+                  '${g?.title ?? "Class"}, ${fmtDate(item.session.date)}, '
+                  '${fmtRange(item.session.start, item.session.end)}, '
+                  'finished. Show attendance',
+              title: g?.title ?? 'Class',
+              line1:
+                  '${fmtDate(item.session.date)} · '
+                  '${fmtRange(item.session.start, item.session.end)}',
+              line2: item.periodLabel,
+              badge: const AppStatusBadge(
+                label: 'Finished',
+                tone: AppBadgeTone.neutral,
+              ),
+              action: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => context.push(
+                    RoutePaths.ticket(
+                      item.bookingId.value,
+                      item.session.date,
+                      item.session.start,
+                    ),
+                  ),
+                  icon: const Icon(Icons.fact_check_outlined, size: 20),
+                  label: const Text('See attendance'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
       }
       for (final d in s.pastAndCanceled) {
         children.add(_BookingTile(details: d, groups: state.groups));

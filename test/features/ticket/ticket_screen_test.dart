@@ -7,7 +7,6 @@ import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/booking/staff_repository.dart';
-import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/ticket/ticket.dart';
 import 'package:thanawia/data/ticket/ticket_repository.dart';
