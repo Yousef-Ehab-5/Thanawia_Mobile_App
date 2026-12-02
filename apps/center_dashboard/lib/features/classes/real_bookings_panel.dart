@@ -72,6 +72,19 @@ class RealBookingsPanel extends StatelessWidget {
               style: secondary,
             ),
             const SizedBox(height: AppSpacing.s8),
+            if (e.agreementReference != null && e.agreementStatus != 'active')
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                child: Text(switch (e.agreementStatus) {
+                  'scheduled' =>
+                    'Written agreement ${e.agreementReference} is recorded, '
+                        'but it is not in effect yet'
+                        '${e.agreementFrom == null ? '' : ': it starts on ${fmtDateYear(CalendarDate(e.agreementFrom!.year, e.agreementFrom!.month, e.agreementFrom!.day))}'}.',
+                  'expired' =>
+                    'Written agreement ${e.agreementReference} has ended.',
+                  _ => 'Written agreement ${e.agreementReference} is recorded.',
+                }, style: secondary),
+              ),
             for (final r in e.reasons)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.s4),

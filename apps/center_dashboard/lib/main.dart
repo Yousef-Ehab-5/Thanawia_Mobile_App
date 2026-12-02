@@ -10,10 +10,14 @@ import 'package:thanawia/design_system/theme/app_theme.dart';
 
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/data/attendance_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_report_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_team_repository.dart';
 import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
+import 'package:thanawia_center_dashboard/features/attendance/attendance_page.dart';
+import 'package:thanawia_center_dashboard/features/attendance/ticket_scanner.dart';
+import 'package:thanawia_center_dashboard/ui/browser_qr_scanner.dart';
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
@@ -52,6 +56,17 @@ Future<void> main() async {
         consoleChangeFeedProvider.overrideWithValue(
           SupabaseConsoleChangeFeed(client),
         ),
+        attendanceChangeFeedProvider.overrideWithValue(
+          SupabaseConsoleChangeFeed(
+            client,
+            tables: const ['attendance_records', 'payment_records'],
+            name: 'center-attendance',
+          ),
+        ),
+        attendanceRepositoryProvider.overrideWithValue(
+          SupabaseAttendanceRepository(client),
+        ),
+        qrScannerProvider.overrideWithValue(BrowserQrScanner()),
         staffRepositoryProvider.overrideWith(
           (ref) => SupabaseStaffRepository(
             rest: client.rest,

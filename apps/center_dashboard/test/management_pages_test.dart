@@ -9,6 +9,7 @@ import 'package:thanawia/data/booking/staff_repository.dart';
 import 'package:thanawia/data/demo/demo_booking_world.dart';
 import 'package:thanawia/data/demo/demo_staff_repositories.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/design_system/widgets/app_buttons.dart';
 
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
@@ -641,6 +642,55 @@ void main() {
       findsOneWidget,
     );
     expect(fake.classes.single.periods.single.quota, 10);
+  });
+
+  testWidgets('Open bookings is not offered until the center can take them', (
+    tester,
+  ) async {
+    final fake =
+        _FakeManagement([
+            _class(
+              status: 'published',
+              times: const [WeeklyTime('sunday', '18:00', '20:00')],
+            ),
+          ])
+          ..eligibility = BookingEligibility(
+            demo: false,
+            eligible: false,
+            reasons: const ['no_agreement_in_effect', 'real_bookings_not_open'],
+            agreementReference: 'AGR-1',
+            agreementStatus: 'scheduled',
+            agreementFrom: DateTime(2026, 12, 10),
+          );
+    await _start(tester, fake);
+    AppSecondaryButton open() =>
+        tester.widget(find.widgetWithText(AppSecondaryButton, 'Open bookings'));
+    expect(open().onPressed, isNull);
+    // The agreement is recorded but not in effect: said so, with its date.
+    expect(find.textContaining('is not in effect yet'), findsOneWidget);
+    expect(find.textContaining('starts on'), findsOneWidget);
+    expect(find.textContaining('has ended'), findsNothing);
+  });
+
+  testWidgets('Open bookings works for a center that may take bookings', (
+    tester,
+  ) async {
+    final fake =
+        _FakeManagement([
+            _class(
+              status: 'published',
+              times: const [WeeklyTime('sunday', '18:00', '20:00')],
+            ),
+          ])
+          ..eligibility = const BookingEligibility(
+            demo: true,
+            eligible: true,
+            reasons: [],
+          );
+    await _start(tester, fake);
+    await tester.tap(find.widgetWithText(AppSecondaryButton, 'Open bookings'));
+    await tester.pumpAndSettle();
+    expect(fake.calls, contains('bookings:true:true'));
   });
 
   testWidgets('a real center sees what is missing before bookings open', (

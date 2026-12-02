@@ -326,17 +326,29 @@ class _ClassCard extends ConsumerWidget {
                   ),
                 ),
               if (c.status == 'published')
-                AppSecondaryButton(
-                  label: c.bookingsEnabled ? 'Close bookings' : 'Open bookings',
-                  onPressed: () => unawaited(
-                    change(
-                      (repo) => repo.setBookingSettings(
-                        c.id,
-                        enabled: !c.bookingsEnabled,
-                        requiresRegistration: c.requiresRegistration,
-                      ),
-                      c.bookingsEnabled ? 'Bookings closed.' : 'Bookings open.',
-                    ),
+                Tooltip(
+                  // Opening is not offered while the center does not meet the
+                  // conditions for real bookings (the server refuses it too);
+                  // closing is always possible.
+                  message: _openBlockedReason(setup.eligibility, c) ?? '',
+                  child: AppSecondaryButton(
+                    label: c.bookingsEnabled
+                        ? 'Close bookings'
+                        : 'Open bookings',
+                    onPressed: _openBlockedReason(setup.eligibility, c) != null
+                        ? null
+                        : () => unawaited(
+                            change(
+                              (repo) => repo.setBookingSettings(
+                                c.id,
+                                enabled: !c.bookingsEnabled,
+                                requiresRegistration: c.requiresRegistration,
+                              ),
+                              c.bookingsEnabled
+                                  ? 'Bookings closed.'
+                                  : 'Bookings open.',
+                            ),
+                          ),
                   ),
                 ),
               if (c.status != 'unlisted')
@@ -572,4 +584,16 @@ Future<bool> _confirmRegistrationRule(
     ),
   );
   return yes ?? false;
+}
+
+/// Why "Open bookings" is not offered for [c], or null when it is. Only a
+/// center that cannot take real bookings yet is blocked (a demo center never
+/// is); a class already open can always be closed.
+String? _openBlockedReason(BookingEligibility? eligibility, ManagedClass c) {
+  if (c.bookingsEnabled || eligibility == null || eligibility.eligible) {
+    return null;
+  }
+  return 'Bookings cannot open yet: '
+      '${eligibilityReasonText(eligibility.reasons.first)}'
+      '${eligibility.reasons.length > 1 ? ' (and ${eligibility.reasons.length - 1} more: see "Real bookings" above)' : ''}';
 }

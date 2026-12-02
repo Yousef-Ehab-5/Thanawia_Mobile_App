@@ -24,9 +24,17 @@ abstract interface class ConsoleChangeFeed {
 /// Supabase Realtime over the bookings and registrations tables (migration
 /// 11). Realtime applies the account's RLS, so only its centers' rows count.
 final class SupabaseConsoleChangeFeed implements ConsoleChangeFeed {
-  SupabaseConsoleChangeFeed(this._client);
+  SupabaseConsoleChangeFeed(
+    this._client, {
+    this.tables = const ['bookings', 'registrations'],
+    this.name = 'center-console',
+  });
 
   final SupabaseClient _client;
+
+  /// The tables whose changes count (RLS limits them to the account's rows).
+  final List<String> tables;
+  final String name;
   var _serial = 0;
 
   @override
@@ -35,8 +43,8 @@ final class SupabaseConsoleChangeFeed implements ConsoleChangeFeed {
     RealtimeChannel? channel;
     out = StreamController<LiveEvent>(
       onListen: () {
-        channel = _client.channel('center-console-${_serial++}');
-        for (final table in const ['bookings', 'registrations']) {
+        channel = _client.channel('$name-${_serial++}');
+        for (final table in tables) {
           channel!.onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',

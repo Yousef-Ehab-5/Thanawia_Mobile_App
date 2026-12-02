@@ -10,6 +10,7 @@ import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/features/activity/center_activity.dart';
 import 'package:thanawia_center_dashboard/features/activity/notifications_page.dart';
+import 'package:thanawia_center_dashboard/features/attendance/attendance_page.dart';
 import 'package:thanawia_center_dashboard/features/bookings/booking_requests_page.dart';
 import 'package:thanawia_center_dashboard/features/branches/branches_page.dart';
 import 'package:thanawia_center_dashboard/features/classes/classes_page.dart';
@@ -48,6 +49,7 @@ enum DashboardSection {
   ),
   classes('Classes and groups', Icons.groups_outlined, Icons.groups),
   schedule('Schedule', Icons.calendar_month_outlined, Icons.calendar_month),
+  attendance('Check-in', Icons.qr_code_scanner_outlined, Icons.qr_code_scanner),
   reports('Reports', Icons.insights_outlined, Icons.insights),
   notifications(
     'Notifications',
@@ -150,38 +152,53 @@ class DashboardShell extends ConsumerWidget {
         backgroundColor: context.appColors.surfaceMuted,
         body: Row(
           children: [
-            NavigationRail(
-              extended: width >= wide,
-              minExtendedWidth: 248,
-              backgroundColor: Colors.white,
-              selectedIndex: sections.indexOf(section),
-              onDestinationSelected: open,
-              labelType: width >= wide
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
-                child: width >= wide
-                    ? const SizedBox(
-                        width: 216,
-                        child: BrandMark(subtitle: 'Center Dashboard'),
-                      )
-                    : Icon(
-                        Icons.menu_book_rounded,
-                        color: Theme.of(context).colorScheme.primary,
+            // Scrollable when the sections do not fit the window's height.
+            LayoutBuilder(
+              builder: (context, constraint) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraint.maxHeight),
+                  child: IntrinsicHeight(
+                    child: NavigationRail(
+                      extended: width >= wide,
+                      minExtendedWidth: 248,
+                      backgroundColor: Colors.white,
+                      selectedIndex: sections.indexOf(section),
+                      onDestinationSelected: open,
+                      labelType: width >= wide
+                          ? NavigationRailLabelType.none
+                          : NavigationRailLabelType.all,
+                      leading: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.s16,
+                        ),
+                        child: width >= wide
+                            ? const SizedBox(
+                                width: 216,
+                                child: BrandMark(subtitle: 'Center Dashboard'),
+                              )
+                            : Icon(
+                                Icons.menu_book_rounded,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                       ),
-              ),
-              destinations: [
-                for (final s in sections)
-                  NavigationRailDestination(
-                    icon: _Badged(count: badges[s] ?? 0, child: Icon(s.icon)),
-                    selectedIcon: _Badged(
-                      count: badges[s] ?? 0,
-                      child: Icon(s.selectedIcon),
+                      destinations: [
+                        for (final s in sections)
+                          NavigationRailDestination(
+                            icon: _Badged(
+                              count: badges[s] ?? 0,
+                              child: Icon(s.icon),
+                            ),
+                            selectedIcon: _Badged(
+                              count: badges[s] ?? 0,
+                              child: Icon(s.selectedIcon),
+                            ),
+                            label: Text(s.label),
+                          ),
+                      ],
                     ),
-                    label: Text(s.label),
                   ),
-              ],
+                ),
+              ),
             ),
             const VerticalDivider(width: 1),
             Expanded(child: page),
@@ -425,6 +442,7 @@ class _SectionBody extends ConsumerWidget {
           view: CenterView.of(value, center.centerId),
         ),
         DashboardSection.schedule => SchedulePage(centerId: center.centerId),
+        DashboardSection.attendance => AttendancePage(center: center),
         DashboardSection.reports => ReportsPage(centerId: center.centerId),
         DashboardSection.notifications => NotificationsPage(
           view: CenterView.of(value, center.centerId),

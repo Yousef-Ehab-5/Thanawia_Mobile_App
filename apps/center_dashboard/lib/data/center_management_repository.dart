@@ -185,6 +185,8 @@ final class BookingEligibility with ValueEquality {
     required this.reasons,
     this.agreementReference,
     this.agreementUntil,
+    this.agreementStatus,
+    this.agreementFrom,
   });
 
   final bool demo;
@@ -196,6 +198,13 @@ final class BookingEligibility with ValueEquality {
   final String? agreementReference;
   final DateTime? agreementUntil;
 
+  /// `active`, `scheduled` (recorded, its first day has not come) or
+  /// `expired`; null when no agreement is recorded.
+  final String? agreementStatus;
+
+  /// The agreement's first effective day.
+  final DateTime? agreementFrom;
+
   @override
   List<Object?> get props => [
     demo,
@@ -203,6 +212,8 @@ final class BookingEligibility with ValueEquality {
     reasons,
     agreementReference,
     agreementUntil,
+    agreementStatus,
+    agreementFrom,
   ];
 }
 
@@ -1034,6 +1045,10 @@ final class SupabaseCenterManagementRepository
         reasons: [for (final r in a['reasons'] as List<dynamic>? ?? []) '$r'],
         agreementReference: agreement?['reference'] as String?,
         agreementUntil: until == null ? null : DateTime.parse(until),
+        agreementStatus: agreement?['status'] as String?,
+        agreementFrom: agreement?['effective_from'] == null
+            ? null
+            : DateTime.parse(agreement!['effective_from'] as String),
       );
     } on Object {
       return null;
