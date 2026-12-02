@@ -129,7 +129,14 @@ begin
              'registrations.decided_by',
              'bookings.decided_by',
              'retry_requests.decided_by',
-             'audit_log.actor'))
+             'audit_log.actor',
+             -- Tickets, attendance and cash receipts (migrations 31 and 32): the
+             -- record stays when the staff member's account is deleted.
+             'attendance_records.recorded_by',
+             'attendance_events.actor_id',
+             'ticket_scans.actor_id',
+             'payment_records.recorded_by',
+             'payment_records.voided_by'))
      );
   if n <> 0 then
     raise exception 'a table references auth.users without on delete cascade';

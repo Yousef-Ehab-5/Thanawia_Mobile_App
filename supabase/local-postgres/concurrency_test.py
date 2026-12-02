@@ -89,6 +89,11 @@ def setup(conn):
 
 
 def cleanup(conn):
+    # The audit log is append-only; this local test removes only its own "cc-"
+    # entries, with the guard lifted for that statement (never on a real project).
+    conn.execute("alter table public.audit_log disable trigger audit_log_append_only")
+    conn.execute("delete from public.audit_log where center_id = 'cc-center'")
+    conn.execute("alter table public.audit_log enable trigger audit_log_append_only")
     conn.execute("delete from public.centers where id = 'cc-center'")
     conn.execute("delete from public.teachers where id = 'cc-teacher'")
     conn.execute("delete from auth.users where email like 'cc-%%@example.test'")
@@ -243,6 +248,65 @@ def main():
                 ok = False
             first.close()
             second.close()
+
+            # 5. Tickets (migration 31): the same QR scanned by eight staff
+            # connections at the same instant is ONE check-in; two cash receipts
+            # (migration 32) of 50 000 against a 50 000 price, with different
+            # keys at the same instant, are ONE receipt; the same receipt sent
+            # eight times is one row.
+            conn.execute("update public.booking_periods set price_piasters = 50000 where id = 'cc-period'")
+            conn.execute("delete from public.bookings where period_id = 'cc-period'")
+            conn.execute("insert into public.booking_periods (id, offering_id, kind, label, starts_on, ends_on, "
+                         "opens_on, price_piasters, quota, quota_confirmed_on, is_demo) values ('cc-period-now', "
+                         "'cc-group', 'month', 'Now', current_date, current_date + 30, current_date - 1, 50000, 5, "
+                         "current_date, true) on conflict do nothing")
+            today = conn.execute("select public.cairo_today(public.app_now())").fetchone()[0]
+            conn.execute("delete from public.period_sessions where period_id = 'cc-period-now'")
+            conn.execute("insert into public.period_sessions (period_id, session_date, start_time, end_time) "
+                         "select 'cc-period-now', public.cairo_today(now()), "
+                         "date_trunc('minute', (now() at time zone 'Africa/Cairo'))::time - interval '3 minutes', "
+                         "date_trunc('minute', (now() at time zone 'Africa/Cairo'))::time + interval '50 minutes'")
+            start = conn.execute("select to_char(start_time, 'HH24:MI') from public.period_sessions "
+                                 "where period_id = 'cc-period-now'").fetchone()[0]
+            conn.execute("insert into public.bookings (student_id, period_id, status, hold_ends_at, "
+                         "idempotency_key, is_demo) values (%s, 'cc-period-now', 'confirmed', now() + interval '1 day', "
+                         "'cc-ticket-key-1', true)", (students[3],))
+            booking = conn.execute("select id from public.bookings where idempotency_key = 'cc-ticket-key-1'"
+                                   ).fetchone()[0]
+            token = conn.execute("select public.ticket_token(%s, %s, %s::time)", (booking, today, start)).fetchone()[0]
+            staff = [as_student(students[0]) for _ in range(8)]
+            answers = race([(c, "select public.center_scan_ticket('cc-center', %s)", (token,)) for c in staff])
+            first_in = sum(1 for a in answers if a.get("outcome") == "checked_in")
+            dup = sum(1 for a in answers if a.get("outcome") == "already_checked_in")
+            rows = conn.execute("select count(*) from public.attendance_records where booking_id = %s",
+                                (booking,)).fetchone()[0]
+            events = conn.execute("select count(*) from public.attendance_events where booking_id = %s",
+                                  (booking,)).fetchone()[0]
+            print(f"one QR scanned 8 times at once: {first_in} check-in, {dup} duplicates, "
+                  f"{rows} attendance row(s), {events} history row(s)")
+            if first_in != 1 or dup != 7 or rows != 1 or events != 1:
+                print("FAIL: a simultaneous scan was recorded more than once")
+                ok = False
+            pays = [as_student(students[0]) for _ in range(2)]
+            answers = race([(pays[i], "select public.center_record_cash_payment('cc-center', %s, 50000, null, %s)",
+                             (booking, f"cc-pay-diff-{i:04d}")) for i in range(2)])
+            recorded = conn.execute("select count(*), coalesce(sum(amount_piasters), 0) from public.payment_records "
+                                    "where booking_id = %s and status = 'recorded'", (booking,)).fetchone()
+            print(f"two receipts of 50000 against a 50000 price at once: {recorded[0]} recorded, total {recorded[1]}")
+            if recorded[0] != 1 or recorded[1] != 50000:
+                print("FAIL: a booking was paid beyond its price")
+                ok = False
+            conn.execute("delete from public.payment_records where booking_id = %s", (booking,))
+            conn.execute("update public.bookings set payment_status = 'not_applicable' where id = %s", (booking,))
+            same = [as_student(students[0]) for _ in range(8)]
+            answers = race([(c, "select public.center_record_cash_payment('cc-center', %s, 20000, null, 'cc-pay-same-0001')",
+                             (booking,)) for c in same])
+            rows = conn.execute("select count(*) from public.payment_records where booking_id = %s",
+                                (booking,)).fetchone()[0]
+            print(f"the same receipt sent 8 times at once: {rows} row(s)")
+            if rows != 1:
+                print("FAIL: a repeated receipt was recorded more than once")
+                ok = False
     finally:
         if control:
             # Put the real functions back (this recreates the whole test database,
