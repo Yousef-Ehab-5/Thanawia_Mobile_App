@@ -482,6 +482,19 @@ split to get around that.
 | P11 | Guide section 6: the real-booking gate (without recording an agreement) | reasons shown; real bookings refused | pending |
 | P12 | Guide section 7: student sign-up with WhatsApp, Complete your student profile, Arabic search, profile reviews | as described | pending |
 
+## Q. QR tickets, check-in, attendance and cash (2 Dec 2026)
+
+Design, decisions and findings: `docs/decisions/qr-tickets-and-attendance.md`. Step-by-step manual test: `docs/testing/qr-attendance-manual-test-guide.md`.
+
+- [x] Migrations 31 to 34 applied to the hosted development project and recorded in the migration history (34 applied by Claude on 2 Dec 2026 through the connector; the function text and its grants were read back).
+- [x] Hosted, rolled back: `supabase/tests/attendance_views_test.sql` and `supabase/tests/cash_payments_test.sql` passed (the attendance views run was scoped to its own center id so existing hosted rows could not change the totals).
+- [ ] **Q1. Run `supabase/tests/tickets_attendance_test.sql` in the hosted SQL editor.** The connector declined to run it, so Claude did not retry or split it. It creates synthetic rows inside one transaction and ends with `rollback;`. Success: the Messages tab shows `ticket and attendance tests passed`; afterwards `select count(*) from public.centers where id like 'tk-%'` returns 0.
+- [ ] **Q2. Center Dashboard scanner with a real webcam** against the hosted project (guide section B). Success: a student's QR from the app is read, "Checked in" appears, a second scan says "Already checked in".
+- [ ] **Q3. Student app ticket on the hosted project** (guide section A), including airplane mode and the 30-second QR change.
+- [ ] **Q4. Teacher Dashboard Attendance** with a demo teacher while a center scans (guide section C), and the Notifications list showing no check-in lines.
+- [ ] **Q5. Admin Dashboard Attendance** with your own account at two-step verification (guide section D); an agreement recorded for a future date reads "Starts <date>".
+- [ ] **Q6. Review the decision flagged in finding 63** (the change to the account-deletion test's allow-list) and the privacy decisions in §5 of the decision record.
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - **Admin Dashboard before real use:** the first production platform owner made by a reviewed one-time operation after checking the person's identity, with two-step verification set up at once; a written recovery procedure for a lost authenticator (today only the Supabase console can remove a factor; no dashboard function resets it); deliver invitation codes by email (same provider as below); decide the JWT expiry (a suspended account keeps reading its own rows until its token expires, up to one hour); turn on leaked-password protection (security advisor; plan-dependent, your decision); deploy the dashboard only behind HTTPS and add its address to the Auth redirect allow-list; limit the number of administrators and name their access in the privacy notice.

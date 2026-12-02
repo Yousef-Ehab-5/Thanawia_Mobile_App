@@ -23,7 +23,7 @@ cannot happen without it).
 
 | # | Item | Status | What is needed |
 |---|---|---|---|
-| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 30 in order, **from the files** (CLI or file upload, never pasted text: finding 56), and compare the schema with the files afterwards with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
+| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 34 in order, **from the files** (CLI or file upload, never pasted text: finding 56), and compare the schema with the files afterwards with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
 | 2 | Configuration per environment | Done in code | Apps read only the publishable key from the git-ignored `env/*.json`; a production file is made by you. Release builds refuse demo data. |
 
 ## 2. Database state to review before production
@@ -32,6 +32,7 @@ cannot happen without it).
 |---|---|---|
 | Migration 28 (accounts separated from student profiles) | Done on development (30 Nov 2026, checklist P) | 15 old student profiles of role holders kept as "review" for your decision. |
 | Migrations 29 and 30 (catalog onboarding, agreements, booking gate; Arabic search function in escapes) | Done on development (1 Dec 2026, checklist P) | Then on production with the others. The platform switch `real_bookings_enabled` is created off and has no function to change it. |
+| Migrations 31 to 34 (QR tickets, attendance, cash receipts, teacher and administrator attendance views, notification feed without check-in signals) | Done on development (2 Dec 2026, checklist Q) | Needs production review of: attendance and scan-log retention, the legal basis for recording minors' attendance (decision record §5), and `ticket_keys` (the signing secret is generated once per database: rotate it by a reviewed migration if it is ever exposed; old tickets then fail and students simply get a new one). The tickets SQL test still has to be run on the hosted project (Q1). |
 | Migrations 1 to 27 | Done on development | Each compared kind by kind with the files; migration 24 applied by you and verified (identical to 1 to 25 in file order); 27 applied with your approval (identical to 1 to 27). |
 | **Scheduled jobs** | **Active on development (30 Nov 2026); blocker for production** | Supabase Cron on development: hold expiry every 5 minutes, signal cleanup daily at 01:30 UTC; scheduled runs verified (checklist O). Operating procedure: `docs/operations/maintenance-jobs.md`. For production: run `supabase/schedules/maintenance_cron.sql` there after migration 27. Runs are recorded and visible through `admin_maintenance_status()`; nothing alerts yet (item 15). |
 
