@@ -768,12 +768,7 @@ class _ScanDialogState extends ConsumerState<ScanDialog> {
     _lastAt = now;
     final r = await ref
         .read(attendanceRepositoryProvider)
-        .scan(
-          widget.center.centerId,
-          code,
-          lecture: widget.lecture,
-          record: false,
-        );
+        .scan(widget.center.centerId, code, lecture: widget.lecture);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -805,7 +800,12 @@ class _ScanDialogState extends ConsumerState<ScanDialog> {
     setState(() => _busy = true);
     final r = await ref
         .read(attendanceRepositoryProvider)
-        .scan(widget.center.centerId, code, lecture: widget.lecture);
+        .scan(
+          widget.center.centerId,
+          code,
+          lecture: widget.lecture,
+          confirm: _pending?.confirm,
+        );
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -815,6 +815,9 @@ class _ScanDialogState extends ConsumerState<ScanDialog> {
           _pending = null;
           _pendingCode = null;
           _failure = null;
+          // A refused confirmation (it ran out): the same ticket can be read
+          // again at once.
+          if (!value.ok) _lastAt = null;
         case Err(:final failure):
           // Not recorded: keep the ticket on screen so the staff member can
           // confirm again or cancel.
@@ -979,12 +982,7 @@ class _CodeDialogState extends ConsumerState<CodeDialog> {
     final code = _code.text;
     final r = await ref
         .read(attendanceRepositoryProvider)
-        .verifyCode(
-          widget.center.centerId,
-          widget.lecture,
-          code,
-          record: false,
-        );
+        .verifyCode(widget.center.centerId, widget.lecture, code);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -1011,7 +1009,12 @@ class _CodeDialogState extends ConsumerState<CodeDialog> {
     setState(() => _busy = true);
     final r = await ref
         .read(attendanceRepositoryProvider)
-        .verifyCode(widget.center.centerId, widget.lecture, code);
+        .verifyCode(
+          widget.center.centerId,
+          widget.lecture,
+          code,
+          confirm: _pending?.confirm,
+        );
     if (!mounted) return;
     setState(() {
       _busy = false;

@@ -237,24 +237,6 @@ class TeacherActions extends Notifier<Set<String>> {
     (repo, id) => repo.decide(id, centerId, accept: accept),
   );
 
-  /// Marks or corrects one student for one lecture; the server needs a reason
-  /// and keeps it, with the teacher's name, in the lecture's history.
-  Future<ActionResult> setAttendance({
-    required String bookingId,
-    required LectureKey lecture,
-    required String status,
-    required String reason,
-  }) => _run(
-    'attendance:$bookingId:${lecture.date}:${lecture.start}',
-    (repo, id) => repo.setAttendance(
-      id,
-      bookingId: bookingId,
-      lecture: lecture,
-      status: status,
-      reason: reason,
-    ),
-  );
-
   /// Uploads a new photo under a fresh name (if chosen), then saves.
   Future<ActionResult> saveProfile({
     required String? about,

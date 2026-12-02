@@ -24,6 +24,27 @@ begin
 end; $$;
 create function cp_test.token(b uuid, d date, s time) returns text language sql security definer set search_path = '' as $$
   select public.ticket_token(b, d, s) $$;
+-- Recording takes two steps (migration 35): a preview, then the confirmation it
+-- returned. These stand in for the dashboard, which does the same.
+create function cp_test.scan(p_center text, p_token text, p_period text default null, p_date date default null,
+                                  p_start time default null) returns jsonb language plpgsql as $$
+declare j jsonb;
+begin
+  j := public.center_scan_ticket(p_center, p_token, null, p_period, p_date, p_start);
+  if j ->> 'outcome' = 'ready' then
+    return public.center_scan_ticket(p_center, p_token, j ->> 'confirm', p_period, p_date, p_start);
+  end if;
+  return j;
+end; $$;
+create function cp_test.code(p_center text, p_period text, p_date date, p_start time, p_code text) returns jsonb language plpgsql as $$
+declare j jsonb;
+begin
+  j := public.center_verify_ticket_code(p_center, p_period, p_date, p_start, p_code, null);
+  if j ->> 'outcome' = 'ready' then
+    return public.center_verify_ticket_code(p_center, p_period, p_date, p_start, p_code, j ->> 'confirm');
+  end if;
+  return j;
+end; $$;
 grant execute on all functions in schema cp_test to anon, authenticated;
 
 do $$
@@ -218,12 +239,12 @@ begin
   end if;
   set local role authenticated;
   perform cp_test.as_user('staff');
-  j := public.center_scan_ticket('cp-c', cp_test.token(b1, today, '12:00'));
+  j := cp_test.scan('cp-c', cp_test.token(b1, today, '12:00'));
   if j ->> 'outcome' <> 'checked_in' or j #>> '{detail,payment,status}' <> 'received' then
     raise exception 'scan of a paid ticket: %', j;
   end if;
   -- An unpaid student can still attend; the scan shows the amount due.
-  j := public.center_scan_ticket('cp-c', cp_test.token(current_setting('cp.b_s3')::uuid, today, '12:00'));
+  j := cp_test.scan('cp-c', cp_test.token(current_setting('cp.b_s3')::uuid, today, '12:00'));
   if j ->> 'outcome' <> 'checked_in' or j #>> '{detail,payment,status}' <> 'not_applicable'
      or (j #>> '{detail,payment,due_piasters}')::int <> 80000 then
     raise exception 'scan of an unpaid ticket: %', j;

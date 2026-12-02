@@ -163,7 +163,6 @@ final class FakeTeacherRepository implements TeacherRepository {
     for (final r in fixture('attendance')['roster'] as List<dynamic>)
       attendanceStudentFromJson(r as Json),
   ];
-  String? attendanceRefusal;
 
   @override
   Future<Result<List<AttendanceSession>>> attendanceSessions(
@@ -185,38 +184,6 @@ final class FakeTeacherRepository implements TeacherRepository {
   ) async {
     calls.add('attendance-roster:${lecture.periodId}');
     return _or(List.of(attendanceStudents));
-  }
-
-  @override
-  Future<ActionResult> setAttendance(
-    String teacherId, {
-    required String bookingId,
-    required LectureKey lecture,
-    required String status,
-    required String reason,
-  }) async {
-    calls.add('set-attendance:$bookingId:$status:$reason');
-    if (attendanceRefusal != null) {
-      return ActionResult(false, attendanceMessage(attendanceRefusal));
-    }
-    attendanceStudents = [
-      for (final s in attendanceStudents)
-        if (s.bookingId == bookingId)
-          AttendanceStudent(
-            bookingId: s.bookingId,
-            name: s.name,
-            grade: s.grade,
-            record: AttendanceRecord(
-              status: status,
-              method: 'manual',
-              at: DateTime.utc(2026, 12, 2, 14),
-              role: 'teacher',
-            ),
-          )
-        else
-          s,
-    ];
-    return const ActionResult(true, 'Attendance saved.');
   }
 
   @override

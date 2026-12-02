@@ -38,17 +38,6 @@ abstract interface class TeacherRepository {
     LectureKey lecture,
   );
 
-  /// Marks or corrects one student for one lecture (`teacher_set_attendance`).
-  /// A reason is always required: the server keeps it in the lecture's
-  /// history with the teacher's name.
-  Future<ActionResult> setAttendance(
-    String teacherId, {
-    required String bookingId,
-    required LectureKey lecture,
-    required String status,
-    required String reason,
-  });
-
   /// Accepts or declines a center's pending request.
   Future<ActionResult> decide(
     String teacherId,
@@ -190,40 +179,6 @@ final class SupabaseTeacherRepository implements TeacherRepository {
     'rows',
     attendanceStudentFromJson,
   );
-
-  @override
-  Future<ActionResult> setAttendance(
-    String teacherId, {
-    required String bookingId,
-    required LectureKey lecture,
-    required String status,
-    required String reason,
-  }) async {
-    try {
-      final a = await _client.rpc<Map<String, dynamic>>(
-        'teacher_set_attendance',
-        params: {
-          'p_teacher_id': teacherId,
-          'p_booking_id': bookingId,
-          'p_date': '${lecture.date}',
-          'p_start': lecture.start,
-          'p_status': status,
-          'p_reason': reason.trim(),
-        },
-      );
-      if (a['outcome'] == null) {
-        return ActionResult(false, attendanceMessage(a['reason']));
-      }
-      return ActionResult(
-        true,
-        a['outcome'] == 'unchanged'
-            ? 'Already recorded that way.'
-            : 'Attendance saved.',
-      );
-    } on Object catch (e) {
-      return _failure(e);
-    }
-  }
 
   @override
   Future<ActionResult> decide(

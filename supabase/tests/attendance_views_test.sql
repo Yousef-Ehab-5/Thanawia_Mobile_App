@@ -8,6 +8,8 @@ begin;
 
 create schema av_test;
 grant usage on schema av_test to anon, authenticated;
+create function av_test.state_of(stmt text) returns text language plpgsql as $$
+begin execute stmt; return '00000'; exception when others then return sqlstate; end; $$;
 create function av_test.as_user(who text, aal text default 'aal2') returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
@@ -177,7 +179,7 @@ begin
   if j::text like '%Av S%' then raise exception 'student data in the scan log'; end if;
   -- Administrators cannot record anything.
   if public.center_set_attendance('av-c', current_setting('av.b_s1')::uuid, today - 1, '12:00', 'absent', 'admin') ->> 'reason' <> 'not_found'
-     or public.teacher_set_attendance('av-t', current_setting('av.b_s1')::uuid, today - 1, '12:00', 'absent', 'admin') ->> 'reason' <> 'not_found' then
+     or av_test.state_of(format('select public.teacher_set_attendance(''av-t'', %L, current_date - 1, ''12:00'', ''absent'', ''admin'')', current_setting('av.b_s1'))) <> '42501' then
     raise exception 'an administrator changed attendance';
   end if;
   reset role;

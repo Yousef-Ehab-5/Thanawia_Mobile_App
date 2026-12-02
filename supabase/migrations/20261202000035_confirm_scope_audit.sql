@@ -1,12 +1,18 @@
--- Thanawia: explicit staff confirmation, lecture-scoped scanning, audited
--- attendance corrections (2 Dec 2026, after the owner's review of the QR work).
+-- Thanawia: explicit, server-validated staff confirmation; lecture-scoped
+-- scanning; audited corrections; read-only attendance for teachers
+-- (2 Dec 2026, after the owner's review of the QR work).
 --
 -- 1. Confirmation. center_scan_ticket and center_verify_ticket_code take
---    p_record (default true). With p_record = false every check runs and the
---    answer is {"outcome":"ready", ...} with the student, class and cash
---    balance, but NOTHING is written (no attendance, no event). The dashboard
---    asks the staff member to confirm, then calls again with p_record = true.
---    Refusals are logged and rate-limited exactly as before.
+--    p_confirm. Without it the call is a PREVIEW: every check runs and the
+--    answer is {"outcome":"ready", "confirm": <token>, ...} with the student,
+--    class, the status it would record and the cash balance, and NOTHING is
+--    written. Recording needs the token from a preview: it is signed with the
+--    server secret, bound to the staff member who previewed, the method, the
+--    booking and the lecture, and valid for 120 seconds. There is no way to
+--    record attendance by scanning in one call, to use another person's
+--    confirmation, or to confirm a different ticket. (A script can still make
+--    the two calls in a row: the server cannot make a person look at a screen.)
+--    Refusals and bad confirmations are logged.
 -- 2. Wrong lecture / branch. center_scan_ticket takes the lecture the scanner
 --    is open on (p_period_id, p_date, p_start). A ticket of another lecture of
 --    the same center (another branch, group or time) is refused as
@@ -16,11 +22,15 @@
 -- 3. Audit. attendance_apply now writes an audit_log row for every manual
 --    record and every correction (any change of an existing record, including
 --    a ticket scanned after the student was marked absent), whoever makes it.
---    Teachers' changes were not audited before. center_set_attendance no
---    longer writes its own row (it would be a duplicate).
+--    center_set_attendance no longer writes its own row (it would be a
+--    duplicate).
+-- 4. Teachers are read-only. teacher_set_attendance (migration 31) is no
+--    longer executable by clients: teachers see attendance but cannot record
+--    or change it, until editing is explicitly approved (re-enabling is one
+--    grant in a later migration). The function and its history roles are kept.
 --
--- The old signatures are dropped: with the new defaults two overloads would
--- make a two-argument API call ambiguous.
+-- The old scan and code signatures are dropped: with the new defaults two
+-- overloads would make a two-argument API call ambiguous.
 
 begin;
 
@@ -104,8 +114,50 @@ begin
 end;
 $$;
 
+-- The confirmation a staff member must hold to record a check-in: made by the
+-- preview, bound to the person who previewed, the method, the booking and the
+-- lecture, valid for 120 seconds, signed with the same server secret. A caller
+-- cannot make one, cannot use someone else's, and cannot record without one.
+create function public.ticket_confirm_token(p_actor uuid, p_method text, p_booking uuid, p_date date, p_start time)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select (floor(extract(epoch from public.app_now())) + 120)::bigint::text || '.'
+         || translate(encode(substring(public.ticket_mac('CF1:' || p_actor::text || ':' || p_method, p_booking, p_date, p_start,
+                                                        (floor(extract(epoch from public.app_now())) + 120)::bigint) from 1 for 16),
+                             'base64'), '+/=', '-_')
+$$;
+revoke all on function public.ticket_confirm_token(uuid, text, uuid, date, time) from public, anon, authenticated;
+
+-- 'ok', 'expired' or 'invalid'.
+create function public.ticket_confirm_check(p_confirm text, p_actor uuid, p_method text, p_booking uuid, p_date date, p_start time)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_exp bigint;
+  v_now bigint := floor(extract(epoch from public.app_now()))::bigint;
+begin
+  if p_confirm is null or p_confirm !~ '^[0-9]{9,12}[.][A-Za-z0-9_-]{22}$' then return 'invalid'; end if;
+  v_exp := split_part(p_confirm, '.', 1)::bigint;
+  if translate(encode(substring(public.ticket_mac('CF1:' || p_actor::text || ':' || p_method, p_booking, p_date, p_start, v_exp)
+                                from 1 for 16), 'base64'), '+/=', '-_') is distinct from split_part(p_confirm, '.', 2) then
+    return 'invalid';
+  end if;
+  if v_exp < v_now or v_exp > v_now + 125 then return 'expired'; end if;
+  return 'ok';
+end;
+$$;
+revoke all on function public.ticket_confirm_check(text, uuid, text, uuid, date, time) from public, anon, authenticated;
+
 create function public.ticket_check_in(p_center text, p_booking uuid, p_date date, p_start time,
-                                       p_method text, p_actor uuid, p_role text, p_record boolean default true)
+                                       p_method text, p_actor uuid, p_role text, p_confirm text default null)
 returns jsonb
 language plpgsql
 volatile
@@ -123,6 +175,7 @@ declare
   existing public.attendance_records;
   r jsonb;
   v_log_method text := case when p_method = 'qr' then 'qr' else 'code' end;
+  v_confirm text;
 begin
   select b.period_id into v_period from public.bookings b where b.id = p_booking;
   if v_reason is not null then
@@ -153,10 +206,18 @@ begin
                               'detail', public.ticket_detail(p_booking, p_date, p_start));
   end if;
   v_status := case when v_now > v_start + interval '15 minutes' then 'late' else 'present' end;
-  if not p_record then
-    -- Nothing is written: the staff member sees who this is and confirms.
+  if p_confirm is null then
+    -- A preview. Nothing is written: the staff member sees who this is and
+    -- confirms with the token returned here (which only this person can use,
+    -- for this ticket, for two minutes).
     return jsonb_build_object('outcome', 'ready', 'status', v_status, 'was_marked', existing.status,
+                              'confirm', public.ticket_confirm_token(p_actor, p_method, p_booking, p_date, p_start),
                               'detail', public.ticket_detail(p_booking, p_date, p_start));
+  end if;
+  v_confirm := public.ticket_confirm_check(p_confirm, p_actor, p_method, p_booking, p_date, p_start);
+  if v_confirm <> 'ok' then
+    perform public.ticket_log(p_center, p_actor, v_log_method, 'confirmation_' || v_confirm, p_booking, v_period, p_date, p_start);
+    return jsonb_build_object('outcome', 'refused', 'reason', 'confirmation_' || v_confirm);
   end if;
   r := public.attendance_apply(p_actor, p_role, p_booking, p_date, p_start, v_status, p_method,
                                case when existing.id is null then null else 'Ticket scanned after being marked absent' end);
@@ -170,9 +231,9 @@ begin
                             'detail', public.ticket_detail(p_booking, p_date, p_start));
 end;
 $$;
-revoke all on function public.ticket_check_in(text, uuid, date, time, text, uuid, text, boolean) from public, anon, authenticated;
+revoke all on function public.ticket_check_in(text, uuid, date, time, text, uuid, text, text) from public, anon, authenticated;
 
-create function public.center_scan_ticket(p_center_id text, p_token text, p_record boolean default true,
+create function public.center_scan_ticket(p_center_id text, p_token text, p_confirm text default null,
                                           p_period_id text default null, p_date date default null,
                                           p_start time default null)
 returns jsonb
@@ -239,12 +300,12 @@ begin
                                 'detail', public.ticket_detail(v_booking, v_date, v_start));
     end if;
   end if;
-  return public.ticket_check_in(p_center_id, v_booking, v_date, v_start, 'qr', me, v_role, p_record);
+  return public.ticket_check_in(p_center_id, v_booking, v_date, v_start, 'qr', me, v_role, p_confirm);
 end;
 $$;
 
 create function public.center_verify_ticket_code(p_center_id text, p_period_id text, p_date date, p_start time, p_code text,
-                                                 p_record boolean default true)
+                                                 p_confirm text default null)
 returns jsonb
 language plpgsql
 volatile
@@ -282,7 +343,7 @@ begin
   loop
     for w in reverse v_now_window..(v_now_window - 5) loop
       if replace(public.ticket_code(v_booking, p_date, p_start, w), '-', '') = v_code then
-        return public.ticket_check_in(p_center_id, v_booking, p_date, p_start, 'code', me, v_role, p_record);
+        return public.ticket_check_in(p_center_id, v_booking, p_date, p_start, 'code', me, v_role, p_confirm);
       end if;
     end loop;
   end loop;
@@ -327,9 +388,11 @@ begin
 end;
 $$;
 
-revoke all on function public.center_scan_ticket(text, text, boolean, text, date, time) from public, anon;
-revoke all on function public.center_verify_ticket_code(text, text, date, time, text, boolean) from public, anon;
-grant execute on function public.center_scan_ticket(text, text, boolean, text, date, time) to authenticated;
-grant execute on function public.center_verify_ticket_code(text, text, date, time, text, boolean) to authenticated;
+revoke all on function public.center_scan_ticket(text, text, text, text, date, time) from public, anon;
+revoke all on function public.center_verify_ticket_code(text, text, date, time, text, text) from public, anon;
+grant execute on function public.center_scan_ticket(text, text, text, text, date, time) to authenticated;
+grant execute on function public.center_verify_ticket_code(text, text, date, time, text, text) to authenticated;
+
+revoke execute on function public.teacher_set_attendance(text, uuid, date, time, text, text) from authenticated;
 
 commit;

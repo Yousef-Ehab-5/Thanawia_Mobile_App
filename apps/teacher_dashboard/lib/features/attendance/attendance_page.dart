@@ -1,11 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:thanawia/core/cairo_time.dart';
 import 'package:thanawia/core/calendar_math.dart';
 import 'package:thanawia/core/schedule_time.dart';
-import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
@@ -14,7 +10,6 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_dashboard_kit/page_body.dart';
-import 'package:thanawia_dashboard_kit/reason_dialog.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_attendance.dart';
 import 'package:thanawia_teacher_dashboard/features/sync/teacher_state.dart';
 import 'package:thanawia_teacher_dashboard/ui/teacher_widgets.dart';
@@ -72,8 +67,9 @@ class AttendancePage extends ConsumerWidget {
     return PageBody(
       children: [
         Text(
-          'Students check in at the center with their QR ticket. You see it '
-          'here as it happens. Cairo time.',
+          'Read-only. Students check in at the center with their QR ticket and '
+          'you see it here as it happens (Cairo time). Attendance is recorded '
+          'and corrected by the center; ask the center to change a record.',
           style: context.appText.caption.copyWith(
             color: context.appColors.textSecondary,
           ),
@@ -224,15 +220,6 @@ class _LectureView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final roster = ref.watch(attendanceRosterProvider(lecture.key));
-    final now = ref.watch(clockProvider).now();
-    final opensAt = cairoInstant(
-      lecture.date,
-      ClockTime(
-        int.parse(lecture.start.substring(0, 2)),
-        int.parse(lecture.start.substring(3, 5)),
-      ),
-    ).subtract(const Duration(minutes: 60));
-    final tooEarly = now.isBefore(opensAt);
     return PageBody(
       children: [
         Text(lecture.classTitle, style: context.appText.titleLarge),
@@ -251,17 +238,6 @@ class _LectureView extends ConsumerWidget {
             label: const Text('All lectures of the day'),
           ),
         ),
-        if (tooEarly)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.s12),
-            child: Text(
-              'Attendance can be marked from ${fmtInstant(opensAt)} (one hour '
-              'before the lecture).',
-              style: context.appText.bodyMedium.copyWith(
-                color: context.appColors.textSecondary,
-              ),
-            ),
-          ),
         AsyncBody(
           value: roster,
           what: 'this lecture\'s students',
@@ -275,14 +251,7 @@ class _LectureView extends ConsumerWidget {
                       'booking.',
                 )
               : Column(
-                  children: [
-                    for (final s in rows)
-                      _StudentRow(
-                        lecture: lecture,
-                        student: s,
-                        canMark: !tooEarly,
-                      ),
-                  ],
+                  children: [for (final s in rows) _StudentRow(student: s)],
                 ),
         ),
       ],
@@ -290,26 +259,15 @@ class _LectureView extends ConsumerWidget {
   }
 }
 
-class _StudentRow extends ConsumerWidget {
-  const _StudentRow({
-    required this.lecture,
-    required this.student,
-    required this.canMark,
-  });
+class _StudentRow extends StatelessWidget {
+  const _StudentRow({required this.student});
 
-  final AttendanceSession lecture;
   final AttendanceStudent student;
-  final bool canMark;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final r = student.record;
     final muted = context.appColors.textSecondary;
-    final busy = ref.watch(
-      teacherActionsProvider.select(
-        (s) => s.any((k) => k.startsWith('attendance:${student.bookingId}')),
-      ),
-    );
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.s8),
       child: AppCard(
@@ -333,7 +291,7 @@ class _StudentRow extends ConsumerWidget {
               ),
             ),
             SizedBox(
-              width: 260,
+              width: 280,
               child: r == null
                   ? const AppStatusBadge(
                       label: 'Not recorded',
@@ -357,83 +315,8 @@ class _StudentRow extends ConsumerWidget {
                       ],
                     ),
             ),
-            PopupMenuButton<String>(
-              tooltip: 'Mark attendance',
-              enabled: canMark && !busy,
-              onSelected: (status) => unawaited(_mark(context, ref, status)),
-              itemBuilder: (_) => [
-                for (final st in const ['present', 'late', 'absent', 'excused'])
-                  PopupMenuItem(
-                    value: st,
-                    enabled: r?.status != st,
-                    child: Text(
-                      'Mark ${attendanceStatusLabel(st).toLowerCase()}',
-                    ),
-                  ),
-              ],
-              child: _MarkLook(
-                label: busy ? 'Saving…' : 'Mark…',
-                enabled: canMark && !busy,
-              ),
-            ),
           ],
         ),
-      ),
-    );
-  }
-
-  Future<void> _mark(BuildContext context, WidgetRef ref, String status) async {
-    final reason = await showReasonDialog(
-      context: context,
-      title:
-          '${student.name}: mark '
-          '${attendanceStatusLabel(status).toLowerCase()}',
-      explanation:
-          'Tickets are the proof of attendance. A change made by hand is kept '
-          'in the history with your name and this reason.',
-      fieldLabel: 'Reason',
-      confirmLabel: 'Save',
-      destructive: false,
-    );
-    if (reason == null || !context.mounted) return;
-    final result = await ref
-        .read(teacherActionsProvider.notifier)
-        .setAttendance(
-          bookingId: student.bookingId,
-          lecture: lecture.key,
-          status: status,
-          reason: reason,
-        );
-    if (!context.mounted) return;
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(SnackBar(content: Text(result.message)));
-  }
-}
-
-/// A button-shaped label for the PopupMenuButton (a real button inside it would
-/// take the tap away from the menu).
-class _MarkLook extends StatelessWidget {
-  const _MarkLook({required this.label, required this.enabled});
-
-  final String label;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final color = enabled ? primary : context.appColors.textSecondary;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 44, minWidth: 96),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        label,
-        style: context.appText.labelLarge.copyWith(color: color),
       ),
     );
   }

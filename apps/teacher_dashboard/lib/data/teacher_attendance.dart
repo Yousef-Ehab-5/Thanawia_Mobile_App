@@ -150,21 +150,6 @@ AttendanceStudent attendanceStudentFromJson(Map<String, dynamic> r) {
   );
 }
 
-/// The English sentence for each refusal of a manual attendance change.
-String attendanceMessage(Object? reason) => switch (reason) {
-  'not_found' => 'This lecture or student is not available to you.',
-  'invalid_status' => 'Choose present, late, absent or excused.',
-  'reason_required' => 'Write a reason (at least 3 characters).',
-  'too_early' =>
-    'Attendance can be recorded from one hour before the lecture starts.',
-  'not_confirmed' => 'This booking is no longer confirmed.',
-  'session_not_found' => 'This lecture is no longer in the schedule.',
-  'not_valid' => 'This student\'s account cannot be marked.',
-  'wrong_center' => 'This booking belongs to another center.',
-  'invalid_range' => 'Choose a shorter date range.',
-  final other => 'The server refused this change ($other).',
-};
-
 String attendanceStatusLabel(String status) => switch (status) {
   'present' => 'Present',
   'late' => 'Late',

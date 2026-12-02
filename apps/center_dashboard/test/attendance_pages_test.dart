@@ -163,11 +163,15 @@ final class _FakeAttendance implements AttendanceRepository {
   /// still works): the screens must say nothing was recorded.
   Failure? recordFails;
 
+  /// When true the server answers every confirmation as expired.
+  bool confirmationExpired = false;
+
   ScanOutcome _scanOf(
     String name,
     String bookingId, {
     bool again = false,
     bool preview = false,
+    String? confirm,
   }) {
     final s = students.firstWhere((x) => x.bookingId == bookingId);
     if (!again && !preview) _mark(bookingId, 'present', 'qr');
@@ -185,6 +189,7 @@ final class _FakeAttendance implements AttendanceRepository {
       method: 'qr',
       payment: s.payment,
       bookingId: bookingId,
+      confirm: preview ? confirm : null,
     );
   }
 
@@ -193,12 +198,31 @@ final class _FakeAttendance implements AttendanceRepository {
     String centerId,
     String token, {
     required LectureRow lecture,
-    bool record = true,
+    String? confirm,
   }) async {
+    final record = confirm != null;
     calls.add(
       'scan:$token:${record ? 'record' : 'preview'}:${lecture.periodId}',
     );
     if (record && recordFails != null) return Err(recordFails!);
+    if (record && confirmationExpired) {
+      return Ok(
+        ScanOutcome(
+          kind: ScanKind.refused,
+          reason: 'confirmation_expired',
+          message: attendanceMessage('confirmation_expired'),
+        ),
+      );
+    }
+    if (record && confirm != 'CONF-$token') {
+      return Ok(
+        ScanOutcome(
+          kind: ScanKind.refused,
+          reason: 'confirmation_invalid',
+          message: attendanceMessage('confirmation_invalid'),
+        ),
+      );
+    }
     switch (token) {
       case 'TQ1.sara':
         final done = students
@@ -210,6 +234,7 @@ final class _FakeAttendance implements AttendanceRepository {
             'b-sara',
             again: done != null,
             preview: !record,
+            confirm: 'CONF-$token',
           ),
         );
       case 'TQ1.other':
@@ -246,12 +271,20 @@ final class _FakeAttendance implements AttendanceRepository {
     String centerId,
     LectureRow lecture,
     String code, {
-    bool record = true,
+    String? confirm,
   }) async {
+    final record = confirm != null;
     calls.add('code:$code:${record ? 'record' : 'preview'}');
     if (record && recordFails != null) return Err(recordFails!);
     if (code.replaceAll('-', '').toUpperCase() == 'K7QM2XPR') {
-      return Ok(_scanOf('Sara Hassan', 'b-sara', preview: !record));
+      return Ok(
+        _scanOf(
+          'Sara Hassan',
+          'b-sara',
+          preview: !record,
+          confirm: 'CONF-code-${code.toLowerCase()}',
+        ),
+      );
     }
     return Ok(
       ScanOutcome(
@@ -482,6 +515,34 @@ void main() {
     scanner.push!('TQ1.sara');
     await tester.pumpAndSettle();
     expect(find.text('Confirm check-in'), findsWidgets);
+  });
+
+  testWidgets('an expired confirmation records nothing and says so', (
+    tester,
+  ) async {
+    final fake = _FakeAttendance()..confirmationExpired = true;
+    final scanner = _FakeScanner();
+    await _start(tester, fake, scanner);
+    await _openLecture(tester);
+    await tester.tap(find.text('Scan tickets'));
+    await tester.pumpAndSettle();
+    scanner.push!('TQ1.sara');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm check-in'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('confirmation ran out'), findsOneWidget);
+    expect(find.text('Checked in'), findsNothing);
+    expect(
+      fake.students.firstWhere((s) => s.bookingId == 'b-sara').attendance,
+      isNull,
+    );
+    // Back to waiting: the same ticket can be looked up again.
+    fake.confirmationExpired = false;
+    scanner.push!('TQ1.sara');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm check-in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checked in'), findsOneWidget);
   });
 
   testWidgets('a ticket of another lecture is refused with where it belongs', (

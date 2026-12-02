@@ -275,7 +275,11 @@ def main():
                                    ).fetchone()[0]
             token = conn.execute("select public.ticket_token(%s, %s, %s::time)", (booking, today, start)).fetchone()[0]
             staff = [as_student(students[0]) for _ in range(8)]
-            answers = race([(c, "select public.center_scan_ticket('cc-center', %s)", (token,)) for c in staff])
+            # Recording needs the confirmation of a preview (migration 35).
+            preview = staff[0].execute("select public.center_scan_ticket('cc-center', %s)", (token,)).fetchone()[0]
+            staff[0].commit()
+            answers = race([(c, "select public.center_scan_ticket('cc-center', %s, %s)", (token, preview["confirm"]))
+                            for c in staff])
             first_in = sum(1 for a in answers if a.get("outcome") == "checked_in")
             dup = sum(1 for a in answers if a.get("outcome") == "already_checked_in")
             rows = conn.execute("select count(*) from public.attendance_records where booking_id = %s",

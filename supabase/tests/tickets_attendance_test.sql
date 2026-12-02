@@ -29,6 +29,27 @@ end; $$;
 -- helper stands in for "the student's phone" inside the test).
 create function tk_test.token(b uuid, d date, s time) returns text language sql security definer set search_path = '' as $$
   select public.ticket_token(b, d, s) $$;
+-- Recording takes two steps (migration 35): a preview, then the confirmation it
+-- returned. These stand in for the dashboard, which does the same.
+create function tk_test.scan(p_center text, p_token text, p_period text default null, p_date date default null,
+                                  p_start time default null) returns jsonb language plpgsql as $$
+declare j jsonb;
+begin
+  j := public.center_scan_ticket(p_center, p_token, null, p_period, p_date, p_start);
+  if j ->> 'outcome' = 'ready' then
+    return public.center_scan_ticket(p_center, p_token, j ->> 'confirm', p_period, p_date, p_start);
+  end if;
+  return j;
+end; $$;
+create function tk_test.code(p_center text, p_period text, p_date date, p_start time, p_code text) returns jsonb language plpgsql as $$
+declare j jsonb;
+begin
+  j := public.center_verify_ticket_code(p_center, p_period, p_date, p_start, p_code, null);
+  if j ->> 'outcome' = 'ready' then
+    return public.center_verify_ticket_code(p_center, p_period, p_date, p_start, p_code, j ->> 'confirm');
+  end if;
+  return j;
+end; $$;
 grant execute on all functions in schema tk_test to anon, authenticated;
 
 do $$
@@ -147,26 +168,26 @@ begin
   -- 2. Scans: only members of the lecture's center.
   set local role authenticated;
   perform tk_test.as_user('s1');
-  if public.center_scan_ticket('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'a student scanned'; end if;
+  if tk_test.scan('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'a student scanned'; end if;
   perform tk_test.as_user('teacher');
-  if public.center_scan_ticket('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'a teacher scanned'; end if;
+  if tk_test.scan('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'a teacher scanned'; end if;
   perform tk_test.as_user('platform_owner');
-  if public.center_scan_ticket('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'an administrator scanned'; end if;
+  if tk_test.scan('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'an administrator scanned'; end if;
   perform tk_test.as_user('other_staff');
-  if public.center_scan_ticket('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'another center scanned here'; end if;
-  j := public.center_scan_ticket('tk-c2', tok);
+  if tk_test.scan('tk-c', tok) ->> 'reason' <> 'not_found' then raise exception 'another center scanned here'; end if;
+  j := tk_test.scan('tk-c2', tok);
   if j ->> 'reason' <> 'wrong_center' then raise exception 'a ticket of another center accepted: %', j; end if;
   perform tk_test.as_user('staff');
-  j := public.center_scan_ticket('tk-c', tok);
+  j := tk_test.scan('tk-c', tok);
   if j ->> 'outcome' <> 'checked_in' or j ->> 'status' <> 'present' or j #>> '{detail,student_name}' <> 'Tk S1'
      or j #>> '{detail,payment,status}' <> 'not_applicable' then
     raise exception 'first scan: %', j;
   end if;
   -- The same ticket again: a duplicate, with the first check-in time.
-  j := public.center_scan_ticket('tk-c', tok);
+  j := tk_test.scan('tk-c', tok);
   if j ->> 'outcome' <> 'already_checked_in' or j ->> 'checked_in_at' is null then raise exception 'duplicate scan: %', j; end if;
   perform tk_test.as_user('owner');
-  if public.center_scan_ticket('tk-c', tok) ->> 'outcome' <> 'already_checked_in' then raise exception 'duplicate by the owner'; end if;
+  if tk_test.scan('tk-c', tok) ->> 'outcome' <> 'already_checked_in' then raise exception 'duplicate by the owner'; end if;
   reset role;
   if (select count(*) from public.attendance_records where booking_id = current_setting('tk.b_s1')::uuid) <> 1
      or (select count(*) from public.attendance_events where booking_id = current_setting('tk.b_s1')::uuid) <> 1 then
@@ -183,10 +204,10 @@ begin
   tok := tk_test.token(current_setting('tk.b_s5')::uuid, today, '12:00');
   set local role authenticated;
   perform tk_test.as_user('staff');
-  if public.center_scan_ticket('tk-c', substr(tok, 1, length(tok) - 1) || case right(tok, 1) when 'A' then 'B' else 'A' end) ->> 'reason' <> 'invalid'
-     or public.center_scan_ticket('tk-c', 'TQ1.nonsense') ->> 'reason' <> 'invalid'
-     or public.center_scan_ticket('tk-c', '') ->> 'reason' <> 'invalid'
-     or public.center_scan_ticket('tk-c', replace(tok, '.1200.', '.1500.')) ->> 'reason' <> 'invalid' then
+  if tk_test.scan('tk-c', substr(tok, 1, length(tok) - 1) || case right(tok, 1) when 'A' then 'B' else 'A' end) ->> 'reason' <> 'invalid'
+     or tk_test.scan('tk-c', 'TQ1.nonsense') ->> 'reason' <> 'invalid'
+     or tk_test.scan('tk-c', '') ->> 'reason' <> 'invalid'
+     or tk_test.scan('tk-c', replace(tok, '.1200.', '.1500.')) ->> 'reason' <> 'invalid' then
     raise exception 'a forged or malformed ticket was not refused as invalid';
   end if;
   reset role;
@@ -197,7 +218,7 @@ begin
                                        (floor(extract(epoch from public.app_now()) / 30))::bigint - 10);
   set local role authenticated;
   perform tk_test.as_user('staff');
-  if public.center_scan_ticket('tk-c', tok_old) ->> 'reason' <> 'expired' then raise exception 'an old ticket was accepted'; end if;
+  if tk_test.scan('tk-c', tok_old) ->> 'reason' <> 'expired' then raise exception 'an old ticket was accepted'; end if;
   reset role;
   tok_old := 'TQ1.' || replace(current_setting('tk.b_s5'), '-', '') || '.' || to_char(today, 'YYYYMMDD') || '.1200.'
              || ((floor(extract(epoch from public.app_now()) / 30))::bigint + 6)::text || '.'
@@ -205,18 +226,18 @@ begin
                                        (floor(extract(epoch from public.app_now()) / 30))::bigint + 6);
   set local role authenticated;
   perform tk_test.as_user('staff');
-  if public.center_scan_ticket('tk-c', tok_old) ->> 'reason' <> 'expired' then raise exception 'a future ticket was accepted'; end if;
+  if tk_test.scan('tk-c', tok_old) ->> 'reason' <> 'expired' then raise exception 'a future ticket was accepted'; end if;
   reset role;
   -- A ticket of a canceled booking, a lecture that was moved, one too early, one after the end.
   tok_old := tk_test.token(current_setting('tk.b_s3')::uuid, today, '12:00');
   set local role authenticated;
   perform tk_test.as_user('staff');
-  if public.center_scan_ticket('tk-c', tok_old) ->> 'reason' <> 'not_confirmed' then raise exception 'canceled booking ticket'; end if;
+  if tk_test.scan('tk-c', tok_old) ->> 'reason' <> 'not_confirmed' then raise exception 'canceled booking ticket'; end if;
   perform tk_test.at_cairo('10:30');
-  j := public.center_scan_ticket('tk-c', tk_test.token(current_setting('tk.b_s5')::uuid, today, '12:00'));
+  j := tk_test.scan('tk-c', tk_test.token(current_setting('tk.b_s5')::uuid, today, '12:00'));
   if j ->> 'reason' <> 'too_early' or j ->> 'opens_at' is null then raise exception 'too early: %', j; end if;
   perform tk_test.at_cairo('13:05');
-  if public.center_scan_ticket('tk-c', tk_test.token(current_setting('tk.b_s5')::uuid, today, '12:00')) ->> 'reason' <> 'session_ended' then
+  if tk_test.scan('tk-c', tk_test.token(current_setting('tk.b_s5')::uuid, today, '12:00')) ->> 'reason' <> 'session_ended' then
     raise exception 'after the end';
   end if;
   perform tk_test.at_cairo('12:10');
@@ -226,7 +247,7 @@ begin
   delete from public.period_sessions where period_id = 'tk-p' and session_date = today + 1;
   set local role authenticated;
   perform tk_test.as_user('staff');
-  if public.center_scan_ticket('tk-c', current_setting('tk.tok_move')) ->> 'reason' <> 'session_not_found' then
+  if tk_test.scan('tk-c', current_setting('tk.tok_move')) ->> 'reason' <> 'session_not_found' then
     raise exception 'a moved lecture''s ticket was accepted';
   end if;
   reset role;
@@ -235,7 +256,7 @@ begin
   perform tk_test.at_cairo('12:20');
   set local role authenticated;
   perform tk_test.as_user('staff');
-  j := public.center_scan_ticket('tk-c', tk_test.token(current_setting('tk.b_s5')::uuid, today, '12:00'));
+  j := tk_test.scan('tk-c', tk_test.token(current_setting('tk.b_s5')::uuid, today, '12:00'));
   if j ->> 'outcome' <> 'checked_in' or j ->> 'status' <> 'late' then raise exception 'late check-in: %', j; end if;
   reset role;
   perform tk_test.at_cairo('12:10');
@@ -245,21 +266,21 @@ begin
   perform tk_test.as_user('s6');
   code := public.my_ticket(current_setting('tk.b_s6')::uuid, today, '12:00') ->> 'code';
   perform tk_test.as_user('other_staff');
-  if public.center_verify_ticket_code('tk-c', 'tk-p', today, '12:00', code) ->> 'reason' <> 'not_found' then
+  if tk_test.code('tk-c', 'tk-p', today, '12:00', code) ->> 'reason' <> 'not_found' then
     raise exception 'another center typed a code';
   end if;
   perform tk_test.as_user('staff');
-  if public.center_verify_ticket_code('tk-c', 'tk-p2', today, '12:00', code) ->> 'reason' <> 'not_found' then
+  if tk_test.code('tk-c', 'tk-p2', today, '12:00', code) ->> 'reason' <> 'not_found' then
     raise exception 'a lecture of another center';
   end if;
-  j := public.center_verify_ticket_code('tk-c', 'tk-p', today, '12:00', 'ZZZZ-ZZZZ');
+  j := tk_test.code('tk-c', 'tk-p', today, '12:00', 'ZZZZ-ZZZZ');
   if j ->> 'reason' <> 'code_wrong' then raise exception 'a wrong code: %', j; end if;
-  if public.center_verify_ticket_code('tk-c', 'tk-p', today, '12:00', 'abc') ->> 'reason' <> 'code_wrong' then
+  if tk_test.code('tk-c', 'tk-p', today, '12:00', 'abc') ->> 'reason' <> 'code_wrong' then
     raise exception 'a malformed code';
   end if;
-  j := public.center_verify_ticket_code('tk-c', 'tk-p', today, '12:00', lower(replace(code, '-', ' ')));
+  j := tk_test.code('tk-c', 'tk-p', today, '12:00', lower(replace(code, '-', ' ')));
   if j ->> 'outcome' <> 'checked_in' or j #>> '{detail,student_name}' <> 'Tk S6' then raise exception 'typed code: %', j; end if;
-  if public.center_verify_ticket_code('tk-c', 'tk-p', today, '12:00', code) ->> 'outcome' <> 'already_checked_in' then
+  if tk_test.code('tk-c', 'tk-p', today, '12:00', code) ->> 'outcome' <> 'already_checked_in' then
     raise exception 'a typed code twice';
   end if;
   reset role;
@@ -270,19 +291,19 @@ begin
   set local role authenticated;
   perform tk_test.as_user('staff');
   for n in 1..30 loop
-    perform public.center_verify_ticket_code('tk-c', 'tk-p', today, '12:00', 'ZZZZ-ZZZZ');
+    perform tk_test.code('tk-c', 'tk-p', today, '12:00', 'ZZZZ-ZZZZ');
   end loop;
-  if public.center_verify_ticket_code('tk-c', 'tk-p', today, '12:00', 'ZZZZ-ZZZZ') ->> 'reason' <> 'too_many_attempts'
-     or public.center_scan_ticket('tk-c', 'x') ->> 'reason' <> 'too_many_attempts' then
+  if tk_test.code('tk-c', 'tk-p', today, '12:00', 'ZZZZ-ZZZZ') ->> 'reason' <> 'too_many_attempts'
+     or tk_test.scan('tk-c', 'x') ->> 'reason' <> 'too_many_attempts' then
     raise exception 'no rate limit';
   end if;
   perform tk_test.as_user('owner');
-  if public.center_scan_ticket('tk-c', 'x') ->> 'reason' <> 'invalid' then raise exception 'the limit is per member'; end if;
+  if tk_test.scan('tk-c', 'x') ->> 'reason' <> 'invalid' then raise exception 'the limit is per member'; end if;
   reset role;
   perform tk_test.at_cairo('12:25');
   set local role authenticated;
   perform tk_test.as_user('staff');
-  if public.center_scan_ticket('tk-c', 'x') ->> 'reason' <> 'invalid' then raise exception 'the limit did not clear'; end if;
+  if tk_test.scan('tk-c', 'x') ->> 'reason' <> 'invalid' then raise exception 'the limit did not clear'; end if;
   reset role;
 
   -- 6. Manual recording and correction, with history.
@@ -309,7 +330,7 @@ begin
   if public.center_set_attendance('tk-c', bk::uuid, today, '12:00', 'absent', 'Left at once') ->> 'outcome' <> 'saved' then
     raise exception 'absent again';
   end if;
-  j := public.center_scan_ticket('tk-c', tk_test.token(bk::uuid, today, '12:00'));
+  j := tk_test.scan('tk-c', tk_test.token(bk::uuid, today, '12:00'));
   if j ->> 'outcome' <> 'checked_in' then raise exception 'scan after absent: %', j; end if;
   reset role;
   if (select string_agg(coalesce(from_status, '-') || '>' || to_status || ':' || method || ':' || actor_role, ', ' order by id)
@@ -321,13 +342,12 @@ begin
   -- The teacher of the group may mark; another teacher may not.
   set local role authenticated;
   perform tk_test.as_user('teacher');
-  if public.teacher_set_attendance('tk-t', bk::uuid, today, '12:00', 'excused', 'Parent called') ->> 'outcome' <> 'saved'
-     or public.teacher_set_attendance('tk-t', bk::uuid, today, '12:00', 'excused', '') ->> 'reason' <> 'reason_required' then
-    raise exception 'teacher marking';
+  -- Teachers are read-only (migration 35): the function is not executable.
+  if tk_test.state_of(format('select public.teacher_set_attendance(''tk-t'', %L, current_date, ''12:00'', ''excused'', ''Parent called'')', bk)) <> '42501' then
+    raise exception 'teacher marking is not disabled';
   end if;
   perform tk_test.as_user('teacher2');
-  if public.teacher_set_attendance('tk-t', bk::uuid, today, '12:00', 'present', 'not mine') ->> 'reason' <> 'not_found'
-     or public.teacher_set_attendance('tk-t2', bk::uuid, today, '12:00', 'present', 'not mine') ->> 'reason' <> 'not_found' then
+  if tk_test.state_of(format('select public.teacher_set_attendance(''tk-t2'', %L, current_date, ''12:00'', ''present'', ''not mine'')', bk)) <> '42501' then
     raise exception 'another teacher marked attendance';
   end if;
   perform tk_test.as_user('platform_owner');
@@ -352,8 +372,8 @@ begin
   perform tk_test.as_user('staff');
   j := public.center_sessions('tk-c', today, today);
   if jsonb_array_length(j -> 'rows') <> 2 or (j #>> '{rows,0,expected}')::int <> 4
-     or (j #>> '{rows,0,present}')::int <> 2 or (j #>> '{rows,0,late}')::int <> 1
-     or (j #>> '{rows,0,excused}')::int <> 1 or (j #>> '{rows,0,absent}')::int <> 0 then
+     or (j #>> '{rows,0,present}')::int <> 2 or (j #>> '{rows,0,late}')::int <> 2
+     or (j #>> '{rows,0,excused}')::int <> 0 or (j #>> '{rows,0,absent}')::int <> 0 then
     raise exception 'sessions: %', j;
   end if;
   j := public.center_attendance_roster('tk-c', 'tk-p', today, '12:00');

@@ -402,88 +402,17 @@ void main() {
       expect(repo.calls, contains('attendance-roster:td-p1'));
     });
 
-    testWidgets('marking needs a reason, saves and shows the new status', (
-      tester,
-    ) async {
+    testWidgets('attendance is read-only for teachers', (tester) async {
       final repo = FakeTeacherRepository();
       await _start(tester, repo: repo, section: TeacherSection.attendance);
+      expect(find.textContaining('Read-only'), findsOneWidget);
       await tester.tap(find.text('12:00–13:30'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark…').at(1));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark late'));
-      await tester.pumpAndSettle();
-      // The button stays disabled until a reason is written.
-      final save = find.widgetWithText(TextButton, 'Save');
-      expect(tester.widget<TextButton>(save).onPressed, isNull);
-      await tester.enterText(find.byType(TextField), 'Arrived after 15 min');
-      await tester.pump();
-      await tester.tap(save);
-      await tester.pumpAndSettle();
-      expect(
-        repo.calls,
-        contains('set-attendance:b-2:late:Arrived after 15 min'),
-      );
-      expect(find.text('Attendance saved.'), findsOneWidget);
-      expect(find.text('Late'), findsOneWidget);
-      expect(find.textContaining('Marked by hand'), findsOneWidget);
-      expect(find.textContaining('by you'), findsOneWidget);
-    });
-
-    testWidgets('keeping things as they are changes nothing', (tester) async {
-      final repo = FakeTeacherRepository();
-      await _start(tester, repo: repo, section: TeacherSection.attendance);
-      await tester.tap(find.text('12:00–13:30'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark…').at(1));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark absent'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Keep as it is'));
-      await tester.pumpAndSettle();
+      // Names, grades and how each student was recorded; no way to change it.
+      expect(find.text('Sara Demo'), findsOneWidget);
+      expect(find.text('Mark…'), findsNothing);
+      expect(find.text('Save'), findsNothing);
       expect(repo.calls.where((c) => c.startsWith('set-attendance')), isEmpty);
-    });
-
-    testWidgets('a refusal from the server is shown, nothing changes', (
-      tester,
-    ) async {
-      final repo = FakeTeacherRepository()..attendanceRefusal = 'not_confirmed';
-      await _start(tester, repo: repo, section: TeacherSection.attendance);
-      await tester.tap(find.text('12:00–13:30'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark…').at(1));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Mark absent'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Did not come');
-      await tester.pump();
-      await tester.tap(find.widgetWithText(TextButton, 'Save'));
-      await tester.pumpAndSettle();
-      expect(find.text('This booking is no longer confirmed.'), findsOneWidget);
-      expect(find.text('Absent'), findsNothing);
-    });
-
-    testWidgets('a lecture more than an hour away cannot be marked yet', (
-      tester,
-    ) async {
-      await _start(tester, section: TeacherSection.attendance);
-      // The 20:00 lecture opens at 19:00; it is 12:00 in Cairo.
-      await tester.tap(find.text('20:00–21:30'));
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('one hour before the lecture'),
-        findsOneWidget,
-      );
-      final menus = tester
-          .widgetList<PopupMenuButton<String>>(
-            find.ancestor(
-              of: find.text('Mark…'),
-              matching: find.byType(PopupMenuButton<String>),
-            ),
-          )
-          .toList();
-      expect(menus, isNotEmpty);
-      expect(menus.every((m) => !m.enabled), isTrue);
     });
 
     testWidgets('another day without lectures says so', (tester) async {

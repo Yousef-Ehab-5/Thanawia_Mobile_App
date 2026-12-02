@@ -34,6 +34,27 @@ create function qv_test.token(b uuid, d date, s time) returns text language sql 
   select public.ticket_token(b, d, s) $$;
 create function qv_test.code(b uuid, d date, s time) returns text language sql security definer set search_path = '' as $$
   select public.ticket_code(b, d, s, (floor(extract(epoch from public.app_now()) / 60))::bigint) $$;
+-- Recording takes two steps (migration 35): a preview, then the confirmation it
+-- returned. These stand in for the dashboard, which does the same.
+create function qv_test.scan(p_center text, p_token text, p_period text default null, p_date date default null,
+                                  p_start time default null) returns jsonb language plpgsql as $$
+declare j jsonb;
+begin
+  j := public.center_scan_ticket(p_center, p_token, null, p_period, p_date, p_start);
+  if j ->> 'outcome' = 'ready' then
+    return public.center_scan_ticket(p_center, p_token, j ->> 'confirm', p_period, p_date, p_start);
+  end if;
+  return j;
+end; $$;
+create function qv_test.code(p_center text, p_period text, p_date date, p_start time, p_code text) returns jsonb language plpgsql as $$
+declare j jsonb;
+begin
+  j := public.center_verify_ticket_code(p_center, p_period, p_date, p_start, p_code, null);
+  if j ->> 'outcome' = 'ready' then
+    return public.center_verify_ticket_code(p_center, p_period, p_date, p_start, p_code, j ->> 'confirm');
+  end if;
+  return j;
+end; $$;
 grant execute on all functions in schema qv_test to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -143,6 +164,9 @@ declare
   seats_after jsonb;
   v_used_before integer;
   v_used_after integer;
+  c1 text;
+  c8 text;
+  j2 jsonb;
 begin
   perform qv_test.at_cairo('12:10');
 
@@ -153,7 +177,7 @@ begin
   select count(*) into n_events from public.student_events where student_id = current_setting('qv.s1')::uuid;
   set local role authenticated;
   perform qv_test.as_user('staff');
-  j := public.center_scan_ticket('qv-c', tok, false, 'qv-pm', today, '12:00');
+  j := public.center_scan_ticket('qv-c', tok, null, 'qv-pm', today, '12:00');
   if j ->> 'outcome' <> 'ready' or j ->> 'status' <> 'present' or j #>> '{detail,student_name}' <> 'Qv S1'
      or j ->> 'was_marked' is not null then
     raise exception 'preview of a scan: %', j;
@@ -165,31 +189,73 @@ begin
      or (select count(*) from public.student_events where student_id = current_setting('qv.s1')::uuid) <> n_events then
     raise exception 'a preview wrote something';
   end if;
+  -- Confirmation cannot be bypassed by calling the server directly: a call
+  -- without a valid confirmation never records; a confirmation belongs to the
+  -- person who previewed, the method, and the one ticket, and lasts 2 minutes.
+  set local role authenticated;
+  perform qv_test.as_user('staff');
+  j := public.center_scan_ticket('qv-c', tok, null, 'qv-pm', today, '12:00');
+  c1 := j ->> 'confirm';
+  j2 := public.center_scan_ticket('qv-c', qv_test.token(b8, today, '12:00'), null, 'qv-pm', today, '12:00');
+  c8 := j2 ->> 'confirm';
+  if c1 is null or c8 is null or c1 = c8 or c1 !~ '^[0-9]{9,12}\.[A-Za-z0-9_-]{22}$' then raise exception 'confirmation tokens: % %', c1, c8; end if;
+  if public.center_scan_ticket('qv-c', tok, 'garbage', 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
+     or public.center_scan_ticket('qv-c', tok, '', 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
+     or public.center_scan_ticket('qv-c', tok, '999999999999.' || repeat('A', 22), 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
+     or public.center_scan_ticket('qv-c', tok, c8, 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
+     or public.center_scan_ticket('qv-c', tok, left(c1, length(c1) - 1) || case right(c1, 1) when 'A' then 'B' else 'A' end, 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
+     or public.center_scan_ticket('qv-c', tok, split_part(c1, '.', 1) || '0.' || split_part(c1, '.', 2), 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid' then
+    raise exception 'a forged or foreign confirmation was accepted';
+  end if;
+  -- A QR confirmation does not confirm a typed code, and the other way round.
+  if public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b1, today, '12:00'), c1) ->> 'reason' <> 'confirmation_invalid' then
+    raise exception 'a QR confirmation confirmed a typed code';
+  end if;
+  -- Someone else's confirmation is refused.
+  perform qv_test.as_user('owner');
+  if public.center_scan_ticket('qv-c', tok, c1, 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid' then
+    raise exception 'another staff member used a confirmation';
+  end if;
+  perform qv_test.as_user('staff');
+  -- A confirmation expires: preview a typed code, wait three minutes, confirm.
+  j := public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b1, today, '12:00'), null);
+  c1 := j ->> 'confirm';
+  reset role;
+  perform qv_test.at_cairo('12:13');
+  set local role authenticated;
+  perform qv_test.as_user('staff');
+  if public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b1, today, '12:00'), c1) ->> 'reason' <> 'confirmation_expired' then
+    raise exception 'an old confirmation was accepted';
+  end if;
+  reset role;
+  perform qv_test.at_cairo('12:10');
+  if exists (select 1 from public.attendance_records where booking_id in (b1, b8)) then raise exception 'a bypass attempt recorded attendance'; end if;
+  if (select count(*) from public.ticket_scans where result like 'confirmation\_%') < 6 then raise exception 'bad confirmations were not logged'; end if;
   -- Confirming records it, once.
   set local role authenticated;
   perform qv_test.as_user('staff');
-  j := public.center_scan_ticket('qv-c', tok, true, 'qv-pm', today, '12:00');
+  j := qv_test.scan('qv-c', tok, 'qv-pm', today, '12:00');
   if j ->> 'outcome' <> 'checked_in' or j ->> 'status' <> 'present' then raise exception 'confirmed scan: %', j; end if;
-  j := public.center_scan_ticket('qv-c', tok, false, 'qv-pm', today, '12:00');
+  j := public.center_scan_ticket('qv-c', tok, null, 'qv-pm', today, '12:00');
   if j ->> 'outcome' <> 'already_checked_in' then raise exception 'preview of a checked-in ticket: %', j; end if;
   -- A preview shows "late" when the check-in would be late; typed code too.
   perform qv_test.at_cairo('12:20');
-  j := public.center_scan_ticket('qv-c', qv_test.token(b8, today, '12:00'), false, 'qv-pm', today, '12:00');
+  j := public.center_scan_ticket('qv-c', qv_test.token(b8, today, '12:00'), null, 'qv-pm', today, '12:00');
   if j ->> 'outcome' <> 'ready' or j ->> 'status' <> 'late' then raise exception 'late preview: %', j; end if;
-  j := public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b8, today, '12:00'), false);
+  j := public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b8, today, '12:00'), null);
   if j ->> 'outcome' <> 'ready' or j #>> '{detail,student_name}' <> 'Qv S8' then raise exception 'code preview: %', j; end if;
   reset role;
   if exists (select 1 from public.attendance_records where booking_id = b8) then raise exception 'a code preview wrote attendance'; end if;
   set local role authenticated;
   perform qv_test.as_user('staff');
-  j := public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b8, today, '12:00'), true);
+  j := qv_test.code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b8, today, '12:00'));
   if j ->> 'outcome' <> 'checked_in' or j ->> 'status' <> 'late' then raise exception 'confirmed code: %', j; end if;
   reset role;
   perform qv_test.at_cairo('12:10');
   -- A preview of a refused ticket is refused, logged, and counts toward the limit.
   set local role authenticated;
   perform qv_test.as_user('staff');
-  j := public.center_scan_ticket('qv-c', 'TQ1.nonsense', false, 'qv-pm', today, '12:00');
+  j := public.center_scan_ticket('qv-c', 'TQ1.nonsense', null, 'qv-pm', today, '12:00');
   if j ->> 'reason' <> 'invalid' then raise exception 'preview of a bad ticket: %', j; end if;
   reset role;
   if not exists (select 1 from public.ticket_scans where result = 'invalid' and center_id = 'qv-c') then
@@ -202,27 +268,27 @@ begin
   set local role authenticated;
   perform qv_test.as_user('staff');
   -- Another lecture of the same group (15:00) and another branch at the same hour.
-  j := public.center_scan_ticket('qv-c', qv_test.token(b5l, today, '12:00'), true, 'qv-pm', today, '12:00');
+  j := qv_test.scan('qv-c', qv_test.token(b5l, today, '12:00'), 'qv-pm', today, '12:00');
   if j ->> 'reason' <> 'wrong_lecture' or j #>> '{detail,branch_name}' <> 'Branch Two' then
     raise exception 'ticket of another branch: %', j;
   end if;
-  j := public.center_scan_ticket('qv-c', qv_test.token(b5m, today, '15:00'), true, 'qv-pm', today, '12:00');
+  j := qv_test.scan('qv-c', qv_test.token(b5m, today, '15:00'), 'qv-pm', today, '12:00');
   if j ->> 'reason' <> 'wrong_lecture' then raise exception 'ticket of another time: %', j; end if;
-  j := public.center_scan_ticket('qv-c', qv_test.token(b5m, today + 1, '12:00'), true, 'qv-pm', today, '12:00');
+  j := qv_test.scan('qv-c', qv_test.token(b5m, today + 1, '12:00'), 'qv-pm', today, '12:00');
   if j ->> 'reason' <> 'wrong_lecture' then raise exception 'ticket of another day: %', j; end if;
-  j := public.center_scan_ticket('qv-c', qv_test.token(b5n, today + 30, '12:00'), true, 'qv-pm', today, '12:00');
+  j := qv_test.scan('qv-c', qv_test.token(b5n, today + 30, '12:00'), 'qv-pm', today, '12:00');
   if j ->> 'reason' <> 'wrong_lecture' then raise exception 'ticket of another period: %', j; end if;
   -- Another center's ticket: wrong_center, and no student detail is returned.
-  j := public.center_scan_ticket('qv-c', qv_test.token(b7, today, '12:00'), true, 'qv-pm', today, '12:00');
+  j := qv_test.scan('qv-c', qv_test.token(b7, today, '12:00'), 'qv-pm', today, '12:00');
   if j ->> 'reason' <> 'wrong_center' or j::text like '%Qv S7%' or j ? 'detail' then raise exception 'another center''s ticket: %', j; end if;
   -- The scanner of the lecture that belongs to the ticket works at the right place.
-  j := public.center_scan_ticket('qv-c', qv_test.token(b5l, today, '12:00'), false, 'qv-pl', today, '12:00');
+  j := public.center_scan_ticket('qv-c', qv_test.token(b5l, today, '12:00'), null, 'qv-pl', today, '12:00');
   if j ->> 'outcome' <> 'ready' then raise exception 'the right scanner: %', j; end if;
   -- Typed code of another lecture of the same center is not accepted here.
-  j := public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b5l, today, '12:00'), true);
+  j := public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', qv_test.code(b5l, today, '12:00'), null);
   if j ->> 'reason' <> 'code_wrong' then raise exception 'a code of another branch: %', j; end if;
   perform qv_test.as_user('other_staff');
-  if public.center_scan_ticket('qv-c', qv_test.token(b2, today, '12:00'), true, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found' then
+  if qv_test.scan('qv-c', qv_test.token(b2, today, '12:00'), 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found' then
     raise exception 'staff of another center scanned here';
   end if;
   reset role;
@@ -238,7 +304,7 @@ begin
   seats_before := (select jsonb_agg(to_jsonb(g) order by g.period_id) from public.group_availability('qv-g1') g);
   set local role authenticated;
   perform qv_test.as_user('staff');
-  perform public.center_scan_ticket('qv-c', qv_test.token(b2, today, '12:00'), true, 'qv-pm', today, '12:00');
+  perform qv_test.scan('qv-c', qv_test.token(b2, today, '12:00'), 'qv-pm', today, '12:00');
   perform public.center_set_attendance('qv-c', b3, today, '12:00', 'absent', 'Did not come');
   perform public.center_record_cash_payment('qv-c', b2, 10000, null, 'qv-pay-seat-0001');
   reset role;
@@ -256,29 +322,30 @@ begin
   set local role authenticated;
   perform qv_test.as_user('staff');
   perform public.center_set_attendance('qv-c', b3, today, '12:00', 'excused', 'Medical note');
+  -- Teachers cannot record or correct attendance (read-only, migration 35).
   perform qv_test.as_user('teacher');
-  perform public.teacher_set_attendance('qv-t', b3, today, '12:00', 'present', 'Was in the room');
+  if qv_test.state_of(format('select public.teacher_set_attendance(''qv-t'', %L, current_date, ''12:00'', ''present'', ''Was in the room'')', b3)) <> '42501' then
+    raise exception 'a teacher can still record attendance';
+  end if;
   perform qv_test.as_user('owner');
   perform public.center_set_attendance('qv-c', b3, today, '12:00', 'absent', 'Left at once');
-  perform public.center_scan_ticket('qv-c', qv_test.token(b3, today, '12:00'), true, 'qv-pm', today, '12:00');
+  perform qv_test.scan('qv-c', qv_test.token(b3, today, '12:00'), 'qv-pm', today, '12:00');
   reset role;
   if (select string_agg(coalesce(e.from_status, '-') || '>' || e.to_status || ':' || e.method || ':' || e.actor_role
                         || ':' || coalesce(e.reason, ''), ' | ' order by e.id)
         from public.attendance_events e where e.booking_id = b3)
-     <> '->absent:manual:center_staff:Did not come | absent>excused:manual:center_staff:Medical note | excused>present:manual:teacher:Was in the room | present>absent:manual:center_owner:Left at once | absent>present:qr:center_owner:Ticket scanned after being marked absent' then
+     <> '->absent:manual:center_staff:Did not come | absent>excused:manual:center_staff:Medical note | excused>absent:manual:center_owner:Left at once | absent>present:qr:center_owner:Ticket scanned after being marked absent' then
     raise exception 'the attendance history: %', (select string_agg(e.from_status || '>' || e.to_status, ',' order by e.id) from public.attendance_events e where e.booking_id = b3);
   end if;
   -- Every manual record and correction is in the audit log with its actor and reason.
-  if (select count(*) from public.audit_log where entity = 'booking' and entity_id = b3::text and action like 'attendance\_%') <> 5 then
+  if (select count(*) from public.audit_log where entity = 'booking' and entity_id = b3::text and action like 'attendance\_%') <> 4 then
     raise exception 'audit rows for the corrections: %', (select count(*) from public.audit_log where entity_id = b3::text);
   end if;
-  if not exists (select 1 from public.audit_log where entity_id = b3::text and action = 'attendance_present'
-                    and actor = current_setting('qv.teacher')::uuid and details ->> 'from' = 'excused'
-                    and reason = 'Was in the room' and details ->> 'role' = 'teacher')
+  if exists (select 1 from public.audit_log where entity_id = b3::text and details ->> 'role' = 'teacher')
      or not exists (select 1 from public.audit_log where entity_id = b3::text and action = 'attendance_present' and reason = 'Ticket scanned after being marked absent'
                        and actor = current_setting('qv.owner')::uuid and details ->> 'from' = 'absent'
                        and details ->> 'method' = 'qr' and center_id = 'qv-c') then
-    raise exception 'the audit log lacks the teacher or scan correction';
+    raise exception 'the audit log lacks the owner or scan correction';
   end if;
   -- A first scan is not a correction: its audit trail is the scan log and the event.
   if exists (select 1 from public.audit_log where entity_id = b1::text and action like 'attendance\_%') then
@@ -377,8 +444,8 @@ begin
   perform qv_test.as_user('s4');
   if public.my_ticket(b4, today, '12:00') ->> 'reason' <> 'not_confirmed' then raise exception 'ticket after a center cancellation'; end if;
   perform qv_test.as_user('staff');
-  if public.center_scan_ticket('qv-c', tok, true, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_confirmed'
-     or public.center_scan_ticket('qv-c', tok, false, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_confirmed' then
+  if qv_test.scan('qv-c', tok, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_confirmed'
+     or public.center_scan_ticket('qv-c', tok, null, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_confirmed' then
     raise exception 'a canceled booking''s ticket was accepted';
   end if;
   j := public.center_attendance_roster('qv-c', 'qv-pm', today, '12:00');
@@ -391,7 +458,7 @@ begin
   perform qv_test.as_user('s6');
   if public.my_ticket(b6, today, '15:00') ->> 'reason' <> 'session_not_found' then raise exception 'ticket of a canceled lecture'; end if;
   perform qv_test.as_user('staff');
-  if public.center_scan_ticket('qv-c', tok, true, 'qv-pm', today, '15:00') ->> 'reason' <> 'session_not_found' then
+  if qv_test.scan('qv-c', tok, 'qv-pm', today, '15:00') ->> 'reason' <> 'session_not_found' then
     raise exception 'a canceled lecture''s ticket was accepted';
   end if;
   -- A lecture is moved to another time: the old ticket dies, the new one works.
@@ -405,14 +472,14 @@ begin
     raise exception 'tickets after a move';
   end if;
   perform qv_test.as_user('staff');
-  if public.center_scan_ticket('qv-c', tok, true, 'qv-pm', today + 1, '12:00') ->> 'reason' <> 'session_not_found' then
+  if qv_test.scan('qv-c', tok, 'qv-pm', today + 1, '12:00') ->> 'reason' <> 'session_not_found' then
     raise exception 'the old time of a moved lecture was accepted';
   end if;
   reset role;
   perform set_config('thanawia.clock_offset', (extract(epoch from (public.cairo_instant(today + 2, '17:10') - now()))::text || ' seconds'), true);
   set local role authenticated;
   perform qv_test.as_user('staff');
-  j := public.center_scan_ticket('qv-c', qv_test.token(b6, today + 2, '17:00'), true, 'qv-pm', today + 2, '17:00');
+  j := qv_test.scan('qv-c', qv_test.token(b6, today + 2, '17:00'), 'qv-pm', today + 2, '17:00');
   if j ->> 'outcome' <> 'checked_in' then raise exception 'the moved lecture''s new ticket: %', j; end if;
   reset role;
   perform qv_test.at_cairo('12:10');
@@ -424,8 +491,8 @@ begin
   update public.role_grants set status = 'revoked' where account_id = current_setting('qv.staff')::uuid;
   set local role authenticated;
   perform qv_test.as_user('staff');
-  if public.center_scan_ticket('qv-c', tok, false, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found'
-     or public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', 'AAAAAAAA', true) ->> 'reason' <> 'not_found'
+  if public.center_scan_ticket('qv-c', tok, null, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found'
+     or public.center_verify_ticket_code('qv-c', 'qv-pm', today, '12:00', 'AAAAAAAA', null) ->> 'reason' <> 'not_found'
      or public.center_set_attendance('qv-c', b5m, today, '12:00', 'present', 'revoked') ->> 'reason' <> 'not_found'
      or public.center_record_cash_payment('qv-c', b5m, 100, null, 'qv-pay-rev-0001') ->> 'reason' <> 'not_found'
      or public.center_sessions('qv-c', today, today) ->> 'reason' <> 'not_found'
@@ -438,7 +505,7 @@ begin
   insert into public.account_suspensions (account_id, reason) values (current_setting('qv.staff')::uuid, 'test');
   set local role authenticated;
   perform qv_test.as_user('staff');
-  if public.center_scan_ticket('qv-c', tok, false, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found'
+  if public.center_scan_ticket('qv-c', tok, null, 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found'
      or public.center_set_attendance('qv-c', b5m, today, '12:00', 'present', 'suspended') ->> 'reason' <> 'not_found'
      or public.center_record_cash_payment('qv-c', b5m, 100, null, 'qv-pay-sus-0001') ->> 'reason' <> 'not_found' then
     raise exception 'suspended staff still have access';
@@ -447,7 +514,7 @@ begin
   update public.account_suspensions set lifted_at = now() where account_id = current_setting('qv.staff')::uuid;
   set local role authenticated;
   perform qv_test.as_user('staff');
-  if public.center_scan_ticket('qv-c', tok, false, 'qv-pm', today, '12:00') ->> 'outcome' <> 'ready' then
+  if public.center_scan_ticket('qv-c', tok, null, 'qv-pm', today, '12:00') ->> 'outcome' <> 'ready' then
     raise exception 'staff did not get access back after the suspension was lifted';
   end if;
   reset role;
@@ -455,18 +522,18 @@ begin
   update public.role_grants set status = 'revoked' where account_id = current_setting('qv.teacher')::uuid;
   set local role authenticated;
   perform qv_test.as_user('teacher');
-  if public.teacher_set_attendance('qv-t', b5m, today, '12:00', 'present', 'revoked') ->> 'reason' <> 'not_found'
-     or public.teacher_attendance_sessions('qv-t', today, today) ->> 'reason' <> 'not_found'
+  if public.teacher_attendance_sessions('qv-t', today, today) ->> 'reason' <> 'not_found'
      or public.teacher_attendance_roster('qv-t', 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found' then
-    raise exception 'a revoked teacher still has access';
+    raise exception 'a revoked teacher still reads attendance';
   end if;
   reset role;
   update public.role_grants set status = 'active' where account_id = current_setting('qv.teacher')::uuid;
   insert into public.account_suspensions (account_id, reason) values (current_setting('qv.teacher')::uuid, 'test');
   set local role authenticated;
   perform qv_test.as_user('teacher');
-  if public.teacher_set_attendance('qv-t', b5m, today, '12:00', 'present', 'suspended') ->> 'reason' <> 'not_found' then
-    raise exception 'a suspended teacher marked attendance';
+  if public.teacher_attendance_sessions('qv-t', today, today) ->> 'reason' <> 'not_found'
+     or public.teacher_attendance_roster('qv-t', 'qv-pm', today, '12:00') ->> 'reason' <> 'not_found' then
+    raise exception 'a suspended teacher still reads attendance';
   end if;
   reset role;
   update public.account_suspensions set lifted_at = now() where account_id = current_setting('qv.teacher')::uuid;
@@ -476,7 +543,7 @@ begin
   perform qv_test.as_user('s5');
   if public.my_ticket(b5m, today, '12:00') ->> 'reason' <> 'not_found' then raise exception 'a suspended student got a ticket'; end if;
   perform qv_test.as_user('staff');
-  if public.center_scan_ticket('qv-c', qv_test.token(b5l, today, '12:00'), true, 'qv-pl', today, '12:00') ->> 'reason' <> 'not_valid' then
+  if qv_test.scan('qv-c', qv_test.token(b5l, today, '12:00'), 'qv-pl', today, '12:00') ->> 'reason' <> 'not_valid' then
     raise exception 'a suspended student was checked in';
   end if;
   reset role;
@@ -520,10 +587,10 @@ begin
   -- Swapping the booking, the date, the time or the signature invalidates it.
   set local role authenticated;
   perform qv_test.as_user('owner');
-  if public.center_scan_ticket('qv-c', regexp_replace(tok, '^TQ1\.[0-9a-f]{32}', 'TQ1.' || replace(b1::text, '-', '')), false) ->> 'reason' <> 'invalid'
-     or public.center_scan_ticket('qv-c', replace(tok, to_char(today, 'YYYYMMDD'), to_char(today + 1, 'YYYYMMDD')), false) ->> 'reason' <> 'invalid'
-     or public.center_scan_ticket('qv-c', replace(tok, '.1200.', '.1201.'), false) ->> 'reason' <> 'invalid'
-     or public.center_scan_ticket('qv-c', regexp_replace(tok, '[A-Za-z0-9_-]{22}$', repeat('A', 22)), false) ->> 'reason' <> 'invalid' then
+  if public.center_scan_ticket('qv-c', regexp_replace(tok, '^TQ1\.[0-9a-f]{32}', 'TQ1.' || replace(b1::text, '-', '')), null) ->> 'reason' <> 'invalid'
+     or public.center_scan_ticket('qv-c', replace(tok, to_char(today, 'YYYYMMDD'), to_char(today + 1, 'YYYYMMDD')), null) ->> 'reason' <> 'invalid'
+     or public.center_scan_ticket('qv-c', replace(tok, '.1200.', '.1201.'), null) ->> 'reason' <> 'invalid'
+     or public.center_scan_ticket('qv-c', regexp_replace(tok, '[A-Za-z0-9_-]{22}$', repeat('A', 22)), null) ->> 'reason' <> 'invalid' then
     raise exception 'an altered token was not refused';
   end if;
   -- Clients cannot make tokens, codes or signatures, or read the secret or the scan log.
