@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:supabase_flutter/supabase_flutter.dart'
     show FlutterAuthClientOptions, PostgrestClient, Supabase;
 import 'package:thanawia/app.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/auth/auth_links.dart';
@@ -47,6 +48,7 @@ import 'package:thanawia/data/supabase/supabase_student_records.dart';
 import 'package:thanawia/data/supabase/supabase_ticket_repository.dart';
 import 'package:thanawia/data/ticket/ticket_repository.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
+import 'package:thanawia/design_system/widgets/environment_error_app.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
 ///
@@ -54,15 +56,29 @@ import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 /// 1. Bind Flutter, so plugins and assets are available.
 /// 2. Install error handlers before anything else can fail.
 /// 3. Register bundled licenses.
-/// 4. Create infrastructure (clock, data source) and inject it by overriding
+/// 4. Verify the build's environment (Phase 8): a release build must say
+///    whether it is development or production, a production build must name
+///    its own project and never carry a development switch. A build that
+///    fails the check shows [EnvironmentErrorApp] and connects to nothing.
+/// 5. Create infrastructure (clock, data source) and inject it by overriding
 ///    the placeholder providers.
-/// 5. Run the app inside the root [ProviderScope].
+/// 6. Run the app inside the root [ProviderScope].
+///
+/// **Release builds (development or production) use the real backend only.**
+/// [kReleaseMode] is a compile-time constant, so every demo branch below is
+/// removed from a release build, not merely switched off.
 ///
 /// [overrides] are applied after the defaults (e.g. for manual testing).
 Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
   registerInterFontLicense();
+
+  final verdict = BuildEnvironment.verdict;
+  if (verdict is EnvironmentRefused) {
+    runApp(EnvironmentErrorApp(problems: verdict.problems));
+    return;
+  }
 
   // Accounts: the real backend when it is configured, in-memory accounts
   // otherwise. Created here, before the first screen, so a saved session is
@@ -121,6 +137,12 @@ Future<AuthRepository> _createAuthRepository() async {
     await repository.restore();
     return repository;
   }
+  if (kReleaseMode) {
+    // Unreachable in practice (the environment check refuses a release build
+    // without a backend); it also removes the demo accounts below from release
+    // builds.
+    throw StateError('A release build needs a Supabase configuration.');
+  }
   debugPrint(
     'No Supabase configuration: accounts are in memory and are lost when the '
     'app closes. Run with --dart-define-from-file=env/supabase.json.',
@@ -174,6 +196,14 @@ PostgrestClient? _studentRest() {
 /// The catalog repository: Supabase (or a development REST address) when
 /// configured, the demo data otherwise. Which one is in use is printed once.
 ListingsRepository _createListingsRepository(Clock clock) {
+  if (kReleaseMode) {
+    // Release builds read the published catalog from the hosted project only.
+    return SupabaseListingsRepository(
+      source: SupabaseCatalogSource(Supabase.instance.client.rest),
+      clock: clock,
+      images: const CatalogImageUrls(SupabaseConfig.url),
+    );
+  }
   DemoListingsRepository demo() =>
       DemoListingsRepository(clock: clock, data: prototypeDemoData());
   if (SupabaseConfig.catalogSource == 'demo') {
@@ -205,18 +235,14 @@ ListingsRepository _createListingsRepository(Clock clock) {
 
 /// Chooses the repositories. Screens never know which data source is used.
 ///
-/// - **Debug and profile builds:** the fictional demo data (labelled "Demo").
-/// - **Release builds:** demo data is never allowed (DS-9, PRD FR-13). The
-///   production (Supabase) repositories arrive in Phase 7; until then a release
-///   build refuses to start. Because [kReleaseMode] is a compile-time
+/// - **Debug and profile builds:** the fictional demo data (labelled "Demo")
+///   unless a backend is configured.
+/// - **Release builds** (development or production environment): the hosted
+///   backend only (DS-9, PRD FR-13). No demo data, no simulation, no books,
+///   no center-staff console. Because [kReleaseMode] is a compile-time
 ///   constant, the demo branch below is left out of release builds entirely.
 List<Override> _dataSourceOverrides() {
-  if (kReleaseMode) {
-    throw StateError(
-      'No production data source yet (Phase 7). Release builds never use '
-      'demo data (DS-9).',
-    );
-  }
+  if (kReleaseMode) return _backendOverrides();
   return [
     // Teachers, centers and offerings: the real database when Supabase is
     // configured (published records only, enforced by row level security), the
@@ -249,12 +275,29 @@ List<Override> _dataSourceOverrides() {
   ];
 }
 
+/// The release-build data source: the hosted backend for everything. The
+/// study books (a fictional prototype with no backend table) are switched off.
+List<Override> _backendOverrides() {
+  return [
+    listingsRepositoryProvider.overrideWith(
+      (ref) => _createListingsRepository(ref.watch(clockProvider)),
+    ),
+    booksEnabledProvider.overrideWithValue(false),
+    ..._bookingOverrides(),
+  ];
+}
+
 /// Registration, booking, Schedule, notifications, group names and the
 /// center console: the database functions with BOOKING_SOURCE=server (and a
 /// database to reach), the labelled local simulation otherwise.
 List<Override> _bookingOverrides() {
-  final rest = SupabaseConfig.bookingSource == 'server' ? _studentRest() : null;
+  final rest = kReleaseMode || SupabaseConfig.bookingSource == 'server'
+      ? _studentRest()
+      : null;
   if (rest == null) {
+    if (kReleaseMode) {
+      throw StateError('A release build needs a Supabase configuration.');
+    }
     return [
       registrationRepositoryProvider.overrideWith(
         (ref) =>

@@ -13,6 +13,12 @@ import 'package:thanawia/data/launch/external_launcher.dart';
 /// root says otherwise, so production can never show the caption by accident.
 final demoDataActiveProvider = Provider<bool>((ref) => false);
 
+/// Whether the study-books feature (browse books by subject) exists in this
+/// build. The books are a fictional prototype with no backend table, so a
+/// production build turns the feature off entirely: no Home card, no Profile
+/// row, no routes, and no books repository (bootstrap does not provide one).
+final booksEnabledProvider = Provider<bool>((ref) => true);
+
 /// Where registrations and bookings go: the labelled local simulation, or the
 /// database functions (BOOKING_SOURCE=server). Chosen by the composition root.
 enum BookingBackend { simulation, database }

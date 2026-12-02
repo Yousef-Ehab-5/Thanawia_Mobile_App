@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
+import 'package:thanawia/design_system/widgets/environment_error_app.dart';
 
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
@@ -21,6 +23,15 @@ import 'package:thanawia_teacher_dashboard/data/teacher_repository.dart';
 /// functions of migration 15 behind the repositories.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Phase 8: a build that is not safe for its environment (a production build
+  // pointed at the development project, a release build with no environment,
+  // a development-only switch in production) shows a plain refusal and
+  // connects to nothing.
+  final verdict = BuildEnvironment.verdict;
+  if (verdict is EnvironmentRefused) {
+    runApp(EnvironmentErrorApp(problems: verdict.problems));
+    return;
+  }
   const url = String.fromEnvironment('SUPABASE_URL');
   const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
   if (url.isEmpty || key.isEmpty) {

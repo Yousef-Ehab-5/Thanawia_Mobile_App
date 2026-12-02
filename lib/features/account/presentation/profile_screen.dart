@@ -160,12 +160,13 @@ class ProfileScreen extends ConsumerWidget {
               subtitle: unread == 0 ? 'Nothing new' : '$unread new',
               path: RoutePaths.notificationsPath,
             ),
-            row(
-              icon: Icons.menu_book_outlined,
-              title: 'Study books',
-              subtitle: 'Browse study books by subject',
-              path: RoutePaths.booksPath,
-            ),
+            if (ref.watch(booksEnabledProvider))
+              row(
+                icon: Icons.menu_book_outlined,
+                title: 'Study books',
+                subtitle: 'Browse study books by subject',
+                path: RoutePaths.booksPath,
+              ),
             if (demo) ...[
               const SizedBox(height: AppSpacing.s16),
               Semantics(

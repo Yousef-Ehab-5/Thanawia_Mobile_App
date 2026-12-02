@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:thanawia/core/explore_link.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/models/book.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/display/selection.dart';
@@ -105,6 +106,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   }
 
   final sections = ref.read(prototypeSectionsProvider);
+  // The study books and the simulated center-staff console exist only where
+  // the build says so (never in a production build: bootstrap turns them off).
+  final books = ref.read(booksEnabledProvider);
+  final staffConsole = ref.read(demoDataActiveProvider);
 
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -133,7 +138,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => HomeScreen(
-                  extraSection: sections ? const BooksHomeCard() : null,
+                  extraSection: sections && books
+                      ? const BooksHomeCard()
+                      : null,
                 ),
               ),
             ],
@@ -303,23 +310,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const DeleteAccountScreen(),
       ),
-      GoRoute(
-        path: RoutePaths.staffPath,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const StaffScreen(),
-      ),
-      GoRoute(
-        path: RoutePaths.booksPath,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const BooksScreen(),
-      ),
-      GoRoute(
-        path: RoutePaths.bookPagePattern,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => BookScreen(
-          bookId: BookId(state.pathParameters[RoutePaths.bookIdParam]!),
+      if (staffConsole)
+        GoRoute(
+          path: RoutePaths.staffPath,
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) => const StaffScreen(),
         ),
-      ),
+      if (books) ...[
+        GoRoute(
+          path: RoutePaths.booksPath,
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) => const BooksScreen(),
+        ),
+        GoRoute(
+          path: RoutePaths.bookPagePattern,
+          parentNavigatorKey: rootNavigatorKey,
+          builder: (context, state) => BookScreen(
+            bookId: BookId(state.pathParameters[RoutePaths.bookIdParam]!),
+          ),
+        ),
+      ],
     ],
     errorBuilder: (context, state) => const RouteNotFoundPage(),
   );
