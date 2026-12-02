@@ -163,18 +163,29 @@ class CenterOnboardingSection extends ConsumerWidget {
             ListRow(
               title: a.reference,
               pills: [
-                StatusPill(switch (a.status) {
-                  'active' => 'In effect',
-                  'expired' => 'Ended',
-                  _ => 'Revoked',
-                }, tone: a.status == 'active' ? PillTone.good : PillTone.bad),
+                StatusPill(
+                  switch (a.status) {
+                    'active' => 'In effect',
+                    // Recorded, but its effective date has not come: not
+                    // revoked and not yet counting (booking stays closed).
+                    'scheduled' => 'Starts ${day(a.effectiveFrom)}',
+                    'expired' => 'Ended',
+                    _ => 'Revoked',
+                  },
+                  tone: switch (a.status) {
+                    'active' => PillTone.good,
+                    'scheduled' => PillTone.info,
+                    _ => PillTone.bad,
+                  },
+                ),
               ],
               subtitle:
                   'Signed ${day(a.signedOn)} · effective ${day(a.effectiveFrom)}'
                   '${a.effectiveUntil == null ? '' : ' to ${day(a.effectiveUntil)}'}'
                   ' · recorded by ${a.recordedBy ?? '—'} ${when(a.recordedAt)}'
                   '${a.revokedAt == null ? '' : ' · revoked ${when(a.revokedAt)} by ${a.revokedBy ?? '—'}: ${a.revokeReason ?? ''}'}',
-              trailing: isOwner && a.status == 'active'
+              trailing:
+                  isOwner && (a.status == 'active' || a.status == 'scheduled')
                   ? TextButton(
                       onPressed: () =>
                           unawaited(_revokeAgreement(context, ref, a)),

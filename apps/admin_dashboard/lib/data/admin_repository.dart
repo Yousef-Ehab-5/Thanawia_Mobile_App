@@ -5,6 +5,7 @@ import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
+import 'package:thanawia_admin_dashboard/data/admin_attendance.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart'
@@ -175,6 +176,22 @@ abstract interface class AdminRepository {
   });
 
   Future<Result<AdminReport>> report(CalendarDate from, CalendarDate to);
+
+  /// Attendance, scans, corrections and cash receipts counted by the server
+  /// between [from] and [to] (at most 92 days), for all centers or one. Counts
+  /// only: no student names.
+  Future<Result<AttendanceOverview>> attendanceOverview(
+    CalendarDate from,
+    CalendarDate to, {
+    String? centerId,
+  });
+
+  /// One page (25) of the scan log, newest first.
+  Future<Result<ScanLog>> scanLog({
+    required int offset,
+    String? centerId,
+    String? result,
+  });
 }
 
 /// Rows per page in every list.
@@ -719,6 +736,28 @@ final class SupabaseAdminRepository implements AdminRepository {
         'p_center_id': null,
         'p_area_id': null,
       }, reportFromJson);
+
+  @override
+  Future<Result<AttendanceOverview>> attendanceOverview(
+    CalendarDate from,
+    CalendarDate to, {
+    String? centerId,
+  }) => _read('admin_attendance_overview', {
+    'p_from': '$from',
+    'p_to': '$to',
+    'p_center_id': centerId,
+  }, attendanceOverviewFromJson);
+
+  @override
+  Future<Result<ScanLog>> scanLog({
+    required int offset,
+    String? centerId,
+    String? result,
+  }) => _read('admin_scan_log', {
+    'p_offset': offset,
+    'p_center_id': centerId,
+    'p_result': result,
+  }, scanLogFromJson);
 }
 
 /// What a status change did, in words.

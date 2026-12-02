@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
+import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia_admin_dashboard/app.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
@@ -46,6 +47,7 @@ Future<ProviderContainer> _start(
         onboarding ?? FakeOnboarding(),
       ),
       refreshIntervalProvider.overrideWithValue(null),
+      attendancePollProvider.overrideWithValue(null),
     ],
   );
   addTearDown(container.dispose);
@@ -248,10 +250,127 @@ void main() {
     expect(onboarding.calls, [
       'agreement:ad-a:TH-AGR-TEST-1:2026-11-20:2026-12-01',
     ]);
-    // Recorded, but the other conditions still keep real bookings closed.
-    expect(find.text('In effect'), findsOneWidget);
+    // Recorded for a date that has not come: not "In effect" yet (the owner
+    // saw it labelled "Revoked"), and still revocable by the owner.
+    expect(find.text('Starts 1 Dec 2026'), findsOneWidget);
+    expect(find.text('In effect'), findsNothing);
+    expect(find.text('Revoked'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'Revoke'), findsWidgets);
+    expect(
+      find.text('•  No written agreement is in effect today.'),
+      findsOneWidget,
+    );
+    // The other conditions also keep real bookings closed.
     expect(find.text('•  The center is not verified.'), findsOneWidget);
     expect(find.textContaining('closed on the whole platform'), findsOneWidget);
+  });
+
+  testWidgets('an agreement already in effect, ended or revoked is labelled', (
+    tester,
+  ) async {
+    AgreementRow row(String id, String status) => AgreementRow(
+      id: id,
+      reference: 'REF-$id',
+      signedOn: CalendarDate(2026, 10, 1),
+      effectiveFrom: CalendarDate(2026, 10, 15),
+      effectiveUntil: null,
+      status: status,
+      recordedBy: 'owner@example.test',
+      recordedAt: DateTime.utc(2026, 10, 1),
+    );
+    final onboarding = FakeOnboarding()
+      ..agreements.addAll([
+        row('a', 'active'),
+        row('b', 'expired'),
+        row('c', 'revoked'),
+      ]);
+    await _start(tester, onboarding: onboarding, section: AdminSection.centers);
+    await tester.tap(find.text('AD A'));
+    await tester.pumpAndSettle();
+    expect(find.text('In effect'), findsOneWidget);
+    expect(find.text('Ended'), findsOneWidget);
+    expect(find.text('Revoked'), findsOneWidget);
+    expect(
+      find.textContaining('No written agreement is in effect'),
+      findsNothing,
+    );
+  });
+
+  group('attendance', () {
+    testWidgets('shows counts, scanners, centers and the scan log', (
+      tester,
+    ) async {
+      final repo = FakeAdminRepository();
+      await _start(
+        tester,
+        repo: repo,
+        section: AdminSection.attendance,
+        size: const Size(1400, 6000),
+      );
+      expect(find.textContaining('Monitoring only'), findsOneWidget);
+      expect(repo.calls, contains('attendance:2026-11-22:2026-11-28:null'));
+      expect(find.text('Lectures held'), findsOneWidget);
+      expect(find.text('25'), findsWidgets);
+      expect(find.text('86%'), findsOneWidget);
+      expect(find.text('By QR ticket'), findsOneWidget);
+      expect(find.text('AD Center A'), findsWidgets);
+      expect(find.textContaining('15 present · 3 late'), findsOneWidget);
+      expect(find.text('EGP 4800'), findsOneWidget);
+      expect(find.text('Scan log'), findsOneWidget);
+      // Nothing to record or change, and no student is named.
+      expect(find.text('Mark…'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('the range and the center filter read again', (tester) async {
+      final repo = FakeAdminRepository();
+      await _start(
+        tester,
+        repo: repo,
+        section: AdminSection.attendance,
+        size: const Size(1400, 6000),
+      );
+      await tester.tap(find.text('Today'));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('attendance:2026-11-28:2026-11-28:null'));
+      await tester.tap(find.text('Last 30 days'));
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('attendance:2026-10-30:2026-11-28:null'));
+      await tester.tap(find.text('All centers'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AD Center B').last);
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('attendance:2026-10-30:2026-11-28:ad-b'));
+      expect(repo.calls, contains('scans:0:ad-b:null'));
+    });
+
+    testWidgets('the scan log pages and filters', (tester) async {
+      final repo = FakeAdminRepository();
+      // Tall, so the whole page is built (a list builds only what is near).
+      await _start(
+        tester,
+        repo: repo,
+        section: AdminSection.attendance,
+        size: const Size(1400, 6000),
+      );
+      final more = find.text('Show more (25 of 27)');
+      await tester.ensureVisible(more);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(repo.calls, contains('scans:25:null:null'));
+      expect(find.text('Show more (25 of 27)'), findsNothing);
+      expect(find.textContaining('Refused: code expired'), findsWidgets);
+    });
+
+    testWidgets('a failed read offers Try again', (tester) async {
+      final repo = FakeAdminRepository()..failWith = const OfflineFailure();
+      await _start(tester, repo: repo, section: AdminSection.attendance);
+      expect(find.text("You're offline"), findsWidgets);
+      repo.failWith = null;
+      await tester.tap(find.text('Try again').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Lectures held'), findsOneWidget);
+    });
   });
 
   testWidgets('an old student profile is decided with a reason, kept', (

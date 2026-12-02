@@ -1,0 +1,18 @@
+{
+ "_note": "Shaped like the answer of admin_attendance_overview (migration 33); written by hand for the widget tests. The server's own answers and totals are checked by supabase/tests/attendance_views_test.sql.",
+ "outcome": "overview",
+ "from": "2026-11-22",
+ "to": "2026-11-28",
+ "totals": {"lectures": 4, "expected": 40, "present": 25, "late": 5, "absent": 4, "excused": 1, "by_qr": 22, "by_code": 4, "by_manual": 9},
+ "scans": {"total": 33, "accepted": 26, "duplicate": 3, "refused": 4, "by_result": {"checked_in": 26, "already_checked_in": 3, "expired": 2, "invalid": 2}},
+ "corrections": 2,
+ "cash": {"receipts": 12, "recorded_piasters": 480000, "voided": 1, "voided_piasters": 40000},
+ "by_center": [
+  {"center_id": "ad-a", "center_name": "AD Center A", "is_demo": true, "present": 15, "late": 3, "absent": 2, "excused": 0, "scans": 20, "refused_scans": 3, "cash_piasters": 320000},
+  {"center_id": "ad-b", "center_name": "AD Center B", "is_demo": true, "present": 10, "late": 2, "absent": 2, "excused": 1, "scans": 13, "refused_scans": 1, "cash_piasters": 160000}
+ ],
+ "daily": [
+  {"date": "2026-11-26", "present": 12, "late": 2, "absent": 1, "excused": 0},
+  {"date": "2026-11-28", "present": 13, "late": 3, "absent": 3, "excused": 1}
+ ]
+}

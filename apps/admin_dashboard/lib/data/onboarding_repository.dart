@@ -38,7 +38,8 @@ final class AgreementRow with ValueEquality {
   final CalendarDate effectiveFrom;
   final CalendarDate? effectiveUntil;
 
-  /// `active`, `expired` (its last day passed) or `revoked`.
+  /// `active`, `scheduled` (recorded, effective date not yet come),
+  /// `expired` (its last day passed) or `revoked`.
   final String status;
   final String? recordedBy;
   final DateTime recordedAt;

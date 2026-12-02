@@ -90,6 +90,7 @@ String endedByLabel(String? endedBy) => switch (endedBy) {
 String paymentLabel(String? status) => switch (status) {
   'not_applicable' || null => 'No payment in Thanawia',
   'due' => 'Due at the center',
+  'partial' => 'Partly received by the center',
   'received' => 'Received by the center',
   _ => words(status),
 };

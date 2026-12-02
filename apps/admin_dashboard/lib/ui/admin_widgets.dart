@@ -140,7 +140,12 @@ class StatTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(value, style: context.appText.display),
+                    // A long figure (an amount of money) shrinks to fit.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(value, style: context.appText.display),
+                    ),
                     Text(label, style: context.appText.bodyMedium),
                     if (note != null)
                       Text(

@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
+import 'package:thanawia_admin_dashboard/data/admin_attendance.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
@@ -421,6 +422,52 @@ final class FakeAdminRepository implements AdminRepository {
     calls.add('report:$from:$to');
     return _or(() => reportFromJson(fixture('report')));
   }
+
+  /// 27 scans, newest first (ids 27 down to 1): two pages of 25.
+  List<Json> get _scans => [
+    for (var i = 27; i >= 1; i--)
+      {
+        'id': i,
+        'at': '2026-11-28T08:${(i % 60).toString().padLeft(2, '0')}:00+00:00',
+        'center_name': 'AD Center A',
+        'staff': 'staff@example.test',
+        'method': i.isEven ? 'qr' : 'code',
+        'result': i % 9 == 0 ? 'expired' : 'checked_in',
+        'class_title': 'Physics · G1',
+        'session_date': '2026-11-28',
+      },
+  ];
+
+  @override
+  Future<Result<AttendanceOverview>> attendanceOverview(
+    CalendarDate from,
+    CalendarDate to, {
+    String? centerId,
+  }) async {
+    calls.add('attendance:$from:$to:$centerId');
+    return _or(
+      () => attendanceOverviewFromJson(fixture('attendance_overview')),
+    );
+  }
+
+  @override
+  Future<Result<ScanLog>> scanLog({
+    required int offset,
+    String? centerId,
+    String? result,
+  }) async {
+    calls.add('scans:$offset:$centerId:$result');
+    return _or(() {
+      final all = [
+        for (final r in _scans)
+          if (result == null || r['result'] == result) r,
+      ];
+      return scanLogFromJson({
+        'total': all.length,
+        'rows': all.skip(offset).take(pageSize).toList(),
+      });
+    });
+  }
 }
 
 final class FakePicker implements ImageFilePicker {
@@ -508,7 +555,10 @@ final class FakeOnboarding implements OnboardingRepository {
         signedOn: signedOn,
         effectiveFrom: effectiveFrom,
         effectiveUntil: effectiveUntil,
-        status: 'active',
+        // The server's rule: recorded, but not in effect before its date.
+        status: effectiveFrom.isAfter(CalendarDate(2026, 11, 28))
+            ? 'scheduled'
+            : 'active',
         recordedBy: 'owner@example.test',
         recordedAt: DateTime.utc(2026, 11, 28, 10),
       ),

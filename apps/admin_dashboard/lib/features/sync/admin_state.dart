@@ -6,6 +6,7 @@ import 'package:thanawia/core/calendar_math.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
+import 'package:thanawia_admin_dashboard/data/admin_attendance.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
@@ -320,6 +321,105 @@ final reportProvider = FutureProvider.autoDispose<AdminReport>((ref) async {
   final days = ref.watch(reportRangeProvider);
   final today = cairoDateOf(ref.read(clockProvider).now());
   return _value(await _repo(ref).report(today.addDays(-days + 1), today));
+});
+
+/// The attendance range (days up to today, Cairo) and the center filter.
+final attendanceRangeProvider = NotifierProvider<AttendanceRange, int>(
+  AttendanceRange.new,
+);
+
+class AttendanceRange extends Notifier<int> {
+  @override
+  int build() => 7;
+
+  void choose(int days) => state = days;
+}
+
+final attendanceCenterProvider = NotifierProvider<AttendanceCenter, String?>(
+  AttendanceCenter.new,
+);
+
+class AttendanceCenter extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void choose(String? centerId) => state = centerId;
+}
+
+/// Read again every 15 seconds while the attendance page is open (counts
+/// only; no student data crosses this read).
+final attendanceOverviewProvider =
+    FutureProvider.autoDispose<AttendanceOverview>((ref) async {
+      final days = ref.watch(attendanceRangeProvider);
+      final center = ref.watch(attendanceCenterProvider);
+      final every = ref.watch(attendancePollProvider);
+      if (every != null) {
+        final timer = Timer(every, ref.invalidateSelf);
+        ref.onDispose(timer.cancel);
+      }
+      final today = cairoDateOf(ref.read(clockProvider).now());
+      return _value(
+        await _repo(
+          ref,
+        ).attendanceOverview(today.addDays(-days + 1), today, centerId: center),
+      );
+    });
+
+/// How often the attendance page reads again by itself (null in tests).
+final attendancePollProvider = Provider<Duration?>(
+  (ref) => const Duration(seconds: 15),
+);
+
+/// The scan log: the result filter and how many entries are shown (pages of
+/// 25 appended as "Show more" is chosen).
+final scanResultFilterProvider = NotifierProvider<ScanResultFilter, String?>(
+  ScanResultFilter.new,
+);
+
+class ScanResultFilter extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void choose(String? result) => state = result;
+}
+
+final scanLogPagesProvider = NotifierProvider.autoDispose<ScanLogPages, int>(
+  ScanLogPages.new,
+);
+
+class ScanLogPages extends Notifier<int> {
+  @override
+  int build() {
+    // A new filter starts again from the newest entries.
+    ref.watch(scanResultFilterProvider);
+    ref.watch(attendanceCenterProvider);
+    return 1;
+  }
+
+  void more() => state = state + 1;
+}
+
+final scanLogProvider = FutureProvider.autoDispose<ScanLog>((ref) async {
+  final pages = ref.watch(scanLogPagesProvider);
+  final center = ref.watch(attendanceCenterProvider);
+  final result = ref.watch(scanResultFilterProvider);
+  final repo = _repo(ref);
+  // Pages read one after the other and shown together.
+  var all = const <ScanLogEntry>[];
+  var total = 0;
+  for (var i = 0; i < pages; i++) {
+    final page = _value(
+      await repo.scanLog(
+        offset: i * pageSize,
+        centerId: center,
+        result: result,
+      ),
+    );
+    all = [...all, ...page.rows];
+    total = page.total;
+    if (page.rows.length < pageSize) break;
+  }
+  return ScanLog(total: total, rows: all);
 });
 
 /// Every change an administrator makes, as intent methods. Each one goes to

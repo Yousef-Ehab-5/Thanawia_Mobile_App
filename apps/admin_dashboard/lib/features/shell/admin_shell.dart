@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/display/proto_format.dart';
-
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/analytics/analytics_page.dart';
 import 'package:thanawia_admin_dashboard/features/approvals/approvals_page.dart';
+import 'package:thanawia_admin_dashboard/features/attendance/attendance_page.dart';
 import 'package:thanawia_admin_dashboard/features/audit/audit_page.dart';
 import 'package:thanawia_admin_dashboard/features/bookings/bookings_page.dart';
 import 'package:thanawia_admin_dashboard/features/branches/branches_page.dart';
@@ -283,6 +283,7 @@ class _SectionBody extends StatelessWidget {
     AdminSection.bookings => const BookingsPage(),
     AdminSection.approvals => const ApprovalsPage(),
     AdminSection.catalog => const CatalogPage(),
+    AdminSection.attendance => const AttendancePage(),
     AdminSection.analytics => const AnalyticsPage(),
     AdminSection.permissions => const PermissionsPage(),
     AdminSection.audit => const AuditPage(),
