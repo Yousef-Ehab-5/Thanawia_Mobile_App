@@ -2,7 +2,7 @@
 
 For the owner. This is the one test no synthetic run can replace (checklist Q2). It uses **fictional data on the development project** and the existing demo center and accounts; nothing is created for real people and no money moves. Allow about 30 minutes.
 
-**Before you start** migration 35 must be applied to the hosted development project (checklist Q1b): the dashboard's scanner now sends the confirmation arguments and will fail against the old functions.
+**Before you start:** migration 35 is applied on the hosted development project (verified 2 Dec 2026), so the dashboard's scanner works against it. If you use a different project, apply migrations 1 to 35 there first.
 
 ## What you need
 

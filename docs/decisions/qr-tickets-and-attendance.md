@@ -168,7 +168,7 @@ The owner reported that Q1 passed on hosted and approved applying migration 35 a
 
 ### 11.3 What happened when applying it
 
-**The connector declined `apply_migration` for migration 35** (the migration drops three functions). As instructed, nothing was retried, split or worked around, and nothing on the hosted project was changed. The owner can apply the file in the SQL editor (checklist Q1b) or approve it in the connector.
+**The connector declined `apply_migration` for migration 35** (the migration drops three functions). As instructed, nothing was retried, split or worked around, and nothing on the hosted project was changed. The owner then applied the file by hand (section 13).
 
 ### 11.4 Hosted schema compared with the files (read-only, before migration 35)
 
@@ -204,7 +204,65 @@ Local PostgreSQL, every migration (1 to 35) and every SQL test: ALL OK, includin
 | 11. Physical camera test | **Instructions written**: `docs/testing/qr-physical-camera-test.md` |
 | 12. Checklist Q and local commit | **Done** |
 
-## 12. Not verified (be explicit)
+## 13. Hosted verification after migration 35 (2 Dec 2026)
+
+The owner applied the final migration 35 to the hosted development project by hand (the connector had declined it) and asked for the remaining verification. **Nothing in this section touched the owner's account, created an administrator, changed data retention or account deletion, or enabled real bookings.**
+
+### 13.1 Migration 35 against the file, and the history
+
+- **Verified:** the hosted schema fingerprint (`supabase/checks/schema_fingerprint.sql`) now equals the local database built from migrations 1 to 35 for every kind: functions (218, `6641b6f725b50b4a2a66ca33801a194c`), constraints, indexes, policies, triggers and table privileges. Columns match except the known `ticket_keys.secret` default display. Each of the eight functions migration 35 touches has the same body hash, the same `security definer` and `search_path` setting and the same privileges as the local file: the two scan entry points, `center_set_attendance` executable by `authenticated` only; `teacher_set_attendance`, `ticket_check_in`, `ticket_confirm_token`, `ticket_confirm_check` and `attendance_apply` executable by nobody but the owner role.
+- **Recorded:** `20261202000035 confirm_scope_audit` was added to `supabase_migrations.schema_migrations` with an insert of the version and name only; the migration was not executed again.
+
+### 13.2 SQL tests on hosted (rolled back, run through the connector)
+
+| Test | Result |
+|---|---|
+| `cash_payments_test.sql` (two-step scan helper) | **Passed**, nothing left behind |
+| `qr_verification_test.sql` (all 14 requirements, the bypass attempts, teachers read-only) | **Passed**, nothing left behind. The file was first made free of backslashes (`[.]`, `left()`) so the run could not be altered in transit; the same file passes locally |
+| `attendance_views_test.sql` (teacher read-only assertion) | **Passed**, nothing left behind |
+| `tickets_attendance_test.sql` (updated: two-step scan, teachers read-only) | **Not run: the connector declined it a second time** (it contains a `delete from auth.users` to test account deletion). Not retried or split. **Owner action Q1d:** run the file in the SQL editor |
+
+(The hosted runs scope the administrator figures to the test's own center, so existing hosted rows cannot change the totals.)
+
+### 13.3 Real authenticated sessions on hosted (fictional data)
+
+Eight disposable accounts were created with the public sign-up endpoint (owner, staff, other-center staff, two teachers, three students; **none is an administrator**; the password and tokens stay in the git-ignored `env/`) and a synthetic, draft, demo-flagged fixture (two centers, one with two branches, three groups, one lecture at the same hour in each branch, bookings). The main run made 51 checks through the REST endpoints the apps use, with real sign-ins (plus the access phases below):
+
+| Area | Result |
+|---|---|
+| Student's ticket | Open ticket with a QR text and a typed code; the QR text has no personal data (references and a signature only); another student gets `not_found`; a visitor, and a student calling the token, code or confirmation makers or reading the secret or scan log, are denied |
+| Who may scan | Student, teacher, a visitor, and staff of another center are refused; another center's staff for their own center get `wrong_center` with no student detail |
+| **Wrong center / branch / lecture** | A ticket of another center: `wrong_center`; a ticket of the other **branch** at the same hour, and a ticket for another time: `wrong_lecture`, naming "Branch Two"; nothing recorded |
+| **Two-step confirmation** | A call without a confirmation only previews (who, what, a confirmation token) and records nothing; garbage, empty, forged-expiry, another ticket's, **another staff member's**, altered-signature and altered-expiry confirmations are refused (`confirmation_invalid`) and record nothing; a QR confirmation cannot confirm a typed code; the right staff member's confirmation records the check-in |
+| **Replay and expiry** | Replaying the same confirmation (and the same QR text) is `already_checked_in`, never a second record; a confirmation older than two minutes is `confirmation_expired` and records nothing; a fresh preview then confirmation still works |
+| **Teachers read-only** | The teacher sees the lecture with live counts and a roster with names and grades and no payment data; `teacher_set_attendance` is **permission denied**; the teacher cannot write or read the attendance table directly; another teacher cannot read this teacher's lectures; no check-in lines in the teacher's notification list, while the live signal exists |
+| **Duplicates** | 8 simultaneous confirmed scans of one ticket: **1 check-in, 7 duplicates, 1 record**. The same cash receipt sent 8 times at once: **one receipt**. A receipt above what is due is refused; two simultaneous full payments of a 200.00 lecture: one recorded, one `exceeds_due`; staff cannot cancel a receipt (owner only) |
+| **Seat capacity** | `group_availability` identical before and after check-ins and receipts |
+| Audit | The owner's manual correction is in the audit log with its reason and the previous status; staff and students cannot read the audit log; a correction without a reason is refused; the student's history shows the corrected status |
+| Direct writes | Staff cannot patch attendance or insert or delete receipts through the API |
+| **Revoked and suspended access** | With the staff and teacher grants revoked: scanning, typed codes, marking, cash, the lecture list and the roster all returned `not_found` for staff, and the teacher's lectures and roster too; restored when the grants were set active again. The same for suspended accounts (suspension rows, then lifted), and a suspended student has no ticket |
+
+**49 of the 51 checks passed in the main run; the 2 that failed were faults in my script, not in the server**: the first run had two further script faults (QR text that had expired because the run is slow) that were fixed and the run repeated; in the repeated run one check guessed the student's display name wrongly and one replayed a QR text that a checked-in student's app correctly no longer shows. A separate run with one QR text then confirmed the preview, confirmation and replay behaviour (5 of 5), and the revoked, suspended, student-suspended and restored phases passed (4 of 4). The main run was not repeated afterwards because it changes data. Tooling: `tool/hosted_qr_checks/`.
+
+### 13.4 The four applications, honestly
+
+| Application | What was verified on hosted | What was not |
+|---|---|---|
+| Student app | The same calls the app makes (`my_ticket`, `my_tickets`, its own `attendance_records`, `payment_records`, `student_events`) with a real student session | The app's screens against hosted (it worked on the emulator against the local API in the first round); owner test Q3 |
+| Center Dashboard | The same calls (preview, confirm, wrong lecture, typed code, manual marking, cash, lecture list, audit) with real owner and staff sessions, and the center's Realtime subscription | The dashboard in a browser against hosted; the physical camera (Q2) |
+| Teacher Dashboard | The same calls (sessions, roster, notifications) with real teacher sessions, read-only, and the teacher's Realtime subscription | The dashboard in a browser against hosted (Q4) |
+| Admin Dashboard | `admin_attendance_overview` and the scan log are exercised by the SQL tests at two-step verification, including the exact figures | **Not run with a real session**: it needs an administrator account at two-step verification, and no administrator account may be created or used. Owner test Q5 |
+| **Live sync** | **Real Realtime subscriptions on hosted:** the student's, the teacher's and the center's sessions each heard one check-in as it was confirmed: about **0.9 seconds** after the confirmation was sent (student 878 ms, teacher 849 ms, center 879 ms); the student's ticket then read "checked in" | The Admin Dashboard polls every 15 seconds by design |
+
+### 13.5 Cleanup signals: a proposal, not activated
+
+`supabase/proposed/20261202000036_prune_attendance_recorded_signals.sql` (outside `migrations/`, so it cannot be applied by accident) extends the daily `prune_signals_batch` to `attendance_recorded` teacher events older than 14 days, within the same batch limit, and leaves every other teacher event alone. Tested locally (`prune_attendance_signals_test.sql`, and the existing `maintenance_jobs_test.sql` still passes with it); **nothing was applied to hosted and the cron job is unchanged.** Review and approval request: `docs/operations/maintenance-jobs.md`.
+
+### 13.6 What remains
+
+The updated tickets test on hosted (Q1d); the physical camera (Q2); the three dashboards and the student app in real UIs against hosted (Q3 to Q5, including the Admin Dashboard with the owner's own account); the retention and privacy decisions. The eight disposable accounts and the `rh-` fixture remain on the development project (draft and demo-flagged); removing accounts needs the owner's approval.
+
+## 14. Not verified (be explicit)
 
 - The tickets SQL test on the hosted project (Q1, owner), and then every real-session hosted check (the dashboards in a browser with the owner's and the dedicated development accounts, the teacher, center and administrator views against hosted data), which the owner asked to run only after Q1.
 - A physical camera reading a ticket (Q2); see §10.2 for what the synthetic-camera and screenshot runs do and do not show.

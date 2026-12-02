@@ -198,7 +198,7 @@ begin
   c1 := j ->> 'confirm';
   j2 := public.center_scan_ticket('qv-c', qv_test.token(b8, today, '12:00'), null, 'qv-pm', today, '12:00');
   c8 := j2 ->> 'confirm';
-  if c1 is null or c8 is null or c1 = c8 or c1 !~ '^[0-9]{9,12}\.[A-Za-z0-9_-]{22}$' then raise exception 'confirmation tokens: % %', c1, c8; end if;
+  if c1 is null or c8 is null or c1 = c8 or c1 !~ '^[0-9]{9,12}[.][A-Za-z0-9_-]{22}$' then raise exception 'confirmation tokens: % %', c1, c8; end if;
   if public.center_scan_ticket('qv-c', tok, 'garbage', 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
      or public.center_scan_ticket('qv-c', tok, '', 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
      or public.center_scan_ticket('qv-c', tok, '999999999999.' || repeat('A', 22), 'qv-pm', today, '12:00') ->> 'reason' <> 'confirmation_invalid'
@@ -230,7 +230,7 @@ begin
   reset role;
   perform qv_test.at_cairo('12:10');
   if exists (select 1 from public.attendance_records where booking_id in (b1, b8)) then raise exception 'a bypass attempt recorded attendance'; end if;
-  if (select count(*) from public.ticket_scans where result like 'confirmation\_%') < 6 then raise exception 'bad confirmations were not logged'; end if;
+  if (select count(*) from public.ticket_scans where left(result, 13) = 'confirmation_') < 6 then raise exception 'bad confirmations were not logged'; end if;
   -- Confirming records it, once.
   set local role authenticated;
   perform qv_test.as_user('staff');
@@ -338,7 +338,7 @@ begin
     raise exception 'the attendance history: %', (select string_agg(e.from_status || '>' || e.to_status, ',' order by e.id) from public.attendance_events e where e.booking_id = b3);
   end if;
   -- Every manual record and correction is in the audit log with its actor and reason.
-  if (select count(*) from public.audit_log where entity = 'booking' and entity_id = b3::text and action like 'attendance\_%') <> 4 then
+  if (select count(*) from public.audit_log where entity = 'booking' and entity_id = b3::text and left(action, 11) = 'attendance_') <> 4 then
     raise exception 'audit rows for the corrections: %', (select count(*) from public.audit_log where entity_id = b3::text);
   end if;
   if exists (select 1 from public.audit_log where entity_id = b3::text and details ->> 'role' = 'teacher')
@@ -348,7 +348,7 @@ begin
     raise exception 'the audit log lacks the owner or scan correction';
   end if;
   -- A first scan is not a correction: its audit trail is the scan log and the event.
-  if exists (select 1 from public.audit_log where entity_id = b1::text and action like 'attendance\_%') then
+  if exists (select 1 from public.audit_log where entity_id = b1::text and left(action, 11) = 'attendance_') then
     raise exception 'a plain check-in was audited as a correction';
   end if;
   -- The audit log shows them to administrators (two-step verification).
@@ -580,14 +580,14 @@ begin
   -- 14. The token carries no personal data and cannot be altered
   ---------------------------------------------------------------------------
   tok := qv_test.token(b5m, today, '12:00');
-  if length(tok) > 100 or tok !~ '^TQ1\.[0-9a-f]{32}\.[0-9]{8}\.1200\.[0-9]+\.[A-Za-z0-9_-]{22}$'
+  if length(tok) > 100 or tok !~ '^TQ1[.][0-9a-f]{32}[.][0-9]{8}[.]1200[.][0-9]+[.][A-Za-z0-9_-]{22}$'
      or position(replace(current_setting('qv.s5'), '-', '') in tok) > 0 then
     raise exception 'the token carries more than references: %', tok;
   end if;
   -- Swapping the booking, the date, the time or the signature invalidates it.
   set local role authenticated;
   perform qv_test.as_user('owner');
-  if public.center_scan_ticket('qv-c', regexp_replace(tok, '^TQ1\.[0-9a-f]{32}', 'TQ1.' || replace(b1::text, '-', '')), null) ->> 'reason' <> 'invalid'
+  if public.center_scan_ticket('qv-c', regexp_replace(tok, '^TQ1[.][0-9a-f]{32}', 'TQ1.' || replace(b1::text, '-', '')), null) ->> 'reason' <> 'invalid'
      or public.center_scan_ticket('qv-c', replace(tok, to_char(today, 'YYYYMMDD'), to_char(today + 1, 'YYYYMMDD')), null) ->> 'reason' <> 'invalid'
      or public.center_scan_ticket('qv-c', replace(tok, '.1200.', '.1201.'), null) ->> 'reason' <> 'invalid'
      or public.center_scan_ticket('qv-c', regexp_replace(tok, '[A-Za-z0-9_-]{22}$', repeat('A', 22)), null) ->> 'reason' <> 'invalid' then

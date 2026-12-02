@@ -138,7 +138,7 @@ begin
     raise exception 'ticket: %', j;
   end if;
   tok := j ->> 'token';
-  if tok !~ '^TQ1\.[0-9a-f]{32}\.[0-9]{8}\.1200\.[0-9]+\.[A-Za-z0-9_-]{22}$' or tok like '%Tk%' then
+  if tok !~ '^TQ1[.][0-9a-f]{32}[.][0-9]{8}[.]1200[.][0-9]+[.][A-Za-z0-9_-]{22}$' or tok like '%Tk%' then
     raise exception 'token format or personal data in the token: %', tok;
   end if;
   if j ->> 'code' !~ '^[A-Z2-9]{4}-[A-Z2-9]{4}$' then raise exception 'code format: %', j ->> 'code'; end if;
