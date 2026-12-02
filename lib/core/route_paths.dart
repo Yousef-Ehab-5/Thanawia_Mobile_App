@@ -1,3 +1,5 @@
+import 'package:thanawia/core/schedule_time.dart';
+
 /// Route paths of pages opened above the tabs. Features navigate by these
 /// paths, never by importing another feature (ADR-001). Plain strings, so this
 /// stays in pure Dart; the router in `lib/routing/` registers the patterns.
@@ -99,6 +101,7 @@ abstract final class RoutePaths {
   static const String registrationPattern = '/registrations/:registrationId';
   static const String bookPattern = '/book/:groupId/:periodId';
   static const String bookingPattern = '/bookings/:bookingId';
+  static const String ticketPattern = '/tickets/:bookingId/:date/:start';
   static const String notificationsPath = '/notifications';
   static const String staffPath = '/staff';
   static const String booksPath = '/books';
@@ -118,6 +121,8 @@ abstract final class RoutePaths {
   static const String groupIdParam = 'groupId';
   static const String periodIdParam = 'periodId';
   static const String bookingIdParam = 'bookingId';
+  static const String ticketDateParam = 'date';
+  static const String ticketStartParam = 'start';
   static const String bookIdParam = 'bookId';
 
   /// The registration flow of a center, or the edit of [registrationId].
@@ -137,6 +142,12 @@ abstract final class RoutePaths {
 
   /// One booking's page.
   static String booking(String id) => _path('bookings', id, null);
+
+  /// The ticket of one lecture of a confirmed booking (Cairo date and start).
+  static String ticket(String bookingId, CalendarDate date, ClockTime start) =>
+      '/tickets/${Uri.encodeComponent(bookingId)}/$date/'
+      '${start.hour.toString().padLeft(2, '0')}'
+      '${start.minute.toString().padLeft(2, '0')}';
 
   /// One book's page.
   static String bookPage(String id) => _path('books', id, null);

@@ -95,3 +95,13 @@ Hard rule 8 forbids Gradle/Kotlin workarounds unless a reproduced failure proves
 - **Generated localization code** (`lib/l10n/generated/`) is committed, so the project analyzes and builds on a fresh clone without running `flutter gen-l10n` first. Regenerate with `flutter gen-l10n` after editing `app_en.arb`.
 - **20 Nov 2026 (Step 5.1):** `url_launcher` 6.3.3 resolved against Flutter 3.44.6 / Dart 3.12.2 (`pub add --dry-run`, then the real add). `pubspec.lock` gained 10 packages and lost or changed none. An Android debug APK builds with the setting above, and its merged manifest contains no `CALL_PHONE` or `SEND_SMS`. Adding or resolving a plugin makes the tool regenerate `lib/l10n/generated/` with CRLF line endings; the committed files stay LF, so they are restored (or re-normalized after `flutter gen-l10n`) before every commit.
 - **20 Nov 2026 (Step 5.3):** `shared_preferences` 2.5.6 resolved against Flutter 3.44.6 / Dart 3.12.2 with exit code 0. `pubspec.lock` gained 18 packages and lost or changed none; SDKs unchanged. The Android debug APK builds (about 2 minutes; one earlier attempt failed once in `:app:packageDebug` with `!zip.isFile()` and succeeded on an immediate retry after stopping the Gradle daemon: a transient incremental-build error, not a dependency problem). Merged manifest: minSdk 24, no new permission, no new query. Native libraries added to the APK: `libdartjni.so`, `libdatastore_shared_counter.so`.
+
+## QR tickets (2 Dec 2026)
+
+| Package | Version | Why | Source |
+|---|---|---|---|
+| `qr_flutter` | ^4.1.0 (resolved 4.1.0; depends on `qr` 3.0.3) | Draws the student's ticket QR code (My Ticket screen). The app only **draws** the text the server signs; it never creates, signs or checks a ticket. | pub.dev; repository `theyakka/qr.flutter`; license BSD-3-Clause (the `qr` package: MIT) |
+
+Checks (2 Dec 2026): pure Dart `CustomPainter` rendering, so it has **no native code, no permission and no manifest or Info.plist change**; Android and iOS both work. `pub add --dry-run` then the real add resolved against Flutter 3.44.6 / Dart 3.12.2 (two dependencies added, none changed). **Maintenance note:** 4.1.0 is the latest 4.x and releases are infrequent; the code is small and the QR payload is plain text, so the package can be replaced by `qr` plus a small painter without touching any other layer. Not paid, no account.
+
+The Center Dashboard reads QR codes in the browser with **jsQR 1.4.0** (Apache-2.0, vendored at `apps/center_dashboard/web/vendor/jsQR.js` with its license; nothing is fetched at run time). It is not a Dart dependency.

@@ -99,6 +99,14 @@ void main() {
     // The week strip counts this week's lectures.
     expect(find.textContaining('lecture'), findsWidgets);
 
+    // A confirmed lecture has a ticket; in the simulation it is a labelled
+    // placeholder, and it is not open until an hour before the lecture.
+    await _tapText(tester, 'My ticket');
+    expect(find.text('My ticket'), findsWidgets);
+    expect(find.textContaining('Demo ticket'), findsOneWidget);
+    expect(find.text('Not open yet'), findsOneWidget);
+    await _go(tester, container, '/schedule');
+
     await _go(tester, container, RoutePaths.notificationsPath);
     expect(find.text('Booking confirmed'), findsOneWidget);
     expect(find.text('Registration confirmed'), findsOneWidget);

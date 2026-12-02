@@ -218,6 +218,24 @@ class _Loaded extends ConsumerWidget {
               label: 'Confirmed',
               tone: AppBadgeTone.success,
             ),
+            action: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => context.push(
+                  RoutePaths.ticket(
+                    item.bookingId.value,
+                    item.session.date,
+                    item.session.start,
+                  ),
+                ),
+                icon: const Icon(Icons.qr_code_2, size: 20),
+                label: const Text('My ticket'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+              ),
+            ),
           ),
         );
       }
@@ -429,6 +447,7 @@ class _Tile extends StatelessWidget {
     required this.line1,
     required this.line2,
     required this.badge,
+    this.action,
   });
 
   final VoidCallback onTap;
@@ -437,6 +456,10 @@ class _Tile extends StatelessWidget {
   final String line1;
   final String line2;
   final Widget badge;
+
+  /// An extra action under the text (the ticket button of a confirmed
+  /// session).
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -457,6 +480,7 @@ class _Tile extends StatelessWidget {
                 color: context.appColors.textSecondary,
               ),
             ),
+            ?action,
           ],
         ),
       ),

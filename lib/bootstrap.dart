@@ -27,6 +27,7 @@ import 'package:thanawia/data/demo/demo_booking_world.dart';
 import 'package:thanawia/data/demo/demo_books_repository.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_staff_repositories.dart';
+import 'package:thanawia/data/demo/demo_ticket_repository.dart';
 import 'package:thanawia/data/demo/prototype_demo_data.dart';
 import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
@@ -43,6 +44,8 @@ import 'package:thanawia/data/supabase/supabase_booking_repositories.dart';
 import 'package:thanawia/data/supabase/supabase_lifecycle_history.dart';
 import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
 import 'package:thanawia/data/supabase/supabase_student_records.dart';
+import 'package:thanawia/data/supabase/supabase_ticket_repository.dart';
+import 'package:thanawia/data/ticket/ticket_repository.dart';
 import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
@@ -263,6 +266,9 @@ List<Override> _bookingOverrides() {
       scheduleRepositoryProvider.overrideWith(
         (ref) => DemoScheduleRepository(ref.watch(demoBookingWorldProvider)),
       ),
+      ticketRepositoryProvider.overrideWith(
+        (ref) => DemoTicketRepository(ref.watch(demoBookingWorldProvider)),
+      ),
       // Prototype: the group names, the in-app notification feed and the
       // simulated center-staff console, over the same world.
       groupDirectoryRepositoryProvider.overrideWith(
@@ -309,6 +315,9 @@ List<Override> _bookingOverrides() {
       ),
     scheduleRepositoryProvider.overrideWith(
       (ref) => SupabaseScheduleRepository(records(ref)),
+    ),
+    ticketRepositoryProvider.overrideWith(
+      (ref) => SupabaseTicketRepository(records(ref)),
     ),
     groupDirectoryRepositoryProvider.overrideWith(
       (ref) => SupabaseGroupDirectoryRepository(rest),

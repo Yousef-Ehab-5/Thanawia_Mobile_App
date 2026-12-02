@@ -20,6 +20,7 @@ import 'package:thanawia/data/demo/demo_books_repository.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/demo/demo_staff_repositories.dart';
+import 'package:thanawia/data/demo/demo_ticket_repository.dart';
 import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/external_launcher.dart';
@@ -33,6 +34,7 @@ import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/profile/account_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/data/registration/registration_repository.dart';
+import 'package:thanawia/data/ticket/ticket_repository.dart';
 import 'package:thanawia/routing/prototype_sections.dart';
 import 'package:thanawia/routing/study_gate.dart';
 
@@ -54,15 +56,17 @@ List<Override> demoOverrides({
   bool realGate = false,
   DemoBookingWorld? bookingWorld,
   ScheduleRepository? schedule,
+  TicketRepository? tickets,
+  Clock? clock,
   LifecycleHistoryRepository? history,
   bool prototypeSections = false,
   AuthRepository? accounts,
   bool subjectScope = false,
 }) {
-  final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
+  final theClock = clock ?? FixedClock(DateTime.utc(2026, 11, 17, 12));
   // The labelled local simulation of registration, booking and Schedule (Phase B):
   // in memory, sends nothing, one world behind the three Demo repositories.
-  final world = bookingWorld ?? DemoBookingWorld(clock: clock);
+  final world = bookingWorld ?? DemoBookingWorld(clock: theClock);
   return [
     prototypeSectionsProvider.overrideWithValue(prototypeSections),
     subjectScopeProvider.overrideWithValue(subjectScope),
@@ -75,9 +79,9 @@ List<Override> demoOverrides({
         (ref) => ref.watch(currentAccountProvider)?.id,
       ),
     ],
-    clockProvider.overrideWithValue(clock),
+    clockProvider.overrideWithValue(theClock),
     listingsRepositoryProvider.overrideWithValue(
-      listings ?? DemoListingsRepository(clock: clock),
+      listings ?? DemoListingsRepository(clock: theClock),
     ),
     profileRepositoryProvider.overrideWithValue(
       // A COMPLETE profile is an explicit fixture here, never an app default:
@@ -96,6 +100,9 @@ List<Override> demoOverrides({
     bookingRepositoryProvider.overrideWithValue(DemoBookingRepository(world)),
     scheduleRepositoryProvider.overrideWithValue(
       schedule ?? DemoScheduleRepository(world),
+    ),
+    ticketRepositoryProvider.overrideWithValue(
+      tickets ?? DemoTicketRepository(world),
     ),
     groupDirectoryRepositoryProvider.overrideWithValue(
       DemoGroupDirectoryRepository(world),

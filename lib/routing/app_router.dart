@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/explore_link.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
@@ -30,6 +29,8 @@ import 'package:thanawia/features/registration/presentation/registration_status_
 import 'package:thanawia/features/schedule/presentation/schedule_screen.dart';
 import 'package:thanawia/features/staff/presentation/staff_screen.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
+import 'package:thanawia/features/ticket/presentation/ticket_notifier.dart';
+import 'package:thanawia/features/ticket/presentation/ticket_screen.dart';
 import 'package:thanawia/routing/app_routes.dart';
 import 'package:thanawia/routing/app_shell.dart';
 import 'package:thanawia/routing/prototype_sections.dart';
@@ -261,6 +262,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             state.pathParameters[RoutePaths.bookingIdParam]!,
           ),
         ),
+      ),
+      GoRoute(
+        path: RoutePaths.ticketPattern,
+        parentNavigatorKey: rootNavigatorKey,
+        redirect: (context, state) =>
+            parseTicketKey(state.pathParameters) == null
+            ? AppRoutes.schedule
+            : null,
+        builder: (context, state) =>
+            TicketScreen(ticketKey: parseTicketKey(state.pathParameters)!),
       ),
       GoRoute(
         path: RoutePaths.notificationsPath,
