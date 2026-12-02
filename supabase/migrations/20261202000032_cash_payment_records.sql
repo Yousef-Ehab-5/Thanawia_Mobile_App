@@ -139,7 +139,8 @@ begin
 end;
 $$;
 
--- Record cash received for a confirmed booking of this center.
+-- Record cash received for a confirmed booking of this center. A retried
+-- request (same key) returns the receipt already recorded.
 create function public.center_record_cash_payment(p_center_id text, p_booking_id uuid, p_amount_piasters integer,
                                                   p_note text, p_key text)
 returns jsonb
@@ -171,7 +172,6 @@ begin
           is distinct from p_center_id then
     return jsonb_build_object('reason', 'not_found');
   end if;
-  -- A retried request returns the receipt already recorded.
   select * into existing from public.payment_records r
    where r.booking_id = p_booking_id and r.idempotency_key = p_key;
   if existing.id is not null then

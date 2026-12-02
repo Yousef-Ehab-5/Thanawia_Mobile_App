@@ -333,6 +333,8 @@ revoke all on function public.ticket_detail(uuid, date, time) from public, anon,
 -- ---------------------------------------------------------------------------
 -- 6. Recording attendance (one place, used by scans, codes and manual changes)
 -- ---------------------------------------------------------------------------
+-- If another scan of the same ticket wins a race (the unique record exists
+-- when this insert runs), the existing record is reported unchanged.
 create function public.attendance_apply(
   p_actor uuid,
   p_role text,
@@ -367,7 +369,6 @@ begin
     on conflict (booking_id, session_date, start_time) do nothing
     returning * into rec;
     if rec.id is null then
-      -- Another scan won the race: treat it as the existing record.
       select * into existing from public.attendance_records a
        where a.booking_id = p_booking and a.session_date = p_date and a.start_time = p_start;
       return jsonb_build_object('changed', false, 'status', existing.status, 'method', existing.method,
@@ -470,7 +471,8 @@ as $$
 $$;
 revoke all on function public.ticket_attempts_blocked(uuid) from public, anon, authenticated;
 
--- The check-in itself: window, record, log, answer.
+-- The check-in itself: window, record, log, answer. When a simultaneous scan of
+-- the same ticket was recorded first, this one is a duplicate.
 create function public.ticket_check_in(p_center text, p_booking uuid, p_date date, p_start time,
                                        p_method text, p_actor uuid, p_role text)
 returns jsonb
@@ -523,7 +525,6 @@ begin
   r := public.attendance_apply(p_actor, p_role, p_booking, p_date, p_start, v_status, p_method,
                                case when existing.id is null then null else 'Ticket scanned after being marked absent' end);
   if not coalesce((r ->> 'changed')::boolean, false) then
-    -- A simultaneous scan of the same ticket was recorded first.
     perform public.ticket_log(p_center, p_actor, v_log_method, 'already_checked_in', p_booking, v_period, p_date, p_start);
     return jsonb_build_object('outcome', 'already_checked_in', 'checked_in_at', r -> 'at', 'method', r -> 'method',
                               'detail', public.ticket_detail(p_booking, p_date, p_start));
@@ -621,6 +622,9 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 8. Scanning and typing a code (center members only)
 -- ---------------------------------------------------------------------------
+-- Anything that is not exactly six well-formed parts is refused (a NULL
+-- comparison must never let a malformed token through); then the signature
+-- must be ours, for the window the QR claims.
 create function public.center_scan_ticket(p_center_id text, p_token text)
 returns jsonb
 language plpgsql
@@ -649,8 +653,6 @@ begin
   end if;
   v_parts := string_to_array(btrim(coalesce(p_token, '')), '.');
   begin
-    -- Anything that is not exactly six well-formed parts is refused (a NULL
-    -- comparison must never let a malformed token through).
     if not coalesce(array_length(v_parts, 1) = 6 and v_parts[1] = 'TQ1' and v_parts[2] ~ '^[0-9a-f]{32}$'
                     and v_parts[3] ~ '^[0-9]{8}$' and v_parts[4] ~ '^[0-9]{4}$' and v_parts[5] ~ '^[0-9]{1,12}$', false) then
       raise exception 'format';
@@ -665,7 +667,6 @@ begin
     perform public.ticket_log(p_center_id, me, 'qr', 'invalid', null, null, null, null);
     return jsonb_build_object('outcome', 'refused', 'reason', 'invalid');
   end;
-  -- The signature must be ours, for the window the QR claims.
   if public.ticket_mac_text(v_booking, v_date, v_start, v_window) is distinct from v_parts[6] then
     perform public.ticket_log(p_center_id, me, 'qr', 'invalid', null, null, null, null);
     return jsonb_build_object('outcome', 'refused', 'reason', 'invalid');
