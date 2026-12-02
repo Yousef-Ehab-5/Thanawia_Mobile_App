@@ -61,3 +61,23 @@ Two consequences to look at before real use:
 | R7 | Who is the controller for attendance: the center, Thanawia, or jointly (the written center agreement should say)? | Agreements, privacy notice |
 
 When these are answered, the changes needed are a small number of migrations and one scheduled job, each of which will be reviewed with you before it is applied anywhere.
+
+## 6. The financial record retention issue, in detail (finding 70)
+
+**What is wrong today.** `payment_records` references the booking with `on delete cascade`, and the booking references the student's account with `on delete cascade`. So when a student deletes their account (the in-app "Delete account" function, which is a required feature), **every cash receipt a center recorded for that student is deleted with it**, along with the center's record of how much money it received for that booking. The booking's payment summary disappears too.
+
+**Why it matters.** A center that took cash at the desk may need to keep that record for its own accounts and tax obligations, independently of the student's later wish to erase their data **(legal)**. Today the center cannot. The audit log keeps an entry for each receipt (`record_cash_payment` with the amount) because the audit log is not tied to the booking, so the fact that money was recorded survives, but the receipt itself (amount, date, note, who recorded it, any cancellation reason) does not.
+
+**What is not wrong.** Receipts are never deleted by normal use: only an owner can cancel one, a canceled receipt stays in the list, and nothing deletes receipts on a schedule.
+
+**Options (none applied).**
+
+| | What changes | Cost and risk |
+|---|---|---|
+| A. Leave as is | Receipts go with the account | No work; the center loses its record. Only acceptable if the law and the center agreement say receipts are Thanawia's convenience record and not the center's books |
+| B. Detach, keep amounts | On account deletion the receipt keeps its amount, date, center and booking reference, loses the link to the student (the scan log already keeps its rows with the booking reference set to nothing) | A migration: `payment_records.booking_id` stops cascading and the booking keeps a student-less husk, or receipts get their own `center_id` and `booking_ref` columns. Needs the legal retention period (R1) and a purge job after it |
+| C. Export before delete | The student deletion first writes the center's receipt into a center-owned record | New table and flow; heavier than B |
+
+**Recommendation (engineering view).** B, after R1 is answered. Until then keep A and tell centers, in the written agreement, that receipts exist for the center's convenience and are removed if the student deletes the account. **Nothing in account deletion or retention has been changed.**
+
+**What is needed to decide.** R1 and R7 in section 5; whether the center's own books are the legal record (so Thanawia's receipts need not be kept) or Thanawia's receipts are (so they must be).

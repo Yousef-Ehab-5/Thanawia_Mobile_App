@@ -84,3 +84,17 @@ cannot call it (only the service role and the database owner can).
 ## Verification record (development project, 30 Nov 2026)
 
 See `docs/manual-verification-checklist.md`, section O.
+
+## Review (2 Dec 2026, not applied): teacher check-in signals
+
+**Question.** Should the teachers' live-update signals join the daily cleanup (`thanawia-prune-signals`)?
+
+**Facts.**
+
+- Every check-in writes one `teacher_events` row of kind `attendance_recorded` (migration 31). It is a pure live signal: no personal data (a lecture date and time), not shown in the notification list since migration 34, used only to refresh the teacher's attendance page.
+- `student_events` signals are pruned after 14 days; `teacher_events` are **never** pruned. A center with 500 students and 12 lectures a month adds about 6 000 such rows a month (about 72 000 a year), each with a row in the `(teacher_id, at)` index.
+- `teacher_events` also holds **real history**: `teacher_report` counts `enrollment_canceled` rows for up to 366 days, and the notification list shows the latest 50 events. **Pruning every old teacher event would silently change the analytics.**
+
+**Recommendation.** Extend `prune_signals_batch` to also delete `teacher_events` rows where `kind = 'attendance_recorded'` and `at` is older than 14 days, in the same batch limit (5 000 per run, oldest first), and nothing else. Effect: no change to analytics or notifications; the live page needs only the last minutes. Cost: one more `delete` in an existing function, no new job, no new schedule, no new index (the `kind` filter is applied after the `at` ordering on a small, signal-only subset; if the table grows large an index on `(kind, at)` can be added then).
+
+**What it needs.** A migration that replaces `prune_signals_batch` (a function change, applied like migration 27 with your approval), the run recorded in `maintenance_runs` as today, and one test in `supabase/tests/maintenance_jobs_test.sql` (old signals deleted, other kinds and recent signals kept). **Not done:** it changes a scheduled job on the development project, so it waits for your approval, and it should be decided together with the retention policy (`docs/decisions/attendance-data-retention.md`).

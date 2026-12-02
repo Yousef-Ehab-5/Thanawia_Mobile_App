@@ -484,31 +484,33 @@ split to get around that.
 
 ## Q. QR tickets, check-in, attendance and cash (2 Dec 2026)
 
-Design, decisions, the 14-point verification matrix and findings: `docs/decisions/qr-tickets-and-attendance.md` (§10). Step-by-step manual test: `docs/testing/qr-attendance-manual-test-guide.md`. Data retention: `docs/decisions/attendance-data-retention.md` (provisional; nothing changed).
+Design, decisions, the 14-point matrix, the final verification round and findings 59 to 76: `docs/decisions/qr-tickets-and-attendance.md` (§10 and §11). Manual tests: `docs/testing/qr-attendance-manual-test-guide.md`; the physical camera test step by step: `docs/testing/qr-physical-camera-test.md`. Retention (provisional, nothing changed): `docs/decisions/attendance-data-retention.md`. The feature freeze is in force.
 
-**Status: accepted provisionally by the owner (2 Dec 2026), pending the hosted and physical checks below. Feature freeze is back in force: nothing further is being built for this milestone.**
+**Status (2 Dec 2026): Q1 passed on hosted (owner). Migration 35 is built, tested locally, reviewed against the hosted dependencies and privileges, and approved by the owner, but the connector declined to apply it. Everything below that needs migration 35 on hosted waits for Q1b.**
 
 ### Done (actual results)
 
-- [x] Migrations 31 to 34 applied to the hosted development project and recorded (34 on 2 Dec 2026; function text and grants read back).
-- [x] Hosted, rolled back: `attendance_views_test.sql` and `cash_payments_test.sql` passed (the attendance views run was scoped to its own center id).
-- [x] Local PostgreSQL, 2 Dec 2026: every migration (1 to 35) and every SQL test, including the new `qr_verification_test.sql` (all 14 requirements that a database can show): ALL OK. Race tests: 1 check-in out of 8 simultaneous scans; 1 receipt out of 8 identical and out of 2 full payments: passed.
-- [x] Student app: analyze clean; 1992 tests passed, 55 skipped (existing). Center Dashboard 55 passed, Teacher Dashboard 31, Admin Dashboard 40 (the Teacher and Admin suites were not touched by the verification work).
-- [x] **Emulator (Android, local API):** ticket shown, QR decoded **from a screenshot** by OpenCV and submitted as center staff to the real server function: checked in, repeat refused as a duplicate, the ticket changed to "Checked in" by itself.
-- [x] **Browser camera pipeline with a SYNTHETIC camera device** (Edge headless, Chrome fake video device): the dashboard's own scanner decoded the app's 82-character QR through `getUserMedia` + jsQR, identical to OpenCV's decode. **This is not a physical camera.**
-- [x] Gaps found by the review and fixed in **migration 35 (local only)**: explicit staff confirmation, lecture-bound scanning (wrong lecture or branch), audit-log rows for teachers' and scan-after-absent corrections; student history in Schedule.
+- [x] Migrations 31 to 34 applied to the hosted development project and recorded.
+- [x] Hosted, rolled back: `attendance_views_test.sql`, `cash_payments_test.sql` passed (before migration 35); `tickets_attendance_test.sql` passed (owner, Q1).
+- [x] **Hosted schema compared with the files** (read-only, 2 Dec 2026, `supabase/checks/schema_fingerprint.sql`): constraints, indexes, policies, triggers identical; table privileges identical (ignoring Supabase's default `service_role` grant); columns identical except the known `ticket_keys.secret` default display; **210 of 218 functions identical**, the other eight being exactly migration 35's. Hosted function bodies carry Windows line endings from the SQL editor (harmless; the fingerprint ignores them).
+- [x] Review of migration 35 against hosted dependencies and execution privileges: only other functions of the same chain depend on the three dropped functions; privileges as documented in §11.2.
+- [x] **Local PostgreSQL, every migration 1 to 35 and every SQL test: ALL OK**, including `qr_verification_test.sql` (14 requirements, the confirmation bypass attempts, teacher read-only). Race tests passed.
+- [x] Student app 1992 tests passed (55 skipped, existing); Center Dashboard 56; Teacher Dashboard 28; Admin Dashboard 40; analyze clean everywhere.
+- [x] Emulator against the local API (before this round): real QR decoded from a screenshot, scanned as center staff, ticket flipped to "Checked in".
+- [x] Browser camera pipeline with a **synthetic** camera device: the dashboard's scanner decoded the app's QR. **Not a physical camera.**
+- [x] Defects fixed in this round: confirmation bypass (finding 73), teacher editing (74), a backslash in the migration (75), tests moved to the two-step flow (76).
+- [x] Reviews written, nothing changed: teacher signals in the maintenance job; financial record retention.
 
 ### Remaining, in this order
 
-- [ ] **Q1 (owner). Run `supabase/tests/tickets_attendance_test.sql` in the hosted SQL editor.** The connector declined it, so Claude did not retry or split it. It rolls back. Success: `ticket and attendance tests passed`, then `select count(*) from public.centers where id like 'tk-%'` returns 0. The file is unchanged by migration 35 and stays valid before and after it.
-- [ ] **Q1b. Apply migration 35 to the hosted project** (needs your word after Q1; Claude can apply it through the connector or you can paste the file; then the schema is compared with the file). Until then the hosted Center Dashboard's scanner, which now sends the new arguments, will not work against hosted.
-- [ ] **Q1c. Run `supabase/tests/qr_verification_test.sql` on hosted** (rolls back; look for `qr verification tests passed`).
-- [ ] **Hosted real-session checks with fictional data (Claude, after Q1 is complete):** the Center Dashboard (preview, confirm, wrong lecture, revoked staff), the Teacher Dashboard and the student app against hosted, with the dedicated development accounts only. **No administrator account will be created.** Not started.
-- [ ] **Q2 (owner). A physical camera** (a laptop webcam, then a phone) reading a ticket in the Center Dashboard (guide section B). The only item that no synthetic run can replace.
-- [ ] **Q3 (owner). The student app ticket on the hosted project** (guide A), including airplane mode.
-- [ ] **Q4 (owner). Teacher Dashboard Attendance** with a demo teacher while a center scans (guide C), and no check-in lines in Notifications.
-- [ ] **Q5 (owner, owner-only). Admin Dashboard Attendance** with your own account at two-step verification (guide D), and a future-dated agreement reading "Starts <date>".
-- [ ] **Q6 (owner). Retention and privacy decisions:** R1 to R7 in `attendance-data-retention.md`, and the allow-list change in `delete_account_test.sql` (finding 63).
+- [ ] **Q1b (owner, or approve in the connector). Apply migration 35 to the hosted development project.** Open the Supabase SQL editor for the development project, paste the **whole** file `supabase/migrations/20261202000035_confirm_scope_audit.sql` (it contains its own `begin;` and `commit;`; it has no backslashes), run it once. Success: "Success. No rows returned". Then record it: `insert into supabase_migrations.schema_migrations (version, name) values ('20261202000035', 'confirm_scope_audit');` (the editor does not write the history). Then tell Claude, who will rerun the fingerprint and compare with the expected values in §11.4 (every kind must match except the `ticket_keys` default). If the run fails, nothing changes (it is one transaction): send the error.
+- [ ] **Q1c. Hosted SQL tests (rolled back).** After Q1b, run in the SQL editor `supabase/tests/tickets_attendance_test.sql` (look for `ticket and attendance tests passed`), `supabase/tests/qr_verification_test.sql` (`qr verification tests passed`) and `supabase/tests/cash_payments_test.sql` (`cash payment tests passed`). Claude will run them through the connector where it allows; the connector declined the tickets test before.
+- [ ] **Hosted real-session checks with fictional data (Claude, after Q1b):** disposable student, staff and teacher accounts on the development project (no administrator account, nothing of yours touched), REST calls with real sessions: preview and confirm, the bypass attempts, wrong lecture, revoked and suspended staff, teacher read-only (`permission denied`), duplicate receipts and seat counts, then the student app on the emulator and the Center and Teacher Dashboards in a browser. **Not started.**
+- [ ] **Q2 (owner). Physical camera test:** `docs/testing/qr-physical-camera-test.md`. The only item that no synthetic run can replace.
+- [ ] **Q3 (owner). The student app ticket on hosted** (guide A), including airplane mode.
+- [ ] **Q4 (owner). Teacher Dashboard Attendance** is read-only: no Mark button; check-ins follow within seconds; no check-in lines in Notifications.
+- [ ] **Q5 (owner, owner-only). Admin Dashboard Attendance** with your own account at two-step verification (guide D), and a future-dated agreement reading "Starts <date>". Your platform-owner permissions and MFA settings are untouched by all of this.
+- [ ] **Q6 (owner). Decisions:** retention and privacy R1 to R7 (`attendance-data-retention.md`, including the financial record issue in its §6); approval to add teacher check-in signals to the maintenance cleanup (`docs/operations/maintenance-jobs.md`); whether teachers should ever edit attendance (today: no); the allow-list change in `delete_account_test.sql` (finding 63).
 - [ ] **Physical-testing requirements still open:** a physical Android phone running the student app against hosted; real lighting, glare and distance for QR reading; a second browser (Safari, Firefox) for the camera permission prompt; iOS in a cloud build.
 
 ## E. Production-only items (tracked here, not blocking development)

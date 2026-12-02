@@ -15,7 +15,7 @@ The owner's message says "proceed with the previously provided QR booking specif
 | Database (migrations 31 to 34) | Dynamic tickets; check-in by QR or typed code; attendance records and history; scan log; cash receipts; teacher and administrator views; student, teacher and center live signals |
 | Student app | **My ticket**: the QR code and the backup code of one lecture, its state, the cash balance; a "My ticket" button on each confirmed lecture in Schedule |
 | Center Dashboard | **Check-in**: today's lectures with counts, camera scanner, typed-code fallback, roster, manual marking and correction with a reason, cash receipts |
-| Teacher Dashboard | **Attendance**: own lectures by day with counts, roster (name and grade only), manual marking with a reason |
+| Teacher Dashboard | **Attendance**: own lectures by day with counts, roster (name and grade only). **Read-only** (migration 35): teachers cannot record or change attendance |
 | Admin Dashboard | **Attendance**: counts, scanner use, corrections, cash recorded by centers, by center and by day, scan log. Monitoring only. Also: agreement label fix, "partly received" payment label |
 
 The booking engine, periods, lecture sessions, roles, Realtime channels and design system are reused. No online payment exists and no real booking was enabled.
@@ -28,7 +28,7 @@ The booking engine, periods, lecture sessions, roles, Realtime channels and desi
 - **Check-in window.** From 60 minutes before the start until the lecture ends. Earlier: "too early" with the opening time. Later: "lecture ended". **(decision)** A check-in more than **15 minutes** after the start is recorded as **late**. **(decision)**
 - **Typed code (fallback).** 8 characters from an alphabet without look-alikes (`K7QM-4XPD`), derived from the same secret per minute and per lecture, valid for the current minute and the six before. The staff member picks the lecture first, so a code is checked against one lecture and one student only. Thirty failed tries in ten minutes block that staff member (per member, not per center) until they clear.
 - **Duplicates.** A unique record per `(booking, lecture)` makes a second scan a no-op that reports the first check-in time, even if two staff scan at the same instant (tested with real concurrent connections). Every attempt, accepted or refused, is kept in the scan log.
-- **Who may scan:** owners and staff of the lecture's center. Not students, teachers, administrators or staff of another center. **Who may record by hand:** the same center members, and the teacher of that group, always with a reason (3 characters or more) and from one hour before the lecture. **Administrators cannot record anything** (they monitor). **(decision)**
+- **Who may scan:** owners and staff of the lecture's center. Not students, teachers, administrators or staff of another center. **Who may record by hand:** the same center members only (teachers are read-only since migration 35), always with a reason (3 characters or more) and from one hour before the lecture. **Administrators cannot record anything** (they monitor). **(decision)**
 - **Statuses:** present, late, absent, excused. The ticket of a student marked absent still works (it becomes late or present and the change is in the history). A student cannot be absent from the app side; absence is only ever recorded by a person.
 - **History.** `attendance_events` is append-only: every first record and every correction with the previous status, method, who (role) and the reason.
 
@@ -108,7 +108,7 @@ The owner accepted the QR implementation provisionally and accepted for V1: tick
 |---|---|---|---|
 | 1 | Student attendance history | **Shown, with a limit** | `my_tickets` returns the student's own lectures with the recorded status (present, late, absent, excused, or none yet); another student's records are not visible (SQL section 1). The student app now lists the latest 10 finished lectures in Schedule, each opening its ticket, which shows the recorded result (widget test). Limits: it is lecture by lecture, with no dedicated history screen or export; history of a booking that was later canceled is not listed (only confirmed bookings are) |
 | 2 | Audited corrections | **Fixed and shown** | The attendance history (`attendance_events`: previous and new status, method, actor role, reason, time) shows every step of a five-step correction chain, including a scan after "absent". **Gap found:** teachers' changes and scans after "absent" were not in the audit log, and the event history cannot be read by any client. **Migration 35** writes an audit-log row with actor, role, previous status and the reason for every manual record and every correction, whoever makes it; administrators find it in the audit page (SQL section 2) |
-| 3 | Explicit staff confirmation before recording | **Gap found and fixed** | A scan used to record at once. **Migration 35:** `center_scan_ticket` and `center_verify_ticket_code` take `p_record`; `false` runs every check and returns who it is, the class, what it would record and the cash balance, writing nothing (no attendance, no event, no signal); the dashboard shows "Confirm check-in" and "Not this student" and records only on confirm (SQL section 3; widget tests including "not this student" and offline). Limit: confirmation is a dashboard step; an authorized staff member calling the function directly can still record with the default `p_record = true`. Every other rule is enforced either way |
+| 3 | Explicit staff confirmation before recording | **Gap found and fixed twice** | A scan used to record at once. Migration 35 first added a preview (`p_record`), but the owner asked whether a direct server call could skip it: **yes, with the default.** Final design: `center_scan_ticket` and `center_verify_ticket_code` take `p_confirm`. **Without it the call can never record**: it runs every check and returns who it is, the class, the status it would record, the cash balance and a **confirmation token**. Recording needs that token: signed with the server secret, bound to the staff member who previewed, the method, the booking and the lecture, valid for 120 seconds. Tested: no token, a garbage or altered token, another ticket's token, **another staff member's token**, a QR token used for a typed code, and an expired token are all refused and logged, and record nothing. A script can still make the two calls in a row: the server cannot make a person look at a screen. The dashboard shows "Confirm check-in" and "Not this student" (SQL section 3; widget tests including offline and expired confirmation) |
 | 4 | Per-lecture and monthly payment handling | **Shown** | A payment belongs to a booking, and a booking to one period: a month, a course or a single lecture, each with its own price. A month paid in two instalments shows the same balance on every lecture of that month; a single-lecture booking and next month's booking are separate balances; none of them can be overpaid; attendance and payment never change each other (SQL section 4). Design limit: the monthly fee is not split per lecture |
 | 5 | Duplicate cash receipt prevention | **Shown** | One receipt per `(booking, key)`: a retry returns the same receipt, even with a different amount (the amount is not changed); a receipt can never exceed what is due; 8 identical simultaneous requests gave 1 row, and two simultaneous full payments gave 1 (race test) |
 | 6 | Wrong-center, wrong-branch, wrong-lecture protection | **Gap found and fixed** | Wrong center was refused before. The scanner was not tied to the lecture on screen, so a ticket of another branch, group or time of the same center was accepted into **its own** lecture. **Migration 35:** the scanner of a lecture passes the lecture; any other ticket is refused as `wrong_lecture`, logged, not recorded, and the answer names the lecture it belongs to (tested for another branch at the same hour, another time, another day and another period). Typed codes were already scoped to one lecture. Limit: staff are scoped to a center, not to a branch; "wrong branch" is prevented by the lecture check, not by a branch permission |
@@ -146,7 +146,63 @@ Each way of "scanning" that was used, and what it proves:
 
 ### 10.4 Where migration 35 stands
 
-Migration 35 (`20261202000035_confirm_scope_audit.sql`) is applied on the **local** database only. It replaces three function signatures (the old ones are dropped because two overloads with defaults would make a two-argument API call ambiguous); the old two-argument calls keep working through the defaults, so `tickets_attendance_test.sql` (Q1) is valid before and after it. **The hosted project is not yet on migration 35**, and the Center Dashboard's scanner now sends the new arguments, so against the hosted project it needs 35 first. It will be applied after Q1 on your word, and compared with the file.
+Migration 35 (`20261202000035_confirm_scope_audit.sql`) is applied on the **local** database only (see section 11 for the hosted attempt). It replaces three function signatures (the old ones are dropped because two overloads with defaults would make a two-argument API call ambiguous); the old two-argument calls keep working through the defaults, so `tickets_attendance_test.sql` (Q1) is valid before and after it. **The hosted project is not yet on migration 35**; see section 11.
+
+## 11. Final verification round (2 Dec 2026, after Q1 passed)
+
+The owner reported that Q1 passed on hosted and approved applying migration 35 after a review of its function dependencies and execution privileges, then asked for the final QR verification (12 points).
+
+### 11.1 Changes made before applying (defects found by the review)
+
+| # | Finding | Result |
+|---|---|---|
+| 73 | **Staff confirmation could be bypassed by a direct server call** (the first design of migration 35 recorded when `p_record` was left at its default) | **Fixed in migration 35 (still local, so it was edited, not stacked):** recording needs a server-validated, short-lived confirmation token from a preview (see section 10.1, requirement 3). The default call now never records. `p_record` no longer exists |
+| 74 | **Teachers could still mark and correct attendance** through `teacher_set_attendance` (migration 31) and the Teacher Dashboard | **Fixed:** the owner's rule is read-only unless editing is approved. Migration 35 revokes execute on `teacher_set_attendance` from clients (the function and the `teacher` role value stay for a future approval, which is one grant); the Teacher Dashboard has no Mark control and says attendance is read-only; tests assert a permission error and no button |
+| 75 | The confirmation check used a regular expression with a backslash, the kind of character that was corrupted in transit before (finding 56) | The expression is written `[.]` (the migration file contains no backslash at all), so the pasted text cannot change meaning |
+| 76 | The unconfirmed-attendance tests (`tickets_attendance_test.sql`, `cash_payments_test.sql`, the race test) recorded in one call | Updated to the two-step flow through a helper; their assertions are otherwise unchanged. `tickets_attendance_test.sql` (which passed on hosted as Q1) is therefore edited: its teacher-marking section now asserts that teachers cannot mark, and its lecture counts changed accordingly (the teacher's "excused" no longer happens) |
+
+### 11.2 Review of migration 35 before applying (read-only, hosted, 2 Dec 2026)
+
+- **Dependencies.** On the hosted project the only objects that reference the three functions that migration 35 drops (`center_scan_ticket(text,text)`, `center_verify_ticket_code(text,text,date,time,text)`, `ticket_check_in(text,uuid,date,time,text,uuid,text)`) are other functions of the same chain: scan and code call check-in, check-in calls `attendance_apply`, `center_set_attendance` calls `attendance_apply`. No view, policy, trigger or default depends on them. All are recreated in the same transaction.
+- **Execution privileges today.** The public entry points (`center_scan_ticket`, `center_verify_ticket_code`, `center_set_attendance`, `teacher_set_attendance`) are executable by `authenticated` only; `anon` and PUBLIC have none; `ticket_check_in` and `attendance_apply` are executable by nobody but the owner role. Migration 35 gives the new scan and code signatures the same (`revoke ... from public, anon; grant ... to authenticated`), the new helpers (`ticket_confirm_token`, `ticket_confirm_check`) and `ticket_check_in` none, and removes `authenticated` from `teacher_set_attendance`. All functions keep `security definer` and `search_path ''`.
+
+### 11.3 What happened when applying it
+
+**The connector declined `apply_migration` for migration 35** (the migration drops three functions). As instructed, nothing was retried, split or worked around, and nothing on the hosted project was changed. The owner can apply the file in the SQL editor (checklist Q1b) or approve it in the connector.
+
+### 11.4 Hosted schema compared with the files (read-only, before migration 35)
+
+Method: `supabase/checks/schema_fingerprint.sql`, the same query on the local database (migrations 1 to 35 from the files) and on hosted, normalized for carriage returns (the SQL editor keeps the files' Windows line endings in function bodies) and for Supabase's default `service_role` grant.
+
+| Kind | Local | Hosted | Result |
+|---|---|---|---|
+| Constraints (270), indexes (99), policies (47), triggers (51) | identical fingerprints | | **Identical** |
+| Table privileges (46 tables) | | | **Identical** (after ignoring Supabase's default `service_role` grant) |
+| Columns (409) | | | **Identical except** `ticket_keys.secret`'s default, which hosted shows without the `extensions.` prefix (known and harmless) |
+| Functions | 218 | 216 | **The 210 functions other than migration 35's eight are identical** (body, security definer, privileges, settings). The other eight differ **exactly as expected**: hosted has the old versions; local has the new ones and two new helpers |
+
+After migration 35 is applied, rerun the fingerprint: every kind must match except the `ticket_keys` default. The expected values from the local database are: function `6641b6f725b50b4a2a66ca33801a194c` (218), constraint `baed9830bdf959f6e0563ff2c3fb0939`, index `f6a983c74afc79e4890f2409ea509333`, policy `c868450ca3c7612ccffb242d0d1be373`, trigger `563229b616049cc9d16eb77a6e51d0f1`, table-privileges `42d1b4a4a786396a27d77d92ac1d2d27`. And per function (`md5` of the body without carriage returns): `center_scan_ticket` `98f7a3edf7235e518b569b5aa6f6f4f5`, `center_verify_ticket_code` `5a39ad87f2701877fc8da6e863c27b48`, `ticket_check_in` `c28f9c72b326fa290a0d087aba2ebcca`, `ticket_confirm_check` `36d86fcae94f0664c4f715c912bee136`, `ticket_confirm_token` `b50a948404eb40708a8146ccd25e9563`, `attendance_apply` `4446ed28db3d77bc3c0758a07af49f62`, `center_set_attendance` `db3f695b38a1bb5c203aab17b0512814`, `teacher_set_attendance` unchanged `e9d6d093d654d0aa95ef5e253246e41a` but with privileges `{postgres=X/postgres}`.
+
+### 11.5 What was verified locally in this round
+
+Local PostgreSQL, every migration (1 to 35) and every SQL test: ALL OK, including `qr_verification_test.sql` with the bypass attempts of finding 73 and the teacher read-only assertions, and the updated `tickets_attendance_test.sql`, `cash_payments_test.sql` and `attendance_views_test.sql`. Race tests (one QR scanned 8 times at once with one confirmation; receipts) passed. Center Dashboard 56 tests, Teacher Dashboard 28, Admin Dashboard unchanged, student app unchanged since its last full run.
+
+### 11.6 Not done in this round, and why
+
+| Owner's item | Status |
+|---|---|
+| 1. Apply and record migration 35 | **Blocked: the connector declined it.** Owner action: Q1b |
+| 2. Verify the hosted schema against all 35 migrations | **Done for migrations 1 to 34** (11.4); the check for 35 is a rerun after Q1b |
+| 3. Run the two SQL tests on hosted | **Not run**: they need migration 35 (the edited `tickets_attendance_test.sql` and `qr_verification_test.sql` call the new signatures); the earlier files passed on hosted before this change |
+| 4. Remaining hosted real-session checks | **Not run**: they exercise the new functions, so they follow Q1b. No account was created |
+| 5. The whole workflow across the four applications on hosted | **Not run** for the same reason. On the local database and the emulator it was run before this round (student app, scan through the real function, ticket flips) |
+| 6. Attendance, receipts, duplicate protection, seat capacity consistency | **Shown locally** (SQL section 4, 5, 8; race tests). Hosted: after Q1b |
+| 7. Confirmation cannot be bypassed | **Fixed and tested locally** (finding 73) |
+| 8. Teacher read-only | **Done** (finding 74) |
+| 9. Teacher signals in the maintenance job | **Reviewed**, recommendation and exact change in `docs/operations/maintenance-jobs.md`; **not applied** (needs the owner's approval and the retention decision) |
+| 10. Financial record retention | **Documented** (`attendance-data-retention.md` section 6); account deletion and retention untouched |
+| 11. Physical camera test | **Instructions written**: `docs/testing/qr-physical-camera-test.md` |
+| 12. Checklist Q and local commit | **Done** |
 
 ## 12. Not verified (be explicit)
 

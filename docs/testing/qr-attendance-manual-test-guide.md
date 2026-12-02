@@ -41,8 +41,8 @@ Sign in as the demo center's operator. Open **Check-in** in the side menu.
 Sign in to the **Teacher Dashboard** as a demo teacher. Open **Attendance**.
 
 1. The teacher's lectures of the day show with the same counts, updated as the center scans (about a second or two with the live connection).
-2. Open a lecture: the students' names and grades, with how each was recorded (QR ticket, typed code, by hand; by you or by the center). **No payment information appears.**
-3. **Mark…** works for the teacher's own classes only, with a reason. A teacher cannot see another teacher's lectures.
+2. Open a lecture: the students' names and grades, with how each was recorded (QR ticket, typed code, by hand; by the center). **No payment information appears.**
+3. Attendance is **read-only** for teachers: there is no Mark button (corrections are made by the center). A teacher cannot see another teacher's lectures.
 4. Check-ins no longer fill the **Notifications** list (migration 34); real news such as center requests stays visible.
 
 ## D. The administrator (your own account, two-step verification)
