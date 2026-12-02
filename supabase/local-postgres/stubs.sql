@@ -22,6 +22,11 @@ begin
 end;
 $$;
 
+-- Supabase installs pgcrypto in the "extensions" schema; the ticket functions
+-- (migration 31) call extensions.hmac.
+create schema extensions;
+create extension pgcrypto with schema extensions;
+
 create schema auth;
 grant usage on schema auth to anon, authenticated, service_role;
 
