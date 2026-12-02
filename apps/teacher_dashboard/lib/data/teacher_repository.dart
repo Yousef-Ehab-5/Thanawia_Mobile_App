@@ -6,6 +6,7 @@ import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 
 import 'package:thanawia_dashboard_kit/image_picking.dart';
+import 'package:thanawia_teacher_dashboard/data/teacher_attendance.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_rows.dart';
 
@@ -22,6 +23,31 @@ abstract interface class TeacherRepository {
   );
   Future<Result<List<RosterEntry>>> roster(String teacherId);
   Future<Result<List<CenterAffiliation>>> centers(String teacherId);
+
+  /// The lectures of the teacher's classes between [from] and [to] with their
+  /// attendance counts (`teacher_attendance_sessions`, at most 31 days).
+  Future<Result<List<AttendanceSession>>> attendanceSessions(
+    String teacherId,
+    CalendarDate from,
+    CalendarDate to,
+  );
+
+  /// The confirmed students of one lecture and how each was recorded.
+  Future<Result<List<AttendanceStudent>>> attendanceRoster(
+    String teacherId,
+    LectureKey lecture,
+  );
+
+  /// Marks or corrects one student for one lecture (`teacher_set_attendance`).
+  /// A reason is always required: the server keeps it in the lecture's
+  /// history with the teacher's name.
+  Future<ActionResult> setAttendance(
+    String teacherId, {
+    required String bookingId,
+    required LectureKey lecture,
+    required String status,
+    required String reason,
+  });
 
   /// Accepts or declines a center's pending request.
   Future<ActionResult> decide(
@@ -136,6 +162,68 @@ final class SupabaseTeacherRepository implements TeacherRepository {
     'centers',
     affiliationFromJson,
   );
+
+  @override
+  Future<Result<List<AttendanceSession>>> attendanceSessions(
+    String teacherId,
+    CalendarDate from,
+    CalendarDate to,
+  ) => _rows(
+    'teacher_attendance_sessions',
+    {'p_teacher_id': teacherId, 'p_from': '$from', 'p_to': '$to'},
+    'rows',
+    attendanceSessionFromJson,
+  );
+
+  @override
+  Future<Result<List<AttendanceStudent>>> attendanceRoster(
+    String teacherId,
+    LectureKey lecture,
+  ) => _rows(
+    'teacher_attendance_roster',
+    {
+      'p_teacher_id': teacherId,
+      'p_period_id': lecture.periodId,
+      'p_date': '${lecture.date}',
+      'p_start': lecture.start,
+    },
+    'rows',
+    attendanceStudentFromJson,
+  );
+
+  @override
+  Future<ActionResult> setAttendance(
+    String teacherId, {
+    required String bookingId,
+    required LectureKey lecture,
+    required String status,
+    required String reason,
+  }) async {
+    try {
+      final a = await _client.rpc<Map<String, dynamic>>(
+        'teacher_set_attendance',
+        params: {
+          'p_teacher_id': teacherId,
+          'p_booking_id': bookingId,
+          'p_date': '${lecture.date}',
+          'p_start': lecture.start,
+          'p_status': status,
+          'p_reason': reason.trim(),
+        },
+      );
+      if (a['outcome'] == null) {
+        return ActionResult(false, attendanceMessage(a['reason']));
+      }
+      return ActionResult(
+        true,
+        a['outcome'] == 'unchanged'
+            ? 'Already recorded that way.'
+            : 'Attendance saved.',
+      );
+    } on Object catch (e) {
+      return _failure(e);
+    }
+  }
 
   @override
   Future<ActionResult> decide(

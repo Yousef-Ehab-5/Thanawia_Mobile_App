@@ -107,6 +107,15 @@ begin
      or not (j::text like '%Av S1%') or j #>> '{rows,0,attendance,status}' <> 'present' then
     raise exception 'teacher roster: %', j;
   end if;
+  -- Check-in signals reach the live feed, never the notification list
+  -- (migration 34): forty scans must not bury a center's request.
+  if not exists (select 1 from public.teacher_events where teacher_id = 'av-t' and kind = 'attendance_recorded') then
+    raise exception 'the check-in signal was not written';
+  end if;
+  j := public.teacher_notifications('av-t', 50);
+  if j ->> 'outcome' <> 'notifications' or j::text like '%attendance_recorded%' then
+    raise exception 'the notification feed shows check-in signals: %', j;
+  end if;
   if public.teacher_attendance_roster('av-t', 'av-p2', today - 1, '12:00') ->> 'reason' <> 'not_found'
      or public.teacher_attendance_sessions('av-t2', today - 3, today + 3) ->> 'reason' <> 'not_found'
      or public.teacher_attendance_sessions('av-t', today, today + 90) ->> 'reason' <> 'invalid_range' then

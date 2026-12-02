@@ -10,6 +10,7 @@ import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
 import 'package:thanawia_teacher_dashboard/features/analytics/analytics_page.dart';
+import 'package:thanawia_teacher_dashboard/features/attendance/attendance_page.dart';
 import 'package:thanawia_teacher_dashboard/features/centers/centers_page.dart';
 import 'package:thanawia_teacher_dashboard/features/centers/invitations_page.dart';
 import 'package:thanawia_teacher_dashboard/features/classes/classes_page.dart';
@@ -26,6 +27,7 @@ enum TeacherSection {
   classes('My classes', Icons.groups_outlined, Icons.groups),
   schedule('Schedule', Icons.calendar_month_outlined, Icons.calendar_month),
   students('My students', Icons.school_outlined, Icons.school),
+  attendance('Attendance', Icons.how_to_reg_outlined, Icons.how_to_reg),
   centers('My centers', Icons.apartment_outlined, Icons.apartment),
   invitations('Invitations', Icons.mail_outline, Icons.mail),
   analytics('Analytics', Icons.insights_outlined, Icons.insights),
@@ -90,7 +92,7 @@ class TeacherShell extends ConsumerWidget {
         backgroundColor: context.appColors.surfaceMuted,
         body: Row(
           children: [
-            // Ten sections: the rail scrolls on short windows.
+            // Eleven sections: the rail scrolls on short windows.
             _ScrollingRail(
               child: NavigationRail(
                 extended: true,
@@ -347,6 +349,7 @@ class _SectionBody extends StatelessWidget {
     TeacherSection.classes => const ClassesPage(),
     TeacherSection.schedule => const SchedulePage(),
     TeacherSection.students => const StudentsPage(),
+    TeacherSection.attendance => const AttendancePage(),
     TeacherSection.centers => const CentersPage(),
     TeacherSection.invitations => const InvitationsPage(),
     TeacherSection.analytics => const AnalyticsPage(),

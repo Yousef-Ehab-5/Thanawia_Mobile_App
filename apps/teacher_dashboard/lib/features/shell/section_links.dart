@@ -9,5 +9,6 @@ void openSectionFor(WidgetRef ref, String kind) =>
       final k when k.startsWith('affiliation_') => TeacherSection.centers,
       final k when k.startsWith('enrollment_') => TeacherSection.students,
       final k when k.startsWith('lecture_') => TeacherSection.schedule,
+      'attendance_recorded' => TeacherSection.attendance,
       _ => TeacherSection.classes,
     });

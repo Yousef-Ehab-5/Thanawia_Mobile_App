@@ -11,6 +11,7 @@ import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
+import 'package:thanawia_teacher_dashboard/data/teacher_attendance.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_change_feed.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_repository.dart';
@@ -165,6 +166,20 @@ final scheduleProvider = FutureProvider.autoDispose
       ),
     );
 
+/// The lectures of one day (Cairo) with their attendance counts.
+final attendanceDayProvider = FutureProvider.autoDispose
+    .family<List<AttendanceSession>, CalendarDate>(
+      (ref, day) =>
+          _load(ref, (repo, id) => repo.attendanceSessions(id, day, day)),
+    );
+
+/// The confirmed students of one lecture and how each was recorded.
+final attendanceRosterProvider = FutureProvider.autoDispose
+    .family<List<AttendanceStudent>, LectureKey>(
+      (ref, lecture) =>
+          _load(ref, (repo, id) => repo.attendanceRoster(id, lecture)),
+    );
+
 final class ReportQuery with ValueEquality {
   const ReportQuery(this.from, this.to, this.centerId);
 
@@ -220,6 +235,24 @@ class TeacherActions extends Notifier<Set<String>> {
   Future<ActionResult> decide(String centerId, {required bool accept}) => _run(
     'center:$centerId',
     (repo, id) => repo.decide(id, centerId, accept: accept),
+  );
+
+  /// Marks or corrects one student for one lecture; the server needs a reason
+  /// and keeps it, with the teacher's name, in the lecture's history.
+  Future<ActionResult> setAttendance({
+    required String bookingId,
+    required LectureKey lecture,
+    required String status,
+    required String reason,
+  }) => _run(
+    'attendance:$bookingId:${lecture.date}:${lecture.start}',
+    (repo, id) => repo.setAttendance(
+      id,
+      bookingId: bookingId,
+      lecture: lecture,
+      status: status,
+      reason: reason,
+    ),
   );
 
   /// Uploads a new photo under a fresh name (if chosen), then saves.

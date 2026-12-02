@@ -11,6 +11,7 @@ import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
+import 'package:thanawia_teacher_dashboard/data/teacher_attendance.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_change_feed.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_repository.dart';
@@ -152,6 +153,71 @@ final class FakeTeacherRepository implements TeacherRepository {
   @override
   Future<Result<List<CenterAffiliation>>> centers(String teacherId) async =>
       _or(List.of(centersList));
+
+  /// The attendance fixtures: one lecture of the day shown, three students.
+  late List<AttendanceSession> attendanceLectures = [
+    for (final r in fixture('attendance')['sessions'] as List<dynamic>)
+      attendanceSessionFromJson(r as Json),
+  ];
+  late List<AttendanceStudent> attendanceStudents = [
+    for (final r in fixture('attendance')['roster'] as List<dynamic>)
+      attendanceStudentFromJson(r as Json),
+  ];
+  String? attendanceRefusal;
+
+  @override
+  Future<Result<List<AttendanceSession>>> attendanceSessions(
+    String teacherId,
+    CalendarDate from,
+    CalendarDate to,
+  ) async {
+    calls.add('attendance-sessions:$from');
+    return _or([
+      for (final s in attendanceLectures)
+        if (!s.date.isBefore(from) && !s.date.isAfter(to)) s,
+    ]);
+  }
+
+  @override
+  Future<Result<List<AttendanceStudent>>> attendanceRoster(
+    String teacherId,
+    LectureKey lecture,
+  ) async {
+    calls.add('attendance-roster:${lecture.periodId}');
+    return _or(List.of(attendanceStudents));
+  }
+
+  @override
+  Future<ActionResult> setAttendance(
+    String teacherId, {
+    required String bookingId,
+    required LectureKey lecture,
+    required String status,
+    required String reason,
+  }) async {
+    calls.add('set-attendance:$bookingId:$status:$reason');
+    if (attendanceRefusal != null) {
+      return ActionResult(false, attendanceMessage(attendanceRefusal));
+    }
+    attendanceStudents = [
+      for (final s in attendanceStudents)
+        if (s.bookingId == bookingId)
+          AttendanceStudent(
+            bookingId: s.bookingId,
+            name: s.name,
+            grade: s.grade,
+            record: AttendanceRecord(
+              status: status,
+              method: 'manual',
+              at: DateTime.utc(2026, 12, 2, 14),
+              role: 'teacher',
+            ),
+          )
+        else
+          s,
+    ];
+    return const ActionResult(true, 'Attendance saved.');
+  }
 
   @override
   Future<ActionResult> decide(

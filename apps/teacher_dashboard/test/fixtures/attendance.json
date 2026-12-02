@@ -1,0 +1,55 @@
+{
+ "_note": "Shaped like the answers of teacher_attendance_sessions and teacher_attendance_roster (migration 33); written by hand for the widget tests, the server's own answers are checked by supabase/tests/attendance_views_test.sql.",
+ "sessions": [
+  {
+   "period_id": "td-p1",
+   "offering_id": "td-o1",
+   "class_title": "Physics · G1",
+   "center": "TD A",
+   "branch": "A one",
+   "date": "2026-11-28",
+   "start": "12:00",
+   "end": "13:30",
+   "expected": 3,
+   "present": 1,
+   "late": 0,
+   "absent": 0,
+   "excused": 0
+  },
+  {
+   "period_id": "td-p1",
+   "offering_id": "td-o1",
+   "class_title": "Physics · G1",
+   "center": "TD A",
+   "branch": "A one",
+   "date": "2026-11-28",
+   "start": "20:00",
+   "end": "21:30",
+   "expected": 3,
+   "present": 0,
+   "late": 0,
+   "absent": 0,
+   "excused": 0
+  }
+ ],
+ "roster": [
+  {
+   "booking_id": "b-1",
+   "student_name": "Sara Demo",
+   "grade": "Secondary 3",
+   "attendance": {"status": "present", "method": "qr", "at": "2026-11-28T09:55:00+00:00", "role": "center_staff"}
+  },
+  {
+   "booking_id": "b-2",
+   "student_name": "Omar Demo",
+   "grade": "Secondary 3",
+   "attendance": null
+  },
+  {
+   "booking_id": "b-3",
+   "student_name": "Mona Demo",
+   "grade": null,
+   "attendance": null
+  }
+ ]
+}
