@@ -258,11 +258,17 @@ final areaCacheProvider = Provider<AreaCache>((ref) => const NoAreaCache());
 /// reads it at the next start. (The catalog itself is cached for five minutes.)
 const Duration areasRefreshInterval = Duration(minutes: 5);
 
+/// How often the areas are read again; `null` turns the repeat off (tests).
+final areasRefreshProvider = Provider<Duration?>((ref) => areasRefreshInterval);
+
 /// The areas as the database has them now. A failed read keeps the previous
 /// list (or the copy on the device) and tries again at the next interval.
 final liveAreasProvider = FutureProvider<List<Area>>((ref) async {
-  final timer = Timer(areasRefreshInterval, ref.invalidateSelf);
-  ref.onDispose(timer.cancel);
+  final every = ref.watch(areasRefreshProvider);
+  if (every != null) {
+    final timer = Timer(every, ref.invalidateSelf);
+    ref.onDispose(timer.cancel);
+  }
   final result = await ref.watch(listingsRepositoryProvider).areas();
   switch (result) {
     case Ok(:final value):
