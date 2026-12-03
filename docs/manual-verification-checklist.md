@@ -554,7 +554,7 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 | T4 | SQL test of geography and real-catalog mode | Passed (rolled back) |
 | T5 | Real local PostgREST: anonymous, with and without `x-thanawia-catalog: real` | Passed: 4 centers (3 fictional) to 1 real; teachers 8 to 1; classes 13 to 0; child tables follow; unknown header value ignored |
 | T6 | App repository over the local API (`test/supabase_integration/local_real_catalog_test.dart`) | 4 of 4 passed |
-| T7 | Dart: environment rules, dynamic areas, searchable sheet, Explore with many areas, Home regression, real-catalog notices, Admin Geography, Center branch form | Passed (counts in the milestone report) |
+| T7 | Full regression on 3 Dec 2026: format clean; analyze 0 issues in the root, three dashboards and kit; tests root 2049 (62 skipped: integration and screenshot tests that need a local API or `THANAWIA_SHOTS`), Center 56, Teacher 28, Admin 45 (2 skipped screenshot tests), kit 11; whole local SQL suite ALL OK | Passed |
 | T8 | Hosted: `geography_real_catalog_check.sql`, fingerprint, real-session isolation checks, apps in real mode on an emulator, screenshots of the running apps | **Pending** until 37 and 38 are applied |
 
 ## E. Production-only items (tracked here, not blocking development)
