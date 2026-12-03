@@ -199,14 +199,7 @@ class _AreaSelector extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              l10n.filterGroupArea,
-              style: context.appText.titleMedium,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s8),
+          // The selector's own label says "Area", so no second heading.
           AppSelectorField(
             label: l10n.filterGroupArea,
             value: current?.label ?? l10n.allAreas,

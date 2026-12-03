@@ -83,3 +83,4 @@ devtools_options.yaml
 /private/
 # Screenshots drawn by the shot tests (kept outside the repository)
 **/test/shots/
+**/test/shots_src/out/

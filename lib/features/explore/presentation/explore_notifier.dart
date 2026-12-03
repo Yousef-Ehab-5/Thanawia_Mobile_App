@@ -56,7 +56,10 @@ class ExploreNotifier extends Notifier<ExploreState> {
     });
     // A new or renamed area reaches the filter without restarting the app: when
     // the list of areas changes, the reference lists are built again.
-    ref.listen(studyCatalogProvider.select((c) => c.areas), (previous, next) {
+    ref.listen(studyCatalogProvider.select((c) => Object.hashAll(c.areas)), (
+      previous,
+      next,
+    ) {
       if (previous == null || state.reference == null) return;
       _referenceLoad = null;
       unawaited(_loadReference());

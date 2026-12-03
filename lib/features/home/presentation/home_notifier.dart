@@ -204,6 +204,11 @@ class HomeNotifier extends Notifier<HomeState> {
   HomeState build() {
     final demo = ref.watch(demoDataActiveProvider);
     final preferences = ref.watch(studentPreferencesProvider);
+    // The areas are the database's: when the list arrives (first start, no copy
+    // on the device yet) or an administrator changes it, Home reads it again so
+    // the area pill names the student's area. A repeat read with the same
+    // content does not rebuild (the key is a hash of the areas).
+    ref.watch(studyCatalogProvider.select((c) => Object.hashAll(c.areas)));
     final generation = ++_generation;
     final initial = HomeState(
       showDemoCaption: demo,

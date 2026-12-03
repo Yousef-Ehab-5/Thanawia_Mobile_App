@@ -3,18 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/clock.dart';
-import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
-import 'package:thanawia/data/listings/listing_query.dart';
-import 'package:thanawia/data/listings/listing_read_models.dart';
-import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/models/area.dart';
-import 'package:thanawia/data/models/grade.dart';
 import 'package:thanawia/data/models/ids.dart';
-import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/widgets/app_chips.dart';
 import 'package:thanawia/design_system/widgets/app_selector.dart';
@@ -22,6 +16,7 @@ import 'package:thanawia/features/explore/presentation/explore_notifier.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/mutable_areas_listings.dart';
 import '../../helpers/screen_size.dart';
 
 // With many areas (geography is managed data) the Explore filter keeps its
@@ -124,7 +119,7 @@ void main() {
   ) async {
     setPhoneScreen(tester, widthDp: 393, heightDp: 1000);
     final clock = FixedClock(DateTime.utc(2026, 11, 17, 12));
-    final listings = _MutableAreas(
+    final listings = MutableAreasListings(
       DemoListingsRepository(clock: clock),
       bundledStudyCatalog.areas,
     );
@@ -162,44 +157,4 @@ void main() {
       hasLength(12),
     );
   });
-}
-
-/// A catalog whose list of areas an administrator can change while the app is
-/// open; everything else is the demo's.
-final class _MutableAreas implements ListingsRepository {
-  _MutableAreas(this._base, this.current);
-
-  final ListingsRepository _base;
-  List<Area> current;
-
-  @override
-  Future<Result<List<Area>>> areas() async => Ok(List.of(current));
-
-  @override
-  Future<Result<List<Subject>>> subjects() => _base.subjects();
-
-  @override
-  Future<Result<List<Grade>>> grades() => _base.grades();
-
-  @override
-  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects() =>
-      _base.trackSubjects();
-
-  @override
-  Future<Result<ListingPage<TeacherSummary>>> searchTeachers(
-    TeacherSearch search,
-  ) => _base.searchTeachers(search);
-
-  @override
-  Future<Result<ListingPage<CenterSummary>>> searchCenters(
-    CenterSearch search,
-  ) => _base.searchCenters(search);
-
-  @override
-  Future<Result<TeacherProfile>> teacherProfile(TeacherId id) =>
-      _base.teacherProfile(id);
-
-  @override
-  Future<Result<CenterProfile>> centerProfile(CenterId id) =>
-      _base.centerProfile(id);
 }
