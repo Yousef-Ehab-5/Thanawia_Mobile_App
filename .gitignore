@@ -81,3 +81,5 @@ devtools_options.yaml
 
 # Private working files (re-entry worksheets with real business details): never committed
 /private/
+# Screenshots drawn by the shot tests (kept outside the repository)
+**/test/shots/

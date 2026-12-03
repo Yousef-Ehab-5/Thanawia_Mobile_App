@@ -337,8 +337,12 @@ class _Loaded extends ConsumerWidget {
               ref.read(remindersEnabledProvider.notifier).set(enabled: v),
           title: Text('Lecture reminders', style: context.appText.labelLarge),
           subtitle: Text(
-            'Shows a reminder in your notifications before a confirmed '
-            'lecture. (Demo: nothing is scheduled on your phone.)',
+            ref.watch(demoDataActiveProvider)
+                ? 'Shows a reminder in your notifications before a confirmed '
+                      'lecture. (Demo: nothing is scheduled on your phone.)'
+                : 'Shows a reminder in your notifications before a confirmed '
+                      'lecture. Reminders stay in the app; nothing is sent to '
+                      'your phone.',
             style: context.appText.caption.copyWith(
               color: context.appColors.textSecondary,
             ),

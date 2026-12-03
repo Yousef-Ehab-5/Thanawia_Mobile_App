@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:thanawia/core/app_environment.dart' show CatalogMode;
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/data/launch/external_launcher.dart';
 
@@ -12,6 +13,13 @@ import 'package:thanawia/data/launch/external_launcher.dart';
 /// "Demo content" caption (design system §9). `false` unless the composition
 /// root says otherwise, so production can never show the caption by accident.
 final demoDataActiveProvider = Provider<bool>((ref) => false);
+
+/// Whether the application shows the real catalog only (migration 38 hides the
+/// fictional records) or the isolated fixtures configuration. Tests and the
+/// fictional world run as fixtures; `bootstrap.dart` sets it from the build.
+final catalogModeProvider = Provider<CatalogMode>(
+  (ref) => CatalogMode.fixtures,
+);
 
 /// Whether the study-books feature (browse books by subject) exists in this
 /// build. The books are a fictional prototype with no backend table, so a

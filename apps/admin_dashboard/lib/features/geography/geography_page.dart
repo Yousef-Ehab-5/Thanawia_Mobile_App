@@ -177,7 +177,8 @@ class _Toolbar extends ConsumerWidget {
             onChanged: (_) => onChanged(),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              labelText: 'Search places (English or Arabic)',
+              labelText: 'Search places',
+              hintText: 'English or Arabic',
               suffixIcon: search.text.isEmpty
                   ? null
                   : IconButton(
@@ -777,6 +778,7 @@ class _AreaFormState extends ConsumerState<_AreaForm> {
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.s12),
               TextField(
                 controller: _order,
                 keyboardType: TextInputType.number,

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/core/app_environment.dart' show CatalogMode;
 import 'package:thanawia/data/infrastructure_providers.dart';
 
 /// The honest sentence each registration and booking screen shows about where
@@ -22,10 +23,36 @@ final class BookingNotices {
     required this.simulatedControls,
   });
 
-  factory BookingNotices.of(BookingBackend backend) => switch (backend) {
-    BookingBackend.simulation => simulation,
-    BookingBackend.database => database,
-  };
+  factory BookingNotices.of(
+    BookingBackend backend, [
+    CatalogMode mode = CatalogMode.fixtures,
+  ]) => mode == CatalogMode.real
+      ? real
+      : switch (backend) {
+          BookingBackend.simulation => simulation,
+          BookingBackend.database => database,
+        };
+
+  /// The real catalog: records are real, so none of the "demo", "test" or
+  /// "fictional" sentences apply. Only the notification feed explains itself
+  /// (in-app only, no push); everything else shows no notice.
+  static const BookingNotices real = BookingNotices._(
+    teacherBanner: '',
+    reviewBanner: '',
+    requestedNote: '',
+    registrationBanner: '',
+    registrationCaption: '',
+    registrationSentNote: '',
+    scheduleBanner: '',
+    notificationsBanner:
+        'In the app only: these follow your registrations and bookings. No '
+        'push notification is sent to your phone.',
+    staffTitle: 'Center staff',
+    staffExplainer: '',
+    staffEntrySubtitle: '',
+    profileNote: '',
+    simulatedControls: false,
+  );
 
   static const BookingNotices simulation = BookingNotices._(
     teacherBanner:
@@ -119,5 +146,8 @@ final class BookingNotices {
 }
 
 final bookingNoticesProvider = Provider<BookingNotices>(
-  (ref) => BookingNotices.of(ref.watch(bookingBackendProvider)),
+  (ref) => BookingNotices.of(
+    ref.watch(bookingBackendProvider),
+    ref.watch(catalogModeProvider),
+  ),
 );

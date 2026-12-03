@@ -117,6 +117,7 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
         profileRepositoryProvider.overrideWith(
           (ref) => AccountProfileRepository(ref.watch(authRepositoryProvider)),
         ),
+        catalogModeProvider.overrideWithValue(mode),
         dynamicAreasProvider.overrideWithValue(hasBackend),
         areaCacheProvider.overrideWithValue(areaCache),
         cachedAreasProvider.overrideWithValue(cachedAreas),
