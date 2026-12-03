@@ -97,6 +97,19 @@ final class DisplayFormatters {
   /// "Shoubra, Cairo".
   String areaLabel(Area area) => _l10n.areaLabel(area.name, area.governorate);
 
+  /// The label of an area in a picker: "Shoubra, Cairo", with "No longer
+  /// offered" added for the student's own area after an administrator switched
+  /// it off (it still applies to them, but cannot be newly chosen).
+  String areaPickerLabel(Area area) => area.active
+      ? areaLabel(area)
+      : '${areaLabel(area)} · ${_l10n.areaNoLongerOffered}';
+
+  /// The words a picker's search also matches: the Arabic names.
+  String? areaSearchText(Area area) {
+    final words = [?area.nameAr, ?area.governorateAr];
+    return words.isEmpty ? null : words.join(' ');
+  }
+
   /// "Shoubra, Cairo · +1 more".
   String areaWithMore(Area area, int more) =>
       _l10n.areaMore(areaLabel(area), more);

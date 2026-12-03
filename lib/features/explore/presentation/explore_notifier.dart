@@ -54,6 +54,13 @@ class ExploreNotifier extends Notifier<ExploreState> {
     ref.listen(studentPreferencesProvider, (previous, next) {
       if (next case AsyncData(:final value)) _onPreferences(value);
     });
+    // A new or renamed area reaches the filter without restarting the app: when
+    // the list of areas changes, the reference lists are built again.
+    ref.listen(studyCatalogProvider.select((c) => c.areas), (previous, next) {
+      if (previous == null || state.reference == null) return;
+      _referenceLoad = null;
+      unawaited(_loadReference());
+    });
     final preferences = ref.read(studentPreferencesProvider);
     var initial = ExploreState(
       tab: ExploreTab.teachers,
@@ -175,9 +182,14 @@ class ExploreNotifier extends Notifier<ExploreState> {
   Future<Result<ExploreReference>> _fetchReference() async {
     final listings = ref.read(listingsRepositoryProvider);
     final formatters = ref.read(displayFormattersProvider);
-    // The same area list as onboarding and Home (S3-18): the bundled study
-    // catalog's, never the listings' own.
-    final Result<List<Area>> areas = Ok(ref.read(studyCatalogProvider).areas);
+    // The same area list as onboarding and Home: the study catalog's (the
+    // database's areas, or the copy on the device). Areas switched off are left
+    // out, except the one the student's search already uses.
+    final Result<List<Area>> areas = Ok(
+      ref
+          .read(studyCatalogProvider)
+          .selectableAreas(state.filters.areaId ?? state.defaultAreaId),
+    );
     final subjects = await listings.subjects();
     final grades = await listings.grades();
     if (!ref.mounted) return const Err(UnexpectedFailure('disposed'));
@@ -205,7 +217,8 @@ class ExploreNotifier extends Notifier<ExploreState> {
               ChoiceOption(
                 value: area.id,
                 name: area.name,
-                label: formatters.areaLabel(area),
+                label: formatters.areaPickerLabel(area),
+                searchText: formatters.areaSearchText(area),
               ),
           ],
         );

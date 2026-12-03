@@ -49,7 +49,10 @@ final class SubjectTileData {
 /// A row of the area picker.
 @immutable
 final class AreaOption {
-  const AreaOption({required this.id, required this.label});
+  const AreaOption({required this.id, required this.label, this.searchText});
+
+  /// Extra words the area search matches (the Arabic names).
+  final String? searchText;
 
   final AreaId id;
 
@@ -58,7 +61,10 @@ final class AreaOption {
 
   @override
   bool operator ==(Object other) =>
-      other is AreaOption && other.id == id && other.label == label;
+      other is AreaOption &&
+      other.id == id &&
+      other.label == label &&
+      other.searchText == searchText;
 
   @override
   int get hashCode => Object.hash(id, label);
@@ -258,9 +264,12 @@ class HomeNotifier extends Notifier<HomeState> {
     ListingsRepository listings,
     DisplayFormatters formatters,
   ) async {
-    // The areas are the bundled study catalog's, the same list as in
-    // onboarding and Explore (S3-18), never the listings' own.
-    final Result<List<Area>> areas = Ok(ref.read(studyCatalogProvider).areas);
+    // The same list as onboarding and Explore: the study catalog's, whose areas
+    // are the database's (or the copy on the device). Areas switched off are
+    // left out, except the student's own.
+    final Result<List<Area>> areas = Ok(
+      ref.read(studyCatalogProvider).selectableAreas(_preferences.areaId),
+    );
     final subjects = await listings.subjects();
     // Which subjects a track sees comes from the catalog tables when the
     // source has them (Phase 7A); a failure here only drops the narrowing.
@@ -351,7 +360,11 @@ class HomeNotifier extends Notifier<HomeState> {
         final formatters = ref.read(displayFormattersProvider);
         final options = [
           for (final area in areas)
-            AreaOption(id: area.id, label: formatters.areaLabel(area)),
+            AreaOption(
+              id: area.id,
+              label: formatters.areaPickerLabel(area),
+              searchText: formatters.areaSearchText(area),
+            ),
         ];
         final chosen = areas.where((a) => a.id == _preferences.areaId);
         state = state.copyWith(
@@ -373,16 +386,22 @@ class HomeNotifier extends Notifier<HomeState> {
           ),
         );
       case Err(:final failure):
-        // The areas are bundled with the app (S3-18), so the area pill still
-        // names the student's area when the subjects cannot be loaded (found
-        // offline on the emulator: it read "Choose area").
-        final areas = ref.read(studyCatalogProvider).areas;
+        // The area pill still names the student's area when the subjects cannot
+        // be loaded (found offline on the emulator: it read "Choose area"): the
+        // study catalog keeps the last list of areas on the device.
+        final areas = ref
+            .read(studyCatalogProvider)
+            .selectableAreas(_preferences.areaId);
         final formatters = ref.read(displayFormattersProvider);
         final chosen = areas.where((a) => a.id == _preferences.areaId);
         state = state.copyWith(
           areas: [
             for (final area in areas)
-              AreaOption(id: area.id, label: formatters.areaLabel(area)),
+              AreaOption(
+                id: area.id,
+                label: formatters.areaPickerLabel(area),
+                searchText: formatters.areaSearchText(area),
+              ),
           ],
           areaLabel: chosen.isEmpty ? null : formatters.areaLabel(chosen.first),
           areaName: chosen.isEmpty ? null : chosen.first.name,

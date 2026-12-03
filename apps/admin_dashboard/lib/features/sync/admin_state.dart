@@ -9,6 +9,7 @@ import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_attendance.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
+import 'package:thanawia_admin_dashboard/data/geography.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
@@ -278,6 +279,11 @@ final classCatalogProvider = FutureProvider<ClassCatalog>(
 /// The catalog stays while the dashboard is open (forms choose from it).
 final catalogProvider = FutureProvider<Catalog>(
   (ref) async => _value(await _repo(ref).catalog()),
+);
+
+/// Countries, governorates and areas with how much each is used.
+final geographyProvider = FutureProvider<Geography>(
+  (ref) async => _value(await _repo(ref).geography()),
 );
 
 final grantsProvider = FutureProvider.autoDispose<PageOf<GrantRow>>((
@@ -570,6 +576,26 @@ class AdminActions extends Notifier<bool> {
     String id, {
     required bool active,
   }) => _run(() => _r.setCatalogActive(kind, id, active: active));
+
+  Future<ActionResult> saveGovernorate({
+    required String? id,
+    required Map<String, Object?> data,
+  }) => _run(() => _r.saveGovernorate(id: id, data: data));
+
+  Future<ActionResult> saveArea({
+    required String? id,
+    required Map<String, Object?> data,
+  }) => _run(() => _r.saveArea(id: id, data: data));
+
+  Future<ActionResult> setGeoActive(
+    String kind,
+    String id, {
+    required bool active,
+    String? reason,
+  }) => _run(() => _r.setGeoActive(kind, id, active: active, reason: reason));
+
+  Future<ActionResult> deleteGeo(String kind, String id, String reason) =>
+      _run(() => _r.deleteGeo(kind, id, reason));
 
   Future<ActionResult> revokeGrant(String grantId, String reason) =>
       _run(() => _r.revokeGrant(grantId, reason));

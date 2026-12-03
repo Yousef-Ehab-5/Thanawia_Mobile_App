@@ -16,6 +16,7 @@ BuildConfiguration _config({
   String catalogRestUrl = '',
   String devRestToken = '',
   bool devSignedInDemo = false,
+  String catalogMode = '',
 }) => BuildConfiguration(
   appEnv: appEnv,
   supabaseUrl: url,
@@ -27,6 +28,7 @@ BuildConfiguration _config({
   catalogRestUrl: catalogRestUrl,
   devRestToken: devRestToken,
   devSignedInDemo: devSignedInDemo,
+  catalogMode: catalogMode,
 );
 
 List<String> _problems(BuildConfiguration c) {
@@ -50,12 +52,18 @@ void main() {
   });
 
   group('development', () {
-    test('a debug build with no backend uses the demo fallback', () {
-      final v = verifyBuildConfiguration(_config());
+    test('no backend is refused unless fixtures are asked for', () {
+      final p = _problems(_config());
+      expect(p.join(), contains('never falls back to demo data'));
+    });
+
+    test('the fixtures configuration may use the in-memory demo world', () {
+      final v = verifyBuildConfiguration(_config(catalogMode: 'fixtures'));
       expect(v, isA<EnvironmentAccepted>());
       final accepted = v as EnvironmentAccepted;
       expect(accepted.environment, AppEnvironment.development);
       expect(accepted.useDemoFallback, isTrue);
+      expect(accepted.catalogMode, CatalogMode.fixtures);
     });
 
     test('a debug build on the development project is accepted', () {
@@ -63,7 +71,50 @@ void main() {
         _config(appEnv: 'development', url: _devUrl, key: _key),
       );
       expect(v, isA<EnvironmentAccepted>());
-      expect((v as EnvironmentAccepted).useDemoFallback, isFalse);
+      final accepted = v as EnvironmentAccepted;
+      expect(accepted.useDemoFallback, isFalse);
+      // A backend means the real catalog unless fixtures are asked for.
+      expect(accepted.catalogMode, CatalogMode.real);
+    });
+
+    test('fixtures on the development project show the fictional records', () {
+      final v = verifyBuildConfiguration(
+        _config(
+          appEnv: 'development',
+          url: _devUrl,
+          key: _key,
+          catalogMode: 'fixtures',
+        ),
+      );
+      expect((v as EnvironmentAccepted).catalogMode, CatalogMode.fixtures);
+    });
+
+    test('the demo switches need the fixtures configuration', () {
+      for (final c in [
+        _config(url: _devUrl, key: _key, catalogSource: 'demo'),
+        _config(url: _devUrl, key: _key, bookingSource: 'demo'),
+        _config(url: _devUrl, key: _key, devSignedInDemo: true),
+      ]) {
+        expect(_problems(c).join(), contains('CATALOG_MODE=fixtures'));
+      }
+      expect(
+        verifyBuildConfiguration(
+          _config(
+            url: _devUrl,
+            key: _key,
+            catalogSource: 'demo',
+            catalogMode: 'fixtures',
+          ),
+        ),
+        isA<EnvironmentAccepted>(),
+      );
+    });
+
+    test('an unknown CATALOG_MODE is refused', () {
+      expect(
+        _problems(_config(url: _devUrl, key: _key, catalogMode: 'all')).join(),
+        contains('CATALOG_MODE'),
+      );
     });
 
     test('a local test API is accepted', () {
@@ -138,6 +189,7 @@ void main() {
       String catalogRestUrl = '',
       String devRestToken = '',
       bool devSignedInDemo = false,
+      String catalogMode = '',
       String key = _key,
     }) => _config(
       appEnv: 'production',
@@ -150,6 +202,7 @@ void main() {
       catalogRestUrl: catalogRestUrl,
       devRestToken: devRestToken,
       devSignedInDemo: devSignedInDemo,
+      catalogMode: catalogMode,
     );
 
     test('a complete production release build is accepted', () {
@@ -193,6 +246,7 @@ void main() {
 
     test('every development-only switch is refused', () {
       for (final c in [
+        good(catalogMode: 'fixtures'),
         good(catalogSource: 'demo'),
         good(bookingSource: 'demo'),
         good(catalogRestUrl: 'http://localhost:3000'),

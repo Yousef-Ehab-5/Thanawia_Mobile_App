@@ -35,7 +35,8 @@ final class StudyCheck {
 ///   [UndecidedSystem] is valid **only in Secondary 1**;
 /// - **track**: needs a decided system and a grade; it must be one of that
 ///   pair's tracks; when the pair has **no** tracks, a stored track is invalid;
-/// - **area** must exist (it depends on nothing else).
+/// - **area** must exist (it depends on nothing else), unless no list of areas
+///   is available yet (see below).
 StudyCheck checkStudy(StudyCatalog catalog, StudentPreferences details) {
   var cleared = false;
 
@@ -75,18 +76,24 @@ StudyCheck checkStudy(StudyCatalog catalog, StudentPreferences details) {
     }
   }
 
+  // The areas are the database's. While no list of areas is available (nothing
+  // loaded yet, no copy on the device) a stored area cannot be checked, so it is
+  // kept as it is rather than dropped: dropping it would send a signed-in
+  // student back to onboarding just because they are offline.
   final areaId = details.areaId;
   final area = areaId == null ? null : catalog.area(areaId);
-  if (areaId != null && area == null) cleared = true;
+  final areaUnchecked = areaId != null && area == null && !catalog.areasKnown;
+  if (areaId != null && area == null && !areaUnchecked) cleared = true;
+  final keptAreaId = areaUnchecked ? areaId : area?.id;
 
   final valid = StudentPreferences(
     gradeId: grade?.id,
     systemChoice: choice,
     trackId: track,
-    areaId: area?.id,
+    areaId: keptAreaId,
   );
   final trackSatisfied = options.isEmpty || track != null;
   final complete =
-      grade != null && choice != null && trackSatisfied && area != null;
+      grade != null && choice != null && trackSatisfied && keptAreaId != null;
   return StudyCheck(valid: valid, complete: complete, clearedAny: cleared);
 }

@@ -34,7 +34,7 @@ class OverviewPage extends ConsumerWidget {
               message:
                   'Every figure is counted by the server when this page is '
                   'read (Refresh reads again). Thanawia processes no '
-                  'payments, so no money figures exist.${BuildEnvironment.isProduction ? '' : ' Fictional demo records are counted like the others.'}',
+                  'payments, so no money figures exist.${BuildEnvironment.fictionalToolsAvailable ? ' Fictional demo records are counted like the others.' : ' Only real records are counted.'}',
               tone: AppBannerTone.info,
             ),
             const SectionTitle('Needs attention'),

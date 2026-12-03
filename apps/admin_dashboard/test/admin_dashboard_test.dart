@@ -586,10 +586,90 @@ void main() {
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(
-      repo.calls.where((c) => c.startsWith('catalogActive:area:')).single,
+      repo.calls.where((c) => c.startsWith('catalogActive:system:')).single,
       endsWith(':false'),
     );
     expect(find.text('Saved.'), findsOneWidget);
+  });
+
+  group('geography', () {
+    testWidgets('lists governorates and areas with usage, English and Arabic', (
+      tester,
+    ) async {
+      await _start(
+        tester,
+        repo: FakeAdminRepository(),
+        section: AdminSection.geography,
+      );
+      expect(find.text('Cairo'), findsWidgets);
+      expect(find.text('Qalyubia'), findsWidgets);
+      expect(find.textContaining('Shoubra'), findsWidgets);
+      expect(find.textContaining('Dokki'), findsWidgets);
+      expect(find.textContaining('0 centers, 0 listed'), findsWidgets);
+    });
+
+    testWidgets('search finds an area by its Arabic name', (tester) async {
+      await _start(
+        tester,
+        repo: FakeAdminRepository(),
+        section: AdminSection.geography,
+      );
+      await tester.enterText(
+        find.byType(TextField).first,
+        '\u0634\u0628\u0631\u0627',
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Shoubra'), findsWidgets);
+      expect(find.textContaining('Dokki'), findsNothing);
+      await tester.enterText(find.byType(TextField).first, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No place matches'), findsOneWidget);
+    });
+
+    testWidgets('a duplicate is stopped before saving', (tester) async {
+      final repo = FakeAdminRepository();
+      await _start(tester, repo: repo, section: AdminSection.geography);
+      await tester.tap(find.text('Add area'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'English name'),
+        'Dokki',
+      );
+      await tester.pumpAndSettle();
+      // The fixture says an exact duplicate exists: the button is disabled.
+      expect(find.textContaining('already exists'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Add the area'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(repo.calls.any((c) => c.startsWith('saveArea')), isFalse);
+    });
+
+    testWidgets('an owner turns an area off with a reason', (tester) async {
+      final repo = FakeAdminRepository();
+      await _start(tester, repo: repo, section: AdminSection.geography);
+      await tester.tap(find.byType(Switch).at(1));
+      await tester.pumpAndSettle();
+      await _reason(tester, 'Not served any more', 'Turn off');
+      expect(
+        repo.calls.where((c) => c.startsWith('geoActive:')).single,
+        contains(':false:Not served any more'),
+      );
+    });
+
+    testWidgets('every unused place offers delete', (tester) async {
+      await _start(
+        tester,
+        repo: FakeAdminRepository(),
+        section: AdminSection.geography,
+      );
+      expect(find.byIcon(Icons.delete_outline), findsWidgets);
+      expect(find.text('In use'), findsNothing);
+    });
   });
 
   testWidgets('analytics: rates with their definitions', (tester) async {

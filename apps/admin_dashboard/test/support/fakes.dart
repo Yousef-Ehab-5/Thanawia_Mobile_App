@@ -13,6 +13,7 @@ import 'package:thanawia_admin_dashboard/data/admin_attendance.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_admin_dashboard/data/geography.dart';
 import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
 import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart'
@@ -383,6 +384,50 @@ final class FakeAdminRepository implements AdminRepository {
     String id, {
     required bool active,
   }) async => _change('catalogActive:${kind.key}:$id:$active');
+
+  @override
+  Future<Result<Geography>> geography() async =>
+      _or(() => Geography.fromJson(fixture('geography')));
+
+  @override
+  Future<Result<List<SimilarArea>>> similarAreas({
+    required String governorateId,
+    required String name,
+    required String? nameAr,
+    required String? excludeId,
+  }) async {
+    calls.add('similar:$governorateId:$name');
+    return _or(
+      () => [
+        for (final a in fixture('geography_similar')['areas'] as List)
+          SimilarArea.fromJson(a as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  @override
+  Future<ActionResult> saveGovernorate({
+    required String? id,
+    required Map<String, Object?> data,
+  }) async => _change('saveGovernorate:$id:${jsonEncode(data)}');
+
+  @override
+  Future<ActionResult> saveArea({
+    required String? id,
+    required Map<String, Object?> data,
+  }) async => _change('saveArea:$id:${jsonEncode(data)}');
+
+  @override
+  Future<ActionResult> setGeoActive(
+    String kind,
+    String id, {
+    required bool active,
+    String? reason,
+  }) async => _change('geoActive:$kind:$id:$active:$reason');
+
+  @override
+  Future<ActionResult> deleteGeo(String kind, String id, String reason) async =>
+      _change('geoDelete:$kind:$id:$reason');
 
   @override
   Future<Result<PageOf<GrantRow>>> grants({

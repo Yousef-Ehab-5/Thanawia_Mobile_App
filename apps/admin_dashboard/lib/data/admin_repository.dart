@@ -4,10 +4,10 @@ import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
-
 import 'package:thanawia_admin_dashboard/data/admin_attendance.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_rows.dart';
+import 'package:thanawia_admin_dashboard/data/geography.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart'
     show ClassCatalog, ClassClassification, classificationMessage;
 import 'package:thanawia_dashboard_kit/image_picking.dart';
@@ -155,6 +155,35 @@ abstract interface class AdminRepository {
     required bool active,
   });
 
+  /// Geography (migration 37): countries, governorates and areas with usage.
+  Future<Result<Geography>> geography();
+
+  /// Places with an equal or similar name, to warn before saving.
+  Future<Result<List<SimilarArea>>> similarAreas({
+    required String governorateId,
+    required String name,
+    required String? nameAr,
+    required String? excludeId,
+  });
+
+  Future<ActionResult> saveGovernorate({
+    required String? id,
+    required Map<String, Object?> data,
+  });
+  Future<ActionResult> saveArea({
+    required String? id,
+    required Map<String, Object?> data,
+  });
+  Future<ActionResult> setGeoActive(
+    String kind,
+    String id, {
+    required bool active,
+    String? reason,
+  });
+
+  /// Removes a place that nothing refers to (a reason is required).
+  Future<ActionResult> deleteGeo(String kind, String id, String reason);
+
   Future<Result<PageOf<GrantRow>>> grants({
     required String role,
     required String status,
@@ -216,6 +245,20 @@ String adminMessage(Object? reason) => switch (reason) {
   'suspended' => 'Reactivate it first.',
   'unlist_first' => 'Unlist it before rejecting its verification.',
   'invalid_name' => 'Enter a name of 2 to 120 characters.',
+  'duplicate_name' =>
+    'A place with this name (English or Arabic) already exists in this '
+        'governorate.',
+  'invalid_coordinates' =>
+    'Give both the latitude (-90 to 90) and the longitude (-180 to 180), or '
+        'neither.',
+  'invalid_number' => 'Latitude, longitude and order must be numbers.',
+  'unknown_governorate' => 'Choose a governorate.',
+  'unknown_country' => 'Choose a country.',
+  'governorate_inactive' =>
+    'This governorate is turned off. Turn it on before adding areas to it.',
+  'in_use' =>
+    'People or branches already use this, so it cannot be deleted or moved. '
+        'Turn it off instead: existing records keep it.',
   'invalid_description' => 'The description is too long.',
   'invalid_subject' => 'Choose an active subject.',
   'invalid_email' => 'Enter a valid email address.',
@@ -679,6 +722,77 @@ final class SupabaseAdminRepository implements AdminRepository {
         ? 'Turned on: it can be chosen again.'
         : 'Turned off: it can no longer be chosen. Existing records keep it.',
   );
+
+  @override
+  Future<Result<Geography>> geography() =>
+      _read('admin_geography', const {}, Geography.fromJson);
+
+  @override
+  Future<Result<List<SimilarArea>>> similarAreas({
+    required String governorateId,
+    required String name,
+    required String? nameAr,
+    required String? excludeId,
+  }) => _read(
+    'admin_find_similar_areas',
+    {
+      'p_governorate_id': governorateId,
+      'p_name': name,
+      'p_name_ar': nameAr,
+      'p_exclude_id': excludeId,
+    },
+    (j) => [
+      for (final a in j['areas'] as List) SimilarArea.fromJson(a as Json),
+    ],
+  );
+
+  @override
+  Future<ActionResult> saveGovernorate({
+    required String? id,
+    required Map<String, Object?> data,
+  }) => _change(
+    'admin_save_governorate',
+    {'p_id': id, 'p_data': data},
+    id == null ? 'The governorate was added.' : 'Saved.',
+    idKey: 'id',
+  );
+
+  @override
+  Future<ActionResult> saveArea({
+    required String? id,
+    required Map<String, Object?> data,
+  }) => _change(
+    'admin_save_area',
+    {'p_id': id, 'p_data': data},
+    id == null
+        ? 'The area was added. It is offered in every app within a few '
+              'minutes.'
+        : 'Saved.',
+    idKey: 'id',
+  );
+
+  @override
+  Future<ActionResult> setGeoActive(
+    String kind,
+    String id, {
+    required bool active,
+    String? reason,
+  }) => _change(
+    'admin_set_geo_active',
+    {'p_kind': kind, 'p_id': id, 'p_active': active, 'p_reason': reason},
+    active
+        ? 'Turned on: it can be chosen again.'
+        : 'Turned off: it can no longer be chosen for anything new. '
+              'Students, branches and classes that use it keep it.',
+  );
+
+  @override
+  Future<ActionResult> deleteGeo(String kind, String id, String reason) =>
+      _change('admin_delete_geo', {
+        'p_kind': kind,
+        'p_id': id,
+        'p_reason': reason,
+      }, 'Deleted.');
 
   @override
   Future<Result<PageOf<GrantRow>>> grants({

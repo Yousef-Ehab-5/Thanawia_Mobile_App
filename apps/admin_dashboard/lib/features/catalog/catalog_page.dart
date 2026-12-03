@@ -17,12 +17,12 @@ final _kindProvider = NotifierProvider<_KindNotifier, CatalogKind>(
 
 class _KindNotifier extends Notifier<CatalogKind> {
   @override
-  CatalogKind build() => CatalogKind.area;
+  CatalogKind build() => CatalogKind.system;
 
   void choose(CatalogKind kind) => state = kind;
 }
 
-/// The education catalog: areas, systems, grades, tracks, the grade-track
+/// The education catalog: systems, grades, tracks, the grade-track
 /// options, subjects, the subjects of each track and academic years.
 /// Platform owners add, rename and turn items off; nothing is deleted, so
 /// existing profiles, branches and classes keep what they use.
@@ -58,7 +58,11 @@ class CatalogPage extends ConsumerWidget {
           spacing: AppSpacing.s8,
           runSpacing: AppSpacing.s8,
           children: [
-            for (final k in CatalogKind.values)
+            // Areas have their own section (Geography): governorates, Arabic
+            // names, coordinates and usage.
+            for (final k in CatalogKind.values.where(
+              (k) => k != CatalogKind.area,
+            ))
               ChoiceChip(
                 label: Text(
                   '${k.label} (${catalog.value?.of(k).length ?? '…'})',

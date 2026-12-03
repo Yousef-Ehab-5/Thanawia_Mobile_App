@@ -17,6 +17,7 @@ final class StudyChoiceData with ValueEquality {
     required this.key,
     required this.label,
     required this.selected,
+    this.searchText,
   });
 
   /// The grade, system, track or area ID (or [studyUndecidedKey]).
@@ -24,8 +25,11 @@ final class StudyChoiceData with ValueEquality {
   final String label;
   final bool selected;
 
+  /// Extra words a search over the choices matches (an area's Arabic names).
+  final String? searchText;
+
   @override
-  List<Object?> get props => [key, label, selected];
+  List<Object?> get props => [key, label, selected, searchText];
 }
 
 /// Everything the onboarding and Study preferences screens show (S03 §5, §7, §8),
@@ -167,11 +171,12 @@ StudyFormData buildStudyForm({
     ],
     showTrackSection: tracks.isNotEmpty,
     areaChoices: [
-      for (final a in catalog.areas)
+      for (final a in catalog.selectableAreas(draft.areaId))
         StudyChoiceData(
           key: a.id.value,
-          label: formatters.areaLabel(a),
+          label: formatters.areaPickerLabel(a),
           selected: a.id == draft.areaId,
+          searchText: formatters.areaSearchText(a),
         ),
     ],
     areaValue: area == null ? l10n.homeAreaChoose : formatters.areaLabel(area),

@@ -132,8 +132,15 @@ Grade _grade(CatalogRow r) => Grade(
 Area _area(CatalogRow r) => Area(
   id: AreaId(_text(r, 'id')),
   name: _text(r, 'name'),
+  nameAr: _textOrNull(r, 'name_ar'),
   governorate: _text(r, 'governorate'),
+  governorateAr: _textOrNull(r, 'governorate_ar'),
+  governorateId: _textOrNull(r, 'governorate_id'),
   sortOrder: _int(r, 'sort_order'),
+  // An older schema has no flag: every area then counts as offered.
+  active: r.containsKey('active') ? _bool(r, 'active') : true,
+  latitude: _doubleOrNull(r, 'latitude'),
+  longitude: _doubleOrNull(r, 'longitude'),
 );
 
 // ---------------------------------------------------------------------------
@@ -368,6 +375,13 @@ String? _textOrNull(CatalogRow r, String column) {
   if (value == null) return null;
   if (value is String) return value;
   throw FormatException('Column "$column" must be text, was: $value');
+}
+
+double? _doubleOrNull(CatalogRow r, String column) {
+  final value = r[column];
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  throw FormatException('Column "$column" must be a number, was: $value');
 }
 
 int _int(CatalogRow r, String column) {

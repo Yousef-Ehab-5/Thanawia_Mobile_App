@@ -129,12 +129,17 @@ class _StudyFormScreenState extends ConsumerState<StudyFormScreen> {
       closeLabel: l10n.closeAreaOptions,
       fillHeightAtLargeText: true,
       selected: selected?.key,
+      searchHint: l10n.searchAreasHint,
+      clearSearchLabel: l10n.clearSearch,
+      noMatchLabel: l10n.noAreaMatches,
+      emptyLabel: l10n.areasUnavailable,
       options: [
         for (final area in data.areaChoices)
           AppChoiceOption(
             value: area.key,
             label: area.label,
             icon: Icons.location_on_outlined,
+            searchText: area.searchText,
           ),
       ],
     );

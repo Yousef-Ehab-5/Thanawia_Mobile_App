@@ -78,7 +78,10 @@ bool _teacherOfferingMatches(
       _contains(teacher.nameAr, query) ||
       _contains(offering.subject.name, query) ||
       _contains(branch?.center.name, query) ||
-      _contains(branch?.area.name, query);
+      _contains(branch?.area.name, query) ||
+      _contains(branch?.area.nameAr, query) ||
+      _contains(branch?.area.governorate, query) ||
+      _contains(branch?.area.governorateAr, query);
 }
 
 /// The center's entry in the results, or `null` if it does not match.
@@ -112,7 +115,10 @@ CenterSummary? matchCenter({
         query.isEmpty ||
         _contains(center.name, query) ||
         _contains(center.nameAr, query) ||
-        _contains(branch.area.name, query);
+        _contains(branch.area.name, query) ||
+        _contains(branch.area.nameAr, query) ||
+        _contains(branch.area.governorate, query) ||
+        _contains(branch.area.governorateAr, query);
     final offerings = [
       for (final offering in offeringsAt(branch.branch.id))
         if (_matchesOfferingGroups(offering, filters) &&

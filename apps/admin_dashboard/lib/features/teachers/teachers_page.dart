@@ -37,7 +37,7 @@ class TeachersPage extends ConsumerWidget {
             ('draft', 'Draft'),
             ('unlinked', 'No account'),
             ('suspended', 'Suspended'),
-            if (!BuildEnvironment.isProduction) ('demo', 'Demo'),
+            if (BuildEnvironment.fictionalToolsAvailable) ('demo', 'Demo'),
           ],
           extra: FilledButton.icon(
             icon: const Icon(Icons.add),
@@ -215,7 +215,7 @@ class _TeacherFormState extends ConsumerState<_TeacherForm> {
                   labelText: 'Biography (optional)',
                 ),
               ),
-              if (!editing && !BuildEnvironment.isProduction)
+              if (!editing && BuildEnvironment.fictionalToolsAvailable)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _demo,

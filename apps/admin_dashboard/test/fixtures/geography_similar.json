@@ -1,0 +1,13 @@
+{
+ "areas": [
+  {
+   "exact": true,
+   "governorate": "Giza",
+   "id": "dokki",
+   "name": "Dokki",
+   "name_ar": null,
+   "same_governorate": true
+  }
+ ],
+ "outcome": "similar"
+}

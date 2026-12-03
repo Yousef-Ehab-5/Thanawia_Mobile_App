@@ -16,6 +16,7 @@ import 'package:thanawia_admin_dashboard/features/branches/branches_page.dart';
 import 'package:thanawia_admin_dashboard/features/catalog/catalog_page.dart';
 import 'package:thanawia_admin_dashboard/features/centers/centers_page.dart';
 import 'package:thanawia_admin_dashboard/features/classes/classes_page.dart';
+import 'package:thanawia_admin_dashboard/features/geography/geography_page.dart';
 import 'package:thanawia_admin_dashboard/features/notifications/notifications_page.dart';
 import 'package:thanawia_admin_dashboard/features/overview/overview_page.dart';
 import 'package:thanawia_admin_dashboard/features/permissions/permissions_page.dart';
@@ -283,6 +284,7 @@ class _SectionBody extends StatelessWidget {
     AdminSection.bookings => const BookingsPage(),
     AdminSection.approvals => const ApprovalsPage(),
     AdminSection.catalog => const CatalogPage(),
+    AdminSection.geography => const GeographyPage(),
     AdminSection.attendance => const AttendancePage(),
     AdminSection.analytics => const AnalyticsPage(),
     AdminSection.permissions => const PermissionsPage(),

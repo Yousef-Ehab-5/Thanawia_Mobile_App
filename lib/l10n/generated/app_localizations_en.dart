@@ -396,6 +396,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeAreaOptions => 'Close area options';
 
   @override
+  String get searchAreasHint => 'Search areas';
+
+  @override
+  String get noAreaMatches => 'No area matches your search.';
+
+  @override
+  String get areasUnavailable =>
+      'The list of areas could not be loaded. Check your connection and try again.';
+
+  @override
+  String get areaNoLongerOffered => 'No longer offered';
+
+  @override
   String get searchPlaceholder => 'Teacher, subject, or center';
 
   @override

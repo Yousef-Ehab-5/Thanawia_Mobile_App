@@ -80,12 +80,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       title: l10n.chooseAreaTitle,
       closeLabel: l10n.closeAreaOptions,
       selected: home.areaId,
+      searchHint: l10n.searchAreasHint,
+      clearSearchLabel: l10n.clearSearch,
+      noMatchLabel: l10n.noAreaMatches,
+      emptyLabel: l10n.areasUnavailable,
       options: [
         for (final area in home.areas)
           AppChoiceOption(
             value: area.id,
             label: area.label,
             icon: Icons.location_on_outlined,
+            searchText: area.searchText,
           ),
       ],
     );

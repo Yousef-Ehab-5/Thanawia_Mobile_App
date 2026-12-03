@@ -59,6 +59,7 @@ void main(List<String> args) {
       devRestToken: text('DEV_REST_TOKEN'),
       devSignedInDemo: text('DEV_SIGNED_IN_DEMO') == 'true',
       turnstileSiteKey: text('TURNSTILE_SITE_KEY'),
+      catalogMode: text('CATALOG_MODE'),
     ),
   );
   switch (verdict) {

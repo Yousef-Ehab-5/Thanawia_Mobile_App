@@ -219,9 +219,13 @@ final class ChoiceOption<T> {
     required this.value,
     required this.name,
     required this.label,
+    this.searchText,
   });
 
   final T value;
+
+  /// Extra words a search over the options matches (an area's Arabic names).
+  final String? searchText;
 
   /// The plain name ("Shoubra"), used in the results line.
   final String name;

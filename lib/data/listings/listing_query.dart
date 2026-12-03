@@ -5,6 +5,8 @@ import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 
+export 'package:thanawia/core/search_text.dart' show normalizeSearchText;
+
 /// Filters shared by the Teachers and Centers tabs of Explore (S05 §4.7).
 ///
 /// Values inside a group combine with OR; groups combine with AND, evaluated
@@ -187,17 +189,3 @@ final class CenterSearch {
   @override
   int get hashCode => Object.hash(filters, sort, page);
 }
-
-/// Normalizes search text (R-3): trims, collapses repeated whitespace and
-/// ignores case. Arabic is matched the way people type it: short vowels and
-/// the tatweel are ignored, the alef forms count as one letter, and ta
-/// marbuta and alef maqsura match ha and ya (the same rule as the server's
-/// `normalize_search_text`, which also drops titles for duplicate checks).
-String normalizeSearchText(String text) => text
-    .trim()
-    .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
-    .replaceAll(RegExp('[\u0623\u0625\u0622\u0671]'), '\u0627')
-    .replaceAll('\u0629', '\u0647')
-    .replaceAll('\u0649', '\u064A')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .toLowerCase();

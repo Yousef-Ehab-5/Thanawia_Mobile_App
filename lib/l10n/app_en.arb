@@ -646,6 +646,22 @@
   "@closeAreaOptions": {
     "description": "Label of the close button of the area picker sheet."
   },
+  "searchAreasHint": "Search areas",
+  "@searchAreasHint": {
+    "description": "Hint of the search field in a long list of areas. Names are matched in English and Arabic."
+  },
+  "noAreaMatches": "No area matches your search.",
+  "@noAreaMatches": {
+    "description": "Shown in the area picker when the search matches no area."
+  },
+  "areasUnavailable": "The list of areas could not be loaded. Check your connection and try again.",
+  "@areasUnavailable": {
+    "description": "Shown in place of the area list when no list of areas is available (not loaded yet and no saved copy), so nothing is invented."
+  },
+  "areaNoLongerOffered": "No longer offered",
+  "@areaNoLongerOffered": {
+    "description": "Marks the student's current area in the picker when an administrator has switched that area off. It still applies to them."
+  },
   "searchPlaceholder": "Teacher, subject, or center",
   "@searchPlaceholder": {
     "description": "Hint of the search bar on Home and Explore."

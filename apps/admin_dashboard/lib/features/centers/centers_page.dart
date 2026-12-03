@@ -35,7 +35,7 @@ class CentersPage extends ConsumerWidget {
             ('draft', 'Draft'),
             ('unlisted', 'Unlisted'),
             ('suspended', 'Suspended'),
-            if (!BuildEnvironment.isProduction) ('demo', 'Demo'),
+            if (BuildEnvironment.fictionalToolsAvailable) ('demo', 'Demo'),
           ],
           extra: FilledButton.icon(
             icon: const Icon(Icons.add),
@@ -103,9 +103,9 @@ Future<void> _newCenter(BuildContext context, WidgetRef ref) async {
       FieldSpec('Center name', maxLength: 120),
       FieldSpec('Description', maxLines: 3, maxLength: 1000, required: false),
     ],
-    checkbox: BuildEnvironment.isProduction
-        ? null
-        : 'Fictional demo center (for development only)',
+    checkbox: BuildEnvironment.fictionalToolsAvailable
+        ? 'Fictional demo center (for development only)'
+        : null,
     confirmLabel: 'Create the draft',
   );
   if (values == null || !context.mounted) return;

@@ -681,6 +681,30 @@ abstract class AppLocalizations {
   /// **'Close area options'**
   String get closeAreaOptions;
 
+  /// Hint of the search field in a long list of areas. Names are matched in English and Arabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Search areas'**
+  String get searchAreasHint;
+
+  /// Shown in the area picker when the search matches no area.
+  ///
+  /// In en, this message translates to:
+  /// **'No area matches your search.'**
+  String get noAreaMatches;
+
+  /// Shown in place of the area list when no list of areas is available (not loaded yet and no saved copy), so nothing is invented.
+  ///
+  /// In en, this message translates to:
+  /// **'The list of areas could not be loaded. Check your connection and try again.'**
+  String get areasUnavailable;
+
+  /// Marks the student's current area in the picker when an administrator has switched that area off. It still applies to them.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer offered'**
+  String get areaNoLongerOffered;
+
   /// Hint of the search bar on Home and Explore.
   ///
   /// In en, this message translates to:

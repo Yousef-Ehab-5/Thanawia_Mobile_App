@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:thanawia/core/result.dart';
+import 'package:thanawia/data/catalog/area_cache.dart';
+import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/grade.dart';
@@ -9,10 +14,14 @@ import 'package:thanawia/data/models/ids.dart';
 /// (S03 §3, S3-18): the education systems, the grades, the academic tracks that
 /// apply to each (system, grade) pair, and the pilot areas.
 ///
-/// **It is reference data, not demo data and not listings.** It ships in every
-/// build, is read with no network access, carries no `isDemo` flag, and is not
-/// labelled "Demo". Onboarding, Study preferences, the Home area picker and
-/// Explore's area filter all use the same [areas].
+/// **The systems, grades and tracks are reference data bundled with the app**
+/// (read with no network access, no `isDemo` flag, never labelled "Demo"). The
+/// **areas are not**: geography is managed data (Admin Dashboard, Geography),
+/// so in a real build [areas] come from the database and the last copy kept on
+/// the device (see [studyCatalogProvider]); the three bundled areas exist only
+/// for tests and the fictional-fixtures configuration. Onboarding, Study
+/// preferences, the Home area picker and Explore's area filter all use the same
+/// [areas].
 ///
 /// The table follows the owner's approved mapping (S03 §3.1). The IDs are
 /// permanent (they are stored on the device): never rename one.
@@ -24,6 +33,7 @@ final class StudyCatalog {
     required Iterable<Area> areas,
     required Map<(EducationSystemId, GradeId), List<AcademicTrackId>>
     tracksByPair,
+    this.areasKnown = true,
   }) : systems = List.unmodifiable(systems),
        grades = List.unmodifiable(
          grades.toList()..sort((a, b) => a.level.compareTo(b.level)),
@@ -40,8 +50,11 @@ final class StudyCatalog {
     _requireUnique(this.grades.map((g) => g.id), 'grades');
     _requireUnique(this.tracks.map((t) => t.id), 'tracks');
     _requireUnique(this.areas.map((a) => a.id), 'areas');
-    if (this.systems.isEmpty || this.grades.isEmpty || this.areas.isEmpty) {
-      throw ArgumentError('the catalog needs systems, grades and areas');
+    if (this.systems.isEmpty || this.grades.isEmpty) {
+      throw ArgumentError('the catalog needs systems and grades');
+    }
+    if (areasKnown && this.areas.isEmpty) {
+      throw ArgumentError('a catalog with known areas needs at least one');
     }
     for (final track in this.tracks) {
       if (system(track.systemId) == null) {
@@ -68,8 +81,32 @@ final class StudyCatalog {
   final List<Grade> grades;
   final List<AcademicTrack> tracks;
 
-  /// Ordered by [Area.sortOrder].
+  /// Ordered by [Area.sortOrder]. Every area, including those no longer offered
+  /// (students and branches that already use one keep it); pickers show
+  /// [selectableAreas].
   final List<Area> areas;
+
+  /// False while no list of areas is available (nothing loaded yet and no copy
+  /// on the device). Then [areas] is empty and a stored area is **not** judged
+  /// invalid: it simply cannot be checked yet.
+  final bool areasKnown;
+
+  /// A copy with another list of [areas] (same systems, grades and tracks).
+  StudyCatalog withAreas(Iterable<Area> areas) => StudyCatalog(
+    systems: systems,
+    grades: grades,
+    tracks: tracks,
+    areas: areas,
+    tracksByPair: _tracksByPair,
+    areasKnown: areas.isNotEmpty,
+  );
+
+  /// The areas a picker offers: those still offered, plus [current] when the
+  /// student or branch already has it and it has since been switched off.
+  List<Area> selectableAreas([AreaId? current]) => [
+    for (final a in areas)
+      if (a.active || a.id == current) a,
+  ];
   final Map<(EducationSystemId, GradeId), List<AcademicTrackId>> _tracksByPair;
 
   static void _requireUnique(Iterable<Object> ids, String what) {
@@ -204,8 +241,44 @@ StudyCatalog _bundled() {
   );
 }
 
-/// The study catalog in use: the bundled one, with no network involved. A test
-/// can override it.
-final studyCatalogProvider = Provider<StudyCatalog>(
-  (ref) => bundledStudyCatalog,
-);
+/// Whether the areas are read from the backend. `bootstrap.dart` turns it on in
+/// every build that has a backend; tests and the fictional-fixtures world keep
+/// the bundled areas.
+final dynamicAreasProvider = Provider<bool>((ref) => false);
+
+/// The last list of areas kept on the device (read at start-up). Empty when the
+/// device has none yet.
+final cachedAreasProvider = Provider<List<Area>>((ref) => const []);
+
+/// Where the last list of areas is kept.
+final areaCacheProvider = Provider<AreaCache>((ref) => const NoAreaCache());
+
+/// How often the list of areas is read again while the app is open. A new area
+/// added by an administrator reaches an open app within this time; a closed app
+/// reads it at the next start. (The catalog itself is cached for five minutes.)
+const Duration areasRefreshInterval = Duration(minutes: 5);
+
+/// The areas as the database has them now. A failed read keeps the previous
+/// list (or the copy on the device) and tries again at the next interval.
+final liveAreasProvider = FutureProvider<List<Area>>((ref) async {
+  final timer = Timer(areasRefreshInterval, ref.invalidateSelf);
+  ref.onDispose(timer.cancel);
+  final result = await ref.watch(listingsRepositoryProvider).areas();
+  switch (result) {
+    case Ok(:final value):
+      if (value.isNotEmpty) await ref.read(areaCacheProvider).save(value);
+      return value;
+    case Err(:final failure):
+      throw Exception('The areas could not be read: ${failure.runtimeType}');
+  }
+});
+
+/// The study catalog in use. The systems, grades and tracks are bundled; the
+/// areas are the database's (live, else the copy on the device) when
+/// [dynamicAreasProvider] is on, and the bundled three otherwise.
+final studyCatalogProvider = Provider<StudyCatalog>((ref) {
+  if (!ref.watch(dynamicAreasProvider)) return bundledStudyCatalog;
+  final List<Area>? live = ref.watch(liveAreasProvider).value;
+  final List<Area> areas = live ?? ref.watch(cachedAreasProvider);
+  return bundledStudyCatalog.withAreas(areas);
+});

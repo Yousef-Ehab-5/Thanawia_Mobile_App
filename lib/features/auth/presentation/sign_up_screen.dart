@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/schedule_time.dart';
@@ -22,6 +21,7 @@ import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_text_field.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/auth/presentation/auth_notifiers.dart';
+import 'package:thanawia/l10n/generated/app_localizations.dart';
 
 /// Create an account: the student's names, date of birth, email, password, and
 /// study details (area, education system, grade and branch). The branch is asked
@@ -116,15 +116,23 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   Future<T?> _choose<T>(
     String title,
     List<AppChoiceOption<T>> options,
-    T? selected,
-  ) => showAppChoiceSheet<T>(
-    context: context,
-    title: title,
-    closeLabel: 'Close',
-    fillHeightAtLargeText: true,
-    options: options,
-    selected: selected,
-  );
+    T? selected, {
+    bool areaSearch = false,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    return showAppChoiceSheet<T>(
+      context: context,
+      title: title,
+      closeLabel: 'Close',
+      fillHeightAtLargeText: true,
+      options: options,
+      selected: selected,
+      searchHint: areaSearch ? l10n.searchAreasHint : null,
+      clearSearchLabel: l10n.clearSearch,
+      noMatchLabel: l10n.noAreaMatches,
+      emptyLabel: areaSearch ? l10n.areasUnavailable : null,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -353,15 +361,21 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           placeholder: 'Where you live',
           error: issues[SignUpField.area],
           onTap: () => unawaited(() async {
-            final id = await _choose<AreaId>('Where do you live?', [
-              for (final a in catalog.areas)
-                AppChoiceOption(
-                  value: a.id,
-                  label: a.name,
-                  subtitle: a.governorate,
-                  icon: Icons.location_on_outlined,
-                ),
-            ], study.areaId);
+            final id = await _choose<AreaId>(
+              'Where do you live?',
+              [
+                for (final a in catalog.selectableAreas(study.areaId))
+                  AppChoiceOption(
+                    value: a.id,
+                    label: a.name,
+                    subtitle: a.governorate,
+                    icon: Icons.location_on_outlined,
+                    searchText: [?a.nameAr, ?a.governorateAr].join(' '),
+                  ),
+              ],
+              study.areaId,
+              areaSearch: true,
+            );
             if (id != null) notifier.setArea(id);
           }()),
         ),

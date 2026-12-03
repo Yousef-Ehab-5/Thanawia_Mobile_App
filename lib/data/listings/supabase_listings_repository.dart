@@ -49,7 +49,9 @@ final class SupabaseCatalogSource implements CatalogSource {
   Future<CatalogRows> fetch() async {
     final results = await Future.wait([
       _all('subjects', 'id,name,curriculum_order,icon_key'),
-      _all('areas', 'id,name,governorate,sort_order'),
+      // Every readable column: the Arabic names, the parent governorate, the
+      // active flag and the coordinates exist from migration 37 on.
+      _all('areas', '*'),
       _all('grades', 'id,name,level'),
       // Every readable column: the Arabic name exists from migration 29 on,
       // and an older schema must still load (it simply has none).

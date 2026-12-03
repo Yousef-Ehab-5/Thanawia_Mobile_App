@@ -13,6 +13,22 @@
 /// and no development-only switch is set.
 enum AppEnvironment { development, production }
 
+/// What an application shows from the backend (decided by `CATALOG_MODE`).
+///
+/// * [real]: **the real catalog.** Fictional records (the demo fixtures that
+///   stay in the development database for tests) are hidden everywhere: the
+///   requests carry the header `x-thanawia-catalog: real`, the database leaves
+///   fictional rows out (migration 38), and there is no simulation, no demo
+///   bookings, no fictional study books. A backend that cannot be reached
+///   gives an error or offline state, never demo content. This is what a
+///   production build always uses, and what the owner uses while entering real
+///   data on the development project ("real-catalog refinement"): it is **not**
+///   a production release (the environment stays `development`).
+/// * [fixtures]: the isolated testing configuration. Fictional fixtures are
+///   shown, labelled "Demo", and the in-memory demo world is allowed when no
+///   backend is configured. Never in a production or release build.
+enum CatalogMode { real, fixtures }
+
 /// The Supabase project references of the development project(s). A
 /// production build can never point at one of these, and a development build
 /// can only point at one of these (or at a local test API): so neither
@@ -43,6 +59,7 @@ final class BuildConfiguration {
     this.devRestToken = '',
     this.devSignedInDemo = false,
     this.turnstileSiteKey = '',
+    this.catalogMode = '',
   });
 
   /// `development`, `production` or empty (not given).
@@ -62,6 +79,10 @@ final class BuildConfiguration {
   final String devRestToken;
   final bool devSignedInDemo;
   final String turnstileSiteKey;
+
+  /// `real`, `fixtures` or empty (real when a backend is configured; the
+  /// fictional fixtures must always be asked for explicitly).
+  final String catalogMode;
 }
 
 /// The result of [verifyBuildConfiguration].
@@ -70,13 +91,18 @@ sealed class EnvironmentVerdict {
 }
 
 /// The build may start in [environment]. [useDemoFallback] is true only for a
-/// non-release development build with no Supabase configuration (the
-/// in-memory demo used by widget tests and design work).
+/// non-release development build that asked for [CatalogMode.fixtures] and has
+/// no Supabase configuration (the in-memory demo world for design work).
 final class EnvironmentAccepted extends EnvironmentVerdict {
-  const EnvironmentAccepted(this.environment, {this.useDemoFallback = false});
+  const EnvironmentAccepted(
+    this.environment, {
+    this.useDemoFallback = false,
+    this.catalogMode = CatalogMode.real,
+  });
 
   final AppEnvironment environment;
   final bool useDemoFallback;
+  final CatalogMode catalogMode;
 }
 
 /// The build must not start; [problems] say why, in words for the person who
@@ -119,6 +145,13 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
   if (c.appEnv.isNotEmpty && env == null) {
     problems.add(
       'APP_ENV is "${c.appEnv}"; it must be "development" or "production".',
+    );
+  }
+  if (c.catalogMode.isNotEmpty &&
+      c.catalogMode != 'real' &&
+      c.catalogMode != 'fixtures') {
+    problems.add(
+      'CATALOG_MODE is "${c.catalogMode}"; it must be "real" or "fixtures".',
     );
   }
   if (env == null && c.isReleaseBuild) {
@@ -184,6 +217,7 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
       }
     }
 
+    forbid(c.catalogMode == 'fixtures', 'CATALOG_MODE=fixtures');
     forbid(c.catalogSource == 'demo', 'CATALOG_SOURCE=demo');
     forbid(c.bookingSource == 'demo', 'BOOKING_SOURCE=demo');
     forbid(c.catalogRestUrl.isNotEmpty, 'CATALOG_REST_URL');
@@ -219,6 +253,27 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
       'release builds never use demo data.',
     );
   }
+  final fixtures = c.catalogMode == 'fixtures';
+  if (!hasBackend && !fixtures && !c.isReleaseBuild) {
+    problems.add(
+      'No backend is configured. Run with --dart-define-from-file='
+      'env/development.json (the real-catalog configuration), or with '
+      '--dart-define=CATALOG_MODE=fixtures for the isolated fictional-data '
+      'configuration. The app never falls back to demo data by itself.',
+    );
+  }
+  if (fixtures && c.isReleaseBuild) {
+    problems.add('CATALOG_MODE=fixtures is not allowed in release builds.');
+  }
+  if (!fixtures &&
+      (c.catalogSource == 'demo' ||
+          c.bookingSource == 'demo' ||
+          c.devSignedInDemo)) {
+    problems.add(
+      'CATALOG_SOURCE=demo, BOOKING_SOURCE=demo and DEV_SIGNED_IN_DEMO show '
+      'fictional data, so they need CATALOG_MODE=fixtures.',
+    );
+  }
   if (c.isReleaseBuild &&
       (c.catalogSource == 'demo' ||
           c.bookingSource == 'demo' ||
@@ -232,7 +287,8 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
   if (problems.isNotEmpty) return EnvironmentRefused(problems);
   return EnvironmentAccepted(
     AppEnvironment.development,
-    useDemoFallback: !hasBackend,
+    useDemoFallback: !hasBackend && fixtures,
+    catalogMode: fixtures ? CatalogMode.fixtures : CatalogMode.real,
   );
 }
 
@@ -255,6 +311,7 @@ abstract final class BuildEnvironment {
     devRestToken: String.fromEnvironment('DEV_REST_TOKEN'),
     devSignedInDemo: bool.fromEnvironment('DEV_SIGNED_IN_DEMO'),
     turnstileSiteKey: String.fromEnvironment('TURNSTILE_SITE_KEY'),
+    catalogMode: String.fromEnvironment('CATALOG_MODE'),
   );
 
   /// True in a production build. A compile-time constant, so a production
@@ -262,6 +319,21 @@ abstract final class BuildEnvironment {
   /// refuses them as well, migration 36: this only keeps the screens honest.)
   static const bool isProduction =
       String.fromEnvironment('APP_ENV') == 'production';
+
+  /// Whether the tools that create or filter fictional records are offered: only
+  /// in the isolated fixtures configuration (`CATALOG_MODE=fixtures`), never in
+  /// the real catalog or a production build. A compile-time constant.
+  static const bool fictionalToolsAvailable =
+      String.fromEnvironment('CATALOG_MODE') == 'fixtures' &&
+      String.fromEnvironment('APP_ENV') != 'production';
+
+  /// The header that puts every request of a dashboard in real-catalog mode
+  /// (fictional records hidden by the database, migration 38). Empty in the
+  /// fixtures configuration.
+  static Map<String, String> get catalogHeaders =>
+      String.fromEnvironment('CATALOG_MODE') == 'fixtures'
+      ? const <String, String>{}
+      : const {'x-thanawia-catalog': 'real'};
 
   /// Whether this build may start, decided once from [configuration].
   static EnvironmentVerdict get verdict =>

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show FlutterAuthClientOptions, PostgrestClient, Supabase;
 import 'package:thanawia/app.dart';
@@ -19,6 +20,7 @@ import 'package:thanawia/data/booking/notifications_repository.dart';
 import 'package:thanawia/data/booking/schedule_repository.dart';
 import 'package:thanawia/data/booking/staff_repository.dart';
 import 'package:thanawia/data/books/books_repository.dart';
+import 'package:thanawia/data/catalog/area_cache.dart';
 import 'package:thanawia/data/catalog/catalog_rows.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/demo/demo_auth_repository.dart';
@@ -37,6 +39,7 @@ import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart';
 import 'package:thanawia/data/live/student_change_feed.dart';
 import 'package:thanawia/data/models/account.dart';
+import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/profile/account_profile_repository.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
@@ -83,7 +86,18 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
   // Accounts: the real backend when it is configured, in-memory accounts
   // otherwise. Created here, before the first screen, so a saved session is
   // restored and the app opens on the right screen.
-  final auth = await _createAuthRepository();
+  final mode = (verdict as EnvironmentAccepted).catalogMode;
+  final auth = await _createAuthRepository(mode);
+
+  // The areas are managed in the database (Admin Dashboard, Geography), so with
+  // a backend the app reads them from it and keeps the last copy on the device
+  // for the moments it is offline.
+  final hasBackend =
+      SupabaseConfig.isConfigured || SupabaseConfig.catalogRestUrl.isNotEmpty;
+  final AreaCache areaCache = hasBackend
+      ? PreferencesAreaCache(SharedPreferencesAsync())
+      : const NoAreaCache();
+  final List<Area> cachedAreas = await areaCache.load();
 
   runApp(
     ProviderScope(
@@ -103,7 +117,10 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
         profileRepositoryProvider.overrideWith(
           (ref) => AccountProfileRepository(ref.watch(authRepositoryProvider)),
         ),
-        ..._dataSourceOverrides(),
+        dynamicAreasProvider.overrideWithValue(hasBackend),
+        areaCacheProvider.overrideWithValue(areaCache),
+        cachedAreasProvider.overrideWithValue(cachedAreas),
+        ..._dataSourceOverrides(mode),
         ...overrides,
       ],
       child: const ThanawiaApp(),
@@ -113,7 +130,7 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
 
 /// The accounts repository: Supabase when `SUPABASE_URL` and
 /// `SUPABASE_PUBLISHABLE_KEY` were given to the build, in-memory otherwise.
-Future<AuthRepository> _createAuthRepository() async {
+Future<AuthRepository> _createAuthRepository(CatalogMode mode) async {
   if (SupabaseConfig.isConfigured) {
     // The session and the PKCE verifiers live in the platform's secure store
     // (Android Keystore, iOS Keychain), never in plain shared preferences; only
@@ -122,6 +139,9 @@ Future<AuthRepository> _createAuthRepository() async {
     await Supabase.initialize(
       url: SupabaseConfig.url,
       publishableKey: SupabaseConfig.publishableKey,
+      // Real-catalog mode asks the database to leave fictional records out of
+      // everything this app reads (migration 38). The header can only hide.
+      headers: _catalogHeaders(mode),
       authOptions: FlutterAuthClientOptions(
         localStorage: SecureSessionStorage(store),
         pkceAsyncStorage: const SecureCodeVerifierStorage(store),
@@ -178,15 +198,23 @@ Future<AuthRepository> _createAuthRepository() async {
 /// The fixed id of the development student (local test database only).
 const String devStudentId = '00000000-0000-4000-8000-00000000d001';
 
+/// The header that puts a request in real-catalog mode (see [CatalogMode]).
+Map<String, String> _catalogHeaders(CatalogMode mode) => {
+  if (mode == CatalogMode.real) 'x-thanawia-catalog': 'real',
+};
+
 /// The database REST client for the student's own records: the signed-in
 /// Supabase session, or (development only) the local test API with the
 /// development student's token. `null` when neither exists.
-PostgrestClient? _studentRest() {
+PostgrestClient? _studentRest(CatalogMode mode) {
   if (SupabaseConfig.catalogRestUrl.isNotEmpty && !kReleaseMode) {
     const token = SupabaseConfig.devRestToken;
     return PostgrestClient(
       SupabaseConfig.catalogRestUrl,
-      headers: {if (token.isNotEmpty) 'Authorization': 'Bearer $token'},
+      headers: {
+        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+        ..._catalogHeaders(mode),
+      },
     );
   }
   if (SupabaseConfig.isConfigured) return Supabase.instance.client.rest;
@@ -195,7 +223,7 @@ PostgrestClient? _studentRest() {
 
 /// The catalog repository: Supabase (or a development REST address) when
 /// configured, the demo data otherwise. Which one is in use is printed once.
-ListingsRepository _createListingsRepository(Clock clock) {
+ListingsRepository _createListingsRepository(Clock clock, CatalogMode mode) {
   if (kReleaseMode) {
     // Release builds read the published catalog from the hosted project only.
     return SupabaseListingsRepository(
@@ -206,7 +234,8 @@ ListingsRepository _createListingsRepository(Clock clock) {
   }
   DemoListingsRepository demo() =>
       DemoListingsRepository(clock: clock, data: prototypeDemoData());
-  if (SupabaseConfig.catalogSource == 'demo') {
+  // The fictional catalog only exists in the isolated fixtures configuration.
+  if (mode == CatalogMode.fixtures && SupabaseConfig.catalogSource == 'demo') {
     debugPrint('Catalog: fictional demo data (CATALOG_SOURCE=demo).');
     return demo();
   }
@@ -216,7 +245,10 @@ ListingsRepository _createListingsRepository(Clock clock) {
     );
     return SupabaseListingsRepository(
       source: SupabaseCatalogSource(
-        PostgrestClient(SupabaseConfig.catalogRestUrl),
+        PostgrestClient(
+          SupabaseConfig.catalogRestUrl,
+          headers: _catalogHeaders(mode),
+        ),
       ),
       clock: clock,
     );
@@ -229,7 +261,12 @@ ListingsRepository _createListingsRepository(Clock clock) {
       images: const CatalogImageUrls(SupabaseConfig.url),
     );
   }
-  debugPrint('Catalog: fictional demo data (no Supabase configuration).');
+  if (mode != CatalogMode.fixtures) {
+    // Unreachable: the environment check refuses a build with no backend unless
+    // it asked for the fixtures configuration.
+    throw StateError('The real catalog needs a backend.');
+  }
+  debugPrint('Catalog: fictional demo data (fixtures, no Supabase).');
   return demo();
 }
 
@@ -241,14 +278,16 @@ ListingsRepository _createListingsRepository(Clock clock) {
 ///   backend only (DS-9, PRD FR-13). No demo data, no simulation, no books,
 ///   no center-staff console. Because [kReleaseMode] is a compile-time
 ///   constant, the demo branch below is left out of release builds entirely.
-List<Override> _dataSourceOverrides() {
-  if (kReleaseMode) return _backendOverrides();
+List<Override> _dataSourceOverrides(CatalogMode mode) {
+  // The real catalog (and every release build) uses the backend for everything:
+  // no simulation, no fictional records, no fictional study books.
+  if (kReleaseMode || mode == CatalogMode.real) return _backendOverrides(mode);
   return [
     // Teachers, centers and offerings: the real database when Supabase is
     // configured (published records only, enforced by row level security), the
     // fictional demo data otherwise or when CATALOG_SOURCE=demo.
     listingsRepositoryProvider.overrideWith(
-      (ref) => _createListingsRepository(ref.watch(clockProvider)),
+      (ref) => _createListingsRepository(ref.watch(clockProvider), mode),
     ),
     demoDataActiveProvider.overrideWithValue(true),
     // The labelled local simulation of registration, booking and Schedule
@@ -270,34 +309,36 @@ List<Override> _dataSourceOverrides() {
       });
       return world;
     }),
-    ..._bookingOverrides(),
+    ..._bookingOverrides(mode),
     if (prototypeFeaturesCompiledIn)
       booksRepositoryProvider.overrideWithValue(const DemoBooksRepository()),
   ];
 }
 
-/// The release-build data source: the hosted backend for everything. The
+/// The real-catalog and release data source: the backend for everything. The
 /// study books (a fictional prototype with no backend table) are switched off.
-List<Override> _backendOverrides() {
+List<Override> _backendOverrides(CatalogMode mode) {
   return [
     listingsRepositoryProvider.overrideWith(
-      (ref) => _createListingsRepository(ref.watch(clockProvider)),
+      (ref) => _createListingsRepository(ref.watch(clockProvider), mode),
     ),
     booksEnabledProvider.overrideWithValue(false),
-    ..._bookingOverrides(),
+    ..._bookingOverrides(mode),
   ];
 }
 
 /// Registration, booking, Schedule, notifications, group names and the
 /// center console: the database functions with BOOKING_SOURCE=server (and a
 /// database to reach), the labelled local simulation otherwise.
-List<Override> _bookingOverrides() {
-  final rest = kReleaseMode || SupabaseConfig.bookingSource == 'server'
-      ? _studentRest()
-      : null;
+List<Override> _bookingOverrides(CatalogMode mode) {
+  final serverBooking =
+      kReleaseMode ||
+      mode == CatalogMode.real ||
+      SupabaseConfig.bookingSource == 'server';
+  final rest = serverBooking ? _studentRest(mode) : null;
   if (rest == null) {
-    if (kReleaseMode) {
-      throw StateError('A release build needs a Supabase configuration.');
+    if (kReleaseMode || mode == CatalogMode.real) {
+      throw StateError('A real build needs a backend configuration.');
     }
     return [
       registrationRepositoryProvider.overrideWith(
