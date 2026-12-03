@@ -129,4 +129,22 @@ void main() {
     );
     expect(find.text('The list of areas could not be loaded.'), findsOneWidget);
   });
+
+  testWidgets('the search sheet fits at 320 dp and 200% text', (tester) async {
+    setPhoneScreen(tester, widthDp: 320, heightDp: 640, textScale: 2);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: _Host(options: _areas(12), searchHint: 'Search areas'),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'area 11');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Area 11, Cairo'), findsOneWidget);
+  });
 }

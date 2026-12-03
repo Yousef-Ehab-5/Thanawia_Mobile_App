@@ -542,6 +542,21 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 | S7 | Cloudflare Pages Free compatibility of the three builds | Passed for the measurable parts: 45 to 47 files, 44 MB, largest file 7.2 MB (limits 20,000 files and 25 MiB per file); SPA fallback is automatic per the documentation; **Flutter's web build skips `_headers` (underscore file), found and fixed: `tool/build/build_release.ps1` copies it**, and the real script run (`-Environment production -Target dashboards`, placeholder production file, since removed) built all three, scanned them clean and left `_headers` in each. **Not tested:** an actual Cloudflare deployment |
 | S8 | Hosted production project, migrations on production, Auth settings, owner account, MFA, real e-mail, domain, deployment, store accounts, iOS build | **Not done: nothing is created until the owner approves `cost-breakdown.md`** |
 
+## T. Real-catalog refinement and geography (3 Dec 2026, local; hosted 37 and 38 pending)
+
+**Q1d and Q2 to Q5 remain pending (owner); nothing here claims them.**
+
+| # | Check | Result |
+|---|---|---|
+| T1 | Migration 36 applied to the hosted development project (by Claude), history version corrected | Done: environment `development`, triggers installed, audit lists 18 fictional rows as expected |
+| T2 | Migrations 37 and 38 on the hosted development project | **Declined by the connector; owner applies with the CLI** (`docs/refinement/apply-migrations-37-38.md`) |
+| T3 | Migrations 1 to 38 on a clean local database; whole local SQL suite | Passed |
+| T4 | SQL test of geography and real-catalog mode | Passed (rolled back) |
+| T5 | Real local PostgREST: anonymous, with and without `x-thanawia-catalog: real` | Passed: 4 centers (3 fictional) to 1 real; teachers 8 to 1; classes 13 to 0; child tables follow; unknown header value ignored |
+| T6 | App repository over the local API (`test/supabase_integration/local_real_catalog_test.dart`) | 4 of 4 passed |
+| T7 | Dart: environment rules, dynamic areas, searchable sheet, Explore with many areas, Home regression, real-catalog notices, Admin Geography, Center branch form | Passed (counts in the milestone report) |
+| T8 | Hosted: `geography_real_catalog_check.sql`, fingerprint, real-session isolation checks, apps in real mode on an emulator, screenshots of the running apps | **Pending** until 37 and 38 are applied |
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - **Admin Dashboard before real use:** the first production platform owner made by a reviewed one-time operation after checking the person's identity, with two-step verification set up at once; a written recovery procedure for a lost authenticator (today only the Supabase console can remove a factor; no dashboard function resets it); deliver invitation codes by email (same provider as below); decide the JWT expiry (a suspended account keeps reading its own rows until its token expires, up to one hour); turn on leaked-password protection (security advisor; plan-dependent, your decision); deploy the dashboard only behind HTTPS and add its address to the Auth redirect allow-list; limit the number of administrators and name their access in the privacy notice.

@@ -1,3 +1,5 @@
+> **Paused (owner, 3 Dec 2026).** The owner is not ready to buy subscriptions, domains, hosting or production infrastructure. Phase 9 provisioning is on hold; everything here is kept for future use and nothing in it was executed. Current work: `docs/refinement/`.
+
 # Production transition documents (Phase 8)
 
 Read in this order.
