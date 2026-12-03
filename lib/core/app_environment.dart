@@ -331,7 +331,7 @@ abstract final class BuildEnvironment {
   /// (fictional records hidden by the database, migration 38). Empty in the
   /// fixtures configuration.
   static Map<String, String> get catalogHeaders =>
-      String.fromEnvironment('CATALOG_MODE') == 'fixtures'
+      const String.fromEnvironment('CATALOG_MODE') == 'fixtures'
       ? const <String, String>{}
       : const {'x-thanawia-catalog': 'real'};
 

@@ -21,6 +21,45 @@ final class Option with ValueEquality {
   List<Object?> get props => [id, name];
 }
 
+/// An area a branch can be placed in. Areas are managed in the Admin Dashboard
+/// (Geography); this is what the branch form offers. An area that has been
+/// switched off ([active] false) is still named for the branches that use it
+/// but is not offered for a new choice.
+final class AreaChoice with ValueEquality {
+  const AreaChoice({
+    required this.id,
+    required this.name,
+    required this.governorate,
+    this.nameAr,
+    this.governorateAr,
+    this.active = true,
+  });
+
+  final String id;
+  final String name;
+  final String? nameAr;
+  final String governorate;
+  final String? governorateAr;
+  final bool active;
+
+  /// "Dokki, Giza".
+  String get label => '$name, $governorate';
+
+  /// The words a search over areas matches: both languages.
+  String get searchText =>
+      [name, ?nameAr, governorate, ?governorateAr].join(' ');
+
+  @override
+  List<Object?> get props => [
+    id,
+    name,
+    nameAr,
+    governorate,
+    governorateAr,
+    active,
+  ];
+}
+
 final class WeeklyTime with ValueEquality {
   const WeeklyTime(this.day, this.start, this.end);
 
@@ -282,7 +321,7 @@ final class CenterSetup with ValueEquality {
   final List<Option> teachers;
   final List<Option> subjects;
   final List<Option> grades;
-  final List<Option> areas;
+  final List<AreaChoice> areas;
   final List<ManagedClass> classes;
 
   /// Each branch with its address and status (for the Branches page).
@@ -658,7 +697,7 @@ final class SupabaseCenterManagementRepository
             .order('level', ascending: true),
         _client
             .from('areas')
-            .select('id,name')
+            .select('id,name,name_ar,governorate,governorate_ar,active')
             .order('sort_order', ascending: true),
         _client
             .from('offerings')
@@ -765,7 +804,17 @@ final class SupabaseCenterManagementRepository
           ]..sort((a, b) => a.name.compareTo(b.name)),
           subjects: [for (final s in subjects) opt(s)],
           grades: [for (final g in grades) opt(g)],
-          areas: [for (final a in areas) opt(a)],
+          areas: [
+            for (final a in areas)
+              AreaChoice(
+                id: a['id'] as String,
+                name: a['name'] as String,
+                nameAr: a['name_ar'] as String?,
+                governorate: a['governorate'] as String,
+                governorateAr: a['governorate_ar'] as String?,
+                active: a['active'] as bool? ?? true,
+              ),
+          ],
           catalog: ClassCatalog.fromJson(catalog),
           years: [
             for (final y in years)

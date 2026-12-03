@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia/core/search_text.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
@@ -131,7 +132,7 @@ class _Branches extends ConsumerWidget {
               branch: b,
               areaName: [
                 for (final a in setup.areas)
-                  if (a.id == b.areaId) a.name,
+                  if (a.id == b.areaId) a.label,
               ].firstOrNull,
               listedClasses: setup.classes
                   .where((c) => c.branchId == b.id && c.status == 'published')
@@ -302,7 +303,7 @@ final class BranchForm {
 
 Future<BranchForm?> showBranchDialog(
   BuildContext context, {
-  required List<Option> areas,
+  required List<AreaChoice> areas,
   BranchRow? existing,
 }) => showDialog<BranchForm>(
   context: context,
@@ -312,7 +313,7 @@ Future<BranchForm?> showBranchDialog(
 class _BranchDialog extends StatefulWidget {
   const _BranchDialog({required this.areas, this.existing});
 
-  final List<Option> areas;
+  final List<AreaChoice> areas;
   final BranchRow? existing;
 
   @override
@@ -328,6 +329,15 @@ class _BranchDialogState extends State<_BranchDialog> {
     text: widget.existing?.openingInformation ?? '',
   );
   late String? area = widget.existing?.areaId;
+
+  String? _areaHelp() {
+    if (widget.areas.where((a) => a.active).isEmpty) {
+      return 'No areas are available yet. An administrator adds them in the '
+          'Admin Dashboard.';
+    }
+    return null;
+  }
+
   String? error;
 
   @override
@@ -372,15 +382,40 @@ class _BranchDialogState extends State<_BranchDialog> {
                 maxLength: 120,
                 decoration: const InputDecoration(labelText: 'Branch name'),
               ),
-              DropdownButtonFormField<String>(
-                initialValue: area,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Area'),
-                items: [
+              // Areas come from the database (Admin Dashboard, Geography). The
+              // list can be long, so it is searched in English or Arabic; an
+              // area that was switched off is offered only to the branch that
+              // already has it.
+              DropdownMenu<String>(
+                initialSelection: area,
+                expandedInsets: EdgeInsets.zero,
+                label: const Text('Area'),
+                enableFilter: true,
+                requestFocusOnTap: true,
+                helperText: _areaHelp(),
+                filterCallback: (entries, filter) {
+                  final needle = normalizeSearchText(filter);
+                  if (needle.isEmpty) return entries;
+                  return [
+                    for (final e in entries)
+                      if (normalizeSearchText(e.label).contains(needle)) e,
+                  ];
+                },
+                dropdownMenuEntries: [
                   for (final a in widget.areas)
-                    DropdownMenuItem(value: a.id, child: Text(a.name)),
+                    if (a.active || a.id == widget.existing?.areaId)
+                      DropdownMenuEntry(
+                        value: a.id,
+                        // Both languages are in the label so a search matches
+                        // either; the list shows the English place first.
+                        label: [
+                          a.label,
+                          if (a.nameAr != null) a.nameAr!,
+                          if (!a.active) '(no longer offered)',
+                        ].join('  ·  '),
+                      ),
                 ],
-                onChanged: (v) => setState(() => area = v),
+                onSelected: (v) => setState(() => area = v),
               ),
               const SizedBox(height: AppSpacing.s12),
               TextField(

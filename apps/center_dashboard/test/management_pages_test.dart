@@ -158,7 +158,9 @@ final class _FakeManagement implements CenterManagementRepository {
       teachers: const [Option('teacher-1', 'Mr. Test Teacher')],
       subjects: const [Option('physics', 'Physics')],
       grades: const [Option('sec-3', 'Secondary 3')],
-      areas: const [Option('area-1', 'Test area')],
+      areas: const [
+        AreaChoice(id: 'area-1', name: 'Test area', governorate: 'Cairo'),
+      ],
       classes: List.of(classes),
       branchDetails: List.of(branches),
       changes: List.of(changes),
@@ -789,9 +791,10 @@ void main() {
         find.widgetWithText(TextField, 'Branch name'),
         'Second branch',
       );
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      // The area list is searchable (English or Arabic): typing narrows it.
+      await tester.tap(find.byType(DropdownMenu<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Test area').last);
+      await tester.tap(find.textContaining('Test area').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save branch'));
       await tester.pumpAndSettle();
