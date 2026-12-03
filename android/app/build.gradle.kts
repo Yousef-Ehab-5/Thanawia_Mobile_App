@@ -18,7 +18,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.example.thanawia"
+    namespace = "com.thanawia.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -28,8 +28,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.thanawia"
+        // The production application ID (owner decision, 3 Dec 2026). Debug builds
+        // and development release builds get a suffix (below), so a development
+        // build can never replace or share data with the production app.
+        applicationId = "com.thanawia.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -50,7 +52,22 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Always the development identity: com.thanawia.app.dev
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appName"] = "Thanawia Dev"
+        }
         release {
+            // Production by default. tool/build/build_release.ps1 sets
+            // THANAWIA_APP_ID_SUFFIX=.dev for a development-environment release
+            // build, so even that build installs beside, not over, the real app.
+            val suffix = System.getenv("THANAWIA_APP_ID_SUFFIX") ?: ""
+            if (suffix.isNotEmpty()) {
+                applicationIdSuffix = suffix
+                manifestPlaceholders["appName"] = "Thanawia Dev"
+            } else {
+                manifestPlaceholders["appName"] = "Thanawia"
+            }
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {

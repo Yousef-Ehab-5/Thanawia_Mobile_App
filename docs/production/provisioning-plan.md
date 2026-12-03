@@ -1,5 +1,7 @@
 # Production provisioning plan and recurring costs
 
+> **Superseded in part (3 Dec 2026, Phase 9):** the exact steps are now in `phase-9-runbook.md` and the final cost figures in `cost-breakdown.md` (production in its own Pro organization, no PITR initially, Resend free, Cloudflare Pages free). This page keeps the original comparison of options.
+
 **For your approval. Nothing in this document has been bought, created or configured.** Prices were looked up on 2 Dec 2026 from the vendors' pages and third-party summaries; several figures are from secondary sources and **must be re-checked on the vendor's pricing page on the day you buy**. Amounts are US dollars, before tax, and exclude your own time.
 
 ## 1. What is needed, and the simplest option for each

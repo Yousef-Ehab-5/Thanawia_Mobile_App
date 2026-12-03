@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Thanawia</string>
+	<string>$(THANAWIA_APP_NAME)</string>
 	<!-- Email links (confirmation, password reset) open the app with
 	     thanawia://auth-callback?code=... ; the sign-in service reads them, so
 	     Flutter's own deep-link routing is off. Development scheme: Universal

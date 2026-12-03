@@ -1,1 +1,6 @@
 #include "Generated.xcconfig"
+// Production identity: com.thanawia.app, shown as "Thanawia". (Release and
+// Profile builds; a development release build for testing is made from the
+// Debug configuration or a copy of this file with the two values changed.)
+THANAWIA_BUNDLE_SUFFIX =
+THANAWIA_APP_NAME = Thanawia

@@ -1,0 +1,9 @@
+# Security headers for Cloudflare Pages (copied to build/web by tool/build/build_release.ps1). Reviewed
+# 3 Dec 2026. A Content-Security-Policy is deliberately NOT set yet: Flutter's
+# CanvasKit needs WebAssembly and loads resources, so a policy must be written
+# and tested against the real build first (docs/production/phase-9-runbook.md).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

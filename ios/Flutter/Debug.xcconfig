@@ -1,1 +1,5 @@
 #include "Generated.xcconfig"
+// Development identity: com.thanawia.app.dev, shown as "Thanawia Dev", so a
+// development build installs beside (never over) the production app.
+THANAWIA_BUNDLE_SUFFIX = .dev
+THANAWIA_APP_NAME = Thanawia Dev

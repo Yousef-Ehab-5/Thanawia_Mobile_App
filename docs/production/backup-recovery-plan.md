@@ -34,3 +34,30 @@ Applies once the production project exists. Nothing is configured today.
 ## Release rollback rule
 
 A migration that a released app depends on is never dropped in the same release; columns and functions are added first, apps move over, removal comes a release later.
+
+## 3. Is "daily backups only, no PITR" acceptable at the start? (Phase 9 assessment)
+
+**For a closed pilot, yes, with these conditions; the decision and the triggers are yours.**
+
+| Question | Answer |
+|---|---|
+| Worst-case data loss (RPO) | Up to about **24 hours** of changes since the last daily backup (Supabase restores "the closest available backup before the desired point"; daily backups are kept 7 days). With PITR the documented worst case is two minutes |
+| Recovery time | The project is inaccessible during a restore; the duration grows with database size (a small pilot database: short, but **measure it in the drill**) |
+| What would actually be lost | New registrations, booking requests and decisions, attendance and cash receipts recorded since the backup |
+| Can the pilot re-create it? | Registrations and requests: students resubmit. Attendance: centers know who came; Check-in can be redone. **Cash receipts: only if the center keeps its own paper or spreadsheet cash book for the pilot**, which the partnership agreement and the pilot briefing must require (the app is not the only record of money) |
+| Mitigation inside the app | Receipts and attendance are append-only with an audit trail; a restore never loses older history |
+| Extra safety that costs nothing | A **weekly off-site logical copy** (below), encrypted, kept by you |
+
+### Weekly off-site copy (you, 5 minutes)
+
+```powershell
+cd D:\Thanawia_app
+npx supabase@latest db dump --remote --data-only --use-copy -f D:\secure\thanawia-data-YYYY-MM-DD.sql
+```
+
+The file contains **personal data of students and minors**: keep it only on an encrypted disk or in an encrypted archive, never in the repository or a shared folder, and delete copies older than the retention you choose (`privacy-retention-decisions.md`). The schema comes from the migrations in Git, so a data-only copy is enough. (`--remote` uses the linked production project; check `npx supabase@latest db dump --help` if a flag differs in your version.)
+
+### Triggers to buy PITR (about $100 a month; it replaces daily backups)
+
+Any one of: a second center beyond the first pilot center; the first week in which the pilot's cash receipts could not be re-created from the center's own book; real-booking volume at which a day of lost requests is unacceptable; a restore drill that takes longer than you can tolerate; or any incident in which a day's loss would have mattered. Decide at the end of the pilot review at the latest.
+

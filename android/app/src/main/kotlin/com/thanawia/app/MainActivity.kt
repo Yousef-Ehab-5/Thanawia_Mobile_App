@@ -1,4 +1,4 @@
-package com.example.thanawia
+package com.thanawia.app
 
 import io.flutter.embedding.android.FlutterActivity
 

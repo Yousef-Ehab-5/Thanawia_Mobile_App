@@ -20,7 +20,7 @@ How accounts work in production, what you configure in Supabase, and how the fir
 | SMTP | Resend, your domain, a no-reply sender and a support reply-to | Built-in sender is rate limited and for tests |
 | Site URL | The student app's link (once App Links exist) or the center dashboard's HTTPS address | Used in e-mails |
 | Redirect URLs (allow-list) | Only: the app's verified link and custom scheme `thanawia://auth-callback`, and the three dashboards' exact HTTPS origins | Anything else is refused; remove every localhost entry in production |
-| CAPTCHA | Turnstile, secret in Supabase, site key in `env/production.json` | Sign-up abuse |
+| CAPTCHA | **Off for the pilot start** (finding 83: the dashboards cannot send a Turnstile token, so enabling it would lock them out). Revisit when Turnstile is added to the dashboards | Sign-up abuse is limited by e-mail confirmation and the rate limits |
 | Minimum password length | 10 or more | |
 | Leaked-password protection | On if your plan allows it | The development advisor lists it as off |
 | Access-token lifetime | 1 hour (default) or shorter | Window for a stolen token |

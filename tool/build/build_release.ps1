@@ -46,6 +46,11 @@ if ($Environment -eq 'production' -and $wantAndroid -and -not (Test-Path (Join-P
 
 $defines = "--dart-define-from-file=$envFile"
 
+# The Android identity: production is com.thanawia.app; a development-environment
+# release build gets com.thanawia.app.dev (see android/app/build.gradle.kts), so it
+# can never replace or share data with the real app. Set explicitly each time.
+$env:THANAWIA_APP_ID_SUFFIX = if ($Environment -eq 'development') { '.dev' } else { '' }
+
 if ($Target -in @('android-apk', 'all')) {
   flutter build apk --release $defines
   if ($LASTEXITCODE -ne 0) { throw 'flutter build apk failed' }
@@ -62,6 +67,9 @@ if ($Target -in @('dashboards', 'all')) {
     try {
       flutter build web --release "--dart-define-from-file=$envFile"
       if ($LASTEXITCODE -ne 0) { throw "flutter build web failed for $app" }
+      # Flutter's web build does not copy files whose name starts with an underscore,
+      # so the Cloudflare Pages headers file is added to the build folder here.
+      Copy-Item (Join-Path $root "apps\$app\deploy\_headers") (Join-Path (Get-Location) 'build\web\_headers') -Force
       python (Join-Path $root 'tool/release_scan/scan_demo_content.py') build/web
       if ($LASTEXITCODE -ne 0) { throw "$app contains demo content." }
     } finally { Pop-Location }

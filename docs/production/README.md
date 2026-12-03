@@ -11,4 +11,6 @@ Read in this order.
 7. [security-review.md](security-review.md), [privacy-retention-decisions.md](privacy-retention-decisions.md).
 8. [backup-recovery-plan.md](backup-recovery-plan.md), [deployment-plan.md](deployment-plan.md), [first-center-pilot-plan.md](first-center-pilot-plan.md), [dev-records-reentry-plan.md](dev-records-reentry-plan.md).
 
+**Phase 9 (provisioning preparation, 3 Dec 2026):** [phase-9-runbook.md](phase-9-runbook.md) (exact steps, 1 to 16), [cost-breakdown.md](cost-breakdown.md) (what you approve), [identifiers.md](identifiers.md), [migration-review.md](migration-review.md), [resolution-plans.md](resolution-plans.md); the private re-entry worksheet is `private/reentry_worksheet.md` (git-ignored).
+
 Related: `docs/release/production-readiness.md`, `docs/decisions/phase-8-production-infrastructure-proposal.md`, `supabase/production/`, `tool/build/`, `tool/release_scan/`.

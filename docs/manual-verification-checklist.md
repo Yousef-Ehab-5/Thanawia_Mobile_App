@@ -527,6 +527,21 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 | R9 | Production project created, migrations applied, auth settings, first owner, empty-project dashboard walk-through, cross-center isolation, development account refused on production | **Not done: needs the owner's approval and accounts** (`deployment-plan.md`) |
 | R10 | Physical Android and iOS devices; Android release signed with an upload key; app identifier decided | **Not done** (owner) |
 
+## S. Phase 9: production provisioning preparation (3 Dec 2026, local; nothing hosted changed)
+
+**Q1d and Q2 to Q5 remain pending (owner); nothing here claims them.**
+
+| # | Check | Result |
+|---|---|---|
+| S1 | Identifier availability: Google Play listing and Apple lookup for `com.thanawia.app` | Free today (Play 404; App Store `resultCount: 0`). Neither is a reservation |
+| S2 | Namespace ownership: `thanawia.com` | **Registered by a party I cannot identify** (created 14 Aug 2025, registrar Global Domain Group LLC). Owner to confirm: open |
+| S3 | Debug APK identity after the configuration change | Passed: `com.thanawia.app.dev`, label "Thanawia Dev" |
+| S4 | Release APK with the development suffix, and with the production identity (placeholder production address, no key) | Passed: development release `com.thanawia.app.dev` "Thanawia Dev"; production release `com.thanawia.app` "Thanawia"; both scanned clean (none of 23 markers) |
+| S5 | Migrations 1 to 36 on a clean local database, promoted with `01_mark_production.sql` | Passed: accepted, audit empty, business tables empty, reference data counts as expected, bookings closed |
+| S6 | Supabase CLI 3.5.0 reachable through `npx`; `db push` is local by default and needs `--remote`; `db dump` flags checked | Done (read-only help output) |
+| S7 | Cloudflare Pages Free compatibility of the three builds | Passed for the measurable parts: 45 to 47 files, 44 MB, largest file 7.2 MB (limits 20,000 files and 25 MiB per file); SPA fallback is automatic per the documentation; **Flutter's web build skips `_headers` (underscore file), found and fixed: `tool/build/build_release.ps1` copies it**, and the real script run (`-Environment production -Target dashboards`, placeholder production file, since removed) built all three, scanned them clean and left `_headers` in each. **Not tested:** an actual Cloudflare deployment |
+| S8 | Hosted production project, migrations on production, Auth settings, owner account, MFA, real e-mail, domain, deployment, store accounts, iOS build | **Not done: nothing is created until the owner approves `cost-breakdown.md`** |
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - **Admin Dashboard before real use:** the first production platform owner made by a reviewed one-time operation after checking the person's identity, with two-step verification set up at once; a written recovery procedure for a lost authenticator (today only the Supabase console can remove a factor; no dashboard function resets it); deliver invitation codes by email (same provider as below); decide the JWT expiry (a suspended account keeps reading its own rows until its token expires, up to one hour); turn on leaked-password protection (security advisor; plan-dependent, your decision); deploy the dashboard only behind HTTPS and add its address to the Auth redirect allow-list; limit the number of administrators and name their access in the privacy notice.
