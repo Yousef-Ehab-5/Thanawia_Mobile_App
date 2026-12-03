@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
-
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
@@ -37,7 +37,7 @@ class TeachersPage extends ConsumerWidget {
             ('draft', 'Draft'),
             ('unlinked', 'No account'),
             ('suspended', 'Suspended'),
-            ('demo', 'Demo'),
+            if (!BuildEnvironment.isProduction) ('demo', 'Demo'),
           ],
           extra: FilledButton.icon(
             icon: const Icon(Icons.add),
@@ -215,7 +215,7 @@ class _TeacherFormState extends ConsumerState<_TeacherForm> {
                   labelText: 'Biography (optional)',
                 ),
               ),
-              if (!editing)
+              if (!editing && !BuildEnvironment.isProduction)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _demo,

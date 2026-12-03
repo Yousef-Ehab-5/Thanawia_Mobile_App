@@ -1,5 +1,7 @@
 # Production release readiness
 
+**Updated 3 Dec 2026 for Phase 8 (production transition): the detailed, current set is in `docs/production/` (start at its README, then `remaining-blockers.md`). This page keeps the item list; where it says migrations 1 to 35, production also needs 36.**
+
 Prepared 29 Nov 2026 at the end of Phase 7. For the owner: what is done, what
 is still needed before real students, centers and teachers use Thanawia, and
 which items block a release. **Nothing here has been decided, bought,
@@ -23,8 +25,8 @@ cannot happen without it).
 
 | # | Item | Status | What is needed |
 |---|---|---|---|
-| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 35 in order, **from the files** (CLI or file upload, never pasted text: finding 56), and compare the schema with the files afterwards with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
-| 2 | Configuration per environment | Done in code | Apps read only the publishable key from the git-ignored `env/*.json`; a production file is made by you. Release builds refuse demo data. |
+| 1 | Separate production Supabase project | **Blocker, pending** | Create it in your Supabase organization (plan and region are your decision; development is in Frankfurt). Apply migrations 1 to 36 in order, **from the files** (CLI or file upload, never pasted text: finding 56), and compare the schema with the files afterwards with the SQL editor or the CLI, never the development seeds (`supabase/seed/*` are fictional). Record versions. |
+| 2 | Configuration per environment | **Done in code and database (Phase 8)** | `lib/core/app_environment.dart` (all four apps and `tool/build/verify_env_file.dart`): release builds must declare `APP_ENV`; production must name its own project, can never be the development project and refuses every development switch; migration 36 makes the production database refuse demo rows and test-domain accounts. Release APK and production web builds scanned: no demo content (`docs/production/transition-audit.md`). A production file is made by you from `env/production.example.json`. |
 
 ## 2. Database state to review before production
 

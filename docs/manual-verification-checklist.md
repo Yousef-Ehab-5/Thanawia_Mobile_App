@@ -510,6 +510,23 @@ Design, decisions, the 14-point matrix, the verification rounds and findings 59 
 - [ ] **Housekeeping: nothing to do until you finish testing.** The eight disposable accounts (`qvhost-cc3893-*@example.test`, passwords in the git-ignored `env/hosted_test_accounts.json`) and the `rh-*` fixture rows (draft, demo-flagged, invisible in the catalog) are **kept on the development project by your instruction**. The `rh-p1` lecture was today only: for new manual tests make a lecture for the day you test (guide section A) or use your own demo data. Removal later needs your approval.
 - [ ] **Physical-testing requirements still open:** a physical Android phone running the student app against hosted; real lighting, glare and distance for QR reading; a second browser (Safari, Firefox) for the camera permission prompt; iOS in a cloud build.
 
+## R. Phase 8: production transition (3 Dec 2026, local; nothing hosted changed)
+
+Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are NOT claimed as passed: Q1d, Q2, Q3, Q4, Q5 stay pending (owner).**
+
+| # | Check | Result |
+|---|---|---|
+| R1 | Build-environment verification (19 unit tests; refusal screen in all four apps) | Passed (automated) |
+| R2 | `tool/build/verify_env_file.dart` refuses the development project as production, a release file without `APP_ENV`, a placeholder reference | Passed (run) |
+| R3 | Release APK (development environment, server booking) built and scanned: no demo catalog, demo repositories, prototype screens, books, or secret key | Passed: none of 23 markers; a debug APK as control contains them |
+| R4 | Production web builds of Center, Teacher and Admin dashboards (placeholder production address) built and scanned | Passed: none of 23 markers in each |
+| R5 | Widget tests: production surface (no books, no staff console, no routes) and an empty world (reference data only) on Home, Explore, Schedule, Notifications, Registrations | Passed (automated) |
+| R6 | Migration 36 on a local PostgreSQL (SQL test; whole suite) | Passed (local). **Not applied to any hosted project** |
+| R7 | Supabase advisors on the development project (read-only) | Reviewed: `docs/production/security-review.md` §2; leaked-password protection off (plan feature) |
+| R8 | Full regression on 3 Dec 2026 (after the last code change except a lint comment in `tool/build`) | Passed: format clean; analyze 0 issues in the root, three dashboards and kit; tests: root 2019, Center 56, Teacher 28, Admin 40, kit 11; the whole SQL suite on local PostgreSQL (including migration 36) ALL OK |
+| R9 | Production project created, migrations applied, auth settings, first owner, empty-project dashboard walk-through, cross-center isolation, development account refused on production | **Not done: needs the owner's approval and accounts** (`deployment-plan.md`) |
+| R10 | Physical Android and iOS devices; Android release signed with an upload key; app identifier decided | **Not done** (owner) |
+
 ## E. Production-only items (tracked here, not blocking development)
 
 - **Admin Dashboard before real use:** the first production platform owner made by a reviewed one-time operation after checking the person's identity, with two-step verification set up at once; a written recovery procedure for a lost authenticator (today only the Supabase console can remove a factor; no dashboard function resets it); deliver invitation codes by email (same provider as below); decide the JWT expiry (a suspended account keeps reading its own rows until its token expires, up to one hour); turn on leaked-password protection (security advisor; plan-dependent, your decision); deploy the dashboard only behind HTTPS and add its address to the Auth redirect allow-list; limit the number of administrators and name their access in the privacy notice.

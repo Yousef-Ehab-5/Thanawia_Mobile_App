@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
-
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
@@ -34,8 +34,7 @@ class OverviewPage extends ConsumerWidget {
               message:
                   'Every figure is counted by the server when this page is '
                   'read (Refresh reads again). Thanawia processes no '
-                  'payments, so no money figures exist. Fictional demo '
-                  'records are counted like the others.',
+                  'payments, so no money figures exist.${BuildEnvironment.isProduction ? '' : ' Fictional demo records are counted like the others.'}',
               tone: AppBannerTone.info,
             ),
             const SectionTitle('Needs attention'),

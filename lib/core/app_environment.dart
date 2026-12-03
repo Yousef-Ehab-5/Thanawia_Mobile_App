@@ -19,6 +19,16 @@ enum AppEnvironment { development, production }
 /// environment can reach the other by a mistake in a configuration file.
 const Set<String> developmentProjectRefs = {'aqrbdpgqtdbzohkoyzbb'};
 
+/// Whether the prototype-only screens and strings (the fictional study books,
+/// the simulated center-staff console, the demo account captions) are compiled
+/// into this build at all. False in every release build, so the Dart compiler
+/// removes them from the shipped program: they cannot be switched on by a
+/// setting, only by building a debug or profile app. Widget tests run as
+/// debug builds, so the runtime providers still decide there.
+const bool prototypeFeaturesCompiledIn = !bool.fromEnvironment(
+  'dart.vm.product',
+);
+
 /// What a build was given at compile time.
 final class BuildConfiguration {
   const BuildConfiguration({
@@ -120,6 +130,8 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
   if (problems.isNotEmpty) return EnvironmentRefused(problems);
 
   final environment = env ?? AppEnvironment.development;
+  // Project references are lower-case in every Supabase address.
+  final expected = c.expectedProjectRef.trim().toLowerCase();
   final ref = projectRefOf(c.supabaseUrl);
   final hasBackend = c.supabaseUrl.isNotEmpty && c.publishableKey.isNotEmpty;
 
@@ -136,7 +148,7 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
         'build never falls back to demo data or an in-memory backend.',
       );
     }
-    if (c.expectedProjectRef.isEmpty) {
+    if (expected.isEmpty) {
       problems.add(
         'SUPABASE_PROJECT_REF is required: the production project the build '
         'is meant for, so a wrong configuration file is caught.',
@@ -151,16 +163,13 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
         'connect to it.',
       );
     }
-    if (ref != null &&
-        c.expectedProjectRef.isNotEmpty &&
-        ref != c.expectedProjectRef) {
+    if (ref != null && expected.isNotEmpty && ref != expected) {
       problems.add(
         'SUPABASE_URL (project "$ref") is not the project this build expects '
-        '("${c.expectedProjectRef}").',
+        '("$expected").',
       );
     }
-    if (c.expectedProjectRef.isNotEmpty &&
-        developmentProjectRefs.contains(c.expectedProjectRef)) {
+    if (expected.isNotEmpty && developmentProjectRefs.contains(expected)) {
       problems.add(
         'SUPABASE_PROJECT_REF names a development project; production needs '
         'its own.',
@@ -186,12 +195,10 @@ EnvironmentVerdict verifyBuildConfiguration(BuildConfiguration c) {
   }
 
   // Development.
-  if (c.expectedProjectRef.isNotEmpty &&
-      ref != null &&
-      ref != c.expectedProjectRef) {
+  if (expected.isNotEmpty && ref != null && ref != expected) {
     problems.add(
       'SUPABASE_URL (project "$ref") is not the project this build expects '
-      '("${c.expectedProjectRef}").',
+      '("$expected").',
     );
   }
   if (hasBackend && ref != null && !developmentProjectRefs.contains(ref)) {
@@ -249,6 +256,12 @@ abstract final class BuildEnvironment {
     devSignedInDemo: bool.fromEnvironment('DEV_SIGNED_IN_DEMO'),
     turnstileSiteKey: String.fromEnvironment('TURNSTILE_SITE_KEY'),
   );
+
+  /// True in a production build. A compile-time constant, so a production
+  /// build leaves out the switches that create fictional records. (The database
+  /// refuses them as well, migration 36: this only keeps the screens honest.)
+  static const bool isProduction =
+      String.fromEnvironment('APP_ENV') == 'production';
 
   /// Whether this build may start, decided once from [configuration].
   static EnvironmentVerdict get verdict =>

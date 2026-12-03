@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/core/explore_link.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
@@ -138,7 +139,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => HomeScreen(
-                  extraSection: sections && books
+                  extraSection: prototypeFeaturesCompiledIn && sections && books
                       ? const BooksHomeCard()
                       : null,
                 ),
@@ -310,13 +311,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const DeleteAccountScreen(),
       ),
-      if (staffConsole)
+      if (prototypeFeaturesCompiledIn && staffConsole)
         GoRoute(
           path: RoutePaths.staffPath,
           parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) => const StaffScreen(),
         ),
-      if (books) ...[
+      if (prototypeFeaturesCompiledIn && books) ...[
         GoRoute(
           path: RoutePaths.booksPath,
           parentNavigatorKey: rootNavigatorKey,

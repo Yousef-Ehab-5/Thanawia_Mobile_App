@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/auth/auth_repository.dart';
@@ -29,7 +30,8 @@ class ProfileScreen extends ConsumerWidget {
     final colors = context.appColors;
     final text = context.appText;
     final summary = ref.watch(studySummaryProvider);
-    final demo = ref.watch(demoDataActiveProvider);
+    final demo =
+        prototypeFeaturesCompiledIn && ref.watch(demoDataActiveProvider);
     final notices = ref.watch(bookingNoticesProvider);
     final unread = ref.watch(unreadNotificationsProvider);
     final account = ref.watch(signedInAccountProvider);
@@ -160,7 +162,7 @@ class ProfileScreen extends ConsumerWidget {
               subtitle: unread == 0 ? 'Nothing new' : '$unread new',
               path: RoutePaths.notificationsPath,
             ),
-            if (ref.watch(booksEnabledProvider))
+            if (prototypeFeaturesCompiledIn && ref.watch(booksEnabledProvider))
               row(
                 icon: Icons.menu_book_outlined,
                 title: 'Study books',

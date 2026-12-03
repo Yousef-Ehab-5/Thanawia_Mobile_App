@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
-
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
@@ -35,7 +35,7 @@ class CentersPage extends ConsumerWidget {
             ('draft', 'Draft'),
             ('unlisted', 'Unlisted'),
             ('suspended', 'Suspended'),
-            ('demo', 'Demo'),
+            if (!BuildEnvironment.isProduction) ('demo', 'Demo'),
           ],
           extra: FilledButton.icon(
             icon: const Icon(Icons.add),
@@ -103,7 +103,9 @@ Future<void> _newCenter(BuildContext context, WidgetRef ref) async {
       FieldSpec('Center name', maxLength: 120),
       FieldSpec('Description', maxLines: 3, maxLength: 1000, required: false),
     ],
-    checkbox: 'Fictional demo center (for development only)',
+    checkbox: BuildEnvironment.isProduction
+        ? null
+        : 'Fictional demo center (for development only)',
     confirmLabel: 'Create the draft',
   );
   if (values == null || !context.mounted) return;
@@ -113,7 +115,7 @@ Future<void> _newCenter(BuildContext context, WidgetRef ref) async {
         centerId: null,
         name: values[0],
         description: values[1],
-        isDemo: values[2] == 'yes',
+        isDemo: values.length > 2 && values[2] == 'yes',
       );
   if (!context.mounted) return;
   showResult(context, r);

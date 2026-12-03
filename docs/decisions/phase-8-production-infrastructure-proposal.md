@@ -4,6 +4,15 @@
 configured or deployed.** Prepared 30 Nov 2026, after Phase 7 was accepted
 and major feature development was frozen.
 
+> **Update 3 Dec 2026 (Phase 8 started at the owner's instruction).** The
+> engineering preparation is done locally and the proposal is expanded into
+> `docs/production/` (provisioning steps and recurring costs, environment
+> architecture, authentication, onboarding, security review, privacy decisions,
+> backup and deployment plans, pilot plan, blockers). **Still nothing has been
+> created, bought, deployed or published:** the production project needs the
+> owner's approval of `docs/production/provisioning-plan.md`. The decisions
+> D-P1 to D-P4 below are answered there with recommendations and costs.
+
 ## Goal
 
 A production environment that can host a **closed pilot** (a few real centers

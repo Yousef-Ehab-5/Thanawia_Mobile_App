@@ -271,7 +271,8 @@ List<Override> _dataSourceOverrides() {
       return world;
     }),
     ..._bookingOverrides(),
-    booksRepositoryProvider.overrideWithValue(const DemoBooksRepository()),
+    if (prototypeFeaturesCompiledIn)
+      booksRepositoryProvider.overrideWithValue(const DemoBooksRepository()),
   ];
 }
 
