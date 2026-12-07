@@ -34,7 +34,11 @@ flutter run --dart-define=CATALOG_MODE=fixtures --dart-define=DEV_SIGNED_IN_DEMO
 
 **The administrator functions** (security definer, so RLS does not apply to them) apply the same rule where they count and list: the overview, the attention queues, centers, teachers, branches, classes, registrations, bookings, and the report (`admin_report`).
 
-**Not filtered** (documented limits): student and account counts (accounts are not flagged fictional; the eight disposable test accounts remain), the attendance overview and scan log, audit log, permissions and invitations, Supabase Realtime change signals (they are only refresh hints; the data read afterwards is filtered), and `admin_students`. These show test accounts' activity until the accounts are retired (the owner decides; nothing was deleted).
+**Migration 41 (7 Dec 2026, not yet applied to hosted)** also filters the queues, overview, weekly report, attendance overview and scan log. In real mode, student counts and `admin_students` leave out accounts on reserved test e-mail domains; "used by" counts in the Catalog still include every record.
+
+**Not filtered** (on purpose): the audit log, security events, permissions and invitations, and Supabase Realtime change signals (only refresh hints; the data read afterwards is filtered). Until migration 41 is applied, the counts listed above also still include test activity. Nothing is deleted.
+
+The **center and teacher server functions** are not filtered either: a test account of a fictional center or teacher still sees its own fictional data on pages that use them. A real account never does, because real and fictional records are never linked.
 
 **Client side.** Real mode uses the server booking path only, switches the fictional study books and the center-staff console off, shows no "Demo" or "Test" sentences (`BookingNotices.real`), and never builds the in-memory world.
 

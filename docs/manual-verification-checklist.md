@@ -558,8 +558,12 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 | T8 | Hosted: `geography_real_catalog_check.sql`, fingerprint, real-session isolation checks, apps in real mode, screenshots | **Done (7 Dec 2026):** 12 of 12 check lines, schema matches, 19 of 19 REST checks; student app on the emulator; dashboards from non-releasable builds (Smart App Control). Report: `docs/refinement/hosted-verification-2026-12-07.md` |
 | T9 | Admin Dashboard → Geography with your administrator session: list, add, edit, deactivate; delete the unused "Verification Area (test)" if you wish | **Pending (owner)** |
 | T10 | Teacher Dashboard in real mode with a real teacher account | **Pending** |
-| T11 | Apply migration 39 (registration follows the booking gate, finding 85), then verify on hosted | **Pending: owner decides** |
-| T12 | Complete builds on this computer: Smart App Control blocks `impellerc.exe`, so no APK, AAB or complete web build can be made | **Blocked: owner decides** |
+| T11 | Apply migration 39 (registration follows the booking gate, finding 85), then verify on hosted | **Done (7 Dec 2026):** applied by the owner with the CLI; verified on hosted, 26 of 26 REST checks |
+| T12 | Complete builds on this computer (Smart App Control blocked `impellerc.exe`, later `gen_snapshot.exe`) | **Done (7 Dec 2026):** files verified against Google's originals; three web builds, release APK, bundle and debug APK built; no setting changed; the block can recur |
+| T13 | Apply migrations 40 (Arabic names of academic items, track rule) and 41 (real-catalog statistics): `npx supabase@latest db push --remote --dry-run` must list only those two, then without `--dry-run` | **Pending (owner)** |
+| T14 | After T13: Admin Dashboard → Catalog (Arabic name, track options) and Overview/Students counts with your session | **Pending (owner)** |
+| T15 | Upload a wide cover photo for the real center and put its logo in the logo field | **Pending (owner)** |
+| T16 | Release APK on a physical Android phone | **Pending** |
 
 ## E. Production-only items (tracked here, not blocking development)
 

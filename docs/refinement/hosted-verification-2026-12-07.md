@@ -2,6 +2,8 @@
 
 Project: the existing hosted **development** project (`aqrbdpgqtdbzohkoyzbb`), after you applied and recorded migrations 37 and 38 with the Supabase CLI. Nothing was bought, provisioned, deployed, pushed or deleted.
 
+> **Later the same day:** migration 39 was applied and verified, and complete builds work again. See [academic-data-and-builds-2026-12-07.md](academic-data-and-builds-2026-12-07.md). The text below is the earlier record.
+
 ## 1. What you asked to be verified
 
 | Check | Result | Evidence |

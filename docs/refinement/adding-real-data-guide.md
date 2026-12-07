@@ -29,10 +29,27 @@ Check: search the area in Arabic and English in the Geography page; sign up (or 
 4. **Classes:** the center creates the teacher's classes at one of its branches (subject, grades, tracks, academic year, weekly times, price, seat quota, booking periods). A class takes the area of its branch, so a teacher with classes at branches in several areas **is found in each of those areas**.
 5. **Verify** the teacher, then publish (Admin, Approvals).
 
-## 4. What to check as a student (real-catalog mode)
+## 4. Education systems, grades, tracks, subjects, academic years (Admin Dashboard, Catalog) - platform owner
+
+The student app and the dashboards read these lists from the database. Change them only when the real education system changes.
+
+1. Choose a list (Education systems, Grades, Tracks, Track options, Subjects, Track subjects, Academic years) and press **Add** or **Add a link**.
+2. A **track** belongs to one system. **Track options** say which tracks a grade offers in a system; only that system's tracks can be chosen.
+3. **Track subjects** say which subjects a track studies; classes are checked against them.
+4. **Arabic name** (optional): appears in the Add and **Edit names** forms once migration 40 is applied. Subject names in Arabic are then searchable.
+5. Switch an item **Off** to stop new choices of it. Records that already use it keep it. Nothing is deleted.
+
+## 5. Photos
+
+* **Center cover:** a wide photograph, about three times as wide as it is tall. Cards cut it to that shape.
+* **Center logo:** uploaded in the logo field (Center Dashboard, profile); it is shown whole, never cut. Do not use the logo as the cover.
+* **Teacher photo:** a portrait with the face in the upper half.
+* **Branch name:** use something that tells branches apart, such as the street. A branch named exactly like its center is shown as "<area> branch".
+
+## 6. What to check as a student (real-catalog mode)
 
 Open the student app with a student account: Home in the area shows the real center and teacher; Explore filters by area (chips up to 8 areas, searchable beyond); searching the Arabic name of a center, teacher or area finds it; a switched-off area shows only for students who already live there; no "Demo" label or fictional record appears; with no matching listing the screen says so plainly.
 
-## 5. If something looks wrong
+## 7. If something looks wrong
 
 A fictional record still visible means migration 38 is not applied or the build is not in real mode (the app shows the "Demo" label only in the fixtures configuration). A place missing from a picker means it is Off, its governorate is Off, or the list has not refreshed yet (up to five minutes; or restart the app).

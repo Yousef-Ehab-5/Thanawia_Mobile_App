@@ -123,6 +123,19 @@ check("an anonymous visitor cannot add an area", status in (401, 403), str(statu
 status, _ = http("POST", "/rest/v1/rpc/admin_geography", body={})
 check("an anonymous visitor cannot call admin_geography", status in (401, 403, 404), str(status))
 
+print("== education reference lists, as the student app reads them")
+lists = {t: rows(f"{t}?select=*", real=True)
+         for t in ("education_systems", "grades", "academic_tracks", "track_options", "subjects")}
+check("a visitor reads systems, grades, tracks, options and subjects",
+      all(lists.values()), str({t: len(v) for t, v in lists.items()}))
+check("every item says whether it is offered",
+      all("active" in row for v in lists.values() for row in v))
+system_of = {t["id"]: t["system_id"] for t in lists["academic_tracks"]}
+check("every grade-to-track row links a track of its own system",
+      all(system_of.get(o["track_id"]) == o["system_id"] for o in lists["track_options"]))
+status, _ = http("POST", "/rest/v1/grades", body={"id": "zz-probe", "name": "Probe", "level": 99})
+check("an anonymous visitor cannot add a grade", status in (401, 403), str(status))
+
 print("== signed-in disposable accounts")
 tokens = {role: login(role) for role in accounts}
 check("all eight disposable accounts still sign in", all(tokens.values()),
