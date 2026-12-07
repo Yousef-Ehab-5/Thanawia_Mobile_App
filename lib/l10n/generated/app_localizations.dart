@@ -370,6 +370,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 branch} other{{count} branches}}'**
   String branchCount(int count);
 
+  /// Name shown for a branch entered with the same name as its center.
+  ///
+  /// In en, this message translates to:
+  /// **'{area} branch'**
+  String branchInArea(String area);
+
   /// The branch shown on a center card with the number of branches.
   ///
   /// In en, this message translates to:

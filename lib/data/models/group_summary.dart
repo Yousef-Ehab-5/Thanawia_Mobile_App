@@ -1,3 +1,4 @@
+import 'package:thanawia/core/names.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/schedule_slot.dart';
@@ -45,7 +46,10 @@ final class GroupSummary with ValueEquality {
   /// "Online" or "Horizon Learning Center · Shoubra branch".
   String get whereLabel => isOnline
       ? 'Online'
-      : [centerName, branchName].whereType<String>().join(' · ');
+      : [
+          centerName,
+          if (!sameName(branchName, centerName)) branchName,
+        ].whereType<String>().join(' · ');
 
   @override
   List<Object?> get props => [

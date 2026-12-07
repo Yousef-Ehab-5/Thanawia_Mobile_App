@@ -395,6 +395,7 @@ class AppTeacherRowCard extends StatelessWidget {
 class AppCenterCoverCard extends StatelessWidget {
   const AppCenterCoverCard({
     this.imageUrl,
+    this.logoUrl,
     required this.name,
     required this.branchLine,
     required this.semanticLabel,
@@ -405,6 +406,9 @@ class AppCenterCoverCard extends StatelessWidget {
 
   /// The photograph's web address (shown over the illustration), or null.
   final String? imageUrl;
+
+  /// The logo, shown whole when there is no photograph.
+  final String? logoUrl;
 
   final String name;
   final String branchLine;
@@ -428,7 +432,8 @@ class AppCenterCoverCard extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 AppPhoto(
-                  url: imageUrl,
+                  url: imageUrl ?? logoUrl,
+                  whole: imageUrl == null && logoUrl != null,
                   radius: 0,
                   placeholder: AppPhotoPlaceholder(
                     icon: Icons.apartment_outlined,
@@ -468,6 +473,7 @@ class AppCenterCoverCard extends StatelessWidget {
 class AppCenterListCard extends StatelessWidget {
   const AppCenterListCard({
     this.imageUrl,
+    this.logoUrl,
     required this.name,
     required this.areaLabel,
     required this.branchCountLabel,
@@ -480,6 +486,9 @@ class AppCenterListCard extends StatelessWidget {
 
   /// The photograph's web address (shown over the illustration), or null.
   final String? imageUrl;
+
+  /// The logo, shown whole when there is no photograph.
+  final String? logoUrl;
 
   final String name;
   final String areaLabel;
@@ -497,7 +506,8 @@ class AppCenterListCard extends StatelessWidget {
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
         photo: AppPhoto(
-          url: imageUrl,
+          url: imageUrl ?? logoUrl,
+          whole: imageUrl == null && logoUrl != null,
           placeholder: AppPhotoPlaceholder(
             icon: Icons.apartment_outlined,
             seed: name,

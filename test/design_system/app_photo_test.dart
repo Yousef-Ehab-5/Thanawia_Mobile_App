@@ -61,6 +61,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a center with only a logo shows it whole; a cover fills', (
+    tester,
+  ) async {
+    // A page, not the fixed box: the card chooses its own height.
+    Widget card({String? cover}) => MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: ListView(
+          children: [
+            AppCenterListCard(
+              imageUrl: cover,
+              logoUrl: 'https://example.test/logo.png',
+              name: 'Test Center',
+              areaLabel: 'Area',
+              branchCountLabel: '1 branch',
+              semanticLabel: 'Test Center',
+              onTap: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+    Image image() => tester.widget<Image>(find.byType(Image));
+    // The provider is wrapped so a camera original is not decoded whole.
+    String address() =>
+        ((image().image as ResizeImage).imageProvider as NetworkImage).url;
+
+    await tester.pumpWidget(card());
+    expect(image().fit, BoxFit.contain);
+    expect(address(), endsWith('logo.png'));
+    expect((image().image as ResizeImage).width, AppPhoto.maxDecodedWidth);
+
+    await tester.pumpWidget(card(cover: 'https://example.test/cover.jpg'));
+    expect(image().fit, BoxFit.cover);
+    expect(address(), endsWith('cover.jpg'));
+  });
+
   testWidgets('a teacher photograph is cropped towards the face; other '
       'photographs from the middle', (tester) async {
     await tester.pumpWidget(

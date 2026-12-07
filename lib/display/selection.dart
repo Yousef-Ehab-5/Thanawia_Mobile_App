@@ -151,7 +151,7 @@ List<LocationOption> locationOptions(
       final BranchInfo branch => LocationOption(
         id: branch.branch.id.value,
         title: branch.center.name,
-        subtitle: branch.branch.name,
+        subtitle: formatters.branchLabel(branch),
         isOnline: false,
       ),
       null => LocationOption(
@@ -186,7 +186,7 @@ List<BranchOption> branchOptions(
   for (final branch in profile.branches)
     BranchOption(
       id: branch.info.branch.id,
-      name: branch.info.branch.name,
+      name: formatters.branchLabel(branch.info),
       areaLabel: formatters.areaLabel(branch.info.area),
     ),
 ];

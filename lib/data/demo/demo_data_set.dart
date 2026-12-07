@@ -94,6 +94,7 @@ final class DemoDataSet {
     for (final center in centers) {
       _requireDemo(center.isDemo, center);
       _requireDemoImage(center.coverUrl, center);
+      _requireDemoImage(center.logoUrl, center);
     }
     for (final branch in branches) {
       _requireDemo(branch.isDemo, branch);

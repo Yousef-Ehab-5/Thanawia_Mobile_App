@@ -79,7 +79,17 @@ class CenterContent extends StatelessWidget {
             coverUrl: data.coverUrl,
           ),
           const SizedBox(height: AppSpacing.s16),
-          _Name(data: data),
+          if (data.logoUrl case final logo?)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Logo(url: logo),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(child: _Name(data: data)),
+              ],
+            )
+          else
+            _Name(data: data),
           if (selected != null) ...[
             const SizedBox(height: AppSpacing.s4),
             _AreaRow(label: selected.areaLabel),
@@ -199,6 +209,33 @@ class _Cover extends StatelessWidget {
               seed: name,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The center's logo beside its name, whole. Decorative: the name says who.
+class _Logo extends StatelessWidget {
+  const _Logo({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: AppSpacing.s48,
+      height: AppSpacing.s48,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadii.medium),
+        border: Border.all(color: context.appColors.border),
+      ),
+      child: AppPhoto(
+        url: url,
+        whole: true,
+        placeholder: const AppPhotoPlaceholder(
+          icon: Icons.apartment_outlined,
+          iconSize: 24,
         ),
       ),
     );

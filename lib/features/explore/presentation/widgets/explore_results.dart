@@ -186,6 +186,7 @@ class ExploreResultsSliver extends StatelessWidget {
     ),
     CenterItem(:final card) => AppCenterListCard(
       imageUrl: card.coverUrl,
+      logoUrl: card.logoUrl,
       name: card.name,
       areaLabel: card.areaLabel,
       branchCountLabel: card.branchCountLabel,

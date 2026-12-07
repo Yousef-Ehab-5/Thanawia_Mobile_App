@@ -95,6 +95,7 @@ final class CenterCardData {
     required this.route,
     this.subjectsLine,
     this.coverUrl,
+    this.logoUrl,
   });
 
   final CenterId id;
@@ -118,6 +119,9 @@ final class CenterCardData {
 
   final bool isDemo;
   final String? coverUrl;
+
+  /// Shown whole when there is no cover photo.
+  final String? logoUrl;
   final String semanticLabel;
 
   /// The center profile to open, with the matching branch pre-selected.
@@ -135,6 +139,7 @@ final class CenterCardData {
       other.subjectsLine == subjectsLine &&
       other.isDemo == isDemo &&
       other.coverUrl == coverUrl &&
+      other.logoUrl == logoUrl &&
       other.semanticLabel == semanticLabel &&
       other.route == route;
 
@@ -149,6 +154,7 @@ final class CenterCardData {
     subjectsLine,
     isDemo,
     coverUrl,
+    logoUrl,
     semanticLabel,
     route,
   );
@@ -268,7 +274,7 @@ CenterCardData buildCenterCard(
   }..remove(primary.area.id);
   final more = otherAreas.length;
   final center = summary.center;
-  final branchName = primary.branch.name;
+  final branchName = formatters.branchLabel(primary);
   final branchCount = summary.branches.length;
   final branchCountLabel = formatters.branchCount(branchCount);
   final subjectsLine = formatters.subjectsLine([
@@ -296,6 +302,7 @@ CenterCardData buildCenterCard(
     subjectsLine: subjectsLine,
     isDemo: center.isDemo,
     coverUrl: center.coverUrl,
+    logoUrl: center.logoUrl,
     semanticLabel: _spoken(parts, center.isDemo, formatters),
     route: RoutePaths.center(center.id.value, branch: primary.branch.id.value),
   );

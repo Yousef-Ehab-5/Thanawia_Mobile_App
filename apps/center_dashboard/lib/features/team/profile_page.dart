@@ -133,11 +133,21 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Cover photo', style: context.appText.labelLarge),
+              const SizedBox(height: AppSpacing.s4),
+              Text(
+                'A wide photo of the center, about three times as wide as it '
+                'is tall; students see it cut to this shape. Put the logo '
+                'under Business details, where it is shown whole.',
+                style: context.appText.caption.copyWith(
+                  color: context.appColors.textSecondary,
+                ),
+              ),
               const SizedBox(height: AppSpacing.s8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: AspectRatio(
-                  aspectRatio: 16 / 9,
+                  // The shape students see.
+                  aspectRatio: 3,
                   child: newCover != null
                       ? Image.memory(newCover!.bytes, fit: BoxFit.cover)
                       : showUrl != null
@@ -321,11 +331,11 @@ class _DetailsCardState extends ConsumerState<_DetailsCard> {
                 child: SizedBox.square(
                   dimension: 72,
                   child: newLogo != null
-                      ? Image.memory(newLogo!.bytes, fit: BoxFit.cover)
+                      ? Image.memory(newLogo!.bytes, fit: BoxFit.contain)
                       : logoUrl != null
                       ? Image.network(
                           logoUrl,
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                           errorBuilder: (_, _, _) => const _NoPhoto(),
                         )
                       : const _NoPhoto(),

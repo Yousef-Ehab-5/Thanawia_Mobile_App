@@ -207,6 +207,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String branchInArea(String area) {
+    return '$area branch';
+  }
+
+  @override
   String centerBranchCount(String branch, int count) {
     return '$branch · $count branches';
   }

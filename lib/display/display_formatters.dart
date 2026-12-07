@@ -1,6 +1,8 @@
 import 'package:thanawia/core/grade_span.dart';
+import 'package:thanawia/core/names.dart';
 import 'package:thanawia/core/number_format.dart';
 import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/grade.dart';
 import 'package:thanawia/data/models/offering.dart';
@@ -129,6 +131,14 @@ final class DisplayFormatters {
   /// The spoken form of [modeLabel].
   String modeSpoken(Set<TeachingMode> modes) =>
       modes.length > 1 ? _l10n.modeBothA11y : modeLabel(modes);
+
+  /// The branch's name as shown beside its center. A branch entered with the
+  /// center's own name is called by its area ("Shoubra branch"), so a screen
+  /// does not print one name twice and two branches can be told apart.
+  String branchLabel(BranchInfo info) =>
+      sameName(info.branch.name, info.center.name)
+      ? _l10n.branchInArea(info.area.name)
+      : info.branch.name;
 
   /// "1 branch" / "2 branches".
   String branchCount(int count) => _l10n.branchCount(count);

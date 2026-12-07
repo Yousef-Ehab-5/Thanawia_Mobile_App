@@ -162,6 +162,8 @@ EducationCenter _center(
     nameAr: _textOrNull(r, 'name_ar'),
     description: _textOrNull(r, 'description'),
     coverUrl: images.centerCover(_textOrNull(r, 'cover_path')),
+    // Logos are kept in the same bucket as covers.
+    logoUrl: images.centerCover(_textOrNull(r, 'logo_path')),
     isDemo: _bool(r, 'is_demo'),
     contactChannels: contacts['center:$id'] ?? const [],
     status: _status(r),

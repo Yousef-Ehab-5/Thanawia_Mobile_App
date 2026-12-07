@@ -501,6 +501,7 @@ class _CenterCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return AppCenterCoverCard(
       imageUrl: data.coverUrl,
+      logoUrl: data.logoUrl,
       name: data.name,
       branchLine: data.branchLine,
       demoLabel: data.isDemo ? l10n.demoChip : null,

@@ -13,6 +13,7 @@ final class EducationCenter {
     required this.isDemo,
     String? description,
     this.coverUrl,
+    this.logoUrl,
     Iterable<ContactChannel> contactChannels = const [],
     this.status = ListingStatus.published,
     String? nameAr,
@@ -38,6 +39,9 @@ final class EducationCenter {
   /// Cover photo; `null` shows the neutral placeholder.
   final String? coverUrl;
 
+  /// The center's logo, shown whole (never cropped).
+  final String? logoUrl;
+
   /// The center's main verified channels, offered only when a branch has none
   /// and clearly labelled with the center name (C-4).
   final List<ContactChannel> contactChannels;
@@ -56,6 +60,7 @@ final class EducationCenter {
       other.nameAr == nameAr &&
       other.description == description &&
       other.coverUrl == coverUrl &&
+      other.logoUrl == logoUrl &&
       listsEqual(other.contactChannels, contactChannels) &&
       other.isDemo == isDemo &&
       other.status == status;
@@ -66,6 +71,7 @@ final class EducationCenter {
     name,
     description,
     coverUrl,
+    logoUrl,
     Object.hashAll(contactChannels),
     isDemo,
     status,

@@ -195,6 +195,15 @@ class CenterDetailView extends ConsumerWidget {
             const SectionTitle('What depends on it now'),
             Text(impact, style: context.appText.bodyMedium),
             const SectionTitle('Profile'),
+            Text(
+              'The cover is a wide photo of the center, about three times as '
+              'wide as it is tall (not the logo): students see it cut to that '
+              'shape.',
+              style: context.appText.caption.copyWith(
+                color: context.appColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s8),
             Wrap(
               spacing: AppSpacing.s8,
               runSpacing: AppSpacing.s8,

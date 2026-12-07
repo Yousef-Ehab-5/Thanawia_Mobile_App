@@ -300,6 +300,15 @@
       }
     }
   },
+  "branchInArea": "{area} branch",
+  "@branchInArea": {
+    "description": "Name shown for a branch entered with the same name as its center.",
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
   "centerBranchCount": "{branch} · {count} branches",
   "@centerBranchCount": {
     "description": "The branch shown on a center card with the number of branches.",

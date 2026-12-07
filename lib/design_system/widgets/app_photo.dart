@@ -79,8 +79,17 @@ class AppPhoto extends StatelessWidget {
     this.url,
     this.radius = AppRadii.medium,
     this.alignment = Alignment.center,
+    this.whole = false,
     super.key,
   });
+
+  /// Shows the whole picture on white instead of cropping it to fill: for a
+  /// logo.
+  final bool whole;
+
+  /// Photographs are decoded no wider than this (pixels): enough for a full
+  /// width picture on a phone, and far less memory than a camera original.
+  static const int maxDecodedWidth = 1280;
 
   /// The crop for a person's photograph: higher than the middle, so the face
   /// stays in the upper-middle third when the shape cuts the picture (S07 §4.2).
@@ -108,8 +117,16 @@ class AppPhoto extends StatelessWidget {
         child: SizedBox.expand(
           child: Image.network(
             address,
-            fit: BoxFit.cover,
+            fit: whole ? BoxFit.contain : BoxFit.cover,
             alignment: alignment,
+            cacheWidth: maxDecodedWidth,
+            // A logo is often transparent and narrower than its space.
+            frameBuilder: whole
+                ? (context, child, frame, loadedSync) => ColoredBox(
+                    color: Theme.of(context).colorScheme.surface,
+                    child: child,
+                  )
+                : null,
             loadingBuilder: (context, child, progress) =>
                 progress == null ? child : placeholder,
             errorBuilder: (context, error, stackTrace) => placeholder,

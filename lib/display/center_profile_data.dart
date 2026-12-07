@@ -279,6 +279,7 @@ final class CenterProfileData with ValueEquality {
     required this.actions,
     this.description,
     this.coverUrl,
+    this.logoUrl,
     this.selected,
     this.unavailable,
   });
@@ -290,6 +291,7 @@ final class CenterProfileData with ValueEquality {
   /// `null` hides the description.
   final String? description;
   final String? coverUrl;
+  final String? logoUrl;
   final String coverA11y;
 
   /// The published branches, in the center's order (the branch sheet's rows).
@@ -315,6 +317,7 @@ final class CenterProfileData with ValueEquality {
         name: name,
         description: description,
         coverUrl: coverUrl,
+        logoUrl: logoUrl,
         coverA11y: coverA11y,
         branches: branches,
         selected: selected,
@@ -328,6 +331,7 @@ final class CenterProfileData with ValueEquality {
     name,
     description,
     coverUrl,
+    logoUrl,
     coverA11y,
     branches,
     selected,
@@ -375,6 +379,7 @@ CenterProfileData? buildCenterProfile(
     name: center.name,
     description: center.description,
     coverUrl: center.coverUrl,
+    logoUrl: center.logoUrl,
     coverA11y: l10n.centerPhotoA11y(center.name),
     branches: [
       for (final option in branchOptions(profile, formatters))
@@ -422,7 +427,7 @@ SelectedBranchData buildSelectedBranch(
   AppLocalizations l10n,
 ) {
   final info = branch.info;
-  final branchName = info.branch.name;
+  final branchName = formatters.branchLabel(info);
 
   // Teachers at this branch, with the price at this branch only.
   final teachers = [
@@ -475,7 +480,7 @@ SelectedBranchData buildSelectedBranch(
     lastVerifiedLabel: verifiedOn == null
         ? null
         : l10n.branchLastVerified(formatters.date(verifiedOn)),
-    actions: _actions(profile, info, l10n),
+    actions: _actions(profile, info, branchName, l10n),
     announcement: l10n.branchChangedA11y(branchName),
   );
 }
@@ -607,6 +612,7 @@ String _slotDetail(
 ProfileActions _actions(
   CenterProfile profile,
   BranchInfo info,
+  String branchName,
   AppLocalizations l10n,
 ) {
   final branch = info.branch;
@@ -622,11 +628,11 @@ ProfileActions _actions(
       contactTarget: ContactTarget.center,
       contact: ActionState.disabled,
       contactLabel: l10n.contactCenter,
-      contactSemanticLabel: l10n.contactCenterDisabledA11y(branch.name),
+      contactSemanticLabel: l10n.contactCenterDisabledA11y(branchName),
       directions: hasDirections ? ActionState.disabled : ActionState.hidden,
       directionsLabel: hasDirections ? l10n.directions : null,
       directionsSemanticLabel: hasDirections
-          ? l10n.branchDirectionsDisabledA11y(branch.name)
+          ? l10n.branchDirectionsDisabledA11y(branchName)
           : null,
       note: hasDirections
           ? l10n.demoNoteContactDirections
@@ -639,7 +645,7 @@ ProfileActions _actions(
   // when its main channels are used, so the two are never confused.
   final sheet = branch.contactChannels.isNotEmpty
       ? buildContactSheet(
-          title: l10n.contactBranchSheetTitle(center.name, branch.name),
+          title: l10n.contactBranchSheetTitle(center.name, branchName),
           channels: branch.contactChannels,
           l10n: l10n,
         )

@@ -1,4 +1,5 @@
 import 'package:thanawia/core/money.dart';
+import 'package:thanawia/core/names.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/ticket/ticket.dart';
 import 'package:thanawia/display/proto_format.dart';
@@ -90,7 +91,7 @@ TicketDisplay ticketDisplay(Ticket ticket) {
   final branch = ticket.branchName;
   return TicketDisplay(
     title: ticket.classTitle,
-    where: branch == null
+    where: branch == null || sameName(branch, ticket.centerName)
         ? ticket.centerName
         : '${ticket.centerName} · $branch',
     when: '${fmtDate(ticket.date)} · ${fmtRange(ticket.start, ticket.end)}',

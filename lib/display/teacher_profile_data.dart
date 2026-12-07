@@ -483,7 +483,7 @@ SelectedLocationData buildSelectedLocation(
     );
   } else {
     final center = branch.center.name;
-    final branchName = branch.branch.name;
+    final branchName = formatters.branchLabel(branch);
     selectorValue = '$branchName · $center';
     selectorLabel = l10n.locationA11y(center, branchName);
     final address = branch.branch.address;

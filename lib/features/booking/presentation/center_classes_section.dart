@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:thanawia/core/names.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
@@ -186,12 +187,14 @@ class _ClassCard extends StatelessWidget {
             '${s.gradeNames} · ${fmtSlots(s.slots)}',
             style: context.appText.bodyMedium,
           ),
-          Text(
-            s.isOnline ? 'Online' : s.branchName ?? '',
-            style: context.appText.bodyMedium.copyWith(
-              color: context.appColors.textSecondary,
+          // Not repeated when the branch is named after the center.
+          if (s.isOnline || !sameName(s.branchName, s.centerName))
+            Text(
+              s.isOnline ? 'Online' : s.branchName ?? '',
+              style: context.appText.bodyMedium.copyWith(
+                color: context.appColors.textSecondary,
+              ),
             ),
-          ),
           if (next != null) ...[
             const SizedBox(height: AppSpacing.s8),
             Text(
