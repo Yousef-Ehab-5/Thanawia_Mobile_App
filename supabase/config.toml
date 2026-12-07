@@ -34,7 +34,7 @@ port = 54323
 
 # The local mailbox: confirmation and reset emails land here, so the tests can
 # read the link. Web page and API on http://127.0.0.1:54324
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 
