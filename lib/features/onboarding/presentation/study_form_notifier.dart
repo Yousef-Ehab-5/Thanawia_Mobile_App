@@ -114,6 +114,8 @@ class StudyFormNotifier extends Notifier<StudyFormState> {
 
   @override
   StudyFormState build() {
+    // The lists are the database's and may arrive after the form opens.
+    ref.listen(studyCatalogProvider, (_, _) => _publish());
     scheduleMicrotask(_load);
     return const StudyFormState.loading();
   }

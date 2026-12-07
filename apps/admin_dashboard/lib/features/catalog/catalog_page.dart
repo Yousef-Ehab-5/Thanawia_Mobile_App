@@ -40,11 +40,10 @@ class CatalogPage extends ConsumerWidget {
       children: [
         const AppMessageBanner(
           message:
-              'Turning an item off stops new choices of it (new profiles, '
-              'branches and classes); records that already use it keep it. '
-              'Nothing is deleted. Classes do not yet record an education '
-              'system or a track: they are matched to students by grade and '
-              'subject (see docs/decisions/education-catalog.md).',
+              'These lists feed the student app and both dashboards. Turning '
+              'an item off stops new choices of it (new profiles, branches and '
+              'classes); records that already use it keep it. Nothing is '
+              'deleted.',
           tone: AppBannerTone.info,
         ),
         if (!owner) ...[
@@ -102,6 +101,7 @@ class CatalogPage extends ConsumerWidget {
                   ),
                 ],
                 subtitle: [
+                  ?e.nameAr,
                   ?e.detail,
                   if (e.used != null) 'used by ${e.used}',
                   'id ${e.id}',
@@ -112,7 +112,7 @@ class CatalogPage extends ConsumerWidget {
                   children: [
                     if (owner && !e.kind.isLink)
                       IconButton(
-                        tooltip: 'Rename',
+                        tooltip: e.hasArabicName ? 'Edit names' : 'Rename',
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: busy
                             ? null
@@ -152,11 +152,20 @@ class CatalogPage extends ConsumerWidget {
   ) async {
     final values = await askFields(
       context,
-      title: 'Rename',
+      title: e.hasArabicName ? 'Edit names' : 'Rename',
       message:
           'The new name shows everywhere this item is used. Its id stays '
           '${e.id}.',
-      fields: [FieldSpec('Name', initial: e.name, maxLength: 60)],
+      fields: [
+        FieldSpec('Name', initial: e.name, maxLength: 60),
+        if (e.hasArabicName)
+          FieldSpec(
+            'Arabic name (optional)',
+            initial: e.nameAr ?? '',
+            maxLength: 60,
+            required: false,
+          ),
+      ],
       confirmLabel: 'Save',
     );
     if (values == null || !context.mounted) return;
@@ -172,6 +181,8 @@ class CatalogPage extends ConsumerWidget {
                 'label': values[0]
               else
                 'name': values[0],
+              // Sent empty to remove it.
+              if (e.hasArabicName) 'name_ar': values[1],
             },
           ),
     );
@@ -210,6 +221,7 @@ class _AddDialog extends StatefulWidget {
 
 class _AddDialogState extends State<_AddDialog> {
   final _name = TextEditingController();
+  final _nameAr = TextEditingController();
   final _extra = TextEditingController();
   final _extra2 = TextEditingController();
   final _picks = <CatalogKind, String?>{};
@@ -218,6 +230,7 @@ class _AddDialogState extends State<_AddDialog> {
   @override
   void dispose() {
     _name.dispose();
+    _nameAr.dispose();
     _extra.dispose();
     _extra2.dispose();
     super.dispose();
@@ -233,6 +246,19 @@ class _AddDialogState extends State<_AddDialog> {
     CatalogKind.trackSubject => const [CatalogKind.track, CatalogKind.subject],
     _ => const [],
   };
+
+  /// The items offered for [kind]. Linking a track to a grade offers only the
+  /// chosen system's tracks.
+  List<CatalogEntry> _options(CatalogKind kind) {
+    final system = _picks[CatalogKind.system];
+    return [
+      for (final e in widget.catalog.choices(kind))
+        if (widget.kind != CatalogKind.trackOption ||
+            kind != CatalogKind.track ||
+            (system != null && e.parentId == system))
+          e,
+    ];
+  }
 
   void _submit() {
     final k = widget.kind;
@@ -260,6 +286,7 @@ class _AddDialogState extends State<_AddDialog> {
     }
     Navigator.of(context).pop(<String, Object?>{
       if (k == CatalogKind.year) 'label': name else if (!k.isLink) 'name': name,
+      if (_nameAr.text.trim().isNotEmpty) 'name_ar': _nameAr.text.trim(),
       if (k == CatalogKind.area) 'governorate': _extra.text.trim(),
       if (k == CatalogKind.grade) 'level': int.parse(_extra.text.trim()),
       if (k == CatalogKind.year) ...{
@@ -298,6 +325,15 @@ class _AddDialogState extends State<_AddDialog> {
                   hintText: k == CatalogKind.year ? '2027–2028' : null,
                 ),
               ),
+            if (widget.catalog.takesArabicName(k))
+              TextField(
+                controller: _nameAr,
+                maxLength: 60,
+                textDirection: TextDirection.rtl,
+                decoration: const InputDecoration(
+                  labelText: 'Arabic name (optional)',
+                ),
+              ),
             if (k == CatalogKind.area)
               TextField(
                 controller: _extra,
@@ -328,13 +364,19 @@ class _AddDialogState extends State<_AddDialog> {
             ],
             for (final c in _choices)
               DropdownButtonFormField<String>(
+                // Rebuilt when the system changes, so its track list does too.
+                key: ValueKey('$c:${_picks[CatalogKind.system]}'),
                 initialValue: _picks[c],
                 decoration: InputDecoration(labelText: c.label),
                 items: [
-                  for (final e in widget.catalog.choices(c))
+                  for (final e in _options(c))
                     DropdownMenuItem(value: e.id, child: Text(e.name)),
                 ],
-                onChanged: (v) => setState(() => _picks[c] = v),
+                onChanged: (v) => setState(() {
+                  _picks[c] = v;
+                  // A track of the system chosen before no longer applies.
+                  if (c == CatalogKind.system) _picks.remove(CatalogKind.track);
+                }),
               ),
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.s8),

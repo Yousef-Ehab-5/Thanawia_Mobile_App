@@ -1193,9 +1193,21 @@ final class CatalogEntry with ValueEquality {
     required this.active,
     this.used,
     this.detail,
+    this.nameAr,
+    this.hasArabicName = false,
+    this.parentId,
   });
 
   final CatalogKind kind;
+
+  /// The Arabic name, when one was entered.
+  final String? nameAr;
+
+  /// Whether the server keeps an Arabic name for this item (migration 40).
+  final bool hasArabicName;
+
+  /// For a track: the education system it belongs to.
+  final String? parentId;
 
   /// The item's id, or "a|b" / "a|b|c" for a link.
   final String id;
@@ -1207,7 +1219,17 @@ final class CatalogEntry with ValueEquality {
   final String? detail;
 
   @override
-  List<Object?> get props => [kind, id, name, active, used, detail];
+  List<Object?> get props => [
+    kind,
+    id,
+    name,
+    active,
+    used,
+    detail,
+    nameAr,
+    hasArabicName,
+    parentId,
+  ];
 }
 
 final class Catalog with ValueEquality {
@@ -1216,6 +1238,10 @@ final class Catalog with ValueEquality {
   final Map<CatalogKind, List<CatalogEntry>> entries;
 
   List<CatalogEntry> of(CatalogKind kind) => entries[kind] ?? const [];
+
+  /// Whether new items of [kind] can be given an Arabic name.
+  bool takesArabicName(CatalogKind kind) =>
+      of(kind).any((e) => e.hasArabicName);
 
   /// Active items of a kind, as choices.
   List<CatalogEntry> choices(CatalogKind kind) => [

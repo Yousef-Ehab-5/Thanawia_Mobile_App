@@ -28,11 +28,17 @@ import 'package:thanawia/data/supabase/supabase_student_records.dart';
 // Registration
 
 final class SupabaseRegistrationRepository implements RegistrationRepository {
-  SupabaseRegistrationRepository(this._records, {StudyCatalog? catalog})
-    : _catalog = catalog ?? bundledStudyCatalog;
+  SupabaseRegistrationRepository(
+    this._records, {
+    StudyCatalog Function()? catalog,
+  }) : _catalogNow = catalog ?? (() => bundledStudyCatalog);
 
   final StudentRecords _records;
-  final StudyCatalog _catalog;
+
+  /// The catalog in use now: the areas and grades are the database's.
+  final StudyCatalog Function() _catalogNow;
+
+  StudyCatalog get _catalog => _catalogNow();
 
   @override
   Future<Result<RegistrationOverview>> overview(CenterId centerId) =>

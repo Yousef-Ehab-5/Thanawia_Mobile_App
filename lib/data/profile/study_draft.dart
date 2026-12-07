@@ -41,8 +41,15 @@ final class DraftChange {
 /// The system choices offered for [gradeId]: the catalog's systems, plus
 /// "Not decided yet" **only in Secondary 1** (S3-13). With no grade chosen, only
 /// the real systems.
-List<SystemChoice> systemChoicesFor(StudyCatalog catalog, GradeId? gradeId) => [
-  for (final system in catalog.systems) DecidedSystem(system.id),
+List<SystemChoice> systemChoicesFor(
+  StudyCatalog catalog,
+  GradeId? gradeId, {
+  SystemChoice? current,
+}) => [
+  for (final system in catalog.selectableSystems(
+    current is DecidedSystem ? current.id : null,
+  ))
+    DecidedSystem(system.id),
   if (gradeId != null && catalog.allowsUndecided(gradeId))
     const UndecidedSystem(),
 ];
@@ -57,7 +64,7 @@ List<AcademicTrack> trackOptionsFor(
   final gradeId = draft.gradeId;
   final choice = draft.systemChoice;
   if (gradeId == null || choice is! DecidedSystem) return const [];
-  return catalog.tracksFor(choice.id, gradeId);
+  return catalog.tracksFor(choice.id, gradeId, current: draft.trackId);
 }
 
 /// Whether the track section is shown: a decided system, a grade, and tracks to

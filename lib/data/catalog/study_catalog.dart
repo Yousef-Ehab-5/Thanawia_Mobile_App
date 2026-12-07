@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/catalog/area_cache.dart';
+import 'package:thanawia/data/catalog/study_reference.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/education_system.dart';
@@ -14,17 +15,15 @@ import 'package:thanawia/data/models/ids.dart';
 /// (S03 §3, S3-18): the education systems, the grades, the academic tracks that
 /// apply to each (system, grade) pair, and the pilot areas.
 ///
-/// **The systems, grades and tracks are reference data bundled with the app**
-/// (read with no network access, no `isDemo` flag, never labelled "Demo"). The
-/// **areas are not**: geography is managed data (Admin Dashboard, Geography),
-/// so in a real build [areas] come from the database and the last copy kept on
-/// the device (see [studyCatalogProvider]); the three bundled areas exist only
-/// for tests and the fictional-fixtures configuration. Onboarding, Study
-/// preferences, the Home area picker and Explore's area filter all use the same
-/// [areas].
+/// All of it is managed data (Admin Dashboard: Geography and Catalog), so in a
+/// build with a backend it comes from the database, with the last copy kept on
+/// the device (see [studyCatalogProvider]). The bundled systems, grades and
+/// tracks (the owner's approved mapping, S03 §3.1) are used until the first
+/// read; the three bundled areas exist only for tests and the
+/// fictional-fixtures configuration. Onboarding, Study preferences, sign-up,
+/// the Home area picker and Explore all use the same catalog.
 ///
-/// The table follows the owner's approved mapping (S03 §3.1). The IDs are
-/// permanent (they are stored on the device): never rename one.
+/// The IDs are permanent (they are stored on the device): never rename one.
 final class StudyCatalog {
   StudyCatalog({
     required Iterable<EducationSystem> systems,
@@ -34,7 +33,11 @@ final class StudyCatalog {
     required Map<(EducationSystemId, GradeId), List<AcademicTrackId>>
     tracksByPair,
     this.areasKnown = true,
-  }) : systems = List.unmodifiable(systems),
+    this.referenceKnown = true,
+    Set<(EducationSystemId, GradeId, AcademicTrackId)> inactiveOptions =
+        const {},
+  }) : inactiveOptions = Set.unmodifiable(inactiveOptions),
+       systems = List.unmodifiable(systems),
        grades = List.unmodifiable(
          grades.toList()..sort((a, b) => a.level.compareTo(b.level)),
        ),
@@ -86,20 +89,58 @@ final class StudyCatalog {
   /// [selectableAreas].
   final List<Area> areas;
 
-  /// False while no list of areas is available (nothing loaded yet and no copy
-  /// on the device). Then [areas] is empty and a stored area is **not** judged
-  /// invalid: it simply cannot be checked yet.
+  /// False while [areas] is not what the database says now (nothing loaded yet,
+  /// or only the copy on the device). Then a stored area that is not in the
+  /// list is **not** judged invalid: it simply cannot be checked yet.
   final bool areasKnown;
 
+  /// The same for the systems, grades and tracks.
+  final bool referenceKnown;
+
+  /// Grade-to-track choices an administrator no longer offers (the track itself
+  /// may still be offered in another grade).
+  final Set<(EducationSystemId, GradeId, AcademicTrackId)> inactiveOptions;
+
   /// A copy with another list of [areas] (same systems, grades and tracks).
-  StudyCatalog withAreas(Iterable<Area> areas) => StudyCatalog(
-    systems: systems,
-    grades: grades,
-    tracks: tracks,
+  /// [authoritative] is false for a saved copy that may be out of date.
+  StudyCatalog withAreas(Iterable<Area> areas, {bool authoritative = true}) =>
+      StudyCatalog(
+        systems: systems,
+        grades: grades,
+        tracks: tracks,
+        areas: areas,
+        tracksByPair: _tracksByPair,
+        areasKnown: authoritative && areas.isNotEmpty,
+        referenceKnown: referenceKnown,
+        inactiveOptions: inactiveOptions,
+      );
+
+  /// A copy with the systems, grades and tracks of [reference] (same areas).
+  StudyCatalog withReference(
+    StudyReference reference, {
+    bool authoritative = true,
+  }) => StudyCatalog(
+    systems: reference.systems,
+    grades: reference.grades,
+    tracks: reference.tracks,
     areas: areas,
-    tracksByPair: _tracksByPair,
-    areasKnown: areas.isNotEmpty,
+    tracksByPair: reference.tracksByPair,
+    areasKnown: areasKnown,
+    referenceKnown: authoritative,
+    inactiveOptions: reference.inactiveOptions,
   );
+
+  /// The systems a picker offers: those still offered, plus [current].
+  List<EducationSystem> selectableSystems([EducationSystemId? current]) => [
+    for (final s in systems)
+      if (s.active || s.id == current) s,
+  ];
+
+  /// The grades a picker offers: those still offered, plus [current].
+  List<Grade> selectableGrades([GradeId? current]) => [
+    for (final g in grades)
+      if (g.active || g.id == current) g,
+  ];
 
   /// The areas a picker offers: those still offered, plus [current] when the
   /// student or branch already has it and it has since been switched off.
@@ -108,6 +149,10 @@ final class StudyCatalog {
       if (a.active || a.id == current) a,
   ];
   final Map<(EducationSystemId, GradeId), List<AcademicTrackId>> _tracksByPair;
+
+  /// Every grade-to-track row, offered or not.
+  Map<(EducationSystemId, GradeId), List<AcademicTrackId>> get tracksByPair =>
+      Map.unmodifiable(_tracksByPair);
 
   static void _requireUnique(Iterable<Object> ids, String what) {
     final list = ids.toList();
@@ -127,14 +172,21 @@ final class StudyCatalog {
   Area? area(AreaId id) => areas.where((a) => a.id == id).firstOrNull;
 
   /// The tracks a student of [systemId] in [gradeId] chooses from, in display
-  /// order. **Empty when the pair has no tracks** (Secondary 1 of either system):
-  /// then no track is asked for and none may be stored.
-  List<AcademicTrack> tracksFor(EducationSystemId systemId, GradeId gradeId) =>
-      [
-        for (final id
-            in _tracksByPair[(systemId, gradeId)] ?? const <AcademicTrackId>[])
-          track(id)!,
-      ];
+  /// order: those still offered, plus [current] when the student already has it.
+  /// **Empty when the pair has no tracks** (Secondary 1 of either system): then
+  /// no track is asked for and none may be stored.
+  List<AcademicTrack> tracksFor(
+    EducationSystemId systemId,
+    GradeId gradeId, {
+    AcademicTrackId? current,
+  }) => [
+    for (final id
+        in _tracksByPair[(systemId, gradeId)] ?? const <AcademicTrackId>[])
+      if (id == current ||
+          (track(id)!.active &&
+              !inactiveOptions.contains((systemId, gradeId, id))))
+        track(id)!,
+  ];
 
   /// Whether "Not decided yet" can be chosen in [gradeId]: Secondary 1 only
   /// (S3-13). It is not a system, so the catalog does not list it.
@@ -279,12 +331,24 @@ final liveAreasProvider = FutureProvider<List<Area>>((ref) async {
   }
 });
 
-/// The study catalog in use. The systems, grades and tracks are bundled; the
-/// areas are the database's (live, else the copy on the device) when
-/// [dynamicAreasProvider] is on, and the bundled three otherwise.
+/// The study catalog in use: the database's lists (live, else the copy on the
+/// device) when the build has a backend, and the bundled ones otherwise. Only a
+/// live list is authoritative enough to say a stored choice no longer exists.
 final studyCatalogProvider = Provider<StudyCatalog>((ref) {
-  if (!ref.watch(dynamicAreasProvider)) return bundledStudyCatalog;
+  var catalog = bundledStudyCatalog;
+  if (ref.watch(studyReferenceRepositoryProvider) != null) {
+    final StudyReference? live = ref.watch(liveStudyReferenceProvider).value;
+    final StudyReference? known =
+        live ?? ref.watch(cachedStudyReferenceProvider);
+    catalog = known == null
+        ? catalog.withReference(
+            StudyReference.of(catalog),
+            authoritative: false,
+          )
+        : catalog.withReference(known, authoritative: live != null);
+  }
+  if (!ref.watch(dynamicAreasProvider)) return catalog;
   final List<Area>? live = ref.watch(liveAreasProvider).value;
   final List<Area> areas = live ?? ref.watch(cachedAreasProvider);
-  return bundledStudyCatalog.withAreas(areas);
+  return catalog.withAreas(areas, authoritative: live != null);
 });

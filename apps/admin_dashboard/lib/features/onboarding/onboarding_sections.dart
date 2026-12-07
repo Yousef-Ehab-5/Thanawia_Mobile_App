@@ -399,9 +399,13 @@ class TeacherOnboardingSection extends ConsumerWidget {
     final subjects =
         ref.watch(catalogProvider).value?.choices(CatalogKind.subject) ??
         const <CatalogEntry>[];
+    // Every subject, so one approved before it was turned off is still named.
+    final allSubjects =
+        ref.watch(catalogProvider).value?.of(CatalogKind.subject) ??
+        const <CatalogEntry>[];
     String nameOf(String id) =>
         [
-          for (final s in subjects)
+          for (final s in allSubjects)
             if (s.id == id) s.name,
         ].firstOrNull ??
         id;

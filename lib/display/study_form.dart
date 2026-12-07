@@ -139,7 +139,7 @@ StudyFormData buildStudyForm({
 
   return StudyFormData(
     gradeChoices: [
-      for (final g in catalog.grades)
+      for (final g in catalog.selectableGrades(draft.gradeId))
         StudyChoiceData(
           key: g.id.value,
           label: g.name,
@@ -147,7 +147,11 @@ StudyFormData buildStudyForm({
         ),
     ],
     systemChoices: [
-      for (final option in systemChoicesFor(catalog, draft.gradeId))
+      for (final option in systemChoicesFor(
+        catalog,
+        draft.gradeId,
+        current: choice,
+      ))
         switch (option) {
           DecidedSystem(:final id) => StudyChoiceData(
             key: id.value,

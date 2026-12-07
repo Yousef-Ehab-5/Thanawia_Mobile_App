@@ -4,8 +4,13 @@ import 'package:thanawia/data/models/model_validation.dart';
 /// A school grade, e.g. Secondary 3. The final grade and track list is
 /// decision D8; the demo uses Secondary 1–3.
 final class Grade {
-  Grade({required this.id, required String name, required this.level})
-    : name = requireText(name, 'name') {
+  Grade({
+    required this.id,
+    required String name,
+    required this.level,
+    this.nameAr,
+    this.active = true,
+  }) : name = requireText(name, 'name') {
     if (level < 1) {
       throw ArgumentError.value(level, 'level', 'must be 1 or more');
     }
@@ -20,15 +25,22 @@ final class Grade {
   /// and labels such as "Secondary 2 & 3" are built from it.
   final int level;
 
+  final String? nameAr;
+
+  /// False once an administrator stops offering it.
+  final bool active;
+
   @override
   bool operator ==(Object other) =>
       other is Grade &&
       other.id == id &&
       other.name == name &&
-      other.level == level;
+      other.level == level &&
+      other.nameAr == nameAr &&
+      other.active == active;
 
   @override
-  int get hashCode => Object.hash(id, name, level);
+  int get hashCode => Object.hash(id, name, level, nameAr, active);
 
   @override
   String toString() => 'Grade($id, $name)';

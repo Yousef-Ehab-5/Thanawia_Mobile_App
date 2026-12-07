@@ -121,12 +121,16 @@ Subject _subject(CatalogRow r) => Subject(
   name: _text(r, 'name'),
   curriculumOrder: _int(r, 'curriculum_order'),
   iconKey: _textOrNull(r, 'icon_key'),
+  nameAr: _textOrNull(r, 'name_ar'),
+  active: r['active'] != false,
 );
 
 Grade _grade(CatalogRow r) => Grade(
   id: GradeId(_text(r, 'id')),
   name: _text(r, 'name'),
   level: _int(r, 'level'),
+  nameAr: _textOrNull(r, 'name_ar'),
+  active: r['active'] != false,
 );
 
 Area _area(CatalogRow r) => Area(

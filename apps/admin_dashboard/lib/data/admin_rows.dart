@@ -528,6 +528,10 @@ Catalog catalogFromJson(Json j) {
       active: x['active'] as bool? ?? true,
       used: maybeInt(x['used']),
       detail: detail,
+      // Present only once the database keeps Arabic names (migration 40).
+      nameAr: str(x['name_ar']),
+      hasArabicName: x.containsKey('name_ar'),
+      parentId: str(x['system_id']),
     );
   }
 

@@ -77,7 +77,9 @@ bool _teacherOfferingMatches(
       _contains(teacher.name, query) ||
       _contains(teacher.nameAr, query) ||
       _contains(offering.subject.name, query) ||
+      _contains(offering.subject.nameAr, query) ||
       _contains(branch?.center.name, query) ||
+      _contains(branch?.center.nameAr, query) ||
       _contains(branch?.area.name, query) ||
       _contains(branch?.area.nameAr, query) ||
       _contains(branch?.area.governorate, query) ||
@@ -122,7 +124,9 @@ CenterSummary? matchCenter({
     final offerings = [
       for (final offering in offeringsAt(branch.branch.id))
         if (_matchesOfferingGroups(offering, filters) &&
-            (placeMatchesQuery || _contains(offering.subject.name, query)))
+            (placeMatchesQuery ||
+                _contains(offering.subject.name, query) ||
+                _contains(offering.subject.nameAr, query)))
           offering,
     ];
     if (offerings.isNotEmpty || (!offeringFiltersActive && placeMatchesQuery)) {

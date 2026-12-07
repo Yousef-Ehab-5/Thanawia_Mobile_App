@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
 import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/catalog/study_reference.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart';
 import 'package:thanawia/data/models/ids.dart';
@@ -75,10 +76,39 @@ void main() {
       expect(shoubra.governorate, 'Cairo');
       expect(shoubra.governorateId, 'cairo');
       expect(shoubra.active, isTrue);
-      // The study catalog built from them keeps the bundled systems and tracks.
+      // Replacing the areas leaves the systems and tracks as they are.
       final catalog = bundledStudyCatalog.withAreas(areas);
       expect(catalog.area(const AreaId('shoubra')), isNotNull);
       expect(catalog.systems, bundledStudyCatalog.systems);
+    },
+    skip: problem,
+  );
+
+  test(
+    'the education systems, grades and tracks come from the database',
+    () async {
+      final repository = SupabaseStudyReferenceRepository(_client(real: true));
+      final reference = switch (await repository.load()) {
+        Ok(:final value) => value,
+        Err(:final failure) => fail('$failure'),
+      };
+      // A freshly migrated database holds the approved mapping, so what the app
+      // ships for its first run and what the database says agree.
+      final live = bundledStudyCatalog.withReference(reference);
+      for (final system in bundledStudyCatalog.systems) {
+        expect(live.system(system.id)?.name, system.name);
+        for (final grade in bundledStudyCatalog.grades) {
+          expect(live.grade(grade.id)?.level, grade.level);
+          expect(
+            live.tracksFor(system.id, grade.id).map((t) => t.id).toSet(),
+            bundledStudyCatalog
+                .tracksFor(system.id, grade.id)
+                .map((t) => t.id)
+                .toSet(),
+            reason: '${system.id} ${grade.id}',
+          );
+        }
+      }
     },
     skip: problem,
   );

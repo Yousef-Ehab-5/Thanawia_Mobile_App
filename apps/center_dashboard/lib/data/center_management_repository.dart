@@ -365,6 +365,7 @@ final class AcademicYearRow with ValueEquality {
     required this.label,
     required this.startsOn,
     required this.endsOn,
+    this.active = true,
   });
 
   final String id;
@@ -372,8 +373,11 @@ final class AcademicYearRow with ValueEquality {
   final DateTime startsOn;
   final DateTime endsOn;
 
+  /// False once Thanawia stops offering the year for new choices.
+  final bool active;
+
   @override
-  List<Object?> get props => [id, label, startsOn, endsOn];
+  List<Object?> get props => [id, label, startsOn, endsOn, active];
 }
 
 /// A center's annual registration policy for one academic year
@@ -717,7 +721,7 @@ final class SupabaseCenterManagementRepository
         _client.rpc<Map<String, dynamic>>('class_catalog'),
         _client
             .from('academic_years')
-            .select('id,label,starts_on,ends_on')
+            .select('id,label,starts_on,ends_on,active')
             .order('starts_on', ascending: true),
         _client
             .from('registration_policies')
@@ -823,6 +827,7 @@ final class SupabaseCenterManagementRepository
                 label: y['label'] as String,
                 startsOn: DateTime.parse(y['starts_on'] as String),
                 endsOn: DateTime.parse(y['ends_on'] as String),
+                active: y['active'] as bool? ?? true,
               ),
           ],
           policies: [

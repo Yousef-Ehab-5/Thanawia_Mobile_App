@@ -200,20 +200,24 @@ class ExploreNotifier extends Notifier<ExploreState> {
       case (Ok(value: final s), Ok(value: final g), Ok(value: final a)):
         final reference = ExploreReference(
           subjects: [
+            // Subjects and grades an administrator stopped offering are left
+            // out, except one the current search already uses.
             for (final subject in s)
-              ChoiceOption(
-                value: subject.id,
-                name: subject.name,
-                label: subject.name,
-              ),
+              if (subject.active || state.filters.subjects.contains(subject.id))
+                ChoiceOption(
+                  value: subject.id,
+                  name: subject.name,
+                  label: subject.name,
+                ),
           ],
           grades: [
             for (final grade in g)
-              ChoiceOption(
-                value: grade.id,
-                name: grade.name,
-                label: grade.name,
-              ),
+              if (grade.active || grade.id == state.filters.gradeId)
+                ChoiceOption(
+                  value: grade.id,
+                  name: grade.name,
+                  label: grade.name,
+                ),
           ],
           areas: [
             for (final area in a)

@@ -387,7 +387,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           error: issues[SignUpField.system],
           onTap: () => unawaited(() async {
             final id = await _choose<EducationSystemId>('Education system', [
-              for (final s in catalog.systems)
+              for (final s in catalog.selectableSystems())
                 AppChoiceOption(
                   value: s.id,
                   label: s.name,
@@ -405,7 +405,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           error: issues[SignUpField.grade],
           onTap: () => unawaited(() async {
             final id = await _choose<GradeId>('Grade', [
-              for (final g in catalog.grades)
+              for (final g in catalog.selectableGrades())
                 AppChoiceOption(
                   value: g.id,
                   label: g.name,

@@ -44,12 +44,15 @@ String policyStatus(RegistrationPolicyRow? p, DateTime today) {
   return 'Accepting applications until ${_day(p.closesOn)}.';
 }
 
-/// The academic years a center plans: the one containing [today] and the
-/// next one (never a year that has ended).
-/// The current year first, whatever order the years were read in.
+/// The academic years a center plans: the one containing [today] and the next
+/// one, the current year first whatever order they were read in. Never a year
+/// that has ended, and a year Thanawia turned off only while the center already
+/// has a policy for it.
 List<AcademicYearRow> plannedYears(CenterSetup setup, DateTime today) => ([
   for (final y in setup.years)
-    if (!y.endsOn.isBefore(today)) y,
+    if (!y.endsOn.isBefore(today) &&
+        (y.active || setup.policies.any((p) => p.yearId == y.id)))
+      y,
 ]..sort((a, b) => a.startsOn.compareTo(b.startsOn))).take(2).toList();
 
 /// The annual registration policy of the center, at the top of the

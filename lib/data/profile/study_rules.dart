@@ -25,6 +25,22 @@ final class StudyCheck {
   final bool clearedAny;
 }
 
+/// Whether every chosen system, grade and track is one [catalog] lists.
+bool _recognises(StudyCatalog catalog, StudentPreferences details) {
+  final grade = details.gradeId;
+  final choice = details.systemChoice;
+  final track = details.trackId;
+  if (grade != null && catalog.grade(grade) == null) return false;
+  if (choice is DecidedSystem && catalog.system(choice.id) == null) {
+    return false;
+  }
+  if (track == null) return true;
+  if (grade == null || choice is! DecidedSystem) return true;
+  return catalog
+      .tracksFor(choice.id, grade, current: track)
+      .any((t) => t.id == track);
+}
+
 /// Checks [details] against [catalog] (S03 §6.1, §7). One pure function, used by
 /// the gate, by reading saved details, by saving, and by the onboarding screens,
 /// so they cannot disagree.
@@ -39,6 +55,29 @@ final class StudyCheck {
 ///   is available yet (see below).
 StudyCheck checkStudy(StudyCatalog catalog, StudentPreferences details) {
   var cleared = false;
+
+  // The systems, grades and tracks are the database's. While they are not what
+  // it says now (not read yet, or only the copy on the device), a choice the
+  // list does not know is kept as it is, for the same reason as an area below.
+  if (!catalog.referenceKnown && !_recognises(catalog, details)) {
+    final areaId = details.areaId;
+    final keptArea = !catalog.areasKnown || areaId == null
+        ? areaId
+        : catalog.area(areaId)?.id;
+    return StudyCheck(
+      valid: StudentPreferences(
+        gradeId: details.gradeId,
+        systemChoice: details.systemChoice,
+        trackId: details.trackId,
+        areaId: keptArea,
+      ),
+      complete:
+          details.gradeId != null &&
+          details.systemChoice != null &&
+          keptArea != null,
+      clearedAny: keptArea != areaId,
+    );
+  }
 
   final gradeId = details.gradeId;
   final grade = gradeId == null ? null : catalog.grade(gradeId);
@@ -66,7 +105,7 @@ StudyCheck checkStudy(StudyCatalog catalog, StudentPreferences details) {
   final trackId = details.trackId;
   var options = const <AcademicTrack>[];
   if (grade != null && choice is DecidedSystem) {
-    options = catalog.tracksFor(choice.id, grade.id);
+    options = catalog.tracksFor(choice.id, grade.id, current: trackId);
   }
   if (trackId != null) {
     if (options.any((t) => t.id == trackId)) {

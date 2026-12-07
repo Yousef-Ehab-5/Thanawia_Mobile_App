@@ -283,7 +283,14 @@ class HomeNotifier extends Notifier<HomeState> {
       Err() => null,
     };
     return switch ((areas, subjects)) {
-      (Ok(value: final a), Ok(value: final s)) => Ok((a, s)),
+      (Ok(value: final a), Ok(value: final s)) => Ok((
+        a,
+        // A subject no longer offered gets no tile; its classes stay findable.
+        [
+          for (final subject in s)
+            if (subject.active) subject,
+        ],
+      )),
       (Err(:final failure), _) => Err(failure),
       (_, Err(:final failure)) => Err(failure),
     };

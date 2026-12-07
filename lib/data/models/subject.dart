@@ -8,7 +8,14 @@ final class Subject {
     required String name,
     required this.curriculumOrder,
     this.iconKey,
+    this.nameAr,
+    this.active = true,
   }) : name = requireText(name, 'name');
+
+  final String? nameAr;
+
+  /// False once an administrator stops offering it: existing classes keep it.
+  final bool active;
 
   final SubjectId id;
 
@@ -30,10 +37,13 @@ final class Subject {
       other.id == id &&
       other.name == name &&
       other.curriculumOrder == curriculumOrder &&
-      other.iconKey == iconKey;
+      other.iconKey == iconKey &&
+      other.nameAr == nameAr &&
+      other.active == active;
 
   @override
-  int get hashCode => Object.hash(id, name, curriculumOrder, iconKey);
+  int get hashCode =>
+      Object.hash(id, name, curriculumOrder, iconKey, nameAr, active);
 
   @override
   String toString() => 'Subject($id, $name)';

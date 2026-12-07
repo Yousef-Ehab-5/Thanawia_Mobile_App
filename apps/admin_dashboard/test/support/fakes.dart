@@ -369,7 +369,10 @@ final class FakeAdminRepository implements AdminRepository {
 
   @override
   Future<Result<Catalog>> catalog() async =>
-      _or(() => catalogFromJson(fixture('catalog')));
+      _or(() => catalogFromJson(catalogJson ?? fixture('catalog')));
+
+  /// Replaces the catalog fixture.
+  Map<String, dynamic>? catalogJson;
 
   @override
   Future<ActionResult> saveCatalog(

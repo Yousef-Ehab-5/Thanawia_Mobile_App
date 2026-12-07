@@ -23,6 +23,7 @@ import 'package:thanawia/data/books/books_repository.dart';
 import 'package:thanawia/data/catalog/area_cache.dart';
 import 'package:thanawia/data/catalog/catalog_rows.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/catalog/study_reference.dart';
 import 'package:thanawia/data/demo/demo_auth_repository.dart';
 import 'package:thanawia/data/demo/demo_booking_providers.dart';
 import 'package:thanawia/data/demo/demo_booking_repositories.dart';
@@ -89,15 +90,19 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
   final mode = (verdict as EnvironmentAccepted).catalogMode;
   final auth = await _createAuthRepository(mode);
 
-  // The areas are managed in the database (Admin Dashboard, Geography), so with
-  // a backend the app reads them from it and keeps the last copy on the device
-  // for the moments it is offline.
+  // The areas and the education systems, grades and tracks are managed in the
+  // database (Admin Dashboard), so with a backend the app reads them from it and
+  // keeps the last copy on the device for the moments it is offline.
   final hasBackend =
       SupabaseConfig.isConfigured || SupabaseConfig.catalogRestUrl.isNotEmpty;
   final AreaCache areaCache = hasBackend
       ? PreferencesAreaCache(SharedPreferencesAsync())
       : const NoAreaCache();
   final List<Area> cachedAreas = await areaCache.load();
+  final StudyReferenceCache referenceCache = hasBackend
+      ? PreferencesStudyReferenceCache(SharedPreferencesAsync())
+      : const NoStudyReferenceCache();
+  final StudyReference? cachedReference = await referenceCache.load();
 
   runApp(
     ProviderScope(
@@ -115,12 +120,21 @@ Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
           (ref) => ref.watch(currentAccountProvider)?.id,
         ),
         profileRepositoryProvider.overrideWith(
-          (ref) => AccountProfileRepository(ref.watch(authRepositoryProvider)),
+          (ref) => AccountProfileRepository(
+            ref.watch(authRepositoryProvider),
+            catalog: () => ref.read(studyCatalogProvider),
+          ),
         ),
         catalogModeProvider.overrideWithValue(mode),
         dynamicAreasProvider.overrideWithValue(hasBackend),
         areaCacheProvider.overrideWithValue(areaCache),
         cachedAreasProvider.overrideWithValue(cachedAreas),
+        if (hasBackend)
+          studyReferenceRepositoryProvider.overrideWith(
+            (ref) => _createStudyReferenceRepository(mode),
+          ),
+        studyReferenceCacheProvider.overrideWithValue(referenceCache),
+        cachedStudyReferenceProvider.overrideWithValue(cachedReference),
         ..._dataSourceOverrides(mode),
         ...overrides,
       ],
@@ -219,6 +233,29 @@ PostgrestClient? _studentRest(CatalogMode mode) {
     );
   }
   if (SupabaseConfig.isConfigured) return Supabase.instance.client.rest;
+  return null;
+}
+
+/// Reads the education systems, grades and tracks from the same database as the
+/// catalog. `null` for the fictional fixtures, which use the bundled lists.
+StudyReferenceRepository? _createStudyReferenceRepository(CatalogMode mode) {
+  if (kReleaseMode) {
+    return SupabaseStudyReferenceRepository(Supabase.instance.client.rest);
+  }
+  if (mode == CatalogMode.fixtures && SupabaseConfig.catalogSource == 'demo') {
+    return null;
+  }
+  if (SupabaseConfig.catalogRestUrl.isNotEmpty) {
+    return SupabaseStudyReferenceRepository(
+      PostgrestClient(
+        SupabaseConfig.catalogRestUrl,
+        headers: _catalogHeaders(mode),
+      ),
+    );
+  }
+  if (SupabaseConfig.isConfigured) {
+    return SupabaseStudyReferenceRepository(Supabase.instance.client.rest);
+  }
   return null;
 }
 
@@ -385,7 +422,10 @@ List<Override> _bookingOverrides(CatalogMode mode) {
   return [
     bookingBackendProvider.overrideWithValue(BookingBackend.database),
     registrationRepositoryProvider.overrideWith(
-      (ref) => SupabaseRegistrationRepository(records(ref)),
+      (ref) => SupabaseRegistrationRepository(
+        records(ref),
+        catalog: () => ref.read(studyCatalogProvider),
+      ),
     ),
     bookingRepositoryProvider.overrideWith(
       (ref) => SupabaseBookingRepository(records(ref)),

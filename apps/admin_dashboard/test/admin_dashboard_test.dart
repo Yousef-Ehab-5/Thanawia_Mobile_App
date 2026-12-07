@@ -592,6 +592,74 @@ void main() {
     expect(find.text('Saved.'), findsOneWidget);
   });
 
+  group('catalog names', () {
+    // A database with migration 40 returns the Arabic name of each item.
+    Map<String, dynamic> withArabic() {
+      final json = fixture('catalog');
+      for (final key in ['systems', 'grades', 'tracks', 'subjects']) {
+        for (final item in json[key] as List) {
+          (item as Map<String, dynamic>)['name_ar'] = null;
+        }
+      }
+      return json;
+    }
+
+    testWidgets('an older database offers no Arabic name', (tester) async {
+      await _start(
+        tester,
+        repo: FakeAdminRepository(),
+        section: AdminSection.catalog,
+      );
+      await tester.tap(find.byTooltip('Rename').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Arabic name (optional)'), findsNothing);
+    });
+
+    testWidgets('an Arabic name is entered and saved', (tester) async {
+      final repo = FakeAdminRepository()..catalogJson = withArabic();
+      await _start(tester, repo: repo, section: AdminSection.catalog);
+      await tester.tap(find.byTooltip('Edit names').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Arabic name (optional)'),
+        'اختبار',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      final call = repo.calls.singleWhere(
+        (c) => c.startsWith('saveCatalog:system:'),
+      );
+      expect(call, contains('"name_ar":"اختبار"'));
+    });
+
+    testWidgets('a grade-to-track link offers only that system tracks', (
+      tester,
+    ) async {
+      await _start(
+        tester,
+        repo: FakeAdminRepository(),
+        section: AdminSection.catalog,
+      );
+      await tester.tap(find.textContaining('Track options').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Add a link'));
+      await tester.pumpAndSettle();
+      Finder dropdown(String label) => find.ancestor(
+        of: find.text(label),
+        matching: find.byType(DropdownButtonFormField<String>),
+      );
+      await tester.tap(dropdown('Education systems').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thanaweya Amma').last);
+      await tester.pumpAndSettle();
+      await tester.tap(dropdown('Tracks').first);
+      await tester.pumpAndSettle();
+      // The menu holds that system's tracks and none of the Baccalaureate's.
+      expect(find.text('Literary'), findsWidgets);
+      expect(find.text('Business'), findsNothing);
+    });
+  });
+
   group('geography', () {
     testWidgets('lists governorates and areas with usage, English and Arabic', (
       tester,

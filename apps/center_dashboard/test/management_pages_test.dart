@@ -965,6 +965,30 @@ void main() {
         [for (final y in plannedYears(setup, DateTime(2026, 11, 29))) y.id],
         ['now', 'next'],
       );
+      // A year turned off is not offered for a new policy.
+      final off = CenterSetup(
+        branches: const [],
+        teachers: const [],
+        subjects: const [],
+        grades: const [],
+        areas: const [],
+        classes: const [],
+        branchDetails: const [],
+        years: [
+          year('now', 2026),
+          AcademicYearRow(
+            id: 'off',
+            label: 'off',
+            startsOn: DateTime(2027, 9),
+            endsOn: DateTime(2028, 8, 31),
+            active: false,
+          ),
+        ],
+      );
+      expect(
+        [for (final y in plannedYears(off, DateTime(2026, 11, 29))) y.id],
+        ['now'],
+      );
       expect(check(), isNull);
       expect(check(fee: '250'), isNull);
       expect(check(closesDay: 9), isNotNull);

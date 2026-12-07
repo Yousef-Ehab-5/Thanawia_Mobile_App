@@ -9,11 +9,14 @@ import 'package:thanawia/data/profile/study_rules.dart';
 /// device and are the same everywhere (the sign-up fills them in; Study
 /// preferences edits them).
 final class AccountProfileRepository implements ProfileRepository {
-  AccountProfileRepository(this._auth, {StudyCatalog? catalog})
-    : _catalog = catalog ?? bundledStudyCatalog;
+  AccountProfileRepository(this._auth, {StudyCatalog Function()? catalog})
+    : _catalog = catalog ?? (() => bundledStudyCatalog);
 
   final AuthRepository _auth;
-  final StudyCatalog _catalog;
+
+  /// The catalog in use **now** (the database's lists change while the app is
+  /// open), asked for on every read and save.
+  final StudyCatalog Function() _catalog;
 
   @override
   Future<StudyLoad> load() async {
@@ -21,7 +24,7 @@ final class AccountProfileRepository implements ProfileRepository {
     if (account == null) {
       return const StudyLoad(StudentPreferences());
     }
-    final check = checkStudy(_catalog, account.study);
+    final check = checkStudy(_catalog(), account.study);
     return StudyLoad(check.valid);
   }
 
@@ -29,7 +32,7 @@ final class AccountProfileRepository implements ProfileRepository {
   Future<Result<StudentPreferences>> save(
     StudentPreferences preferences,
   ) async {
-    final check = checkStudy(_catalog, preferences);
+    final check = checkStudy(_catalog(), preferences);
     if (!check.complete || check.clearedAny) {
       return const Err(UnexpectedFailure('incomplete study details'));
     }

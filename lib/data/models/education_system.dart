@@ -4,20 +4,35 @@ import 'package:thanawia/data/models/model_validation.dart';
 /// One of the two Egyptian secondary education systems the app supports:
 /// Thanaweya Amma and the Egyptian Baccalaureate (S03 §3.1).
 final class EducationSystem {
-  EducationSystem({required this.id, required String name})
-    : name = requireText(name, 'name');
+  EducationSystem({
+    required this.id,
+    required String name,
+    this.nameAr,
+    this.active = true,
+  }) : name = requireText(name, 'name');
 
   final EducationSystemId id;
 
   /// English display name, e.g. "Thanaweya Amma".
   final String name;
 
-  @override
-  bool operator ==(Object other) =>
-      other is EducationSystem && other.id == id && other.name == name;
+  /// Arabic name, when an administrator has entered one.
+  final String? nameAr;
+
+  /// False once an administrator stops offering it: it stays readable for the
+  /// students and classes that already use it, and is not offered to others.
+  final bool active;
 
   @override
-  int get hashCode => Object.hash(id, name);
+  bool operator ==(Object other) =>
+      other is EducationSystem &&
+      other.id == id &&
+      other.name == name &&
+      other.nameAr == nameAr &&
+      other.active == active;
+
+  @override
+  int get hashCode => Object.hash(id, name, nameAr, active);
 
   @override
   String toString() => 'EducationSystem($id)';
@@ -31,6 +46,8 @@ final class AcademicTrack {
     required this.id,
     required this.systemId,
     required String name,
+    this.nameAr,
+    this.active = true,
   }) : name = requireText(name, 'name');
 
   final AcademicTrackId id;
@@ -41,15 +58,21 @@ final class AcademicTrack {
   /// English display name, e.g. "Arts and Literature".
   final String name;
 
+  final String? nameAr;
+
+  final bool active;
+
   @override
   bool operator ==(Object other) =>
       other is AcademicTrack &&
       other.id == id &&
       other.systemId == systemId &&
-      other.name == name;
+      other.name == name &&
+      other.nameAr == nameAr &&
+      other.active == active;
 
   @override
-  int get hashCode => Object.hash(id, systemId, name);
+  int get hashCode => Object.hash(id, systemId, name, nameAr, active);
 
   @override
   String toString() => 'AcademicTrack($id)';
