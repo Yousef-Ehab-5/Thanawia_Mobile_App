@@ -78,8 +78,16 @@ class AppPhoto extends StatelessWidget {
     required this.placeholder,
     this.url,
     this.radius = AppRadii.medium,
+    this.alignment = Alignment.center,
     super.key,
   });
+
+  /// The crop for a person's photograph: higher than the middle, so the face
+  /// stays in the upper-middle third when the shape cuts the picture (S07 §4.2).
+  static const Alignment portraitAlignment = Alignment(0, -0.6);
+
+  /// Which part of the photograph survives when it is cropped to fill.
+  final Alignment alignment;
 
   /// The photograph's address, or `null` for none.
   final String? url;
@@ -101,6 +109,7 @@ class AppPhoto extends StatelessWidget {
           child: Image.network(
             address,
             fit: BoxFit.cover,
+            alignment: alignment,
             loadingBuilder: (context, child, progress) =>
                 progress == null ? child : placeholder,
             errorBuilder: (context, error, stackTrace) => placeholder,

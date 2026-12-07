@@ -161,6 +161,7 @@ class _Hero extends StatelessWidget {
           aspectRatio: 2,
           child: AppPhoto(
             url: photoUrl,
+            alignment: AppPhoto.portraitAlignment,
             placeholder: AppPhotoPlaceholder(
               icon: Icons.person_outline,
               iconSize: 48,

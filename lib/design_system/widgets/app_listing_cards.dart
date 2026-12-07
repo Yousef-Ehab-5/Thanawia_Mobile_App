@@ -205,6 +205,7 @@ class AppTeacherGridCard extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 AppPhoto(
+                  alignment: AppPhoto.portraitAlignment,
                   url: imageUrl,
                   radius: 0,
                   placeholder: AppPhotoPlaceholder(
@@ -273,6 +274,7 @@ class AppTeacherListCard extends StatelessWidget {
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
         photo: AppPhoto(
+          alignment: AppPhoto.portraitAlignment,
           url: imageUrl,
           placeholder: AppPhotoPlaceholder(
             icon: Icons.person_outline,
@@ -350,6 +352,7 @@ class AppTeacherRowCard extends StatelessWidget {
       semanticLabel: semanticLabel,
       child: _PhotoBesideText(
         photo: AppPhoto(
+          alignment: AppPhoto.portraitAlignment,
           url: imageUrl,
           radius: AppRadii.small,
           placeholder: AppPhotoPlaceholder(

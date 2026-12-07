@@ -61,6 +61,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a teacher photograph is cropped towards the face; other '
+      'photographs from the middle', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        AppTeacherListCard(
+          imageUrl: 'https://example.test/p.jpg',
+          name: 'Omar Nabil',
+          subject: 'Physics',
+          semanticLabel: 'Omar Nabil, Physics',
+          onTap: () {},
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Image>(find.byType(Image)).alignment,
+      AppPhoto.portraitAlignment,
+    );
+
+    await tester.pumpWidget(
+      _host(
+        const AppPhoto(
+          url: 'https://example.test/cover.jpg',
+          placeholder: _placeholder,
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Image>(find.byType(Image)).alignment,
+      Alignment.center,
+    );
+  });
+
   testWidgets('cards accept a photograph address and keep their layout', (
     tester,
   ) async {
