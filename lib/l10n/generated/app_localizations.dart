@@ -1689,6 +1689,12 @@ abstract class AppLocalizations {
   /// **'{grade} selected.'**
   String gradeSelectedAnnouncement(String grade);
 
+  /// Study details form: the privacy line for a signed-in student, whose choices are stored with the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choices are saved with your account. No location permission is needed.'**
+  String get privacyInAccount;
+
   /// Privacy line on the study details screens.
   ///
   /// In en, this message translates to:

@@ -77,7 +77,9 @@ ContactChannel channelFixture({
 Teacher teacherFixture({
   List<ContactChannel> channels = const [],
   String? about,
+  String? photoUrl,
 }) => Teacher(
+  photoUrl: photoUrl,
   id: const TeacherId('t'),
   name: 'Real Teacher',
   mainSubjectId: const SubjectId('s'),

@@ -356,6 +356,7 @@ class _TeacherRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final price = row.price;
     return AppTeacherRowCard(
+      imageUrl: row.photoUrl,
       name: row.name,
       subject: row.subject,
       price: price == null

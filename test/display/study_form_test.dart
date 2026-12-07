@@ -271,6 +271,7 @@ void main() {
         l10n.systemClearedHint,
         l10n.systemClearedAnnouncement('Secondary 2'),
         l10n.privacyOnDevice,
+        l10n.privacyInAccount,
         l10n.savedDetailsInvalidBanner,
         l10n.savedDetailsUnreadableBanner,
         l10n.studyPreferencesUpdated,

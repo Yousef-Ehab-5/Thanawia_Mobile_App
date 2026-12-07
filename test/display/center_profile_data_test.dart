@@ -158,6 +158,23 @@ void main() {
     });
   });
 
+  test("a teacher row carries the teacher's photograph", () {
+    final data = _build(
+      _real(
+        teachers: [
+          branchTeacherFixture(
+            offerings: [offeringFixture(id: 'o')],
+            teacher: teacherFixture(photoUrl: 'https://example.test/p.jpg'),
+          ),
+        ],
+      ),
+    );
+    expect(
+      data.selected!.teachers.single.photoUrl,
+      'https://example.test/p.jpg',
+    );
+  });
+
   group('switching the branch updates everything together (FR-1, S08 §5)', () {
     test('Shoubra branch: the §5 example', () async {
       final s = _select(await _horizon(), DemoIds.horizonShoubra);

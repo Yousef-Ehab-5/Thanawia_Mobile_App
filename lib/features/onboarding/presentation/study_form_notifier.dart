@@ -36,6 +36,7 @@ final class StudyFormState with ValueEquality {
     this.hint = StudyHint.none,
     this.recovery = StudyRecovery.none,
     this.showDemoCaption = false,
+    this.savedToAccount = false,
   });
 
   const StudyFormState.loading()
@@ -62,6 +63,10 @@ final class StudyFormState with ValueEquality {
   /// Builds with demo listings show "Demo content" at the top, as Home does.
   final bool showDemoCaption;
 
+  /// Whether saving writes to the signed-in account rather than only to this
+  /// device, so the privacy line says what really happens.
+  final bool savedToAccount;
+
   @override
   List<Object?> get props => [
     loading,
@@ -72,6 +77,7 @@ final class StudyFormState with ValueEquality {
     hint,
     recovery,
     showDemoCaption,
+    savedToAccount,
   ];
 }
 
@@ -148,6 +154,7 @@ class StudyFormNotifier extends Notifier<StudyFormState> {
       hint: _hint,
       recovery: _recovery,
       showDemoCaption: ref.read(demoDataActiveProvider),
+      savedToAccount: ref.read(accountScopeProvider) != null,
       data: buildStudyForm(
         catalog: _catalog,
         draft: _draft,

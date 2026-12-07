@@ -409,7 +409,9 @@ class _StudyFormScreenState extends ConsumerState<StudyFormScreen> {
             const SizedBox(width: AppSpacing.s8),
             Expanded(
               child: Text(
-                l10n.privacyOnDevice,
+                state.savedToAccount
+                    ? l10n.privacyInAccount
+                    : l10n.privacyOnDevice,
                 style: text.caption.copyWith(color: colors.textSecondary),
               ),
             ),

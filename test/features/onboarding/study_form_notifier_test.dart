@@ -16,9 +16,10 @@ import '../../helpers/study_fixtures.dart';
 // The form's ViewModel and the first-run gate without any widget: the intents,
 // what a failed Continue returns, persist-first saving, and the gate states.
 
-ProviderContainer _container(FakeStudyStorage storage) {
+ProviderContainer _container(FakeStudyStorage storage, {String? accountId}) {
   final container = ProviderContainer(
     overrides: [
+      accountScopeProvider.overrideWithValue(accountId),
       profileRepositoryProvider.overrideWithValue(
         DeviceProfileRepository(storage: storage),
       ),
@@ -50,6 +51,17 @@ void main() {
       expect(state.draft, const StudentPreferences());
       expect(state.data?.banner, isNull);
       expect(state.showDemoCaption, isFalse);
+    });
+
+    test('says choices go to the account only when there is one', () async {
+      for (final (accountId, expected) in [(null, false), ('a1', true)]) {
+        final container = _container(FakeStudyStorage(), accountId: accountId);
+        await _loaded(container, StudyFormMode.edit);
+        expect(
+          container.read(studyFormProvider(StudyFormMode.edit)).savedToAccount,
+          expected,
+        );
+      }
     });
 
     test('shows the recovery notice in onboarding only', () async {

@@ -31,10 +31,14 @@ final class TeacherRowData with ValueEquality {
     required this.semanticLabel,
     required this.route,
     this.price,
+    this.photoUrl,
   });
 
   final TeacherId id;
   final String name;
+
+  /// The teacher's photograph, or `null` for the illustration.
+  final String? photoUrl;
 
   /// The teacher's main subject (shown in `primary`).
   final String subject;
@@ -59,6 +63,7 @@ final class TeacherRowData with ValueEquality {
     isDemo,
     semanticLabel,
     route,
+    photoUrl,
   ];
 }
 
@@ -503,6 +508,7 @@ TeacherRowData _teacherRow(
     name: teacher.teacher.name,
     subject: subject,
     price: price,
+    photoUrl: teacher.teacher.photoUrl,
     isDemo: teacher.teacher.isDemo,
     semanticLabel: teacher.teacher.isDemo
         ? '$spoken. ${formatters.demoListingSpoken}'

@@ -160,7 +160,7 @@ Rules that follow:
 | Academic track | Choice chips, single select | **Only when a definite system and a grade are chosen and that pair has tracks (§3.1).** Absent otherwise (not disabled). |
 | Secondary 1 note | `caption` | When Secondary 1 is selected: "Secondary 1 has no track to choose." |
 | Area | Selector with label "Area" (design system §7.13); "Choose area" while empty | Opens the existing choice sheet with the three pilot areas. |
-| Privacy line | `caption`, info icon | "Your choices stay on this device. No location permission is needed." |
+| Privacy line | `caption`, info icon | "Your choices stay on this device. No location permission is needed." With a signed-in account (accounts came after this spec): "Your choices are saved with your account. No location permission is needed." |
 | Action | Primary button (design system §7.1) in the sticky bar | "Continue" on first run, "Save changes" in S03b. Pending state: spinner, not tappable. |
 
 The bar follows the shared placement rule (design system §7.17, T-3).

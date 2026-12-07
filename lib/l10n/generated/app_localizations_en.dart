@@ -1035,6 +1035,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get privacyInAccount =>
+      'Your choices are saved with your account. No location permission is needed.';
+
+  @override
   String get privacyOnDevice =>
       'Your choices stay on this device. No location permission is needed.';
 

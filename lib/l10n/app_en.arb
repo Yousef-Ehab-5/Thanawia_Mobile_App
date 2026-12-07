@@ -1617,6 +1617,10 @@
       }
     }
   },
+  "privacyInAccount": "Your choices are saved with your account. No location permission is needed.",
+  "@privacyInAccount": {
+    "description": "Study details form: the privacy line for a signed-in student, whose choices are stored with the account."
+  },
   "privacyOnDevice": "Your choices stay on this device. No location permission is needed.",
   "@privacyOnDevice": {
     "description": "Privacy line on the study details screens."
