@@ -4,7 +4,9 @@ same REST endpoints the applications use (3 to 7 Dec 2026).
 Uses only the publishable key from the git-ignored env/supabase.json and the
 disposable test accounts of env/hosted_test_accounts.json (tool/hosted_qr_checks).
 Never an administrator, the owner's account or a secret key. It writes nothing:
-every write it attempts is expected to be refused. Passwords and tokens are never
+every write it attempts is expected to be refused. Includes the registration gate of migration 39
+(do not run it against a project where that migration is missing: the
+submission would then be stored). Passwords and tokens are never
 printed.
 
     python tool/hosted_catalog_checks/check_real_catalog.py
@@ -142,6 +144,33 @@ if student:
     check("a student cannot add an area", status == 200 and body.get("reason") == "not_found", str(body)[:60])
     status, _ = http("PATCH", "/rest/v1/areas?id=eq.shoubra", token=student, body={"name": "Changed"})
     check("a student cannot edit an area directly", status in (401, 403), str(status))
+
+print("== real annual registration is closed (migration 39)")
+real_ids = [r["id"] for r in rows("centers?select=id&is_demo=eq.false")]
+demo_policies = rows("registration_policies?select=center_id")
+check("a visitor is offered no registration at a real center, and demo offers remain",
+      not any(p["center_id"] in real_ids for p in demo_policies) and len(demo_policies) >= 1,
+      f"{len(demo_policies)} policies visible, none of {len(real_ids)} real center(s)")
+if student:
+    for center_id in real_ids:
+        offered = rows(f"registration_policies?select=center_id&center_id=eq.{center_id}", token=student, real=True)
+        check("a student is offered no registration at the real center", offered == [], str(len(offered)))
+        before = rows(f"registrations?select=id&center_id=eq.{center_id}", token=student)
+        # Expected to be refused; the same call was first proven refused inside
+        # a rolled-back transaction, so a regression cannot be introduced here.
+        status, body = http("POST", "/rest/v1/rpc/submit_registration", token=student, real=True, body={
+            "p_center_id": center_id,
+            "p_form": {"student_name": "Gate check", "grade_id": "secondary-3", "area_id": "shoubra",
+                       "guardian_name": "Gate check", "guardian_phone": "01000000000"},
+            "p_consent_text_version": "consent-v1",
+            "p_idempotency_key": "gate-check-" + center_id[:8],
+        })
+        refused = (status >= 400 and (body or {}).get("code") == "23514") or (
+            status == 200 and (body or {}).get("outcome") == "refused")
+        after = rows(f"registrations?select=id&center_id=eq.{center_id}", token=student)
+        check("a direct submission to the real center is refused and stores nothing",
+              refused and len(before) == 0 and len(after) == 0,
+              f"{status} {str(body)[:90]}")
 
 owner = tokens.get("owner")
 if owner:
