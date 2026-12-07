@@ -252,11 +252,15 @@ final class ExploreReference {
     required Iterable<ChoiceOption<SubjectId>> subjects,
     required Iterable<ChoiceOption<GradeId>> grades,
     required Iterable<ChoiceOption<AreaId>> areas,
+    this.trackSubjects,
   }) : subjects = List.unmodifiable(subjects),
        grades = List.unmodifiable(grades),
        areas = List.unmodifiable(areas);
 
   final List<ChoiceOption<SubjectId>> subjects;
+
+  /// Each track's subjects from the catalog; `null` when not known.
+  final Map<AcademicTrackId, Set<SubjectId>>? trackSubjects;
   final List<ChoiceOption<GradeId>> grades;
   final List<ChoiceOption<AreaId>> areas;
 
@@ -271,6 +275,7 @@ final class ExploreReference {
   bool operator ==(Object other) =>
       other is ExploreReference &&
       listsEqual(other.subjects, subjects) &&
+      other.trackSubjects.toString() == trackSubjects.toString() &&
       listsEqual(other.grades, grades) &&
       listsEqual(other.areas, areas);
 
@@ -321,6 +326,12 @@ enum EmptyKind {
 
   /// No listings at all in the chosen area and grade.
   emptyArea,
+
+  /// Nobody is listed for the chosen subject anywhere yet.
+  noSubjectListings,
+
+  /// The chosen subject is taught, but not in the chosen area.
+  noSubjectInArea,
 }
 
 /// The results area of Explore (S05 §6).

@@ -504,6 +504,8 @@ void main() {
           gradeId: DemoIds.secondary3,
         ),
       );
+      await tester.ensureVisible(find.text('Explore all centers'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Explore all centers'));
       await tester.pumpAndSettle();
       expect(_uri(container), '/explore');

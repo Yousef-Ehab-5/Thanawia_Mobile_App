@@ -27,19 +27,29 @@ bool _isCompact(BuildContext context) =>
     MediaQuery.sizeOf(context).width < _narrowWidth ||
     AppTextScale.isLarge(context);
 
-/// The row of subject shortcuts (S04 §4.4, revised in Step 4.2). One tile per
-/// subject the repository returns; the icon comes from the subject's icon key.
+/// The "Subjects" heading with "View all", and the row of subject shortcuts
+/// (S04 §4.4, revised in Step 4.2). One tile per subject of the student; the icon comes from the subject's icon key.
 /// Four or fewer tiles fill the row equally when every label fits on one line;
 /// more tiles, narrow screens or large text make it scroll sideways, each tile
 /// at least 84 dp wide.
 class HomeSubjectTiles extends StatelessWidget {
-  const HomeSubjectTiles({required this.state, super.key});
+  const HomeSubjectTiles({
+    required this.state,
+    required this.onViewAll,
+    this.hasOthers = false,
+    super.key,
+  });
 
   final SectionState<List<SubjectTileData>> state;
+  final VoidCallback onViewAll;
+
+  /// Subjects outside the student's track exist (they are in "View all").
+  final bool hasOthers;
 
   @override
   Widget build(BuildContext context) {
-    return switch (state) {
+    final l10n = AppLocalizations.of(context);
+    final row = switch (state) {
       SectionData<List<SubjectTileData>>(:final value) => _tiles(
         context,
         value,
@@ -49,6 +59,21 @@ class HomeSubjectTiles extends StatelessWidget {
       SectionError<List<SubjectTileData>>() => const SizedBox.shrink(),
       SectionLoading<List<SubjectTileData>>() => _skeleton(context),
     };
+    final listed = state is SectionData || (state is SectionEmpty && hasOthers);
+    if (!listed) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppSectionHeader(
+          title: l10n.subjectsHeading,
+          actionLabel: l10n.viewAll,
+          actionSemanticLabel: l10n.viewAllSubjectsA11y,
+          onAction: onViewAll,
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        row,
+      ],
+    );
   }
 
   Widget _skeleton(BuildContext context) => _arrange(context, [

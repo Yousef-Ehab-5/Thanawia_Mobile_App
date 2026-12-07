@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
+import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_chips.dart';
@@ -701,7 +702,10 @@ void main() {
       container
           .read(exploreNotifierProvider.notifier)
           .applyFilters(
-            _state(container).filters.withSubjects({DemoIds.chemistry}),
+            _state(container).filters.withSubjects({
+              DemoIds.chemistry,
+              const SubjectId('biology'),
+            }),
           );
       await tester.pumpAndSettle();
       expect(find.text('No teachers match your filters'), findsOneWidget);
@@ -949,7 +953,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_chip('Arabic'), findsOneWidget);
       expect(_teacherCards, findsNothing);
-      expect(find.text('No teachers match your filters'), findsOneWidget);
+      expect(find.text('No Arabic teachers yet'), findsOneWidget);
     });
 
     testWidgets('"See all centers" opens the Centers tab', (tester) async {

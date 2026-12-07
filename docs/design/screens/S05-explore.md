@@ -447,3 +447,5 @@ How the approved specification was built, and the few places where it needed an 
 ## Amendment, 8 Dec 2026 (owner: targeted refinement 01)
 
 The Area filter is one field that opens the two-level location picker with "All areas" above the governorates; the chips for eight areas or fewer are gone. A filter choice never changes the saved area.
+
+The Subject filter lists the student's subjects while the grade filter is the student's own (same rule as Home), with "Show all subjects" for the rest; a chosen subject is always listed. With exactly one subject and no other narrowing, an empty result says whether nobody teaches it yet ("No {subject} teachers yet") or it is only taught in other areas ("Show all areas").

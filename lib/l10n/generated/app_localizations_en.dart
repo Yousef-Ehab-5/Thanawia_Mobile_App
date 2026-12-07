@@ -441,6 +441,68 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get subjectsHeading => 'Subjects';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get viewAllSubjectsA11y => 'View all subjects';
+
+  @override
+  String get allSubjectsTitle => 'All subjects';
+
+  @override
+  String get closeSubjects => 'Close subjects';
+
+  @override
+  String get searchSubjectsHint => 'Search subjects';
+
+  @override
+  String get noSubjectMatches => 'No subject matches your search.';
+
+  @override
+  String get yourSubjects => 'Your subjects';
+
+  @override
+  String get otherSubjects => 'Other subjects';
+
+  @override
+  String get noSubjectsYet => 'No subjects yet';
+
+  @override
+  String get showAllSubjects => 'Show all subjects';
+
+  @override
+  String get showMySubjects => 'Show my subjects only';
+
+  @override
+  String noSubjectTeachersTitle(String subject) {
+    return 'No $subject teachers yet';
+  }
+
+  @override
+  String noSubjectCentersTitle(String subject) {
+    return 'No centers teach $subject yet';
+  }
+
+  @override
+  String get noSubjectBody => 'They appear here once classes are published.';
+
+  @override
+  String noSubjectInAreaTeachersTitle(String subject, String area) {
+    return 'No $subject teachers in $area';
+  }
+
+  @override
+  String noSubjectInAreaCentersTitle(String subject, String area) {
+    return 'No centers teach $subject in $area';
+  }
+
+  @override
+  String get noSubjectInAreaBody => 'There are some in other areas.';
+
+  @override
   String get closeAreaOptions => 'Close area options';
 
   @override

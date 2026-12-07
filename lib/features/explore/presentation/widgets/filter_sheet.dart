@@ -6,6 +6,7 @@ import 'package:thanawia/core/money.dart';
 import 'package:thanawia/core/number_format.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/catalog/subject_scope.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
@@ -52,6 +53,13 @@ class _FilterBody extends ConsumerWidget {
     final hasStudies = ref.watch(
       exploreNotifierProvider.select((s) => s.study != null),
     );
+    final scoped = ref.watch(subjectScopeProvider);
+    final trackId = ref.watch(
+      exploreNotifierProvider.select((s) => s.study?.trackId),
+    );
+    final defaultGrade = ref.watch(
+      exploreNotifierProvider.select((s) => s.defaultGradeId),
+    );
     final notifier = ref.read(filterDraftProvider.notifier);
     if (reference == null) return const SizedBox.shrink();
 
@@ -70,16 +78,15 @@ class _FilterBody extends ConsumerWidget {
               ),
             ],
           ),
-        _Group(
-          title: l10n.filterGroupSubject,
-          chips: [
-            for (final option in reference.subjects)
-              AppChoiceChip(
-                label: option.label,
-                selected: draft.subjects.contains(option.value),
-                onTap: () => notifier.toggleSubject(option.value),
-              ),
-          ],
+        _SubjectGroup(
+          options: reference.subjects,
+          selected: draft.subjects,
+          // The student's track narrows the list while the filter is on the
+          // student's own grade; any subject can still be shown.
+          scope: scoped && draft.gradeId == defaultGrade
+              ? subjectsOfTrack(trackId, reference.trackSubjects)
+              : null,
+          onToggle: notifier.toggleSubject,
         ),
         _Group(
           title: l10n.filterGroupGrade,
@@ -156,6 +163,71 @@ class _FilterBody extends ConsumerWidget {
 
 /// A titled group of chips. The title is a heading, and the chips announce
 /// "selected"; single-choice groups read like radio groups (S05 §8).
+/// The subject chips: the student's own first. Subjects outside the track are
+/// one tap away, and a chosen one is always shown.
+class _SubjectGroup extends StatefulWidget {
+  const _SubjectGroup({
+    required this.options,
+    required this.selected,
+    required this.scope,
+    required this.onToggle,
+  });
+
+  final List<ChoiceOption<SubjectId>> options;
+  final Set<SubjectId> selected;
+
+  /// The track's subjects; `null` lists them all.
+  final Set<SubjectId>? scope;
+  final ValueChanged<SubjectId> onToggle;
+
+  @override
+  State<_SubjectGroup> createState() => _SubjectGroupState();
+}
+
+class _SubjectGroupState extends State<_SubjectGroup> {
+  bool _showAll = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scope = widget.scope;
+    final outside =
+        scope != null && widget.options.any((o) => !scope.contains(o.value));
+    final visible = [
+      for (final o in widget.options)
+        if (scope == null ||
+            _showAll ||
+            scope.contains(o.value) ||
+            widget.selected.contains(o.value))
+          o,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Group(
+          title: l10n.filterGroupSubject,
+          chips: [
+            for (final option in visible)
+              AppChoiceChip(
+                label: option.label,
+                selected: widget.selected.contains(option.value),
+                onTap: () => widget.onToggle(option.value),
+              ),
+          ],
+        ),
+        if (outside)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+            child: AppTextLink(
+              label: _showAll ? l10n.showMySubjects : l10n.showAllSubjects,
+              onPressed: () => setState(() => _showAll = !_showAll),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// The filter's area: one field that opens the two-level location picker, with
 /// "All areas" above the governorates. The choice is part of the filter draft;
 /// it never changes the student's saved area.

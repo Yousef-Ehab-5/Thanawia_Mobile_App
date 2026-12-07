@@ -12,6 +12,7 @@ import 'package:thanawia/data/demo/demo_profile_repository.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
+import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/features/explore/presentation/explore_notifier.dart';
@@ -766,11 +767,38 @@ void main() {
     test('filters with no match, though listings exist in the scope', () async {
       final c = _container();
       await _settled(c);
+      _notifier(c).applyFilters(
+        _state(
+          c,
+        ).filters.withSubjects({DemoIds.chemistry, const SubjectId('biology')}),
+      );
+      final s = await _settled(c);
+      expect(s.results, const ResultsEmpty(EmptyKind.noResultsFilters));
+    });
+
+    test('one subject nobody teaches: no listings for it yet', () async {
+      final c = _container();
+      await _settled(c);
       _notifier(
         c,
       ).applyFilters(_state(c).filters.withSubjects({DemoIds.chemistry}));
       final s = await _settled(c);
-      expect(s.results, const ResultsEmpty(EmptyKind.noResultsFilters));
+      expect((s.results as ResultsEmpty).kind, EmptyKind.noSubjectListings);
+    });
+
+    test('one subject taught only elsewhere: not in this area', () async {
+      final c = _container(
+        preferences: const StudentPreferences(
+          areaId: DemoIds.shoubraElKheima,
+          gradeId: DemoIds.secondary3,
+        ),
+      );
+      await _settled(c);
+      _notifier(
+        c,
+      ).applyFilters(_state(c).filters.withSubjects({DemoIds.english}));
+      final s = await _settled(c);
+      expect((s.results as ResultsEmpty).kind, EmptyKind.noSubjectInArea);
     });
 
     test('Arabic and Biology match nothing: no invented results', () async {
@@ -781,7 +809,7 @@ void main() {
         final s = await _settled(c);
         expect(
           s.results,
-          const ResultsEmpty(EmptyKind.noResultsFilters),
+          const ResultsEmpty(EmptyKind.noSubjectListings),
           reason: id,
         );
       }

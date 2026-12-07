@@ -212,6 +212,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       tab: state.tab,
                       activeQuery: state.activeQuery,
                       areaName: view.areaName,
+                      subjectName: state.reference?.subjects
+                          .where(
+                            (o) => state.filters.subjects.contains(o.value),
+                          )
+                          .firstOrNull
+                          ?.label,
                       onOpen: (route) => unawaited(context.push(route)),
                       onRetry: () => unawaited(notifier.retry()),
                       onRetryMore: () =>

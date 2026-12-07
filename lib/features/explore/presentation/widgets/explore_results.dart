@@ -19,6 +19,7 @@ class ExploreResultsSliver extends StatelessWidget {
     required this.tab,
     required this.activeQuery,
     required this.areaName,
+    this.subjectName,
     required this.onOpen,
     required this.onRetry,
     required this.onRetryMore,
@@ -36,6 +37,9 @@ class ExploreResultsSliver extends StatelessWidget {
 
   /// The chosen area's name, for "No teachers listed in {area} yet".
   final String? areaName;
+
+  /// The one chosen subject's name, for the subject empty states.
+  final String? subjectName;
 
   /// Opens a profile route.
   final ValueChanged<String> onOpen;
@@ -96,39 +100,60 @@ class ExploreResultsSliver extends StatelessWidget {
     };
   }
 
-  Widget _emptyState(AppLocalizations l10n, EmptyKind kind, bool teachers) =>
-      switch (kind) {
-        EmptyKind.noResultsSearch => AppStateView(
-          compact: true,
-          icon: Icons.search_off,
-          title: l10n.noResultsSearchTitle(activeQuery),
-          message: l10n.noResultsSearchBody,
-          actionLabel: l10n.clearSearch,
-          onAction: onClearSearch,
-        ),
-        EmptyKind.noResultsFilters => AppStateView(
-          compact: true,
-          icon: Icons.filter_alt_off_outlined,
-          title: teachers
-              ? l10n.noResultsFiltersTitleTeachers
-              : l10n.noResultsFiltersTitleCenters,
-          message: l10n.noResultsFiltersBody,
-          actionLabel: l10n.clearFilters,
-          onAction: onClearFilters,
-        ),
-        EmptyKind.emptyArea => AppStateView(
-          compact: true,
-          icon: teachers
-              ? Icons.person_search_outlined
-              : Icons.apartment_outlined,
-          title: teachers
-              ? l10n.emptyAreaTitleTeachers(areaName ?? '')
-              : l10n.emptyAreaTitleCenters(areaName ?? ''),
-          message: l10n.emptyAreaBody,
-          actionLabel: l10n.showAllAreas,
-          onAction: onShowAllAreas,
-        ),
-      };
+  Widget _emptyState(
+    AppLocalizations l10n,
+    EmptyKind kind,
+    bool teachers,
+  ) => switch (kind) {
+    EmptyKind.noResultsSearch => AppStateView(
+      compact: true,
+      icon: Icons.search_off,
+      title: l10n.noResultsSearchTitle(activeQuery),
+      message: l10n.noResultsSearchBody,
+      actionLabel: l10n.clearSearch,
+      onAction: onClearSearch,
+    ),
+    EmptyKind.noResultsFilters => AppStateView(
+      compact: true,
+      icon: Icons.filter_alt_off_outlined,
+      title: teachers
+          ? l10n.noResultsFiltersTitleTeachers
+          : l10n.noResultsFiltersTitleCenters,
+      message: l10n.noResultsFiltersBody,
+      actionLabel: l10n.clearFilters,
+      onAction: onClearFilters,
+    ),
+    EmptyKind.emptyArea => AppStateView(
+      compact: true,
+      icon: teachers ? Icons.person_search_outlined : Icons.apartment_outlined,
+      title: teachers
+          ? l10n.emptyAreaTitleTeachers(areaName ?? '')
+          : l10n.emptyAreaTitleCenters(areaName ?? ''),
+      message: l10n.emptyAreaBody,
+      actionLabel: l10n.showAllAreas,
+      onAction: onShowAllAreas,
+    ),
+    EmptyKind.noSubjectListings => AppStateView(
+      compact: true,
+      icon: teachers ? Icons.person_search_outlined : Icons.apartment_outlined,
+      title: teachers
+          ? l10n.noSubjectTeachersTitle(subjectName ?? '')
+          : l10n.noSubjectCentersTitle(subjectName ?? ''),
+      message: l10n.noSubjectBody,
+      actionLabel: l10n.clearFilters,
+      onAction: onClearFilters,
+    ),
+    EmptyKind.noSubjectInArea => AppStateView(
+      compact: true,
+      icon: Icons.location_off_outlined,
+      title: teachers
+          ? l10n.noSubjectInAreaTeachersTitle(subjectName ?? '', areaName ?? '')
+          : l10n.noSubjectInAreaCentersTitle(subjectName ?? '', areaName ?? ''),
+      message: l10n.noSubjectInAreaBody,
+      actionLabel: l10n.showAllAreas,
+      onAction: onShowAllAreas,
+    ),
+  };
 
   Widget _page(BuildContext context, AppLocalizations l10n, ResultsPage page) {
     final items = page.items;

@@ -741,6 +741,114 @@ abstract class AppLocalizations {
   /// **'Back to your saved area: {place}'**
   String locationSavedArea(String place);
 
+  /// Heading of the subject shortcuts on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get subjectsHeading;
+
+  /// Opens the grid of all subjects.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// Screen-reader label of the View all link.
+  ///
+  /// In en, this message translates to:
+  /// **'View all subjects'**
+  String get viewAllSubjectsA11y;
+
+  /// Title of the sheet with every subject.
+  ///
+  /// In en, this message translates to:
+  /// **'All subjects'**
+  String get allSubjectsTitle;
+
+  /// Close button of the subject sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Close subjects'**
+  String get closeSubjects;
+
+  /// Search field of the subject grid. Names are matched in English and Arabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Search subjects'**
+  String get searchSubjectsHint;
+
+  /// Shown when the subject search matches nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No subject matches your search.'**
+  String get noSubjectMatches;
+
+  /// The subjects of the student's track in the subject grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subjects'**
+  String get yourSubjects;
+
+  /// Subjects outside the student's track in the subject grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Other subjects'**
+  String get otherSubjects;
+
+  /// Shown when there are no subjects at all.
+  ///
+  /// In en, this message translates to:
+  /// **'No subjects yet'**
+  String get noSubjectsYet;
+
+  /// In the filters: also list subjects outside the student's track.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all subjects'**
+  String get showAllSubjects;
+
+  /// In the filters: back to the subjects of the student's track.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my subjects only'**
+  String get showMySubjects;
+
+  /// Empty state when a subject has no teachers anywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'No {subject} teachers yet'**
+  String noSubjectTeachersTitle(String subject);
+
+  /// Empty state when no center teaches a subject.
+  ///
+  /// In en, this message translates to:
+  /// **'No centers teach {subject} yet'**
+  String noSubjectCentersTitle(String subject);
+
+  /// Body of the no-teachers-for-a-subject state.
+  ///
+  /// In en, this message translates to:
+  /// **'They appear here once classes are published.'**
+  String get noSubjectBody;
+
+  /// Empty state when a subject has teachers, but not in this area.
+  ///
+  /// In en, this message translates to:
+  /// **'No {subject} teachers in {area}'**
+  String noSubjectInAreaTeachersTitle(String subject, String area);
+
+  /// Empty state when centers teach a subject, but not in this area.
+  ///
+  /// In en, this message translates to:
+  /// **'No centers teach {subject} in {area}'**
+  String noSubjectInAreaCentersTitle(String subject, String area);
+
+  /// Body of the subject-not-in-this-area state.
+  ///
+  /// In en, this message translates to:
+  /// **'There are some in other areas.'**
+  String get noSubjectInAreaBody;
+
   /// Label of the close button of the area picker sheet.
   ///
   /// In en, this message translates to:

@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/models/ids.dart';
-import 'package:thanawia/data/profile/profile_repository.dart';
 
-// Which subjects a student sees, by branch (track). The student's branch decides
-// it: a Scientific Mathematics student does not see Biology.
+// Which subjects a student sees, by track.
 //
-// FIRST DRAFT, TO BE CONFIRMED BY THE OWNER (decision D8, the real grade and
-// subject list). It is data, not logic: change this table, nothing else. A
-// student with no branch (Secondary 1) sees every subject.
+// The real lists are managed data (Admin Dashboard: Catalog, Track subjects).
+// The table below is only the fictional-fixtures world's copy of the first six
+// subjects; no build with a backend reads it.
 
 const _physics = SubjectId('physics');
 const _chemistry = SubjectId('chemistry');
@@ -37,13 +37,41 @@ final Map<AcademicTrackId, Set<SubjectId>> subjectsByTrack = {
   ebArtsLiterature: {_english, _arabic},
 };
 
-/// The subjects [details] sees, or `null` for every subject.
-Set<SubjectId>? subjectsFor(StudentPreferences details) {
-  final track = details.trackId;
-  return track == null ? null : subjectsByTrack[track];
-}
+/// The subjects a student of [track] looks for, from the catalog's [lists], or
+/// `null` for every subject. This is the server's own rule for classes
+/// (migration 21): a track with a subject list takes only the listed ones, a
+/// track without one takes any, and so does a student with no track.
+Set<SubjectId>? subjectsOfTrack(
+  AcademicTrackId? track,
+  Map<AcademicTrackId, Set<SubjectId>>? lists,
+) => track == null ? null : lists?[track];
 
-/// Whether Home (and later Explore) narrow the subjects to the student's branch.
-/// On in the app; tests of the approved screens turn it off so they keep
-/// checking the full subject list.
+/// Whether Home and Explore narrow the subjects to the student's track. On in
+/// the app; tests of the approved screens turn it off so they keep checking the
+/// full subject list.
 final subjectScopeProvider = Provider<bool>((ref) => true);
+
+/// A fingerprint of the subjects and the track lists, read again whenever the
+/// places are (every few minutes), so open screens notice an administrator's
+/// change. `null` without a backend.
+final subjectCatalogKeyProvider = FutureProvider<String?>((ref) async {
+  if (!ref.watch(dynamicAreasProvider)) return null;
+  await ref.watch(liveAreasProvider.future);
+  final listings = ref.watch(listingsRepositoryProvider);
+  final subjects = await listings.subjects();
+  final lists = await listings.trackSubjects();
+  if (subjects case Ok(value: final all)) {
+    if (lists case Ok(value: final byTrack)) {
+      final links = [
+        for (final e in (byTrack ?? const {}).entries)
+          '${e.key}:${e.value.map((id) => id.value).toList()..sort()}',
+      ]..sort();
+      return [
+        for (final x in all)
+          [x.id, x.name, x.nameAr, x.iconKey, x.active, x.curriculumOrder],
+        links,
+      ].toString();
+    }
+  }
+  return null;
+});

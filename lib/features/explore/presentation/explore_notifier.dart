@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/explore_link.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/catalog/subject_scope.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/models/area.dart';
@@ -66,6 +67,16 @@ class ExploreNotifier extends Notifier<ExploreState> {
       next,
     ) {
       if (previous == null || state.reference == null) return;
+      _referenceLoad = null;
+      unawaited(_loadReference());
+    });
+    // The same for subjects and their track lists.
+    ref.listen(subjectCatalogKeyProvider.select((a) => a.value), (
+      before,
+      after,
+    ) {
+      if (before == null || after == null || before == after) return;
+      if (state.reference == null) return;
       _referenceLoad = null;
       unawaited(_loadReference());
     });
@@ -210,10 +221,16 @@ class ExploreNotifier extends Notifier<ExploreState> {
     );
     final subjects = await listings.subjects();
     final grades = await listings.grades();
+    // A failure here only means the filters do not narrow to the track.
+    final trackSubjects = switch (await listings.trackSubjects()) {
+      Ok(:final value) => value,
+      Err() => null,
+    };
     if (!ref.mounted) return const Err(UnexpectedFailure('disposed'));
     switch ((subjects, grades, areas)) {
       case (Ok(value: final s), Ok(value: final g), Ok(value: final a)):
         final reference = ExploreReference(
+          trackSubjects: trackSubjects,
           subjects: [
             // Subjects and grades an administrator stopped offering are left
             // out, except one the current search already uses.
@@ -409,6 +426,8 @@ class ExploreNotifier extends Notifier<ExploreState> {
         return EmptyKind.noResultsSearch;
       }
     }
+    final bySubject = await _classifySubject();
+    if (bySubject != null) return bySubject;
     final scope = ExploreFilters(
       areaId: s.filters.areaId,
       gradeId: s.filters.gradeId,
@@ -421,6 +440,33 @@ class ExploreNotifier extends Notifier<ExploreState> {
     return s.filters.areaId != null
         ? EmptyKind.emptyArea
         : EmptyKind.noResultsFilters;
+  }
+
+  /// When one subject is the only thing narrowing the area and grade: does
+  /// anyone teach it at all, or only elsewhere? `null` when neither says it.
+  Future<EmptyKind?> _classifySubject() async {
+    final s = state;
+    final f = s.filters;
+    final narrowedMore =
+        s.activeQuery.isNotEmpty ||
+        f.days.isNotEmpty ||
+        f.studiesOnly ||
+        (s.tab == ExploreTab.teachers &&
+            (f.modes.isNotEmpty || f.maxPrice != null));
+    if (f.subjects.length != 1 || narrowedMore) return null;
+    final anywhere = await _count(
+      s.tab,
+      ExploreFilters(subjects: f.subjects),
+      '',
+    );
+    if (anywhere == 0) return EmptyKind.noSubjectListings;
+    if (f.areaId == null) return null;
+    final elsewhere = await _count(
+      s.tab,
+      ExploreFilters(subjects: f.subjects, gradeId: f.gradeId),
+      '',
+    );
+    return (elsewhere ?? 0) > 0 ? EmptyKind.noSubjectInArea : null;
   }
 
   /// Whether any filter other than the area and grade applies on [tab].
@@ -590,6 +636,10 @@ class ExploreNotifier extends Notifier<ExploreState> {
   /// failure, so the View can say "Couldn't refresh. Showing earlier results."
   Future<bool> refresh() async {
     final generation = _generation;
+    // Pull to refresh reads the database again, not the kept copy.
+    refreshListings(ref.read(listingsRepositoryProvider));
+    ref.read(refreshPlacesProvider)();
+    _referenceLoad = null;
     final reference = await _loadReference();
     if (reference is Err) {
       return false;

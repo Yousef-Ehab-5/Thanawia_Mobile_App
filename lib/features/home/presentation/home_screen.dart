@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/core/section_state.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
@@ -15,6 +16,8 @@ import 'package:thanawia/design_system/widgets/app_pressable.dart';
 import 'package:thanawia/design_system/widgets/app_search_field.dart';
 import 'package:thanawia/design_system/widgets/app_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/design_system/widgets/app_subject.dart';
+import 'package:thanawia/design_system/widgets/app_subject_grid.dart';
 import 'package:thanawia/display/display_providers.dart';
 import 'package:thanawia/display/location_choices.dart';
 import 'package:thanawia/display/tab_reselect.dart';
@@ -117,6 +120,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  /// Every subject, searchable: the student's first, then the others.
+  Future<void> _viewAllSubjects() async {
+    final l10n = AppLocalizations.of(context);
+    unawaited(ref.read(homeNotifierProvider.notifier).reloadSubjects());
+    AppSubjectChoice choice(SubjectTileData s) => AppSubjectChoice(
+      key: s.id.value,
+      name: s.name,
+      nameAr: s.nameAr,
+      glyph: AppSubjectGlyph.fromKey(s.iconKey),
+    );
+    final chosen = await showAppModalSheet<String>(
+      context: context,
+      title: l10n.allSubjectsTitle,
+      closeLabel: l10n.closeSubjects,
+      fillHeight: true,
+      bodyBuilder: (_) => Consumer(
+        builder: (context, ref, _) {
+          final home = ref.watch(homeNotifierProvider);
+          return AppSubjectGrid(
+            yours: [
+              if (home.subjects case SectionData(:final value))
+                for (final s in value) choice(s),
+            ],
+            others: [for (final s in home.otherSubjects) choice(s)],
+            searchHint: l10n.searchSubjectsHint,
+            clearSearchLabel: l10n.clearSearch,
+            noMatchLabel: l10n.noSubjectMatches,
+            emptyLabel: l10n.noSubjectsYet,
+            yoursHeading: l10n.yourSubjects,
+            othersHeading: l10n.otherSubjects,
+            onSelected: (key) => Navigator.of(context).pop(key),
+          );
+        },
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    context.go(RoutePaths.explore(subject: chosen));
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(tabReselectProvider, (previous, next) {
@@ -178,7 +220,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.s16),
-                        HomeSubjectTiles(state: home.subjects),
+                        HomeSubjectTiles(
+                          state: home.subjects,
+                          hasOthers: home.otherSubjects.isNotEmpty,
+                          onViewAll: () => unawaited(_viewAllSubjects()),
+                        ),
                         const SizedBox(height: AppSpacing.sectionGap),
                         ..._body(context, l10n, home, notifier),
                         ?widget.extraSection,

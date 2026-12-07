@@ -9,8 +9,8 @@ import 'package:thanawia/data/models/grade.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/subject.dart';
 
-/// A catalog whose list of areas an administrator can change while the app is
-/// open; everything else is the demo's.
+/// A catalog whose areas, subjects and track lists an administrator can change
+/// while the app is open; everything else is the demo's.
 final class MutableAreasListings implements ListingsRepository {
   MutableAreasListings(this._base, this.current);
 
@@ -28,15 +28,26 @@ final class MutableAreasListings implements ListingsRepository {
     return Ok(List.of(current));
   }
 
+  /// Subjects and track lists an administrator changed; `null` keeps the
+  /// demo's.
+  List<Subject>? currentSubjects;
+  Map<AcademicTrackId, Set<SubjectId>>? currentTrackSubjects;
+
   @override
-  Future<Result<List<Subject>>> subjects() => _base.subjects();
+  Future<Result<List<Subject>>> subjects() async => switch (currentSubjects) {
+    final list? => Ok(List.of(list)),
+    null => await _base.subjects(),
+  };
 
   @override
   Future<Result<List<Grade>>> grades() => _base.grades();
 
   @override
-  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects() =>
-      _base.trackSubjects();
+  Future<Result<Map<AcademicTrackId, Set<SubjectId>>?>> trackSubjects() async =>
+      switch (currentTrackSubjects) {
+        final lists? => Ok(lists),
+        null => await _base.trackSubjects(),
+      };
 
   @override
   Future<Result<ListingPage<TeacherSummary>>> searchTeachers(

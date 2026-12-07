@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:thanawia/core/collection_equality.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/section_state.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
@@ -25,10 +26,18 @@ const int homeCenterCount = 2;
 /// A subject shortcut tile.
 @immutable
 final class SubjectTileData {
-  const SubjectTileData({required this.id, required this.name, this.iconKey});
+  const SubjectTileData({
+    required this.id,
+    required this.name,
+    this.nameAr,
+    this.iconKey,
+  });
 
   final SubjectId id;
   final String name;
+
+  /// The Arabic name, shown and searched in "View all".
+  final String? nameAr;
 
   /// From the repository's subject record; picks the tile icon.
   final String? iconKey;
@@ -38,10 +47,11 @@ final class SubjectTileData {
       other is SubjectTileData &&
       other.id == id &&
       other.name == name &&
+      other.nameAr == nameAr &&
       other.iconKey == iconKey;
 
   @override
-  int get hashCode => Object.hash(id, name, iconKey);
+  int get hashCode => Object.hash(id, name, nameAr, iconKey);
 }
 
 /// Everything Home shows, display-ready (S04 §9). The View only renders it.
@@ -56,7 +66,11 @@ final class HomeState {
     this.areaId,
     this.areaLabel,
     this.areaName,
+    this.otherSubjects = const [],
   });
+
+  /// Subjects outside the student's track: listed in "View all" only.
+  final List<SubjectTileData> otherSubjects;
 
   /// Demo builds show "Demo content" under the brand bar.
   final bool showDemoCaption;
@@ -105,6 +119,7 @@ final class HomeState {
     AreaId? areaId,
     String? areaLabel,
     String? areaName,
+    List<SubjectTileData>? otherSubjects,
   }) => HomeState(
     showDemoCaption: showDemoCaption,
     needsArea: needsArea ?? this.needsArea,
@@ -114,6 +129,7 @@ final class HomeState {
     areaId: areaId ?? this.areaId,
     areaLabel: areaLabel ?? this.areaLabel,
     areaName: areaName ?? this.areaName,
+    otherSubjects: otherSubjects ?? this.otherSubjects,
   );
 
   @override
@@ -125,6 +141,7 @@ final class HomeState {
       other.areaLabel == areaLabel &&
       other.areaName == areaName &&
       other.subjects == subjects &&
+      listsEqual(other.otherSubjects, otherSubjects) &&
       other.teachers == teachers &&
       other.centers == centers;
 
@@ -136,6 +153,7 @@ final class HomeState {
     areaLabel,
     areaName,
     subjects,
+    Object.hashAll(otherSubjects),
     teachers,
     centers,
   );
@@ -152,9 +170,10 @@ final class HomeState {
 ///   per-session price in that area ("From …" only if prices differ).
 /// - *Centers:* centers with a published branch in the area, most recently
 ///   verified first then by name, the first two.
-/// - *Subjects:* the subjects of the student's branch in curriculum order
-///   (`subject_scope.dart`, a first draft until decision D8); every subject
-///   when the student has no branch.
+/// - *Subjects:* the active subjects of the student's track, from the catalog's
+///   track lists, in their configured order; every subject when the student has
+///   no track or the track has no list (`subjectsOfTrack`). "View all" also
+///   lists the others.
 final homeNotifierProvider =
     NotifierProvider.autoDispose<HomeNotifier, HomeState>(HomeNotifier.new);
 
@@ -179,6 +198,16 @@ class HomeNotifier extends Notifier<HomeState> {
     // the area pill names the student's area. A repeat read with the same
     // content does not rebuild (the key is a hash of the areas).
     ref.watch(studyCatalogProvider.select((c) => Object.hashAll(c.areas)));
+    // A subject added, renamed, switched off or linked to a track while the app
+    // is open: read the subjects again, without redrawing the rest.
+    ref.listen(subjectCatalogKeyProvider.select((a) => a.value), (
+      before,
+      after,
+    ) {
+      if (before != null && after != null && before != after) {
+        unawaited(_loadSubjects());
+      }
+    });
     final generation = ++_generation;
     final initial = HomeState(
       showDemoCaption: demo,
@@ -315,19 +344,6 @@ class HomeNotifier extends Notifier<HomeState> {
 
   // --- applying results ----------------------------------------------------
 
-  /// Whether the student's branch includes [subject] (every subject when the
-  /// student has no branch, or the narrowing is off).
-  bool _inScope(SubjectId subject) {
-    if (!ref.read(subjectScopeProvider)) return true;
-    final track = _preferences.trackId;
-    if (track == null) return true;
-    final fromCatalog = _trackSubjects;
-    final scope = fromCatalog != null
-        ? fromCatalog[track]
-        : subjectsFor(_preferences);
-    return scope == null || scope.contains(subject);
-  }
-
   /// The area pill's words, from the study catalog (the database's areas, or
   /// the copy on the device), so it names the area even when the subjects
   /// cannot be loaded.
@@ -346,6 +362,15 @@ class HomeNotifier extends Notifier<HomeState> {
     switch (result) {
       case Ok(value: final subjects):
         final id = _preferences.areaId;
+        final scope = ref.read(subjectScopeProvider)
+            ? subjectsOfTrack(_preferences.trackId, _trackSubjects)
+            : null;
+        SubjectTileData tile(Subject subject) => SubjectTileData(
+          id: subject.id,
+          name: subject.name,
+          nameAr: subject.nameAr,
+          iconKey: subject.iconKey,
+        );
         state = state.copyWith(
           // A saved area that no longer exists counts as "not chosen".
           needsArea:
@@ -353,18 +378,28 @@ class HomeNotifier extends Notifier<HomeState> {
           subjects: SectionState.fromResult(
             Ok([
               for (final subject in subjects)
-                if (_inScope(subject.id))
-                  SubjectTileData(
-                    id: subject.id,
-                    name: subject.name,
-                    iconKey: subject.iconKey,
-                  ),
+                if (scope == null || scope.contains(subject.id)) tile(subject),
             ]),
           ),
+          otherSubjects: [
+            for (final subject in subjects)
+              if (scope != null && !scope.contains(subject.id)) tile(subject),
+          ],
         );
       case Err(:final failure):
         state = state.copyWith(subjects: SectionError(failure));
     }
+  }
+
+  /// Reads the subjects again.
+  Future<void> _loadSubjects() async {
+    final generation = _generation;
+    final result = await _fetchReference(
+      ref.read(listingsRepositoryProvider),
+      ref.read(displayFormattersProvider),
+    );
+    // A failed read keeps what is shown.
+    if (_current(generation) && result is Ok) _applyReference(result);
   }
 
   void _applyTeachers(Result<List<TeacherCardData>> result) {
@@ -376,6 +411,12 @@ class HomeNotifier extends Notifier<HomeState> {
   }
 
   // --- intents -------------------------------------------------------------
+
+  /// Opening "View all" reads the subjects from the database again.
+  Future<void> reloadSubjects() {
+    refreshListings(ref.read(listingsRepositoryProvider));
+    return _loadSubjects();
+  }
 
   /// Repeats everything (the full-page "Try again").
   void retryAll() => ref.invalidateSelf();

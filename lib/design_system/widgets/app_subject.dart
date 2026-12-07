@@ -18,6 +18,15 @@ enum AppSubjectGlyph {
   english('book'),
   arabic('quill'),
   biology('microscope'),
+  history('history'),
+  geography('globe'),
+  language('language'),
+  thought('idea'),
+  statistics('chart'),
+  naturalScience('science'),
+  computing('computer'),
+  economics('economics'),
+  art('palette'),
   other(null);
 
   const AppSubjectGlyph(this.key);
@@ -73,6 +82,51 @@ class AppSubjectIcon extends StatelessWidget {
         ),
         AppSubjectGlyph.biology => Icon(
           Icons.biotech_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.history => Icon(
+          Icons.account_balance_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.geography => Icon(
+          Icons.public,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.language => Icon(
+          Icons.translate,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.thought => Icon(
+          Icons.psychology_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.statistics => Icon(
+          Icons.bar_chart_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.naturalScience => Icon(
+          Icons.eco_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.computing => Icon(
+          Icons.computer_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.economics => Icon(
+          Icons.payments_outlined,
+          size: size,
+          color: iconColor,
+        ),
+        AppSubjectGlyph.art => Icon(
+          Icons.palette_outlined,
           size: size,
           color: iconColor,
         ),
@@ -146,8 +200,12 @@ class AppSubjectTile extends StatelessWidget {
     required this.glyph,
     required this.label,
     required this.onTap,
+    this.secondaryLabel,
     super.key,
   });
+
+  /// A second line under the label (the Arabic name in the subject grid).
+  final String? secondaryLabel;
 
   /// Side padding (8 dp). Tiles are at least 84 dp wide and grow to fit their
   /// label, so a label is never broken mid-word.
@@ -190,6 +248,14 @@ class AppSubjectTile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: context.appText.labelMedium,
                 ),
+                if (secondaryLabel != null)
+                  Text(
+                    secondaryLabel!,
+                    textAlign: TextAlign.center,
+                    style: context.appText.caption.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
               ],
             ),
           ),

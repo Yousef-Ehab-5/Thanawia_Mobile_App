@@ -44,20 +44,19 @@ Finder _tile(String name) => find.descendant(
 void main() {
   setUpAll(loadInterFont);
 
-  test(
-    'the table narrows by branch and leaves a branch-less student alone',
-    () {
-      expect(subjectsFor(_student(thanaweyaAmma, secondary1)), isNull);
-      expect(
-        subjectsFor(_student(thanaweyaAmma, secondary3, taMathematics)),
-        isNot(contains(const SubjectId('biology'))),
-      );
-      expect(
-        subjectsFor(_student(thanaweyaAmma, secondary3, taScience)),
-        isNot(contains(const SubjectId('math'))),
-      );
-    },
-  );
+  test('a track narrows only when it has a subject list', () {
+    expect(subjectsOfTrack(null, subjectsByTrack), isNull);
+    expect(subjectsOfTrack(taMathematics, null), isNull);
+    expect(subjectsOfTrack(taMathematics, const {}), isNull);
+    expect(
+      subjectsOfTrack(taMathematics, subjectsByTrack),
+      isNot(contains(const SubjectId('biology'))),
+    );
+    expect(
+      subjectsOfTrack(taScience, subjectsByTrack),
+      isNot(contains(const SubjectId('math'))),
+    );
+  });
 
   testWidgets('Scientific Mathematics: no Biology', (tester) async {
     await _openHome(tester, _student(thanaweyaAmma, secondary3, taMathematics));
