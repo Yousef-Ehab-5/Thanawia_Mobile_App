@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/design_system/widgets/app_subject.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
@@ -85,6 +86,16 @@ class CatalogPage extends ConsumerWidget {
                 )
               : null,
         ),
+        if (kind == CatalogKind.subject) ...[
+          const AppMessageBanner(
+            message:
+                'Students see a subject in their Home bar when their track '
+                'lists it. After adding a subject, link it to its tracks under '
+                '"Track subjects". A track with no list shows every subject.',
+            tone: AppBannerTone.info,
+          ),
+          const SizedBox(height: AppSpacing.s8),
+        ],
         ...inlineAsync(
           value: catalog,
           what: 'the catalog',
@@ -99,6 +110,10 @@ class CatalogPage extends ConsumerWidget {
                     e.active ? 'On' : 'Off',
                     tone: e.active ? PillTone.good : PillTone.neutral,
                   ),
+                  if (e.kind == CatalogKind.subject &&
+                      e.active &&
+                      !c.listedSubjects.contains(e.id))
+                    const StatusPill('On no track list'),
                 ],
                 subtitle: [
                   ?e.nameAr,
@@ -106,6 +121,9 @@ class CatalogPage extends ConsumerWidget {
                   if (e.used != null) 'used by ${e.used}',
                   'id ${e.id}',
                 ].join(' · '),
+                leading: e.kind == CatalogKind.subject
+                    ? AppSubjectIcon(AppSubjectGlyph.fromKey(e.iconKey))
+                    : null,
                 trailing: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: AppSpacing.s8,
@@ -165,6 +183,13 @@ class CatalogPage extends ConsumerWidget {
             maxLength: 60,
             required: false,
           ),
+        if (e.hasIcon)
+          FieldSpec(
+            'Icon',
+            initial: e.iconKey ?? '',
+            required: false,
+            choices: _iconChoices(e.iconKey),
+          ),
       ],
       confirmLabel: 'Save',
     );
@@ -183,6 +208,7 @@ class CatalogPage extends ConsumerWidget {
                 'name': values[0],
               // Sent empty to remove it.
               if (e.hasArabicName) 'name_ar': values[1],
+              if (e.hasIcon) 'icon_key': values.last,
             },
           ),
     );
@@ -208,6 +234,44 @@ class CatalogPage extends ConsumerWidget {
   }
 }
 
+/// The icons a subject can have, by the key stored with it. Empty is the
+/// neutral default. A key this build does not know is kept as it is.
+List<DropdownMenuItem<String>> _iconChoices(String? current) {
+  DropdownMenuItem<String> item(String key, String label) => DropdownMenuItem(
+    value: key,
+    child: Row(
+      children: [
+        AppSubjectIcon(AppSubjectGlyph.fromKey(key), size: 20),
+        const SizedBox(width: AppSpacing.s8),
+        Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+      ],
+    ),
+  );
+  const labels = {
+    'atom': 'Atom (physics)',
+    'flask': 'Flask (chemistry)',
+    'calculator': 'Calculator (math)',
+    'book': 'Open book (English)',
+    'quill': 'Quill (Arabic)',
+    'microscope': 'Microscope (biology)',
+    'history': 'History',
+    'globe': 'Globe (geography)',
+    'language': 'Languages',
+    'idea': 'Light bulb (philosophy)',
+    'chart': 'Chart (statistics)',
+    'science': 'Science',
+    'computer': 'Computer',
+    'economics': 'Economics',
+    'palette': 'Palette (art)',
+  };
+  return [
+    item('', 'Default icon'),
+    for (final e in labels.entries) item(e.key, e.value),
+    if (current != null && current.isNotEmpty && !labels.containsKey(current))
+      item(current, current),
+  ];
+}
+
 /// The fields a new item of [kind] needs; links choose existing items.
 class _AddDialog extends StatefulWidget {
   const _AddDialog({required this.kind, required this.catalog});
@@ -225,6 +289,7 @@ class _AddDialogState extends State<_AddDialog> {
   final _extra = TextEditingController();
   final _extra2 = TextEditingController();
   final _picks = <CatalogKind, String?>{};
+  String _icon = '';
   String? _error;
 
   @override
@@ -287,6 +352,7 @@ class _AddDialogState extends State<_AddDialog> {
     Navigator.of(context).pop(<String, Object?>{
       if (k == CatalogKind.year) 'label': name else if (!k.isLink) 'name': name,
       if (_nameAr.text.trim().isNotEmpty) 'name_ar': _nameAr.text.trim(),
+      if (_icon.isNotEmpty) 'icon_key': _icon,
       if (k == CatalogKind.area) 'governorate': _extra.text.trim(),
       if (k == CatalogKind.grade) 'level': int.parse(_extra.text.trim()),
       if (k == CatalogKind.year) ...{
@@ -309,6 +375,7 @@ class _AddDialogState extends State<_AddDialog> {
     final k = widget.kind;
     return AlertDialog(
       title: Text('Add to ${k.label.toLowerCase()}'),
+      scrollable: true,
       content: SizedBox(
         width: 460,
         child: Column(
@@ -333,6 +400,14 @@ class _AddDialogState extends State<_AddDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Arabic name (optional)',
                 ),
+              ),
+            if (k == CatalogKind.subject && widget.catalog.takesIcon(k))
+              DropdownButtonFormField<String>(
+                initialValue: _icon,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Icon'),
+                items: _iconChoices(null),
+                onChanged: (v) => _icon = v ?? '',
               ),
             if (k == CatalogKind.area)
               TextField(
@@ -367,10 +442,15 @@ class _AddDialogState extends State<_AddDialog> {
                 // Rebuilt when the system changes, so its track list does too.
                 key: ValueKey('$c:${_picks[CatalogKind.system]}'),
                 initialValue: _picks[c],
+                // Long names ("Engineering and Computer Science") must fit.
+                isExpanded: true,
                 decoration: InputDecoration(labelText: c.label),
                 items: [
                   for (final e in _options(c))
-                    DropdownMenuItem(value: e.id, child: Text(e.name)),
+                    DropdownMenuItem(
+                      value: e.id,
+                      child: Text(e.name, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
                 onChanged: (v) => setState(() {
                   _picks[c] = v;
@@ -378,6 +458,18 @@ class _AddDialogState extends State<_AddDialog> {
                   if (c == CatalogKind.system) _picks.remove(CatalogKind.track);
                 }),
               ),
+            if (k == CatalogKind.trackSubject)
+              if (_picks[CatalogKind.track] case final track?
+                  when !widget.catalog.hasSubjectList(track)) ...[
+                const SizedBox(height: AppSpacing.s12),
+                const AppMessageBanner(
+                  message:
+                      'This track has no subject list yet, so its students '
+                      'see every subject. After this link they see only the '
+                      'linked ones: add every subject the track studies.',
+                  tone: AppBannerTone.warning,
+                ),
+              ],
             if (_error != null) ...[
               const SizedBox(height: AppSpacing.s8),
               Text(

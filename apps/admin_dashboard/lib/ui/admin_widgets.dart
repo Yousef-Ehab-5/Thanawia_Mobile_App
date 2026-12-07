@@ -417,6 +417,7 @@ class ListRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.pills = const [],
+    this.leading,
     this.trailing,
     this.onTap,
     super.key,
@@ -425,6 +426,7 @@ class ListRow extends StatelessWidget {
   final String title;
   final String? subtitle;
   final List<Widget> pills;
+  final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -445,6 +447,10 @@ class ListRow extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.s16),
           child: Row(
             children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: AppSpacing.s12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -792,6 +798,7 @@ final class FieldSpec {
     this.maxLines = 1,
     this.maxLength,
     this.required = true,
+    this.choices,
   });
 
   final String label;
@@ -800,6 +807,9 @@ final class FieldSpec {
   final int maxLines;
   final int? maxLength;
   final bool required;
+
+  /// When set, the field is a list to choose from; the value is the item's.
+  final List<DropdownMenuItem<String>>? choices;
 }
 
 /// A small form in a dialog; the trimmed values, or null when canceled.
@@ -885,16 +895,27 @@ class _FieldsDialogState extends State<_FieldsDialog> {
                 const SizedBox(height: AppSpacing.s12),
               ],
               for (var i = 0; i < widget.fields.length; i++) ...[
-                TextField(
-                  controller: _c[i],
-                  autofocus: i == 0,
-                  maxLines: widget.fields[i].maxLines,
-                  maxLength: widget.fields[i].maxLength,
-                  decoration: InputDecoration(
-                    labelText: widget.fields[i].label,
-                    hintText: widget.fields[i].hint,
+                if (widget.fields[i].choices case final choices?)
+                  DropdownButtonFormField<String>(
+                    initialValue: _c[i].text,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: widget.fields[i].label,
+                    ),
+                    items: choices,
+                    onChanged: (v) => _c[i].text = v ?? '',
+                  )
+                else
+                  TextField(
+                    controller: _c[i],
+                    autofocus: i == 0,
+                    maxLines: widget.fields[i].maxLines,
+                    maxLength: widget.fields[i].maxLength,
+                    decoration: InputDecoration(
+                      labelText: widget.fields[i].label,
+                      hintText: widget.fields[i].hint,
+                    ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.s8),
               ],
               if (widget.checkbox != null)

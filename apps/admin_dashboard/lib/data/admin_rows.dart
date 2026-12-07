@@ -532,6 +532,9 @@ Catalog catalogFromJson(Json j) {
       nameAr: str(x['name_ar']),
       hasArabicName: x.containsKey('name_ar'),
       parentId: str(x['system_id']),
+      // Present only once the database returns icons (migration 42).
+      iconKey: str(x['icon_key']),
+      hasIcon: x.containsKey('icon_key'),
     );
   }
 

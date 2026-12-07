@@ -272,6 +272,7 @@ String adminMessage(Object? reason) => switch (reason) {
   'not_pending' => 'This was already used, revoked or expired.',
   'not_cancelable' => 'Only a waiting or confirmed booking can be canceled.',
   'invalid_values' => 'Check the values: one of them was not accepted.',
+  'invalid_icon' => 'Choose one of the listed icons.',
   'track_of_another_system' =>
     'That track belongs to another education system.',
   'invalid_level' ||

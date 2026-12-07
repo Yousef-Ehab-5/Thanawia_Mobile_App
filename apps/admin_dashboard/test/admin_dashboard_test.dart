@@ -661,6 +661,105 @@ void main() {
     });
   });
 
+  group('catalog subjects', () {
+    // A database with migration 42 returns each subject's icon; one subject
+    // (a test fixture) is on no track list.
+    Map<String, dynamic> withIcons() {
+      final json = fixture('catalog');
+      for (final item in json['subjects'] as List) {
+        (item as Map<String, dynamic>)['icon_key'] = null;
+      }
+      (json['subjects'] as List).add(<String, dynamic>{
+        'id': 'test-subject',
+        'name': 'Test Subject',
+        'curriculum_order': 99,
+        'active': true,
+        'used': 0,
+        'icon_key': null,
+      });
+      return json;
+    }
+
+    Future<FakeAdminRepository> openSubjects(
+      WidgetTester tester,
+      Map<String, dynamic>? json,
+    ) async {
+      final repo = FakeAdminRepository();
+      if (json != null) repo.catalogJson = json;
+      await _start(tester, repo: repo, section: AdminSection.catalog);
+      await tester.tap(find.textContaining('Subjects (').first);
+      await tester.pumpAndSettle();
+      return repo;
+    }
+
+    testWidgets('a subject on no track list says so, with how to fix it', (
+      tester,
+    ) async {
+      await openSubjects(tester, withIcons());
+      expect(find.textContaining('under "Track subjects"'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Test Subject'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('On no track list'), findsOneWidget);
+    });
+
+    testWidgets('an icon is chosen and saved', (tester) async {
+      final repo = await openSubjects(tester, withIcons());
+      await tester.tap(find.byTooltip('Rename').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Default icon'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('History').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      final call = repo.calls.singleWhere(
+        (c) => c.startsWith('saveCatalog:subject:'),
+      );
+      expect(call, contains('"icon_key":"history"'));
+    });
+
+    testWidgets('an older database offers no icon', (tester) async {
+      await openSubjects(tester, null);
+      await tester.tap(find.byTooltip('Rename').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Default icon'), findsNothing);
+    });
+
+    testWidgets('the first link of a track warns that its list starts', (
+      tester,
+    ) async {
+      await _start(
+        tester,
+        repo: FakeAdminRepository(),
+        section: AdminSection.catalog,
+      );
+      await tester.tap(find.textContaining('Track subjects (').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Add a link'));
+      await tester.pumpAndSettle();
+      Future<void> chooseTrack(String name) async {
+        await tester.tap(
+          find
+              .ancestor(
+                of: find.text('Tracks'),
+                matching: find.byType(DropdownButtonFormField<String>),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(name).last);
+        await tester.pumpAndSettle();
+      }
+
+      final warning = find.textContaining('has no subject list yet');
+      await chooseTrack('Scientific');
+      expect(warning, findsOneWidget);
+    });
+  });
+
   group('geography', () {
     testWidgets('lists governorates and areas with usage, English and Arabic', (
       tester,

@@ -1196,6 +1196,8 @@ final class CatalogEntry with ValueEquality {
     this.nameAr,
     this.hasArabicName = false,
     this.parentId,
+    this.iconKey,
+    this.hasIcon = false,
   });
 
   final CatalogKind kind;
@@ -1208,6 +1210,12 @@ final class CatalogEntry with ValueEquality {
 
   /// For a track: the education system it belongs to.
   final String? parentId;
+
+  /// For a subject: which icon the apps draw, when one was chosen.
+  final String? iconKey;
+
+  /// Whether the server returns and saves a subject's icon (migration 42).
+  final bool hasIcon;
 
   /// The item's id, or "a|b" / "a|b|c" for a link.
   final String id;
@@ -1229,6 +1237,8 @@ final class CatalogEntry with ValueEquality {
     nameAr,
     hasArabicName,
     parentId,
+    iconKey,
+    hasIcon,
   ];
 }
 
@@ -1242,6 +1252,21 @@ final class Catalog with ValueEquality {
   /// Whether new items of [kind] can be given an Arabic name.
   bool takesArabicName(CatalogKind kind) =>
       of(kind).any((e) => e.hasArabicName);
+
+  /// Whether a new subject can be given an icon.
+  bool takesIcon(CatalogKind kind) => of(kind).any((e) => e.hasIcon);
+
+  /// Whether [trackId] has a subject list. A track without one takes every
+  /// subject; a track with one takes only the listed ones.
+  bool hasSubjectList(String trackId) => of(
+    CatalogKind.trackSubject,
+  ).any((link) => link.active && link.id.split('|').first == trackId);
+
+  /// The subjects on at least one track's list.
+  Set<String> get listedSubjects => {
+    for (final link in of(CatalogKind.trackSubject))
+      if (link.active) link.id.split('|').last,
+  };
 
   /// Active items of a kind, as choices.
   List<CatalogEntry> choices(CatalogKind kind) => [
