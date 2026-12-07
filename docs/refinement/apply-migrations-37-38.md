@@ -1,3 +1,5 @@
+> **Done (7 Dec 2026):** the owner applied and recorded 37 and 38 with the Supabase CLI; verified in `hosted-verification-2026-12-07.md`. Kept as a record.
+
 # Applying migrations 37 and 38 to the development project (one action for you)
 
 The Supabase connector declined these two migrations (as it did 29 and 35), so I did not retry or split them. Apply them from the files with the Supabase CLI; this is the exact route that avoids copied-text problems (finding 56) and records the migration history with the right versions.

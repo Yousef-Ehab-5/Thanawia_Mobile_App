@@ -542,20 +542,24 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 | S7 | Cloudflare Pages Free compatibility of the three builds | Passed for the measurable parts: 45 to 47 files, 44 MB, largest file 7.2 MB (limits 20,000 files and 25 MiB per file); SPA fallback is automatic per the documentation; **Flutter's web build skips `_headers` (underscore file), found and fixed: `tool/build/build_release.ps1` copies it**, and the real script run (`-Environment production -Target dashboards`, placeholder production file, since removed) built all three, scanned them clean and left `_headers` in each. **Not tested:** an actual Cloudflare deployment |
 | S8 | Hosted production project, migrations on production, Auth settings, owner account, MFA, real e-mail, domain, deployment, store accounts, iOS build | **Not done: nothing is created until the owner approves `cost-breakdown.md`** |
 
-## T. Real-catalog refinement and geography (3 Dec 2026, local; hosted 37 and 38 pending)
+## T. Real-catalog refinement and geography (3 Dec 2026; hosted verification 7 Dec 2026)
 
 **Q1d and Q2 to Q5 remain pending (owner); nothing here claims them.**
 
 | # | Check | Result |
 |---|---|---|
 | T1 | Migration 36 applied to the hosted development project (by Claude), history version corrected | Done: environment `development`, triggers installed, audit lists 18 fictional rows as expected |
-| T2 | Migrations 37 and 38 on the hosted development project | **Declined by the connector; owner applies with the CLI** (`docs/refinement/apply-migrations-37-38.md`) |
+| T2 | Migrations 37 and 38 on the hosted development project | **Done (7 Dec 2026):** applied and recorded by the owner with the CLI |
 | T3 | Migrations 1 to 38 on a clean local database; whole local SQL suite | Passed |
 | T4 | SQL test of geography and real-catalog mode | Passed (rolled back) |
 | T5 | Real local PostgREST: anonymous, with and without `x-thanawia-catalog: real` | Passed: 4 centers (3 fictional) to 1 real; teachers 8 to 1; classes 13 to 0; child tables follow; unknown header value ignored |
 | T6 | App repository over the local API (`test/supabase_integration/local_real_catalog_test.dart`) | 4 of 4 passed |
 | T7 | Full regression on 3 Dec 2026: format clean; analyze 0 issues in the root, three dashboards and kit; tests root 2049 (62 skipped: integration and screenshot tests that need a local API or `THANAWIA_SHOTS`), Center 56, Teacher 28, Admin 45 (2 skipped screenshot tests), kit 11; whole local SQL suite ALL OK | Passed |
-| T8 | Hosted: `geography_real_catalog_check.sql`, fingerprint, real-session isolation checks, apps in real mode on an emulator, screenshots of the running apps | **Pending** until 37 and 38 are applied |
+| T8 | Hosted: `geography_real_catalog_check.sql`, fingerprint, real-session isolation checks, apps in real mode, screenshots | **Done (7 Dec 2026):** 12 of 12 check lines, schema matches, 19 of 19 REST checks; student app on the emulator; dashboards from non-releasable builds (Smart App Control). Report: `docs/refinement/hosted-verification-2026-12-07.md` |
+| T9 | Admin Dashboard → Geography with your administrator session: list, add, edit, deactivate; delete the unused "Verification Area (test)" if you wish | **Pending (owner)** |
+| T10 | Teacher Dashboard in real mode with a real teacher account | **Pending** |
+| T11 | Apply migration 39 (registration follows the booking gate, finding 85), then verify on hosted | **Pending: owner decides** |
+| T12 | Complete builds on this computer: Smart App Control blocks `impellerc.exe`, so no APK, AAB or complete web build can be made | **Blocked: owner decides** |
 
 ## E. Production-only items (tracked here, not blocking development)
 

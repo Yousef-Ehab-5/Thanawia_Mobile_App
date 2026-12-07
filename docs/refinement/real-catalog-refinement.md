@@ -46,11 +46,11 @@ flutter run --dart-define=CATALOG_MODE=fixtures --dart-define=DEV_SIGNED_IN_DEMO
 | **Real PostgREST API (local):** anonymous requests with and without the header over the demo seed plus one real center, branch and teacher | Without the header 4 centers (3 fictional), 8 teachers, 13 classes, 6 branches; **with `x-thanawia-catalog: real`: 1 center, 1 teacher, 0 fictional classes, 1 branch, all real**; child tables follow their parents (schedule slots 15 to 0, class grades 20 to 0, teacher-center assignments 8 to 0); an unknown header value behaves like none; embedded classes of a real teacher exclude fictional ones |
 | `test/supabase_integration/local_real_catalog_test.dart` (the app's own listings repository over the local API) | 4 of 4 passed: real catalog sees no fictional record, fixtures see everything, areas with Arabic names and the active flag load, a spoofed header only hides |
 | Unit tests of the environment rules (`CATALOG_MODE`) and of `BookingNotices.real` (no "demo", "test", "fictional", "prototype", "simulat") | Passed |
-| Hosted development project | **Not yet exercised for 37 and 38**: see `apply-migrations-37-38.md` |
+| Hosted development project (7 Dec 2026) | 19 of 19 REST checks and the apps in real mode: see `hosted-verification-2026-12-07.md` |
 
 ## 3. Hosted development project state
 
-Applied and verified: migrations 1 to 36 (36 applied by me through the connector on 3 Dec 2026; the migration history was corrected to the file version `20261203000036`; the environment is still `development`, the audit function lists the fictional data as expected, nothing else changed). **Migrations 37 (geography) and 38 (real-catalog mode) are NOT applied**: the connector declined them (it also declined 29 and 35 earlier, so nothing was retried or split). The owner applies them from the files with the Supabase CLI (`apply-migrations-37-38.md`); until then the apps still read areas through the old columns and the fictional records still show on the hosted project. After the owner applies them I run `supabase/checks/geography_real_catalog_check.sql` and the real-session checks.
+Migrations 1 to 38 are applied and recorded (36 by me on 3 Dec 2026; 37 and 38 by the owner with the Supabase CLI) and the schema matches the files. The environment is still `development`. **Migration 39** (registration follows the booking gate, finding 85) is in the repository and **not applied**. Results: `hosted-verification-2026-12-07.md`.
 
 ## 4. What changed in the applications
 
