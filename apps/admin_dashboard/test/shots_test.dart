@@ -10,6 +10,7 @@ import 'package:thanawia_admin_dashboard/app.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
+import 'package:thanawia_admin_dashboard/features/geography/geography_forms.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
@@ -105,10 +106,7 @@ void main() {
     await _start(tester, const Size(1280, 900));
     await tester.tap(find.text('Add area'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'English name'),
-      'Dokki',
-    );
+    await tester.enterText(find.byKey(geoNameFieldKey), 'Dokki');
     await tester.pumpAndSettle();
     await _shot(tester, 'admin_geography_duplicate');
   }, skip: _shots == null);

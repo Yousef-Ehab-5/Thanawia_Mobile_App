@@ -9,6 +9,7 @@ import 'package:thanawia_admin_dashboard/app.dart';
 import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
+import 'package:thanawia_admin_dashboard/features/geography/geography_forms.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
@@ -699,10 +700,7 @@ void main() {
       await _start(tester, repo: repo, section: AdminSection.geography);
       await tester.tap(find.text('Add area'));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'English name'),
-        'Dokki',
-      );
+      await tester.enterText(find.byKey(geoNameFieldKey), 'Dokki');
       await tester.pumpAndSettle();
       // The fixture says an exact duplicate exists: the button is disabled.
       expect(find.textContaining('already exists'), findsOneWidget);
@@ -728,6 +726,88 @@ void main() {
         contains(':false:Not served any more'),
       );
     });
+
+    testWidgets('a governorate still needs its English name', (tester) async {
+      final repo = FakeAdminRepository();
+      await _start(tester, repo: repo, section: AdminSection.geography);
+      await tester.tap(find.text('Add governorate'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('Fill in "English name".'), findsOneWidget);
+      expect(repo.calls.any((c) => c.startsWith('saveGovernorate')), isFalse);
+
+      await tester.enterText(find.byKey(geoNameFieldKey), ' Alexandria ');
+      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+      await tester.pumpAndSettle();
+      expect(
+        repo.calls.singleWhere((c) => c.startsWith('saveGovernorate')),
+        'saveGovernorate:null:{"name":"Alexandria","name_ar":null,'
+        '"sort_order":null,"country_id":"egypt"}',
+      );
+    });
+
+    // Field groups never crowd each other: each label starts well below what
+    // precedes it, counters and helper text included.
+    // The wide window is tall enough for the side menu; the narrow one is short
+    // so the dialog has to scroll.
+    for (final (open, width, height) in [
+      ('Add area', 1400.0, 900.0),
+      ('Add area', 390.0, 560.0),
+      ('Add governorate', 1400.0, 900.0),
+      ('Add governorate', 390.0, 560.0),
+    ]) {
+      testWidgets('$open at $width: spaced, scrollable, no overflow', (
+        tester,
+      ) async {
+        await _start(
+          tester,
+          repo: FakeAdminRepository(),
+          section: AdminSection.geography,
+          size: Size(width, height),
+        );
+        await tester.scrollUntilVisible(
+          find.text(open),
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(open));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final area = open == 'Add area';
+        final english = tester.getRect(find.byKey(geoNameFieldKey));
+        final arabicLabel = tester.getRect(find.text('Arabic name (optional)'));
+        // The English field's own box includes its character counter.
+        expect(arabicLabel.top - english.bottom, greaterThanOrEqualTo(16));
+        if (area) {
+          final governorate = tester.getRect(
+            find.byKey(geoGovernorateFieldKey),
+          );
+          final englishLabel = tester.getRect(find.text('English name'));
+          expect(
+            englishLabel.top - governorate.bottom,
+            greaterThanOrEqualTo(16),
+          );
+          final lat = tester.getRect(find.byKey(geoLatitudeFieldKey));
+          final lng = tester.getRect(find.byKey(geoLongitudeFieldKey));
+          if (width > 600) {
+            expect(lng.top, lat.top);
+            expect(lng.left - lat.right, greaterThanOrEqualTo(16));
+          } else {
+            expect(lng.top, greaterThan(lat.bottom + 16));
+          }
+        }
+        // The last field can be scrolled into view on a short window.
+        await tester.ensureVisible(find.byKey(geoOrderFieldKey));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byKey(geoOrderFieldKey)).bottom,
+          lessThan(height),
+        );
+      });
+    }
 
     testWidgets('every unused place offers delete', (tester) async {
       await _start(
