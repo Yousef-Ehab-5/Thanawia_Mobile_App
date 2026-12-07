@@ -24,6 +24,19 @@ import 'package:thanawia/data/models/subject.dart';
 ///   `null` and is never filled in.
 /// - Search matching and sorting follow S05 §4.6–§4.10 (R-1 to R-4).
 /// - Errors are returned as [Err] with a [Failure], never thrown.
+/// A repository that keeps a copy of the catalog for a while and can be told to
+/// read it again (pull to refresh, the periodic refresh, opening a picker).
+abstract interface class RefreshableListings {
+  void refresh();
+}
+
+/// Makes the next read of [repository] go to the source, when it keeps a copy.
+void refreshListings(ListingsRepository repository) {
+  if (repository case final RefreshableListings refreshable) {
+    refreshable.refresh();
+  }
+}
+
 abstract interface class ListingsRepository {
   /// Subjects in curriculum order.
   Future<Result<List<Subject>>> subjects();

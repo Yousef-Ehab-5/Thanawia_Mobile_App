@@ -40,7 +40,7 @@ final class StudyFormData with ValueEquality {
     required this.systemChoices,
     required this.trackChoices,
     required this.showTrackSection,
-    required this.areaChoices,
+    required this.areaKey,
     required this.areaValue,
     required this.areaIsPlaceholder,
     required this.areaSemanticLabel,
@@ -63,7 +63,9 @@ final class StudyFormData with ValueEquality {
   /// Empty unless [showTrackSection].
   final List<StudyChoiceData> trackChoices;
   final bool showTrackSection;
-  final List<StudyChoiceData> areaChoices;
+
+  /// The chosen area's ID, for the location picker; `null` when none.
+  final String? areaKey;
 
   /// "Choose area" or "Shoubra, Cairo".
   final String areaValue;
@@ -95,7 +97,7 @@ final class StudyFormData with ValueEquality {
     systemChoices,
     trackChoices,
     showTrackSection,
-    areaChoices,
+    areaKey,
     areaValue,
     areaIsPlaceholder,
     areaSemanticLabel,
@@ -174,15 +176,7 @@ StudyFormData buildStudyForm({
         ),
     ],
     showTrackSection: tracks.isNotEmpty,
-    areaChoices: [
-      for (final a in catalog.selectableAreas(draft.areaId))
-        StudyChoiceData(
-          key: a.id.value,
-          label: formatters.areaPickerLabel(a),
-          selected: a.id == draft.areaId,
-          searchText: formatters.areaSearchText(a),
-        ),
-    ],
+    areaKey: draft.areaId?.value,
     areaValue: area == null ? l10n.homeAreaChoose : formatters.areaLabel(area),
     areaIsPlaceholder: area == null,
     areaSemanticLabel: area == null

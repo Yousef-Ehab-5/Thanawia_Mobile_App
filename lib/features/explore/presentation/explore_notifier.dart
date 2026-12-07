@@ -52,7 +52,12 @@ class ExploreNotifier extends Notifier<ExploreState> {
   ExploreState build() {
     ref.onDispose(() => _debounce?.cancel());
     ref.listen(studentPreferencesProvider, (previous, next) {
-      if (next case AsyncData(:final value)) _onPreferences(value);
+      if (next case AsyncData(:final value)) _onPreferences(_discovery(value));
+    });
+    // Browsing another area on Home moves Explore's default area with it.
+    ref.listen(browsingAreaProvider, (previous, next) {
+      final saved = ref.read(studentPreferencesProvider).value;
+      if (saved != null) _onPreferences(_discovery(saved));
     });
     // A new or renamed area reaches the filter without restarting the app: when
     // the list of areas changes, the reference lists are built again.
@@ -78,7 +83,11 @@ class ExploreNotifier extends Notifier<ExploreState> {
     switch (preferences) {
       case AsyncData(:final value):
         _preferencesApplied = true;
-        initial = _withDefaults(initial, value, followDefaults: false);
+        initial = _withDefaults(
+          initial,
+          _discovery(value),
+          followDefaults: false,
+        );
         scheduleMicrotask(_reload);
       case AsyncError():
         _preferencesApplied = true;
@@ -90,6 +99,10 @@ class ExploreNotifier extends Notifier<ExploreState> {
   }
 
   bool _current(int generation) => ref.mounted && generation == _generation;
+
+  /// The saved details, in the area being browsed when there is one.
+  StudentPreferences _discovery(StudentPreferences saved) =>
+      discoveryPreferences(saved, ref.read(browsingAreaProvider));
 
   // --- defaults and links ----------------------------------------------------
 
@@ -139,7 +152,9 @@ class ExploreNotifier extends Notifier<ExploreState> {
     _debounce?.cancel();
     StudentPreferences preferences;
     try {
-      preferences = await ref.read(studentPreferencesProvider.future);
+      preferences = _discovery(
+        await ref.read(studentPreferencesProvider.future),
+      );
     } on Object {
       preferences = const StudentPreferences();
     }

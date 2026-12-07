@@ -41,14 +41,14 @@ void main() {
     test('selects nothing and shows no error', () {
       expect(_selected(form.gradeChoices), isNull);
       expect(_selected(form.systemChoices), isNull);
-      expect(_selected(form.areaChoices), isNull);
+      expect(form.areaKey, isNull);
       expect(form.areaIsPlaceholder, isTrue);
       expect(form.areaValue, 'Choose area');
       expect(form.gradeError, isNull);
       expect(form.banner, isNull);
     });
 
-    test('offers the three grades, the two systems and the pilot areas', () {
+    test('offers the three grades and the two systems', () {
       expect(_labels(form.gradeChoices), [
         'Secondary 1',
         'Secondary 2',
@@ -58,7 +58,6 @@ void main() {
         'Thanaweya Amma',
         'Egyptian Baccalaureate',
       ]);
-      expect(form.areaChoices, hasLength(3));
       expect(form.showTrackSection, isFalse);
     });
   });

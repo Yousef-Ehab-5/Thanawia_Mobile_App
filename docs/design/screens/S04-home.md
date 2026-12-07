@@ -425,3 +425,9 @@ Numbers use Western digits and a comma for thousands ("EGP 1,250"). Prices have 
 **Adaptive navigation:** labelled everywhere except 360 dp and 320 dp at 200%, where it switches to icon-only with the pill indicator, as specified (G0-8).
 
 **Re-run:** open the preview and read the badge, or add `?w=320&ts=2&state=empty` (etc.) to the address. `?selftest=1` shows the check failing on purpose.
+
+## Amendment, 8 Dec 2026 (owner: targeted refinement 01)
+
+- **Location picker.** The area selector opens the two-level picker: governorates, then the areas of one, with one search over both levels in English and Arabic. It replaces the single flat list. Places, their order and their on/off state come from the database.
+- **Browsing, not moving.** Choosing an area on Home changes what Home, Explore and the profiles show for the running session only. It **no longer rewrites the student's saved (residential) area**, which only sign-up, onboarding and Study preferences change. This replaces §5's "shows the saved area" and S03 §6.4's Home area picker. The picker offers "Back to your saved area" while another is shown.
+- **Subjects.** See the subject amendment below.

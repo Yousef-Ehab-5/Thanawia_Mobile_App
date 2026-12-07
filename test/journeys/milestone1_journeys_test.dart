@@ -20,6 +20,7 @@ import 'package:thanawia/routing/app_router.dart';
 
 import '../helpers/app_fonts.dart';
 import '../helpers/app_harness.dart';
+import '../helpers/location_picker.dart';
 import '../helpers/screen_size.dart';
 
 // Milestone 1 journeys (PRD §6, journeys A and B) as WIDGET tests: the whole
@@ -190,7 +191,8 @@ void main() {
 
         // Filter: the area becomes Ain Shams (the student's own is Shoubra).
         await _tap(tester, find.byType(AppFilterButton));
-        await _tap(tester, find.widgetWithText(AppChoiceChip, 'Ain Shams'));
+        await _tap(tester, find.byType(AppSelectorField));
+        await chooseInPicker(tester, 'Ain Shams, Cairo');
         await _tap(tester, find.textContaining('Show '));
         expect(_teacherCards, findsOneWidget);
         expect(find.text('Ahmed Hossam'), findsOneWidget);

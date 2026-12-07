@@ -21,6 +21,7 @@ import 'package:thanawia/routing/app_router.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/location_picker.dart';
 import '../../helpers/screen_size.dart';
 import '../../helpers/study_fixtures.dart';
 
@@ -84,8 +85,7 @@ Future<void> _chip(WidgetTester tester, String label) =>
 
 Future<void> _chooseArea(WidgetTester tester, String label) async {
   await _tap(tester, find.byType(AppSelectorField));
-  await tester.tap(find.text(label).last);
-  await tester.pumpAndSettle();
+  await chooseInPicker(tester, label);
 }
 
 Future<void> _continue(WidgetTester tester, [String label = 'Continue']) =>

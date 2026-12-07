@@ -681,6 +681,66 @@ abstract class AppLocalizations {
   /// **'Choose area'**
   String get chooseAreaTitle;
 
+  /// Heading of the governorate list in the location picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Governorates'**
+  String get locationGovernorates;
+
+  /// Heading of the area results while searching in the location picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get locationAreas;
+
+  /// Button that goes back from one governorate's areas to the list of governorates.
+  ///
+  /// In en, this message translates to:
+  /// **'All governorates'**
+  String get locationAllGovernorates;
+
+  /// The area in use, shown at the top of the location picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected: {place}'**
+  String locationSelected(String place);
+
+  /// How many areas a governorate offers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 area} other{{count} areas}}'**
+  String locationAreaCount(int count);
+
+  /// Screen-reader label while the list of places loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading places'**
+  String get locationLoading;
+
+  /// Title when the list of areas is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No areas yet'**
+  String get locationEmptyTitle;
+
+  /// Body when the list of areas is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas appear here once they are added.'**
+  String get locationEmptyBody;
+
+  /// Notice when the list of places could not be refreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Showing the places saved on this device.'**
+  String get locationSavedCopy;
+
+  /// Returns from browsing another area to the student's own area.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to your saved area: {place}'**
+  String locationSavedArea(String place);
+
   /// Label of the close button of the area picker sheet.
   ///
   /// In en, this message translates to:
@@ -690,7 +750,7 @@ abstract class AppLocalizations {
   /// Hint of the search field in a long list of areas. Names are matched in English and Arabic.
   ///
   /// In en, this message translates to:
-  /// **'Search areas'**
+  /// **'Search area or governorate'**
   String get searchAreasHint;
 
   /// Shown in the area picker when the search matches no area.

@@ -416,3 +416,7 @@ Owner-authorized corrections to the Step 5.4 build; the approved rules, catalog,
 - **D-3, caption:** the Education system caption "You can change this later in Study preferences." shows on **S03 only**. S03b, which is itself the Study preferences screen, does not show it (§5, §12).
 - **D-2, chips:** the choice chips keep the check icon's room in every state (design system G0-18), so choosing a grade, system or track no longer moves any chip or section. On a 393-dp phone the three grade chips now sit on two rows (Secondary 1 and 2, then Secondary 3) before and after a choice.
 - **D-1, messages:** the save-failure message ("We couldn't save your choices. Try again.") floats above Continue and Save changes (G0-19), so the student can retry at once. "Study preferences updated" belongs to the Profile screen that follows, and is cleared if Study preferences is opened again.
+
+## Amendment, 8 Dec 2026 (owner: targeted refinement 01)
+
+The area field (sign-up, onboarding, Study preferences) opens the two-level location picker (S04 amendment of the same date). Saving here still sets the student's area; the Home picker no longer does (§6.4).

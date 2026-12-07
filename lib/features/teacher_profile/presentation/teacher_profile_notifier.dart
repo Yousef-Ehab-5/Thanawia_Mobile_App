@@ -120,7 +120,10 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
 
   Future<StudentPreferences> _preferences() async {
     try {
-      return await ref.read(studentPreferencesProvider.future);
+      return discoveryPreferences(
+        await ref.read(studentPreferencesProvider.future),
+        ref.read(browsingAreaProvider),
+      );
     } on Object {
       return const StudentPreferences();
     }

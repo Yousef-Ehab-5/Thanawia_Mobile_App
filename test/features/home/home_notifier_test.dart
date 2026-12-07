@@ -64,11 +64,6 @@ void main() {
       expect(home.areaLabel, 'Shoubra, Cairo');
       expect(home.areaName, 'Shoubra');
       expect(home.needsArea, isFalse);
-      expect(home.areas.map((a) => a.label), [
-        'Shoubra, Cairo',
-        'Shoubra El Kheima, Qalyubia',
-        'Ain Shams, Cairo',
-      ]);
     });
 
     test('subject tiles: every subject in curriculum order', () async {
@@ -279,7 +274,6 @@ void main() {
       expect(home.teachers, isA<SectionData<List<TeacherCardData>>>());
       // The bundled areas still name the student's area (not "Choose area").
       expect(home.areaLabel, isNotNull);
-      expect(home.areas, isNotEmpty);
     });
 
     test('there is no "saved on this device" state: nothing is cached', () {
@@ -346,20 +340,49 @@ void main() {
   });
 
   group('changing the area', () {
-    test('is saved, then Home reloads for it', () async {
+    test('reloads Home for it and leaves the saved area alone', () async {
       final container = _container(_with());
-      await _settled(container);
-      final failure = await container
+      final before = await _settled(container);
+      container
           .read(homeNotifierProvider.notifier)
-          .changeArea(DemoIds.ainShams);
-      expect(failure, isNull);
+          .browseArea(DemoIds.ainShams);
       final home = await _settled(container);
       expect(home.areaLabel, 'Ain Shams, Cairo');
       expect(_data(home.teachers).map((c) => c.name), ['Ahmed Hossam']);
       expect(
         (await container.read(studentPreferencesProvider.future)).areaId,
-        DemoIds.ainShams,
+        before.areaId,
       );
+    });
+
+    test('choosing the saved area again ends the browsing', () async {
+      final container = _container(_with());
+      final before = await _settled(container);
+      final notifier = container.read(homeNotifierProvider.notifier)
+        ..browseArea(DemoIds.ainShams);
+      await _settled(container);
+      expect(container.read(browsingAreaProvider), DemoIds.ainShams);
+      notifier.browseArea(before.areaId!);
+      expect((await _settled(container)).areaLabel, before.areaLabel);
+      expect(container.read(browsingAreaProvider), isNull);
+    });
+
+    test('saving another area of residence ends the browsing', () async {
+      final container = _container(_with());
+      await _settled(container);
+      container
+          .read(homeNotifierProvider.notifier)
+          .browseArea(DemoIds.ainShams);
+      await _settled(container);
+      expect(
+        await container
+            .read(studentPreferencesProvider.notifier)
+            .changeArea(DemoIds.shoubraElKheima),
+        isNull,
+      );
+      final home = await _settled(container);
+      expect(container.read(browsingAreaProvider), isNull);
+      expect(home.areaLabel, 'Shoubra El Kheima, Qalyubia');
     });
   });
 

@@ -15,10 +15,13 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
+import 'package:thanawia/design_system/widgets/app_location_picker.dart';
 import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_selector.dart';
+import 'package:thanawia/design_system/widgets/app_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_text_field.dart';
+import 'package:thanawia/display/location_choices.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/auth/presentation/auth_notifiers.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
@@ -113,13 +116,34 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         .setDateOfBirth(CalendarDate(picked.year, picked.month, picked.day));
   }
 
+  /// The same two-level location picker as the rest of the app.
+  Future<void> _chooseArea(AreaId? current) async {
+    final l10n = AppLocalizations.of(context);
+    ref.read(refreshPlacesProvider)();
+    final chosen = await showAppModalSheet<String>(
+      context: context,
+      title: 'Where do you live?',
+      closeLabel: l10n.closeAreaOptions,
+      fillHeight: true,
+      bodyBuilder: (_) => Consumer(
+        builder: (context, ref, _) => AppLocationPicker(
+          view: ref.watch(locationViewProvider(current)),
+          labels: locationPickerLabels(l10n),
+          selectedKey: current?.value,
+          onSelected: (key) => Navigator.of(context).pop(key),
+          onRetry: ref.read(refreshPlacesProvider),
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    ref.read(signUpProvider.notifier).setArea(AreaId(chosen));
+  }
+
   Future<T?> _choose<T>(
     String title,
     List<AppChoiceOption<T>> options,
-    T? selected, {
-    bool areaSearch = false,
-  }) {
-    final l10n = AppLocalizations.of(context);
+    T? selected,
+  ) {
     return showAppChoiceSheet<T>(
       context: context,
       title: title,
@@ -127,10 +151,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       fillHeightAtLargeText: true,
       options: options,
       selected: selected,
-      searchHint: areaSearch ? l10n.searchAreasHint : null,
-      clearSearchLabel: l10n.clearSearch,
-      noMatchLabel: l10n.noAreaMatches,
-      emptyLabel: areaSearch ? l10n.areasUnavailable : null,
     );
   }
 
@@ -360,24 +380,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           value: area == null ? null : '${area.name}, ${area.governorate}',
           placeholder: 'Where you live',
           error: issues[SignUpField.area],
-          onTap: () => unawaited(() async {
-            final id = await _choose<AreaId>(
-              'Where do you live?',
-              [
-                for (final a in catalog.selectableAreas(study.areaId))
-                  AppChoiceOption(
-                    value: a.id,
-                    label: a.name,
-                    subtitle: a.governorate,
-                    icon: Icons.location_on_outlined,
-                    searchText: [?a.nameAr, ?a.governorateAr].join(' '),
-                  ),
-              ],
-              study.areaId,
-              areaSearch: true,
-            );
-            if (id != null) notifier.setArea(id);
-          }()),
+          onTap: () => unawaited(_chooseArea(study.areaId)),
         ),
         const SizedBox(height: AppSpacing.s12),
         selector(

@@ -398,10 +398,53 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chooseAreaTitle => 'Choose area';
 
   @override
+  String get locationGovernorates => 'Governorates';
+
+  @override
+  String get locationAreas => 'Areas';
+
+  @override
+  String get locationAllGovernorates => 'All governorates';
+
+  @override
+  String locationSelected(String place) {
+    return 'Selected: $place';
+  }
+
+  @override
+  String locationAreaCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count areas',
+      one: '1 area',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get locationLoading => 'Loading places';
+
+  @override
+  String get locationEmptyTitle => 'No areas yet';
+
+  @override
+  String get locationEmptyBody => 'Areas appear here once they are added.';
+
+  @override
+  String get locationSavedCopy =>
+      'Not connected. Showing the places saved on this device.';
+
+  @override
+  String locationSavedArea(String place) {
+    return 'Back to your saved area: $place';
+  }
+
+  @override
   String get closeAreaOptions => 'Close area options';
 
   @override
-  String get searchAreasHint => 'Search areas';
+  String get searchAreasHint => 'Search area or governorate';
 
   @override
   String get noAreaMatches => 'No area matches your search.';

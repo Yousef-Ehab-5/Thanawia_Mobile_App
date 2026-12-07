@@ -23,6 +23,7 @@ Future<T?> showAppModalSheet<T>({
   required WidgetBuilder bodyBuilder,
   WidgetBuilder? footerBuilder,
   bool fillHeightAtLargeText = false,
+  bool fillHeight = false,
 }) {
   final media = MediaQuery.of(context);
   final largeText = AppTextScale.isLarge(context);
@@ -48,7 +49,7 @@ Future<T?> showAppModalSheet<T>({
       closeLabel: closeLabel,
       body: bodyBuilder(context),
       footer: footerBuilder?.call(context),
-      fillHeight: fillHeightAtLargeText && largeText,
+      fillHeight: fillHeight || (fillHeightAtLargeText && largeText),
     ),
   );
 }

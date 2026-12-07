@@ -651,11 +651,31 @@
   "@chooseAreaTitle": {
     "description": "Title of the area picker sheet."
   },
+  "locationGovernorates": "Governorates",
+  "@locationGovernorates": {"description": "Heading of the governorate list in the location picker."},
+  "locationAreas": "Areas",
+  "@locationAreas": {"description": "Heading of the area results while searching in the location picker."},
+  "locationAllGovernorates": "All governorates",
+  "@locationAllGovernorates": {"description": "Button that goes back from one governorate's areas to the list of governorates."},
+  "locationSelected": "Selected: {place}",
+  "@locationSelected": {"description": "The area in use, shown at the top of the location picker.", "placeholders": {"place": {"type": "String"}}},
+  "locationAreaCount": "{count, plural, =1{1 area} other{{count} areas}}",
+  "@locationAreaCount": {"description": "How many areas a governorate offers.", "placeholders": {"count": {"type": "int"}}},
+  "locationLoading": "Loading places",
+  "@locationLoading": {"description": "Screen-reader label while the list of places loads."},
+  "locationEmptyTitle": "No areas yet",
+  "@locationEmptyTitle": {"description": "Title when the list of areas is empty."},
+  "locationEmptyBody": "Areas appear here once they are added.",
+  "@locationEmptyBody": {"description": "Body when the list of areas is empty."},
+  "locationSavedCopy": "Not connected. Showing the places saved on this device.",
+  "@locationSavedCopy": {"description": "Notice when the list of places could not be refreshed."},
+  "locationSavedArea": "Back to your saved area: {place}",
+  "@locationSavedArea": {"description": "Returns from browsing another area to the student's own area.", "placeholders": {"place": {"type": "String"}}},
   "closeAreaOptions": "Close area options",
   "@closeAreaOptions": {
     "description": "Label of the close button of the area picker sheet."
   },
-  "searchAreasHint": "Search areas",
+  "searchAreasHint": "Search area or governorate",
   "@searchAreasHint": {
     "description": "Hint of the search field in a long list of areas. Names are matched in English and Arabic."
   },

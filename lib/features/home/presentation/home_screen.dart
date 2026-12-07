@@ -5,13 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
-import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
+import 'package:thanawia/design_system/widgets/app_location_picker.dart';
 import 'package:thanawia/design_system/widgets/app_pressable.dart';
 import 'package:thanawia/design_system/widgets/app_search_field.dart';
+import 'package:thanawia/design_system/widgets/app_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/display/display_providers.dart';
+import 'package:thanawia/display/location_choices.dart';
 import 'package:thanawia/display/tab_reselect.dart';
 import 'package:thanawia/features/home/presentation/home_notifier.dart';
 import 'package:thanawia/features/home/presentation/widgets/home_sections.dart';
@@ -71,40 +76,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  /// The two-level location picker. Choosing an area only changes what Home
+  /// and Explore show; the saved area stays.
   Future<void> _chooseArea() async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final home = ref.read(homeNotifierProvider);
-    final chosen = await showAppChoiceSheet<AreaId>(
+    final current = ref.read(homeNotifierProvider).areaId;
+    final saved = ref.read(studentPreferencesProvider).value?.areaId;
+    ref.read(refreshPlacesProvider)();
+    final chosen = await showAppModalSheet<String>(
       context: context,
       title: l10n.chooseAreaTitle,
       closeLabel: l10n.closeAreaOptions,
-      selected: home.areaId,
-      searchHint: l10n.searchAreasHint,
-      clearSearchLabel: l10n.clearSearch,
-      noMatchLabel: l10n.noAreaMatches,
-      emptyLabel: l10n.areasUnavailable,
-      options: [
-        for (final area in home.areas)
-          AppChoiceOption(
-            value: area.id,
-            label: area.label,
-            icon: Icons.location_on_outlined,
-            searchText: area.searchText,
-          ),
-      ],
+      fillHeight: true,
+      bodyBuilder: (_) => Consumer(
+        builder: (context, ref, _) => AppLocationPicker(
+          view: ref.watch(locationViewProvider(current)),
+          labels: locationPickerLabels(l10n, offerSavedArea: true),
+          selectedKey: current?.value,
+          savedKey: saved?.value,
+          onSelected: (key) => Navigator.of(context).pop(key),
+          onRetry: ref.read(refreshPlacesProvider),
+        ),
+      ),
     );
-    if (chosen == null || chosen == home.areaId) return;
-    final failure = await ref
-        .read(homeNotifierProvider.notifier)
-        .changeArea(chosen);
-    final label = home.areas.where((a) => a.id == chosen).firstOrNull?.label;
-    if (failure == null && label != null) {
+    if (chosen == null || chosen == current?.value || !mounted) return;
+    final id = AreaId(chosen);
+    ref.read(homeNotifierProvider.notifier).browseArea(id);
+    final area = ref.read(studyCatalogProvider).area(id);
+    if (area != null) {
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.homeAreaChanged(label))),
+        SnackBar(
+          content: Text(
+            l10n.homeAreaChanged(
+              ref.read(displayFormattersProvider).areaLabel(area),
+            ),
+          ),
+        ),
       );
-    } else if (failure != null) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.errorTitle)));
     }
   }
 

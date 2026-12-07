@@ -34,6 +34,7 @@ final class CatalogRows {
     required this.offerings,
     this.contactChannels = const [],
     this.trackSubjects,
+    this.governorates = const [],
   });
 
   final List<CatalogRow> subjects;
@@ -44,6 +45,10 @@ final class CatalogRows {
   final List<CatalogRow> teachers;
   final List<CatalogRow> offerings;
   final List<CatalogRow> contactChannels;
+
+  /// The governorates (order, on or off, and the country's flag). Empty when
+  /// not read: areas then stand on their own flag.
+  final List<CatalogRow> governorates;
 
   /// The subjects of each track (`track_subjects`), or null when not read.
   final List<CatalogRow>? trackSubjects;
@@ -95,7 +100,7 @@ CatalogSnapshot snapshotFromRows(
     return CatalogSnapshot(
       subjects: [for (final r in rows.subjects) _subject(r)],
       grades: [for (final r in rows.grades) _grade(r)],
-      areas: [for (final r in rows.areas) _area(r)],
+      areas: _areas(rows),
       centers: [for (final r in rows.centers) _center(r, contacts, images)],
       branches: [for (final r in rows.branches) _branch(r, contacts)],
       teachers: [for (final r in rows.teachers) _teacher(r, contacts, images)],
@@ -133,16 +138,37 @@ Grade _grade(CatalogRow r) => Grade(
   active: r['active'] != false,
 );
 
-Area _area(CatalogRow r) => Area(
+List<Area> _areas(CatalogRows rows) {
+  final governorates = {for (final g in rows.governorates) _text(g, 'id'): g};
+  return [
+    for (final r in rows.areas)
+      _area(r, governorates[_textOrNull(r, 'governorate_id')]),
+  ];
+}
+
+/// Whether the governorate and its country are switched on.
+bool _governorateOn(CatalogRow? g) {
+  if (g == null) return true;
+  final country = g['countries'];
+  return (g['active'] as bool? ?? true) &&
+      (country is! Map || (country['active'] as bool? ?? true));
+}
+
+Area _area(CatalogRow r, CatalogRow? governorate) => Area(
   id: AreaId(_text(r, 'id')),
   name: _text(r, 'name'),
   nameAr: _textOrNull(r, 'name_ar'),
   governorate: _text(r, 'governorate'),
   governorateAr: _textOrNull(r, 'governorate_ar'),
   governorateId: _textOrNull(r, 'governorate_id'),
+  governorateOrder: governorate == null
+      ? null
+      : _int(governorate, 'sort_order'),
   sortOrder: _int(r, 'sort_order'),
   // An older schema has no flag: every area then counts as offered.
-  active: r.containsKey('active') ? _bool(r, 'active') : true,
+  active:
+      (r.containsKey('active') ? _bool(r, 'active') : true) &&
+      _governorateOn(governorate),
   latitude: _doubleOrNull(r, 'latitude'),
   longitude: _doubleOrNull(r, 'longitude'),
 );

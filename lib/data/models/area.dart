@@ -17,6 +17,7 @@ final class Area {
     String? nameAr,
     String? governorateAr,
     this.governorateId,
+    this.governorateOrder,
     this.active = true,
     this.latitude,
     this.longitude,
@@ -43,10 +44,14 @@ final class Area {
   /// The governorate's id, when the source carries it.
   final String? governorateId;
 
+  /// The governorate's configured position, when the source carries it.
+  final int? governorateOrder;
+
   /// Position in area pickers and filter lists.
   final int sortOrder;
 
-  /// Whether the area is offered for new choices.
+  /// Whether the area is offered for new choices: the area, its governorate
+  /// and the country are all switched on (the server's own rule).
   final bool active;
 
   /// Where the area is, when known.
@@ -62,6 +67,7 @@ final class Area {
       other.governorate == governorate &&
       other.governorateAr == governorateAr &&
       other.governorateId == governorateId &&
+      other.governorateOrder == governorateOrder &&
       other.sortOrder == sortOrder &&
       other.active == active &&
       other.latitude == latitude &&
@@ -75,6 +81,7 @@ final class Area {
     governorate,
     governorateAr,
     governorateId,
+    governorateOrder,
     sortOrder,
     active,
     latitude,

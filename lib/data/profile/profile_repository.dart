@@ -160,6 +160,42 @@ class StudentPreferencesNotifier extends AsyncNotifier<StudentPreferences> {
   }
 }
 
+/// The area the student is looking at on Home, when it is not their own:
+/// browsing never changes the saved (residential) area, which only Study
+/// preferences and sign-up do. Held for the running session only; it goes back
+/// to the saved area when that area is changed or another account signs in.
+final browsingAreaProvider = NotifierProvider<BrowsingAreaNotifier, AreaId?>(
+  BrowsingAreaNotifier.new,
+);
+
+class BrowsingAreaNotifier extends Notifier<AreaId?> {
+  @override
+  AreaId? build() {
+    ref.watch(accountScopeProvider);
+    ref.listen(studentPreferencesProvider.select((p) => p.value?.areaId), (
+      before,
+      after,
+    ) {
+      if (before != null && before != after) state = null;
+    });
+    return null;
+  }
+
+  /// Looks at [area] instead of the saved one; the saved one (or `null`) ends
+  /// the browsing.
+  void show(AreaId? area) {
+    final saved = ref.read(studentPreferencesProvider).value?.areaId;
+    state = area == saved ? null : area;
+  }
+}
+
+/// What discovery (Home, Explore, the profiles) works with: the saved details,
+/// in the area being [browsing] when there is one.
+StudentPreferences discoveryPreferences(
+  StudentPreferences saved,
+  AreaId? browsing,
+) => browsing == null ? saved : saved.withArea(browsing);
+
 /// The student's studies for matching classes, or null while the system (or
 /// grade) is not chosen: then no class is ranked by fit.
 StudyProfile? studyProfileOf(StudentPreferences p) {

@@ -16,12 +16,13 @@ import 'package:thanawia/features/explore/presentation/explore_notifier.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/location_picker.dart';
 import '../../helpers/mutable_areas_listings.dart';
 import '../../helpers/screen_size.dart';
 
-// With many areas (geography is managed data) the Explore filter keeps its
-// approved chips up to eight areas and becomes a searchable choice beyond that;
-// new areas reach the filter without an app update.
+// Geography is managed data: the Explore filter opens the two-level location
+// picker however many areas there are, and new areas reach it without an app
+// update.
 
 List<Area> _manyAreas() {
   const extra = [
@@ -80,15 +81,17 @@ Future<ProviderContainer> _open(WidgetTester tester, List<Area> areas) async {
 void main() {
   setUpAll(loadInterFont);
 
-  testWidgets('up to eight areas keep the approved chips', (tester) async {
+  testWidgets('a few areas use the same picker, not a row of chips', (
+    tester,
+  ) async {
     await _open(tester, bundledStudyCatalog.areas);
     await tester.tap(find.byType(AppFilterButton));
     await tester.pumpAndSettle();
-    expect(find.byType(AppSelectorField), findsNothing);
-    expect(find.widgetWithText(AppChoiceChip, 'Shoubra'), findsOneWidget);
+    expect(find.byType(AppSelectorField), findsOneWidget);
+    expect(find.widgetWithText(AppChoiceChip, 'Shoubra'), findsNothing);
   });
 
-  testWidgets('with many areas the filter is a searchable choice', (
+  testWidgets('an Arabic search picks an area for the filter only', (
     tester,
   ) async {
     final container = await _open(tester, _manyAreas());
@@ -102,9 +105,9 @@ void main() {
     // Arabic finds Dokki (the way people type it, with a different alef).
     await tester.enterText(find.byType(TextField).last, 'الدقى');
     await tester.pumpAndSettle();
-    expect(find.text('Dokki, Giza'), findsOneWidget);
-    expect(find.text('Maadi, Cairo'), findsNothing);
-    await tester.tap(find.text('Dokki, Giza'));
+    expect(pickerRow('Dokki'), findsOneWidget);
+    expect(pickerRow('Maadi'), findsNothing);
+    await tester.tap(pickerRow('Dokki'));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Show '));
     await tester.pumpAndSettle();
@@ -112,6 +115,12 @@ void main() {
       container.read(exploreNotifierProvider).filters.areaId,
       const AreaId('dokki'),
     );
+    // A filter is not a change of residence.
+    expect(
+      (await container.read(studentPreferencesProvider.future)).areaId,
+      DemoIds.shoubra,
+    );
+    expect(container.read(browsingAreaProvider), isNull);
   });
 
   testWidgets('a new area appears in the filter without a restart', (

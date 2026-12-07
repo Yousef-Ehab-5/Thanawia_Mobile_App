@@ -77,6 +77,9 @@ final class SupabaseCatalogSource implements CatalogSource {
         'id,teacher_id,center_id,branch_id,kind,phone_number,verified_on',
       ),
       _all('track_subjects', 'track_id,subject_id,active', order: 'track_id'),
+      // The order and on/off state of each governorate and its country: an
+      // area under a switched-off one is not offered for new choices.
+      _all('governorates', 'id,sort_order,active,countries(active)'),
     ]);
     return CatalogRows(
       subjects: results[0],
@@ -88,6 +91,7 @@ final class SupabaseCatalogSource implements CatalogSource {
       offerings: results[6],
       contactChannels: results[7],
       trackSubjects: results[8],
+      governorates: results[9],
     );
   }
 
@@ -126,7 +130,8 @@ final class SupabaseCatalogSource implements CatalogSource {
 /// showing the earlier one (stale but usable offline). With nothing in memory
 /// the failure is returned: [OfflineFailure] when the network is the problem,
 /// [UnexpectedFailure] otherwise, and the next call tries again (Retry).
-final class SupabaseListingsRepository implements ListingsRepository {
+final class SupabaseListingsRepository
+    implements ListingsRepository, RefreshableListings {
   SupabaseListingsRepository({
     required this._source,
     required this._clock,
@@ -144,6 +149,7 @@ final class SupabaseListingsRepository implements ListingsRepository {
   Future<Result<SnapshotListingsRepository>>? _loading;
 
   /// Forgets the loaded catalog so the next call reads the database again.
+  @override
   void refresh() {
     _loadedAt = null;
   }

@@ -17,6 +17,7 @@ import 'package:thanawia/routing/app_router.dart';
 import '../helpers/app_fonts.dart';
 import '../helpers/app_harness.dart';
 import '../helpers/fake_external_launcher.dart';
+import '../helpers/location_picker.dart';
 import '../helpers/profile_fixtures.dart';
 import '../helpers/screen_size.dart';
 import '../helpers/study_fixtures.dart';
@@ -88,8 +89,7 @@ Future<void> _fillScience(WidgetTester tester) async {
   await _tap(tester, find.widgetWithText(AppChoiceChip, 'Thanaweya Amma'));
   await _tap(tester, find.widgetWithText(AppChoiceChip, 'Science'));
   await _tap(tester, find.byType(AppSelectorField));
-  await tester.tap(find.text('Shoubra, Cairo').last);
-  await tester.pumpAndSettle();
+  await chooseInPicker(tester, 'Shoubra, Cairo');
 }
 
 const _failMessage = "We couldn't save your choices. Try again.";

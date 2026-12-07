@@ -5,16 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/money.dart';
 import 'package:thanawia/core/number_format.dart';
 import 'package:thanawia/core/schedule_time.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/tokens/app_text_scale.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_chips.dart';
-import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
+import 'package:thanawia/design_system/widgets/app_location_picker.dart';
 import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/design_system/widgets/app_sheet.dart';
 import 'package:thanawia/display/display_providers.dart';
+import 'package:thanawia/display/location_choices.dart';
 import 'package:thanawia/features/explore/presentation/explore_notifier.dart';
 import 'package:thanawia/features/explore/presentation/explore_state.dart';
 import 'package:thanawia/features/explore/presentation/filter_draft_notifier.dart';
@@ -97,31 +99,11 @@ class _FilterBody extends ConsumerWidget {
               ),
           ],
         ),
-        if (reference.areas.length > _areaChipLimit)
-          _AreaSelector(
-            options: reference.areas,
-            selected: draft.areaId,
-            onChanged: notifier.selectArea,
-          )
-        else
-          _Group(
-            title: l10n.filterGroupArea,
-            chips: [
-              AppChoiceChip(
-                label: l10n.allAreas,
-                selected: draft.areaId == null,
-                singleChoice: true,
-                onTap: () => notifier.selectArea(null),
-              ),
-              for (final option in reference.areas)
-                AppChoiceChip(
-                  label: option.name,
-                  selected: draft.areaId == option.value,
-                  singleChoice: true,
-                  onTap: () => notifier.selectArea(option.value),
-                ),
-            ],
-          ),
+        _AreaSelector(
+          options: reference.areas,
+          selected: draft.areaId,
+          onChanged: notifier.selectArea,
+        ),
         if (teachers) ...[
           _Group(
             title: l10n.filterGroupMode,
@@ -174,12 +156,10 @@ class _FilterBody extends ConsumerWidget {
 
 /// A titled group of chips. The title is a heading, and the chips announce
 /// "selected"; single-choice groups read like radio groups (S05 §8).
-/// Up to this many areas the filter shows one chip each (the approved layout);
-/// beyond it a chip row would run to a wall of chips, so the area becomes a
-/// searchable choice (names are matched in English and Arabic).
-const int _areaChipLimit = 8;
-
-class _AreaSelector extends StatelessWidget {
+/// The filter's area: one field that opens the two-level location picker, with
+/// "All areas" above the governorates. The choice is part of the filter draft;
+/// it never changes the student's saved area.
+class _AreaSelector extends ConsumerWidget {
   const _AreaSelector({
     required this.options,
     required this.selected,
@@ -191,7 +171,7 @@ class _AreaSelector extends StatelessWidget {
   final ValueChanged<AreaId?> onChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final current = options.where((o) => o.value == selected).firstOrNull;
     return Padding(
@@ -207,31 +187,24 @@ class _AreaSelector extends StatelessWidget {
                 '${l10n.filterGroupArea}: '
                 '${current?.label ?? l10n.allAreas}',
             onTap: () => unawaited(() async {
+              ref.read(refreshPlacesProvider)();
               // A sentinel for "All areas": a null result means the sheet was
               // dismissed and nothing changes.
-              final chosen = await showAppChoiceSheet<String>(
+              final chosen = await showAppModalSheet<String>(
                 context: context,
                 title: l10n.chooseAreaTitle,
                 closeLabel: l10n.closeAreaOptions,
-                fillHeightAtLargeText: true,
-                selected: selected?.value ?? _allAreasKey,
-                searchHint: l10n.searchAreasHint,
-                clearSearchLabel: l10n.clearSearch,
-                noMatchLabel: l10n.noAreaMatches,
-                options: [
-                  AppChoiceOption(
-                    value: _allAreasKey,
-                    label: l10n.allAreas,
-                    icon: Icons.public,
+                fillHeight: true,
+                bodyBuilder: (_) => Consumer(
+                  builder: (context, ref, _) => AppLocationPicker(
+                    view: ref.watch(locationViewProvider(selected)),
+                    labels: locationPickerLabels(l10n, allAreas: true),
+                    selectedKey: selected?.value,
+                    onSelected: (key) => Navigator.of(context).pop(key),
+                    onAll: () => Navigator.of(context).pop(_allAreasKey),
+                    onRetry: ref.read(refreshPlacesProvider),
                   ),
-                  for (final o in options)
-                    AppChoiceOption(
-                      value: o.value.value,
-                      label: o.label,
-                      icon: Icons.location_on_outlined,
-                      searchText: o.searchText,
-                    ),
-                ],
+                ),
               );
               if (chosen == null) return;
               onChanged(chosen == _allAreasKey ? null : AreaId(chosen));

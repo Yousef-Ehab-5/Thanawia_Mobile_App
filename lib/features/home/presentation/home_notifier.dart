@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:thanawia/core/collection_equality.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/section_state.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
@@ -11,7 +10,6 @@ import 'package:thanawia/data/catalog/subject_scope.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/listings/listing_query.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
-import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/models/subject.dart';
@@ -46,30 +44,6 @@ final class SubjectTileData {
   int get hashCode => Object.hash(id, name, iconKey);
 }
 
-/// A row of the area picker.
-@immutable
-final class AreaOption {
-  const AreaOption({required this.id, required this.label, this.searchText});
-
-  /// Extra words the area search matches (the Arabic names).
-  final String? searchText;
-
-  final AreaId id;
-
-  /// "Shoubra, Cairo".
-  final String label;
-
-  @override
-  bool operator ==(Object other) =>
-      other is AreaOption &&
-      other.id == id &&
-      other.label == label &&
-      other.searchText == searchText;
-
-  @override
-  int get hashCode => Object.hash(id, label);
-}
-
 /// Everything Home shows, display-ready (S04 §9). The View only renders it.
 @immutable
 final class HomeState {
@@ -82,7 +56,6 @@ final class HomeState {
     this.areaId,
     this.areaLabel,
     this.areaName,
-    this.areas = const [],
   });
 
   /// Demo builds show "Demo content" under the brand bar.
@@ -98,9 +71,6 @@ final class HomeState {
 
   /// "Shoubra": used in the empty-state titles.
   final String? areaName;
-
-  /// The area picker's rows.
-  final List<AreaOption> areas;
 
   final SectionState<List<SubjectTileData>> subjects;
   final SectionState<List<TeacherCardData>> teachers;
@@ -135,7 +105,6 @@ final class HomeState {
     AreaId? areaId,
     String? areaLabel,
     String? areaName,
-    List<AreaOption>? areas,
   }) => HomeState(
     showDemoCaption: showDemoCaption,
     needsArea: needsArea ?? this.needsArea,
@@ -145,7 +114,6 @@ final class HomeState {
     areaId: areaId ?? this.areaId,
     areaLabel: areaLabel ?? this.areaLabel,
     areaName: areaName ?? this.areaName,
-    areas: areas ?? this.areas,
   );
 
   @override
@@ -156,7 +124,6 @@ final class HomeState {
       other.areaId == areaId &&
       other.areaLabel == areaLabel &&
       other.areaName == areaName &&
-      listsEqual(other.areas, areas) &&
       other.subjects == subjects &&
       other.teachers == teachers &&
       other.centers == centers;
@@ -168,7 +135,6 @@ final class HomeState {
     areaId,
     areaLabel,
     areaName,
-    Object.hashAll(areas),
     subjects,
     teachers,
     centers,
@@ -203,7 +169,11 @@ class HomeNotifier extends Notifier<HomeState> {
   @override
   HomeState build() {
     final demo = ref.watch(demoDataActiveProvider);
-    final preferences = ref.watch(studentPreferencesProvider);
+    // The saved details, in the area being browsed when there is one.
+    final browsing = ref.watch(browsingAreaProvider);
+    final preferences = ref
+        .watch(studentPreferencesProvider)
+        .whenData((saved) => discoveryPreferences(saved, browsing));
     // The areas are the database's: when the list arrives (first start, no copy
     // on the device yet) or an administrator changes it, Home reads it again so
     // the area pill names the student's area. A repeat read with the same
@@ -265,16 +235,10 @@ class HomeNotifier extends Notifier<HomeState> {
     );
   }
 
-  Future<Result<(List<Area>, List<Subject>)>> _fetchReference(
+  Future<Result<List<Subject>>> _fetchReference(
     ListingsRepository listings,
     DisplayFormatters formatters,
   ) async {
-    // The same list as onboarding and Explore: the study catalog's, whose areas
-    // are the database's (or the copy on the device). Areas switched off are
-    // left out, except the student's own.
-    final Result<List<Area>> areas = Ok(
-      ref.read(studyCatalogProvider).selectableAreas(_preferences.areaId),
-    );
     final subjects = await listings.subjects();
     // Which subjects a track sees comes from the catalog tables when the
     // source has them (Phase 7A); a failure here only drops the narrowing.
@@ -282,17 +246,15 @@ class HomeNotifier extends Notifier<HomeState> {
       Ok(:final value) => value,
       Err() => null,
     };
-    return switch ((areas, subjects)) {
-      (Ok(value: final a), Ok(value: final s)) => Ok((
-        a,
+    return switch (subjects) {
+      Ok(value: final s) => Ok(
         // A subject no longer offered gets no tile; its classes stay findable.
         [
           for (final subject in s)
             if (subject.active) subject,
         ],
-      )),
-      (Err(:final failure), _) => Err(failure),
-      (_, Err(:final failure)) => Err(failure),
+      ),
+      Err(:final failure) => Err(failure),
     };
   }
 
@@ -366,25 +328,28 @@ class HomeNotifier extends Notifier<HomeState> {
     return scope == null || scope.contains(subject);
   }
 
-  void _applyReference(Result<(List<Area>, List<Subject>)> result) {
+  /// The area pill's words, from the study catalog (the database's areas, or
+  /// the copy on the device), so it names the area even when the subjects
+  /// cannot be loaded.
+  void _applyArea() {
+    final formatters = ref.read(displayFormattersProvider);
+    final id = _preferences.areaId;
+    final chosen = id == null ? null : ref.read(studyCatalogProvider).area(id);
+    state = state.copyWith(
+      areaLabel: chosen == null ? null : formatters.areaLabel(chosen),
+      areaName: chosen?.name,
+    );
+  }
+
+  void _applyReference(Result<List<Subject>> result) {
+    _applyArea();
     switch (result) {
-      case Ok(value: (final areas, final subjects)):
-        final formatters = ref.read(displayFormattersProvider);
-        final options = [
-          for (final area in areas)
-            AreaOption(
-              id: area.id,
-              label: formatters.areaPickerLabel(area),
-              searchText: formatters.areaSearchText(area),
-            ),
-        ];
-        final chosen = areas.where((a) => a.id == _preferences.areaId);
+      case Ok(value: final subjects):
+        final id = _preferences.areaId;
         state = state.copyWith(
-          areas: options,
-          areaLabel: chosen.isEmpty ? null : formatters.areaLabel(chosen.first),
-          areaName: chosen.isEmpty ? null : chosen.first.name,
           // A saved area that no longer exists counts as "not chosen".
-          needsArea: _preferences.areaId == null || chosen.isEmpty,
+          needsArea:
+              id == null || ref.read(studyCatalogProvider).area(id) == null,
           subjects: SectionState.fromResult(
             Ok([
               for (final subject in subjects)
@@ -398,27 +363,7 @@ class HomeNotifier extends Notifier<HomeState> {
           ),
         );
       case Err(:final failure):
-        // The area pill still names the student's area when the subjects cannot
-        // be loaded (found offline on the emulator: it read "Choose area"): the
-        // study catalog keeps the last list of areas on the device.
-        final areas = ref
-            .read(studyCatalogProvider)
-            .selectableAreas(_preferences.areaId);
-        final formatters = ref.read(displayFormattersProvider);
-        final chosen = areas.where((a) => a.id == _preferences.areaId);
-        state = state.copyWith(
-          areas: [
-            for (final area in areas)
-              AreaOption(
-                id: area.id,
-                label: formatters.areaPickerLabel(area),
-                searchText: formatters.areaSearchText(area),
-              ),
-          ],
-          areaLabel: chosen.isEmpty ? null : formatters.areaLabel(chosen.first),
-          areaName: chosen.isEmpty ? null : chosen.first.name,
-          subjects: SectionError(failure),
-        );
+        state = state.copyWith(subjects: SectionError(failure));
     }
   }
 
@@ -467,6 +412,9 @@ class HomeNotifier extends Notifier<HomeState> {
     final generation = _generation;
     final preferences = _preferences;
     final listings = ref.read(listingsRepositoryProvider);
+    // Pull to refresh reads the database again, not the kept copy.
+    refreshListings(listings);
+    ref.read(refreshPlacesProvider)();
     final formatters = ref.read(displayFormattersProvider);
     final hasArea = preferences.areaId != null;
     final reference = await _fetchReference(listings, formatters);
@@ -500,8 +448,8 @@ class HomeNotifier extends Notifier<HomeState> {
     return succeeded;
   }
 
-  /// Changes the student's area; Home reloads for it. Returns the failure if it
-  /// could not be saved (the area then stays as it was).
-  Future<Failure?> changeArea(AreaId areaId) =>
-      ref.read(studentPreferencesProvider.notifier).changeArea(areaId);
+  /// Shows another area; Home reloads for it. The student's saved area is not
+  /// changed.
+  void browseArea(AreaId areaId) =>
+      ref.read(browsingAreaProvider.notifier).show(areaId);
 }

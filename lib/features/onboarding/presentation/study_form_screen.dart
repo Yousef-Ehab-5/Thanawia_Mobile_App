@@ -6,17 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/profile/study_draft.dart' show StudyField;
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar_placement.dart';
 import 'package:thanawia/design_system/widgets/app_chips.dart';
-import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_location_picker.dart';
 import 'package:thanawia/design_system/widgets/app_selector.dart';
+import 'package:thanawia/design_system/widgets/app_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia/display/location_choices.dart';
 import 'package:thanawia/display/study_form.dart';
 import 'package:thanawia/features/onboarding/presentation/study_form_notifier.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
@@ -122,26 +126,23 @@ class _StudyFormScreenState extends ConsumerState<StudyFormScreen> {
 
   Future<void> _chooseArea(StudyFormData data) async {
     final l10n = AppLocalizations.of(context);
-    final selected = data.areaChoices.where((c) => c.selected).firstOrNull;
-    final chosen = await showAppChoiceSheet<String>(
+    final key = data.areaKey;
+    final current = key == null ? null : AreaId(key);
+    ref.read(refreshPlacesProvider)();
+    final chosen = await showAppModalSheet<String>(
       context: context,
       title: l10n.chooseAreaTitle,
       closeLabel: l10n.closeAreaOptions,
-      fillHeightAtLargeText: true,
-      selected: selected?.key,
-      searchHint: l10n.searchAreasHint,
-      clearSearchLabel: l10n.clearSearch,
-      noMatchLabel: l10n.noAreaMatches,
-      emptyLabel: l10n.areasUnavailable,
-      options: [
-        for (final area in data.areaChoices)
-          AppChoiceOption(
-            value: area.key,
-            label: area.label,
-            icon: Icons.location_on_outlined,
-            searchText: area.searchText,
-          ),
-      ],
+      fillHeight: true,
+      bodyBuilder: (_) => Consumer(
+        builder: (context, ref, _) => AppLocationPicker(
+          view: ref.watch(locationViewProvider(current)),
+          labels: locationPickerLabels(l10n),
+          selectedKey: key,
+          onSelected: (chosen) => Navigator.of(context).pop(chosen),
+          onRetry: ref.read(refreshPlacesProvider),
+        ),
+      ),
     );
     if (chosen == null || !mounted) return;
     _notifier.selectArea(chosen);

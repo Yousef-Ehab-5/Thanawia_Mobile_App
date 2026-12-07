@@ -17,6 +17,7 @@ import 'package:thanawia/features/onboarding/presentation/study_form_screen.dart
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/location_picker.dart';
 import '../../helpers/screen_size.dart';
 
 // Opening the app signed out shows Sign in; Create account asks for everything
@@ -53,6 +54,11 @@ Future<void> _choose(WidgetTester tester, String label, String row) async {
   await _scrollTo(tester, selector);
   await tester.tap(selector);
   await tester.pumpAndSettle();
+  if (label == 'Area') {
+    // The two-level location picker: governorate, then area.
+    await chooseInPicker(tester, '$row, Cairo');
+    return;
+  }
   await tester.tap(find.text(row).last);
   await tester.pumpAndSettle();
 }

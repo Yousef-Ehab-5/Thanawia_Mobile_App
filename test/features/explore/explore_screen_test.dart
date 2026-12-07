@@ -13,6 +13,7 @@ import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_chips.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
 import 'package:thanawia/features/explore/presentation/explore_notifier.dart';
@@ -23,6 +24,7 @@ import 'package:thanawia/routing/app_router.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/location_picker.dart';
 import '../../helpers/screen_size.dart';
 
 // The Explore screen against the approved spec S05: content, search, the
@@ -120,6 +122,19 @@ Future<void> _openFilters(WidgetTester tester) async {
   await tester.tap(_filterButton);
   await tester.pumpAndSettle();
 }
+
+/// Opens the filter's location picker and chooses [label].
+Future<void> _pickArea(WidgetTester tester, String label) async {
+  await tester.ensureVisible(find.byType(AppSelectorField));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byType(AppSelectorField));
+  await tester.pumpAndSettle();
+  await chooseInPicker(tester, label);
+}
+
+/// What the filter's area field shows.
+String _areaValue(WidgetTester tester) =>
+    tester.widget<AppSelectorField>(find.byType(AppSelectorField)).value;
 
 Future<void> _applyFilters(
   WidgetTester tester,
@@ -361,9 +376,8 @@ void main() {
       await _openFilters(tester);
       Tristate selected(String label) =>
           tester.getSemantics(_choice(label)).flagsCollection.isSelected;
-      expect(selected('Shoubra'), Tristate.isTrue);
+      expect(_areaValue(tester), 'Shoubra, Cairo');
       expect(selected('Secondary 3'), Tristate.isTrue);
-      expect(selected('All areas'), Tristate.isFalse);
       expect(selected('Any'), Tristate.isTrue);
     });
 
@@ -437,18 +451,14 @@ void main() {
       await openExplore(tester);
       await _openFilters(tester);
       await tester.tap(_choice('Math'));
-      await tester.tap(_choice('All areas'));
-      await tester.pumpAndSettle();
+      await _pickArea(tester, 'All areas');
       await tester.tap(find.widgetWithText(OutlinedButton, 'Reset'));
       await tester.pumpAndSettle();
       expect(
         tester.getSemantics(_choice('Math')).flagsCollection.isSelected,
         Tristate.isFalse,
       );
-      expect(
-        tester.getSemantics(_choice('Shoubra')).flagsCollection.isSelected,
-        Tristate.isTrue,
-      );
+      expect(_areaValue(tester), 'Shoubra, Cairo');
     });
 
     testWidgets('mode, price and day filters apply together (AND)', (
@@ -472,7 +482,10 @@ void main() {
       tester,
     ) async {
       await openExplore(tester);
-      await _applyFilters(tester, ['All areas'], show: 'Show 3 teachers');
+      await _openFilters(tester);
+      await _pickArea(tester, 'All areas');
+      await tester.tap(find.text('Show 3 teachers'));
+      await tester.pumpAndSettle();
       expect(_chip('All areas'), findsOneWidget);
       expect(
         find.text('3 teachers in all areas · Secondary 3'),

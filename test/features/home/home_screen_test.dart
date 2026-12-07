@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -17,7 +16,9 @@ import 'package:thanawia/data/profile/profile_repository.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_listing_cards.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
+import 'package:thanawia/design_system/widgets/app_location_picker.dart';
 import 'package:thanawia/design_system/widgets/app_price.dart';
+import 'package:thanawia/design_system/widgets/app_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_subject.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
 import 'package:thanawia/features/explore/presentation/explore_notifier.dart';
@@ -28,6 +29,7 @@ import 'package:thanawia/routing/app_router.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
+import '../../helpers/location_picker.dart';
 import '../../helpers/screen_size.dart';
 import '../../helpers/study_fixtures.dart';
 
@@ -319,16 +321,66 @@ void main() {
   });
 
   group('changing the area (§4.1, §5)', () {
-    testWidgets('the picker lists the areas and marks the current one', (
+    testWidgets('the picker lists governorates, then their areas', (
       tester,
     ) async {
       await _home(tester);
       await tester.tap(find.bySemanticsLabel(_areaSelector));
       await tester.pumpAndSettle();
       expect(find.text('Choose area'), findsOneWidget);
-      expect(find.text('Shoubra El Kheima, Qalyubia'), findsOneWidget);
-      expect(find.text('Ain Shams, Cairo'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(find.text('Selected: Shoubra, Cairo'), findsOneWidget);
+      expect(inPicker(find.text('Cairo')), findsOneWidget);
+      expect(inPicker(find.text('Qalyubia')), findsOneWidget);
+      expect(pickerRow('Ain Shams'), findsNothing);
+
+      await openGovernorate(tester, 'Cairo');
+      expect(pickerRow('Shoubra'), findsOneWidget);
+      expect(pickerRow('Ain Shams'), findsOneWidget);
+      expect(pickerRow('Shoubra El Kheima'), findsNothing);
+      expect(inPicker(find.byIcon(Icons.check)), findsOneWidget);
+
+      await tester.tap(find.text('All governorates'));
+      await tester.pumpAndSettle();
+      expect(inPicker(find.text('Qalyubia')), findsOneWidget);
+    });
+
+    testWidgets('system back leaves a governorate before the picker', (
+      tester,
+    ) async {
+      await _home(tester);
+      await tester.tap(find.bySemanticsLabel(_areaSelector));
+      await tester.pumpAndSettle();
+      await openGovernorate(tester, 'Cairo');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(inPicker(find.text('Qalyubia')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppLocationPicker), findsNothing);
+    });
+
+    testWidgets('search finds areas directly and by governorate', (
+      tester,
+    ) async {
+      await _home(tester);
+      await tester.tap(find.bySemanticsLabel(_areaSelector));
+      await tester.pumpAndSettle();
+      final field = inPicker(find.byType(TextField));
+      await tester.enterText(field, 'qaly');
+      await tester.pumpAndSettle();
+      expect(pickerRow('Shoubra El Kheima'), findsOneWidget);
+      expect(pickerRow('Ain Shams'), findsNothing);
+      await tester.enterText(field, 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No area matches your search.'), findsOneWidget);
+      await tester.enterText(field, 'ain sh');
+      await tester.pumpAndSettle();
+      await tester.tap(pickerRow('Ain Shams'));
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel('Area: Ain Shams, Cairo. Change area'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('choosing an area reloads Home and announces it', (
@@ -337,8 +389,7 @@ void main() {
       await _home(tester);
       await tester.tap(find.bySemanticsLabel(_areaSelector));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ain Shams, Cairo'));
-      await tester.pump();
+      await chooseInPicker(tester, 'Ain Shams, Cairo', settle: false);
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('Showing results for Ain Shams, Cairo'), findsOneWidget);
       await tester.pumpAndSettle();
@@ -357,17 +408,12 @@ void main() {
       await _home(tester);
       await tester.tap(find.bySemanticsLabel(_areaSelector));
       await tester.pumpAndSettle();
-      // The last row's tap point must reach the sheet, not the bar behind it.
-      final row = tester.getCenter(find.text('Ain Shams, Cairo'));
+      // A row where the bar lies must still reach the sheet, not the bar.
+      final bar = tester.getRect(find.byType(AppBottomNavigation));
+      final row = Offset(bar.center.dx, bar.center.dy);
       final hits = tester.hitTestOnBinding(row).path.map((e) => e.target);
-      expect(hits.whereType<RenderParagraph>(), isNotEmpty);
-      expect(
-        tester
-            .getRect(find.byType(AppBottomNavigation))
-            .overlaps(tester.getRect(find.text('Ain Shams, Cairo'))),
-        isTrue,
-        reason: 'the bar still lies behind the row, so the sheet must win',
-      );
+      final sheet = tester.renderObject(find.byType(AppSheet));
+      expect(hits, contains(sheet));
     });
 
     testWidgets('closing the picker changes nothing', (tester) async {
@@ -500,7 +546,8 @@ void main() {
       );
       await tester.tap(find.widgetWithText(FilledButton, 'Choose area'));
       await tester.pumpAndSettle();
-      expect(find.text('Ain Shams, Cairo'), findsOneWidget);
+      await openGovernorate(tester, 'Cairo');
+      expect(pickerRow('Ain Shams'), findsOneWidget);
     });
 
     testWidgets('one failed section shows its own error and can retry', (

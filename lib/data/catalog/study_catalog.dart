@@ -313,12 +313,34 @@ const Duration areasRefreshInterval = Duration(minutes: 5);
 /// How often the areas are read again; `null` turns the repeat off (tests).
 final areasRefreshProvider = Provider<Duration?>((ref) => areasRefreshInterval);
 
+/// The areas could not be read; [failure] says whether it was the connection.
+final class AreasUnavailable implements Exception {
+  const AreasUnavailable(this.failure);
+
+  final Failure failure;
+
+  @override
+  String toString() => 'The areas could not be read: $failure';
+}
+
+/// Reads the places again now (opening the location picker, "Try again").
+final refreshPlacesProvider = Provider<void Function()>(
+  (ref) => () {
+    if (!ref.read(dynamicAreasProvider)) return;
+    refreshListings(ref.read(listingsRepositoryProvider));
+    ref.invalidate(liveAreasProvider);
+  },
+);
+
 /// The areas as the database has them now. A failed read keeps the previous
 /// list (or the copy on the device) and tries again at the next interval.
 final liveAreasProvider = FutureProvider<List<Area>>((ref) async {
   final every = ref.watch(areasRefreshProvider);
   if (every != null) {
-    final timer = Timer(every, ref.invalidateSelf);
+    final timer = Timer(every, () {
+      refreshListings(ref.read(listingsRepositoryProvider));
+      ref.invalidateSelf();
+    });
     ref.onDispose(timer.cancel);
   }
   final result = await ref.watch(listingsRepositoryProvider).areas();
@@ -327,7 +349,7 @@ final liveAreasProvider = FutureProvider<List<Area>>((ref) async {
       if (value.isNotEmpty) await ref.read(areaCacheProvider).save(value);
       return value;
     case Err(:final failure):
-      throw Exception('The areas could not be read: ${failure.runtimeType}');
+      throw AreasUnavailable(failure);
   }
 });
 

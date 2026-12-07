@@ -444,3 +444,6 @@ How the approved specification was built, and the few places where it needed an 
 | 9 | Teachers with online classes count in every area (R-4), so with the demo data the "No teachers listed in {area} yet" state only appears when no online listing exists either; it is visible on the Centers tab (e.g. Shoubra El Kheima). |
 | 10 | The search field's screen-reader name is the specified label followed by the field's hint. |
 
+## Amendment, 8 Dec 2026 (owner: targeted refinement 01)
+
+The Area filter is one field that opens the two-level location picker with "All areas" above the governorates; the chips for eight areas or fewer are gone. A filter choice never changes the saved area.
