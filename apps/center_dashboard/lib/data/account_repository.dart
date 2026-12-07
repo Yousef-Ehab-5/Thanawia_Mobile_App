@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
@@ -12,6 +13,14 @@ import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
 
 export 'package:thanawia_dashboard_kit/load_failure.dart';
 export 'package:thanawia_dashboard_kit/sign_in_screen.dart' show SignInOutcome;
+
+/// What to call a record the account has a role for but may not read here. In
+/// real-catalog mode that is a test record, which the database hides; the name
+/// says so, so empty pages are not mistaken for lost data.
+String unreadableName(String kind, {bool? realCatalog}) =>
+    (realCatalog ?? BuildEnvironment.catalogHeaders.isNotEmpty)
+    ? 'Test $kind (hidden in real-catalog mode)'
+    : '${kind[0].toUpperCase()}${kind.substring(1)}';
 
 /// One center the signed-in account may work for, from an active
 /// `role_grants` row (the server's own authorization source: every center
@@ -153,7 +162,7 @@ final class SupabaseDashboardAccountRepository
             centerId: r['center_id'] as String,
             centerName:
                 (r['centers'] as Map<String, dynamic>?)?['name'] as String? ??
-                'Center',
+                unreadableName('center'),
             role: r['role'] as String,
           ),
       ]..sort((a, b) => a.centerName.compareTo(b.centerName));

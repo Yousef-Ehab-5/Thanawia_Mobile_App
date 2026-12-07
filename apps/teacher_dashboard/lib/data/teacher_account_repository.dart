@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:thanawia/core/app_environment.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
@@ -181,7 +182,10 @@ final class SupabaseTeacherAccountRepository
               teacherName:
                   (r['teachers'] as Map<String, dynamic>?)?['name']
                       as String? ??
-                  'Teacher',
+                  // A test record, hidden in real-catalog mode.
+                  (BuildEnvironment.catalogHeaders.isNotEmpty
+                      ? 'Test teacher (hidden in real-catalog mode)'
+                      : 'Teacher'),
             ),
         ]..sort((a, b) => a.teacherName.compareTo(b.teacherName)),
       );
