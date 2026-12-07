@@ -30,10 +30,15 @@ final class CenterAccess with ValueEquality {
     required this.centerId,
     required this.centerName,
     required this.role,
+    this.hidden = false,
   });
 
   final String centerId;
   final String centerName;
+
+  /// A test record the database hides in real-catalog mode: the account
+  /// keeps its role, but the center's own row cannot be read.
+  final bool hidden;
 
   /// `center_owner` or `center_staff`.
   final String role;
@@ -41,7 +46,7 @@ final class CenterAccess with ValueEquality {
   String get roleLabel => role == 'center_owner' ? 'Owner' : 'Staff';
 
   @override
-  List<Object?> get props => [centerId, centerName, role];
+  List<Object?> get props => [centerId, centerName, role, hidden];
 }
 
 /// The answer to an invitation code (migration 14).
@@ -145,6 +150,16 @@ final class SupabaseDashboardAccountRepository
     }
   }
 
+  static CenterAccess _access(Map<String, dynamic> row) {
+    final name = (row['centers'] as Map<String, dynamic>?)?['name'] as String?;
+    return CenterAccess(
+      centerId: row['center_id'] as String,
+      centerName: name ?? unreadableName('center'),
+      role: row['role'] as String,
+      hidden: name == null && BuildEnvironment.catalogHeaders.isNotEmpty,
+    );
+  }
+
   @override
   Future<Result<List<CenterAccess>>> centerAccess() async {
     final me = accountId;
@@ -156,16 +171,8 @@ final class SupabaseDashboardAccountRepository
           .eq('account_id', me)
           .eq('status', 'active')
           .inFilter('role', ['center_owner', 'center_staff']);
-      final access = [
-        for (final r in rows)
-          CenterAccess(
-            centerId: r['center_id'] as String,
-            centerName:
-                (r['centers'] as Map<String, dynamic>?)?['name'] as String? ??
-                unreadableName('center'),
-            role: r['role'] as String,
-          ),
-      ]..sort((a, b) => a.centerName.compareTo(b.centerName));
+      final access = [for (final r in rows) _access(r)]
+        ..sort((a, b) => a.centerName.compareTo(b.centerName));
       return Ok(access);
     } on Object catch (e) {
       return Err(catalogFailure(e));

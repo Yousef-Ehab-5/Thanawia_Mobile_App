@@ -413,8 +413,27 @@ class _SectionBody extends ConsumerWidget {
   final DashboardSection section;
   final CenterAccess center;
 
+  /// The pages that read the center's own record.
+  static const _needRecord = {
+    DashboardSection.teachers,
+    DashboardSection.staff,
+    DashboardSection.profile,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Not a connection problem, so no "try again": it could never succeed.
+    if (center.hidden && _needRecord.contains(section)) {
+      return const CenteredPanel(
+        child: AppStateView(
+          icon: Icons.visibility_off_outlined,
+          title: 'Hidden test center',
+          message:
+              'This test record is hidden in real-catalog mode, so there is '
+              'nothing to manage on this page.',
+        ),
+      );
+    }
     final console = ref.watch(consoleProvider);
     return switch (console) {
       AsyncData(:final value) => switch (section) {

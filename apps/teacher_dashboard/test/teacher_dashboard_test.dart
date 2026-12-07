@@ -78,6 +78,27 @@ Future<void> _open(
 }
 
 void main() {
+  testWidgets('the profile page of a hidden test teacher explains itself', (
+    tester,
+  ) async {
+    await _start(
+      tester,
+      accounts: FakeAccounts(
+        id: 'account-1',
+        teachers: const [
+          TeacherAccess(
+            teacherId: 'td-t1',
+            teacherName: 'TD One',
+            hidden: true,
+          ),
+        ],
+      ),
+      section: TeacherSection.profile,
+    );
+    expect(find.text('Hidden test teacher'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
   testWidgets('sign in; an account without a teacher grant has no access', (
     tester,
   ) async {

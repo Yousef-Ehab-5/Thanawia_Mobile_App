@@ -7,13 +7,21 @@ import 'package:thanawia/core/value_equality.dart';
 
 /// A teacher record this account may act for (an active `teacher` grant).
 final class TeacherAccess with ValueEquality {
-  const TeacherAccess({required this.teacherId, required this.teacherName});
+  const TeacherAccess({
+    required this.teacherId,
+    required this.teacherName,
+    this.hidden = false,
+  });
 
   final String teacherId;
   final String teacherName;
 
+  /// A test record the database hides in real-catalog mode: the account keeps
+  /// its role, but the teacher's own row cannot be read.
+  final bool hidden;
+
   @override
-  List<Object?> get props => [teacherId, teacherName];
+  List<Object?> get props => [teacherId, teacherName, hidden];
 }
 
 final class ClassTime with ValueEquality {

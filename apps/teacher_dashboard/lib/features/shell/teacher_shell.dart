@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/proto_format.dart';
 
 import 'package:thanawia_dashboard_kit/brand_mark.dart';
+import 'package:thanawia_dashboard_kit/centered_panel.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
 import 'package:thanawia_teacher_dashboard/features/analytics/analytics_page.dart';
@@ -84,7 +86,13 @@ class TeacherShell extends ConsumerWidget {
       children: [
         _TopBar(teachers: teachers, section: section, menu: phone),
         const Divider(height: 1),
-        Expanded(child: _SectionBody(section: section)),
+        Expanded(
+          child: _SectionBody(
+            section: section,
+            hidden:
+                (ref.watch(selectedTeacherProvider) ?? teachers.first).hidden,
+          ),
+        ),
       ],
     );
     if (!phone) {
@@ -339,12 +347,25 @@ class _TopBar extends ConsumerWidget {
 }
 
 class _SectionBody extends StatelessWidget {
-  const _SectionBody({required this.section});
+  const _SectionBody({required this.section, required this.hidden});
 
   final TeacherSection section;
 
+  /// The selected teacher's record cannot be read (a test record).
+  final bool hidden;
+
   @override
   Widget build(BuildContext context) => switch (section) {
+    // Not a connection problem, so no "try again": it could never succeed.
+    TeacherSection.profile when hidden => const CenteredPanel(
+      child: AppStateView(
+        icon: Icons.visibility_off_outlined,
+        title: 'Hidden test teacher',
+        message:
+            'This test record is hidden in real-catalog mode, so there is no '
+            'profile to edit.',
+      ),
+    ),
     TeacherSection.overview => const OverviewPage(),
     TeacherSection.classes => const ClassesPage(),
     TeacherSection.schedule => const SchedulePage(),

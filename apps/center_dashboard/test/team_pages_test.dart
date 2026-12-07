@@ -23,9 +23,10 @@ import 'package:thanawia_dashboard_kit/account_activation.dart';
 // tested in supabase/tests/center_team_test.sql.
 
 final class _Accounts implements DashboardAccountRepository {
-  _Accounts(this.role);
+  _Accounts(this.role, {this.hidden = false});
 
   final String role;
+  final bool hidden;
 
   @override
   Future<ActivationResult> activate(ActivationForm form) async =>
@@ -49,7 +50,12 @@ final class _Accounts implements DashboardAccountRepository {
 
   @override
   Future<Result<List<CenterAccess>>> centerAccess() async => Ok([
-    CenterAccess(centerId: 'center-a', centerName: 'Test Center A', role: role),
+    CenterAccess(
+      centerId: 'center-a',
+      centerName: 'Test Center A',
+      role: role,
+      hidden: hidden,
+    ),
   ]);
   @override
   Future<JoinOutcome> acceptInvitation(String code) async =>
@@ -242,6 +248,7 @@ Future<ProviderContainer> _start(
   required _FakeTeam team,
   DashboardSection? section,
   PickedImage? picked,
+  bool hidden = false,
 }) async {
   tester.view.physicalSize = const Size(1400, 1400);
   tester.view.devicePixelRatio = 1;
@@ -252,7 +259,9 @@ Future<ProviderContainer> _start(
   final container = ProviderContainer(
     overrides: [
       clockProvider.overrideWithValue(world.clock),
-      dashboardAccountRepositoryProvider.overrideWithValue(_Accounts(role)),
+      dashboardAccountRepositoryProvider.overrideWithValue(
+        _Accounts(role, hidden: hidden),
+      ),
       staffRepositoryProvider.overrideWithValue(DemoStaffRepository(world)),
       centerTeamRepositoryProvider.overrideWithValue(team),
       imageFilePickerProvider.overrideWithValue(_Picker(picked)),
@@ -275,6 +284,27 @@ Future<ProviderContainer> _start(
 }
 
 void main() {
+  testWidgets('a hidden test center explains itself instead of failing', (
+    tester,
+  ) async {
+    final container = await _start(
+      tester,
+      role: 'center_owner',
+      team: _FakeTeam(),
+      hidden: true,
+    );
+    for (final section in [
+      DashboardSection.teachers,
+      DashboardSection.staff,
+      DashboardSection.profile,
+    ]) {
+      container.read(dashboardSectionProvider.notifier).open(section);
+      await tester.pumpAndSettle();
+      expect(find.text('Hidden test center'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+    }
+  });
+
   testWidgets('staff do not see the owner sections', (tester) async {
     await _start(tester, role: 'center_staff', team: _FakeTeam());
     expect(find.text('Teachers'), findsOneWidget);

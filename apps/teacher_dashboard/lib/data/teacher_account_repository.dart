@@ -163,6 +163,18 @@ final class SupabaseTeacherAccountRepository
     }
   }
 
+  static TeacherAccess _access(Map<String, dynamic> row) {
+    final name = (row['teachers'] as Map<String, dynamic>?)?['name'] as String?;
+    final hidden = name == null && BuildEnvironment.catalogHeaders.isNotEmpty;
+    return TeacherAccess(
+      teacherId: row['teacher_id'] as String,
+      teacherName:
+          name ??
+          (hidden ? 'Test teacher (hidden in real-catalog mode)' : 'Teacher'),
+      hidden: hidden,
+    );
+  }
+
   @override
   Future<Result<List<TeacherAccess>>> teacherAccess() async {
     final me = accountId;
@@ -175,19 +187,8 @@ final class SupabaseTeacherAccountRepository
           .eq('status', 'active')
           .eq('role', 'teacher');
       return Ok(
-        [
-          for (final r in rows)
-            TeacherAccess(
-              teacherId: r['teacher_id'] as String,
-              teacherName:
-                  (r['teachers'] as Map<String, dynamic>?)?['name']
-                      as String? ??
-                  // A test record, hidden in real-catalog mode.
-                  (BuildEnvironment.catalogHeaders.isNotEmpty
-                      ? 'Test teacher (hidden in real-catalog mode)'
-                      : 'Teacher'),
-            ),
-        ]..sort((a, b) => a.teacherName.compareTo(b.teacherName)),
+        [for (final r in rows) _access(r)]
+          ..sort((a, b) => a.teacherName.compareTo(b.teacherName)),
       );
     } on Object catch (e) {
       return Err(catalogFailure(e));
