@@ -259,7 +259,7 @@ class _AppLocationPickerState extends State<AppLocationPicker> {
                     ),
                     Text(
                       [
-                        ?group.nameAr,
+                        ?_isolated(group.nameAr),
                         widget.labels.areaCount(group.places.length),
                       ].join(' · '),
                       style: muted,
@@ -291,7 +291,7 @@ class _AppLocationPickerState extends State<AppLocationPicker> {
   Widget _areaRow(LocationPlace place, {bool withGovernorate = false}) {
     final detail = [
       if (withGovernorate) place.groupName,
-      ?place.nameAr,
+      ?_isolated(place.nameAr),
       ?place.note,
     ].join(' · ');
     return AppSheetOption(
@@ -312,7 +312,7 @@ class _AppLocationPickerState extends State<AppLocationPicker> {
         onPressed: () => _open(null),
       ),
     ),
-    _heading(context, [group.name, ?group.nameAr].join(' · ')),
+    _heading(context, [group.name, ?_isolated(group.nameAr)].join(' · ')),
     for (var i = 0; i < group.places.length; i++) ...[
       if (i > 0) const Divider(),
       _areaRow(group.places[i]),
@@ -365,3 +365,7 @@ class _AppLocationPickerState extends State<AppLocationPicker> {
     ];
   }
 }
+
+/// An Arabic name inside an English line. Isolated (U+2068, U+2069), so a
+/// following number or separator is not drawn as part of the Arabic text.
+String? _isolated(String? name) => name == null ? null : '\u2068$name\u2069';

@@ -401,7 +401,8 @@ class _AddDialogState extends State<_AddDialog> {
                   labelText: 'Arabic name (optional)',
                 ),
               ),
-            if (k == CatalogKind.subject && widget.catalog.takesIcon(k))
+            if (k == CatalogKind.subject && widget.catalog.takesIcon(k)) ...[
+              const SizedBox(height: AppSpacing.s8),
               DropdownButtonFormField<String>(
                 initialValue: _icon,
                 isExpanded: true,
@@ -409,6 +410,7 @@ class _AddDialogState extends State<_AddDialog> {
                 items: _iconChoices(null),
                 onChanged: (v) => _icon = v ?? '',
               ),
+            ],
             if (k == CatalogKind.area)
               TextField(
                 controller: _extra,
@@ -437,7 +439,8 @@ class _AddDialogState extends State<_AddDialog> {
                 ),
               ),
             ],
-            for (final c in _choices)
+            for (final (i, c) in _choices.indexed) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.s16),
               DropdownButtonFormField<String>(
                 // Rebuilt when the system changes, so its track list does too.
                 key: ValueKey('$c:${_picks[CatalogKind.system]}'),
@@ -458,6 +461,7 @@ class _AddDialogState extends State<_AddDialog> {
                   if (c == CatalogKind.system) _picks.remove(CatalogKind.track);
                 }),
               ),
+            ],
             if (k == CatalogKind.trackSubject)
               if (_picks[CatalogKind.track] case final track?
                   when !widget.catalog.hasSubjectList(track)) ...[
