@@ -132,11 +132,17 @@ class TeacherBookingNotifier extends Notifier<TeacherBookingState> {
   final TeacherBookingRequest request;
   TeacherId get teacherId => request.teacherId;
 
+  /// A change anywhere in the app rebuilds this notifier (every minute while
+  /// live updates are not connected). What is on screen stays while it reads
+  /// again, so the student's choice survives and the page does not jump.
   @override
   TeacherBookingState build() {
     ref.watch(dataRevisionProvider);
+    final shown = stateOrNull;
     unawaited(_load());
-    return const TeacherBookingLoading();
+    return shown is TeacherBookingLoaded
+        ? shown
+        : const TeacherBookingLoading();
   }
 
   Future<void> retry() async {
@@ -151,7 +157,10 @@ class TeacherBookingNotifier extends Notifier<TeacherBookingState> {
         .read(groupDirectoryRepositoryProvider)
         .forTeacher(teacherId);
     if (directory is Err<List<GroupSummary>>) {
-      if (ref.mounted) state = const TeacherBookingFailed();
+      // A background read that fails keeps what is already shown.
+      if (ref.mounted && state is! TeacherBookingLoaded) {
+        state = const TeacherBookingFailed();
+      }
       return;
     }
     final summaries = (directory as Ok<List<GroupSummary>>).value;
@@ -168,11 +177,20 @@ class TeacherBookingNotifier extends Notifier<TeacherBookingState> {
     final previous = state;
     final hasInPerson = options.any((g) => !g.summary.isOnline);
     if (previous is TeacherBookingLoaded) {
+      // A choice that can no longer be requested is dropped.
+      final group = [
+        for (final o in options)
+          if (o.id == previous.groupId && o.bookable) o,
+      ].firstOrNull;
       state = TeacherBookingLoaded(
         groups: options,
         online: previous.online,
-        groupId: previous.groupId,
-        periodId: previous.periodId,
+        groupId: group?.id,
+        periodId:
+            group != null &&
+                group.requestable.any((o) => o.period.id == previous.periodId)
+            ? previous.periodId
+            : null,
       );
       return;
     }
