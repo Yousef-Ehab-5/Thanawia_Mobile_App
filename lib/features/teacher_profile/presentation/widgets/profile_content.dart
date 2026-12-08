@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:thanawia/data/models/teacher_link.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
@@ -15,17 +16,22 @@ import 'package:thanawia/display/teacher_profile_data.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
 
 /// The profile's content between the detail bar and the action bar (S07 §3,
-/// §4.2–§4.7, §4.10). It renders [TeacherProfileData] and forwards two taps; it
-/// formats and decides nothing.
+/// §4.2–§4.7, §4.10). It renders [TeacherProfileData] and forwards taps; it
+/// formats and decides nothing. Sections with nothing recorded are not shown.
 class ProfileContent extends StatelessWidget {
   const ProfileContent({
     required this.data,
     required this.onChooseLocation,
     required this.onOpenCenter,
+    required this.onSelectTab,
+    required this.onOpenLink,
     super.key,
   });
 
   final TeacherProfileData data;
+
+  final ValueChanged<ClassTab> onSelectTab;
+  final ValueChanged<ProfileLink> onOpenLink;
 
   /// Opens the location sheet.
   final VoidCallback onChooseLocation;
@@ -39,6 +45,12 @@ class ProfileContent extends StatelessWidget {
     final selected = data.selected;
     final unavailable = data.unavailable;
     final about = data.about;
+    final platform = data.platform;
+    final hasAbout =
+        about != null ||
+        data.experience != null ||
+        data.qualifications != null ||
+        data.subjectsLabel != null;
     // Every item is its own screen-reader stop, in the order of S07 §9. Without
     // this, Flutter merges consecutive texts into one node.
     return Semantics(
@@ -55,11 +67,57 @@ class ProfileContent extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.s16),
           _NameAndSubtitle(data: data),
-          if (about != null) ...[
+          if (hasAbout) ...[
             const SizedBox(height: AppSpacing.sectionGap),
             _Heading(l10n.aboutTitle),
+            if (about != null) ...[
+              const SizedBox(height: AppSpacing.s8),
+              Text(about, style: context.appText.bodyLarge),
+            ],
+            if (data.subjectsLabel != null)
+              _Fact(l10n.teacherSubjectsTitle, data.subjectsLabel!),
+            if (data.experience != null)
+              _Fact(l10n.teacherExperienceTitle, data.experience!),
+            if (data.qualifications != null)
+              _Fact(l10n.teacherQualificationsTitle, data.qualifications!),
+            if (data.experience != null || data.qualifications != null) ...[
+              const SizedBox(height: AppSpacing.s8),
+              Text(
+                l10n.teacherOwnWords,
+                style: context.appText.caption.copyWith(
+                  color: context.appColors.textSecondary,
+                ),
+              ),
+            ],
+          ],
+          if (data.links.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sectionGap),
+            _Heading(l10n.officialLinksTitle),
             const SizedBox(height: AppSpacing.s8),
-            Text(about, style: context.appText.bodyLarge),
+            for (final link in data.links)
+              _LinkRow(link: link, onTap: () => onOpenLink(link)),
+          ],
+          if (platform != null) ...[
+            const SizedBox(height: AppSpacing.sectionGap),
+            _PlatformCard(link: platform, onTap: () => onOpenLink(platform)),
+          ],
+          if (data.tabs.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sectionGap),
+            _Heading(l10n.classesTitle),
+            const SizedBox(height: AppSpacing.s8),
+            Wrap(
+              spacing: AppSpacing.s8,
+              runSpacing: AppSpacing.s8,
+              children: [
+                for (final tab in data.tabs)
+                  ChoiceChip(
+                    label: Text(tab.label),
+                    selected: tab.tab == data.tab,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    onSelected: (_) => onSelectTab(tab.tab),
+                  ),
+              ],
+            ),
           ],
           if (selected != null) ...[
             const SizedBox(height: AppSpacing.sectionGap),
@@ -135,6 +193,103 @@ class _Heading extends StatelessWidget {
   );
 }
 
+/// A titled line of the About section.
+class _Fact extends StatelessWidget {
+  const _Fact(this.title, this.text);
+
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.s12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: context.appText.labelLarge),
+        const SizedBox(height: AppSpacing.s4),
+        Text(text, style: context.appText.bodyMedium),
+      ],
+    ),
+  );
+}
+
+IconData _linkIcon(TeacherLinkKind kind) => switch (kind) {
+  TeacherLinkKind.lms => Icons.school_outlined,
+  TeacherLinkKind.website => Icons.language,
+  TeacherLinkKind.whatsapp => Icons.chat_outlined,
+  TeacherLinkKind.youtube ||
+  TeacherLinkKind.tiktok => Icons.play_circle_outline,
+  TeacherLinkKind.facebook || TeacherLinkKind.instagram => Icons.people_outline,
+  TeacherLinkKind.other => Icons.link,
+};
+
+/// An external link: what it is, where it goes, and that it leaves the app.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({required this.link, required this.onTap});
+
+  final ProfileLink link;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    link: true,
+    label: link.semanticLabel,
+    excludeSemantics: true,
+    onTap: onTap,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(_linkIcon(link.kind)),
+      title: Text(link.label),
+      subtitle: Text(link.host),
+      trailing: const Icon(Icons.open_in_new, size: 20),
+      onTap: onTap,
+    ),
+  );
+}
+
+class _PlatformCard extends StatelessWidget {
+  const _PlatformCard({required this.link, required this.onTap});
+
+  final ProfileLink link;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = context.appColors;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Heading(l10n.learningPlatformTitle),
+            const SizedBox(height: AppSpacing.s8),
+            Text(link.label, style: context.appText.labelLarge),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              l10n.learningPlatformBody,
+              style: context.appText.bodyMedium.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Text(link.host, style: context.appText.caption),
+            const SizedBox(height: AppSpacing.s12),
+            OutlinedButton.icon(
+              onPressed: onTap,
+              icon: const Icon(Icons.open_in_new, size: 20),
+              label: Text(l10n.visitLearningPlatform),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The photo, 2:1 at the full content width with radius 12 (S07 §4.2). Until
 /// portraits are authorized (D6) it is the neutral placeholder; the layout is
 /// the same either way.
@@ -199,6 +354,18 @@ class _NameAndSubtitle extends StatelessWidget {
             if (data.isDemo) AppDemoBadge(label: l10n.demoChip),
           ],
         ),
+        if (data.verifiedLabel != null || data.modeLabels.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.s8),
+          Wrap(
+            spacing: AppSpacing.s8,
+            runSpacing: AppSpacing.s4,
+            children: [
+              if (data.verifiedLabel != null)
+                _Pill(data.verifiedLabel!, icon: Icons.verified_outlined),
+              for (final mode in data.modeLabels) _Pill(mode),
+            ],
+          ),
+        ],
         const SizedBox(height: AppSpacing.s4),
         Text.rich(
           TextSpan(
@@ -215,6 +382,50 @@ class _NameAndSubtitle extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A small labelled indicator under the name.
+class _Pill extends StatelessWidget {
+  const _Pill(this.text, {this.icon});
+
+  final String text;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(AppRadii.medium),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s8,
+          vertical: AppSpacing.s4,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 16, color: colors.success),
+              const SizedBox(width: AppSpacing.s4),
+            ],
+            Flexible(
+              child: Text(
+                text,
+                style: context.appText.bodyMedium.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -267,10 +478,23 @@ class _OfferingView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (block.title != null) ...[
+          Text(block.title!, style: context.appText.titleLarge),
+          const SizedBox(height: AppSpacing.s4),
+        ],
         if (heading != null) ...[
           Text(heading, style: context.appText.labelLarge),
+          const SizedBox(height: AppSpacing.s4),
+        ],
+        if (block.facts != null) ...[
+          Text(block.facts!, style: context.appText.bodyMedium),
           const SizedBox(height: AppSpacing.s8),
         ],
+        for (final line in [block.description, block.platformLine])
+          if (line != null) ...[
+            Text(line, style: context.appText.bodyMedium),
+            const SizedBox(height: AppSpacing.s8),
+          ],
         if (block.classification != null) ...[
           Text(
             block.classification!,

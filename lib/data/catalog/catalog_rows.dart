@@ -3,6 +3,7 @@ import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/catalog/catalog_snapshot.dart';
 import 'package:thanawia/data/models/area.dart';
 import 'package:thanawia/data/models/branch.dart';
+import 'package:thanawia/data/models/class_details.dart';
 import 'package:thanawia/data/models/contact_channel.dart';
 import 'package:thanawia/data/models/education_center.dart';
 import 'package:thanawia/data/models/grade.dart';
@@ -13,6 +14,7 @@ import 'package:thanawia/data/models/price.dart';
 import 'package:thanawia/data/models/schedule_slot.dart';
 import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/models/teacher.dart';
+import 'package:thanawia/data/models/teacher_link.dart';
 import 'package:thanawia/data/models/verification.dart';
 
 /// One row of a table, as the database API (PostgREST) returns it.
@@ -35,7 +37,19 @@ final class CatalogRows {
     this.contactChannels = const [],
     this.trackSubjects,
     this.governorates = const [],
+    this.classDetails = const [],
+    this.teacherDetails = const [],
+    this.teacherLinks = const [],
+    this.teacherSubjects = const [],
   });
+
+  /// Migration 29: the subjects approved for each teacher.
+  final List<CatalogRow> teacherSubjects;
+
+  /// Migrations 45 and 46. Empty when the database does not have them yet.
+  final List<CatalogRow> classDetails;
+  final List<CatalogRow> teacherDetails;
+  final List<CatalogRow> teacherLinks;
 
   final List<CatalogRow> subjects;
   final List<CatalogRow> areas;
@@ -97,14 +111,42 @@ CatalogSnapshot snapshotFromRows(
 }) {
   try {
     final contacts = _contactsByOwner(rows.contactChannels);
+    final classDetails = {
+      for (final r in rows.classDetails) _text(r, 'offering_id'): r,
+    };
+    final teacherDetails = {
+      for (final r in rows.teacherDetails) _text(r, 'teacher_id'): r,
+    };
+    final links = _linksByTeacher(rows.teacherLinks);
+    final subjectIds = {for (final r in rows.subjects) r['id']};
+    final approved = <String, List<SubjectId>>{};
+    for (final r in rows.teacherSubjects) {
+      final subject = _text(r, 'subject_id');
+      if (!subjectIds.contains(subject)) continue;
+      approved
+          .putIfAbsent(_text(r, 'teacher_id'), () => [])
+          .add(SubjectId(subject));
+    }
     return CatalogSnapshot(
       subjects: [for (final r in rows.subjects) _subject(r)],
       grades: [for (final r in rows.grades) _grade(r)],
       areas: _areas(rows),
       centers: [for (final r in rows.centers) _center(r, contacts, images)],
       branches: [for (final r in rows.branches) _branch(r, contacts)],
-      teachers: [for (final r in rows.teachers) _teacher(r, contacts, images)],
-      offerings: [for (final r in rows.offerings) _offering(r)],
+      teachers: [
+        for (final r in rows.teachers)
+          _teacher(
+            r,
+            contacts,
+            images,
+            teacherDetails[r['id']],
+            links[r['id']] ?? const [],
+            approved[r['id']] ?? const [],
+          ),
+      ],
+      offerings: [
+        for (final r in rows.offerings) _offering(r, classDetails[r['id']]),
+      ],
       trackSubjects: rows.trackSubjects == null
           ? null
           : _trackSubjects(rows.trackSubjects!),
@@ -218,8 +260,12 @@ Teacher _teacher(
   CatalogRow r,
   Map<String, List<ContactChannel>> contacts,
   CatalogImageUrls images,
+  CatalogRow? details,
+  List<TeacherLink> links,
+  List<SubjectId> subjectIds,
 ) {
   final id = _text(r, 'id');
+  final isDemo = _bool(r, 'is_demo');
   return Teacher(
     id: TeacherId(id),
     name: _text(r, 'name'),
@@ -227,16 +273,58 @@ Teacher _teacher(
     mainSubjectId: SubjectId(_text(r, 'main_subject_id')),
     about: _textOrNull(r, 'about'),
     photoUrl: images.teacherPhoto(_textOrNull(r, 'photo_path')),
-    isDemo: _bool(r, 'is_demo'),
+    isDemo: isDemo,
     contactChannels: contacts['teacher:$id'] ?? const [],
     status: _status(r),
+    verified: !isDemo && r['verification_status'] == 'verified',
+    experience: details == null ? null : _textOrNull(details, 'experience'),
+    qualifications: details == null
+        ? null
+        : _textOrNull(details, 'qualifications'),
+    links: links,
+    subjectIds: subjectIds,
+    deliveryModes: [
+      for (final mode
+          in details?['delivery_modes'] as List<Object?>? ?? const [])
+        ?_deliveryModes[mode],
+    ],
   );
+}
+
+const Map<Object?, DeliveryMode> _deliveryModes = {
+  'in_person': DeliveryMode.inPerson,
+  'online': DeliveryMode.online,
+  'hybrid': DeliveryMode.hybrid,
+};
+
+/// Each teacher's approved links, in the order of [TeacherLinkKind]. A kind
+/// this app does not know, or an address it will not open, is left out: one
+/// bad link must not take the catalog down.
+Map<String, List<TeacherLink>> _linksByTeacher(List<CatalogRow> rows) {
+  final result = <String, List<TeacherLink>>{};
+  for (final r in rows) {
+    if (r['status'] != 'approved') continue;
+    final kind = TeacherLinkKind.values.asNameMap()[r['kind']];
+    if (kind == null) continue;
+    final link = TeacherLink.tryParse(
+      kind,
+      _text(r, 'url'),
+      label: _textOrNull(r, 'label'),
+    );
+    if (link == null) continue;
+    result.putIfAbsent(_text(r, 'teacher_id'), () => []).add(link);
+  }
+  for (final links in result.values) {
+    links.sort((a, b) => a.kind.index.compareTo(b.kind.index));
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------------------
 // Offerings, grades, weekly slots, price
 
-Offering _offering(CatalogRow r) {
+Offering _offering(CatalogRow r, CatalogRow? detailsRow) {
+  final details = detailsRow == null ? null : _classDetails(detailsRow);
   final branchId = _textOrNull(r, 'branch_id');
   final verifiedOn = _dateOrNull(r, 'verified_on');
   final verification = verifiedOn == null ? null : Verification(verifiedOn);
@@ -254,9 +342,7 @@ Offering _offering(CatalogRow r) {
   return Offering(
     id: OfferingId(_text(r, 'id')),
     teacherId: TeacherId(_text(r, 'teacher_id')),
-    location: branchId == null
-        ? const OnlineLocation()
-        : BranchLocation(BranchId(branchId)),
+    location: _location(branchId, details),
     subjectId: SubjectId(_text(r, 'subject_id')),
     gradeIds: [
       for (final g in _list(r, 'offering_grades'))
@@ -269,6 +355,39 @@ Offering _offering(CatalogRow r) {
     centerHandlesInquiries: _bool(r, 'center_handles_inquiries'),
     status: _status(r),
     classification: _classification(r),
+    details: details,
+  );
+}
+
+TeachingLocation _location(String? branchId, ClassDetails? details) {
+  if (branchId != null) return BranchLocation(BranchId(branchId));
+  if (details?.hosting != ClassHosting.privateGroup) {
+    return const OnlineLocation();
+  }
+  final name = details!.groupName;
+  if (name == null) {
+    throw const FormatException('A private group has no name');
+  }
+  return PrivateGroupLocation(name, details.areaId);
+}
+
+ClassDetails _classDetails(CatalogRow r) {
+  final area = _textOrNull(r, 'area_id');
+  return ClassDetails(
+    hosting: switch (_text(r, 'hosting')) {
+      'center' => ClassHosting.center,
+      'private_group' => ClassHosting.privateGroup,
+      'online' => ClassHosting.online,
+      final other => throw FormatException('Unknown class hosting: $other'),
+    },
+    delivery:
+        _deliveryModes[_text(r, 'delivery_mode')] ??
+        (throw FormatException('Unknown delivery mode: ${r['delivery_mode']}')),
+    title: _textOrNull(r, 'title'),
+    description: _textOrNull(r, 'description'),
+    groupName: _textOrNull(r, 'group_name'),
+    areaId: area == null ? null : AreaId(area),
+    onlinePlatform: _textOrNull(r, 'online_platform'),
   );
 }
 
@@ -359,6 +478,7 @@ ListingStatus _status(CatalogRow r) => _text(r, 'status') == 'published'
 PriceUnit _priceUnit(String value) => switch (value) {
   'per_session' => PriceUnit.perSession,
   'per_month' => PriceUnit.perMonth,
+  'per_course' => PriceUnit.perCourse,
   _ => throw FormatException('Unknown price unit: $value'),
 };
 

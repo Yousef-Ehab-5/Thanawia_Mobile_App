@@ -262,6 +262,8 @@ void main() {
       tester,
     ) async {
       final (container, _) = await openProfile(tester);
+      await tester.ensureVisible(find.text('Horizon Learning Center'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Horizon Learning Center'));
       await tester.pumpAndSettle();
       expect(
@@ -965,6 +967,10 @@ void main() {
 
     testWidgets("the notice's own button opens the same sheet", (tester) async {
       await openGone(tester);
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Choose a location'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Choose a location'));
       await tester.pumpAndSettle();
       expect(find.text('Classes held online'), findsOneWidget);

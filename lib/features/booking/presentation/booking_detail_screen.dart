@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/route_paths.dart';
+import 'package:thanawia/data/booking/class_access_repository.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/launch/external_launcher.dart';
 import 'package:thanawia/data/models/booking.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
@@ -66,7 +70,15 @@ class BookingDetailScreen extends ConsumerWidget {
           ),
         ],
       ),
-      BookingDetailLoaded() => _loaded(context, state, notifier),
+      BookingDetailLoaded() => _loaded(
+        context,
+        state,
+        notifier,
+        state.details.view == BookingView.confirmed
+            ? ref.watch(bookingAccessProvider(bookingId)).value
+            : null,
+        ref.read(externalLauncherProvider),
+      ),
     };
   }
 
@@ -74,18 +86,21 @@ class BookingDetailScreen extends ConsumerWidget {
     BuildContext context,
     BookingDetailLoaded state,
     BookingDetailNotifier notifier,
+    ClassAccess? access,
+    ExternalLauncher launcher,
   ) {
     final d = state.details;
     final b = d.booking;
     final p = d.period;
     final s = state.summary;
+    final decider = s?.decider ?? 'the center';
     final (text, tone) = switch (d.view) {
       BookingView.awaiting => (
         d.awaitingRegistration
-            ? 'Waiting for your registration to be approved, then the center '
+            ? 'Waiting for your registration to be approved, then $decider '
                   'decides on this booking.'
-            : 'The center will confirm your booking. Your place is held until '
-                  '${fmtInstant(b.holdEndsAt)}.',
+            : '${_capital(decider)} will confirm your booking. Your place is '
+                  'held until ${fmtInstant(b.holdEndsAt)}.',
         AppBannerTone.info,
       ),
       BookingView.confirmed => (
@@ -93,7 +108,7 @@ class BookingDetailScreen extends ConsumerWidget {
         AppBannerTone.success,
       ),
       BookingView.rejected => (
-        b.reason ?? 'The center did not approve this booking.',
+        b.reason ?? '${_capital(decider)} did not approve this booking.',
         AppBannerTone.error,
       ),
       BookingView.canceled => (
@@ -101,8 +116,8 @@ class BookingDetailScreen extends ConsumerWidget {
         AppBannerTone.warning,
       ),
       BookingView.expired => (
-        'The center didn\'t answer in time, so the request expired and the '
-            'seat was released. You can request again if seats remain.',
+        '${_capital(decider)} didn\'t answer in time, so the request expired '
+            'and the seat was released. You can request again if seats remain.',
         AppBannerTone.warning,
       ),
       BookingView.completed => ('This period is complete.', AppBannerTone.info),
@@ -170,6 +185,10 @@ class BookingDetailScreen extends ConsumerWidget {
             ],
           ),
         ),
+        if (access != null) ...[
+          const SizedBox(height: AppSpacing.s12),
+          _AccessCard(access: access, launcher: launcher),
+        ],
         if (state.history case final history?) ...[
           const SizedBox(height: AppSpacing.s12),
           AppTimeline(
@@ -233,6 +252,61 @@ class BookingDetailScreen extends ConsumerWidget {
         ],
       ],
     );
+  }
+}
+
+String _capital(String text) => text[0].toUpperCase() + text.substring(1);
+
+/// What the teacher shares with confirmed students only.
+class _AccessCard extends StatelessWidget {
+  const _AccessCard({required this.access, required this.launcher});
+
+  final ClassAccess access;
+  final ExternalLauncher launcher;
+
+  @override
+  Widget build(BuildContext context) {
+    final link = access.joinLink;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('From your teacher', style: context.appText.titleMedium),
+          const SizedBox(height: AppSpacing.s8),
+          if (access.venueAddress != null)
+            AppKeyValue('Address', access.venueAddress!),
+          if (access.onlinePlatform != null)
+            AppKeyValue('Online on', access.onlinePlatform!),
+          if (access.paymentInstructions != null) ...[
+            AppKeyValue('Payment', access.paymentInstructions!),
+            Text(
+              'Paid to the teacher directly. Thanawia does not take or '
+              'record this payment.',
+              style: context.appText.caption,
+            ),
+          ],
+          if (link != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            Text('Opens ${link.host}', style: context.appText.caption),
+            AppSecondaryButton(
+              label: 'Open class link',
+              expand: true,
+              onPressed: () => unawaited(_open(context, link.url)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _open(BuildContext context, Uri url) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await launcher.openLink(url);
+    if (result is Err) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Couldn't open the link.")),
+      );
+    }
   }
 }
 

@@ -39,7 +39,9 @@ final class OfferingInfo {
     required Iterable<Grade> grades,
     required Iterable<ScheduleSlot> currentSlots,
     this.branch,
-  }) : grades = List.unmodifiable(grades),
+    Area? groupArea,
+  }) : area = branch?.area ?? groupArea,
+       grades = List.unmodifiable(grades),
        currentSlots = List.unmodifiable(currentSlots);
 
   final Offering offering;
@@ -48,15 +50,20 @@ final class OfferingInfo {
   /// The offering's grades, lowest level first.
   final List<Grade> grades;
 
-  /// The location, or `null` for online classes.
+  /// The center branch, or `null` for a class that has none.
   final BranchInfo? branch;
+
+  /// Where it is met: the branch's area, or the private group's. `null` when
+  /// the class has no place.
+  final Area? area;
 
   /// Slots that apply today, Saturday first. Empty → "Schedule not available".
   final List<ScheduleSlot> currentSlots;
 
   OfferingId get id => offering.id;
   TeachingMode get mode => offering.mode;
-  bool get isOnline => branch == null;
+  Set<TeachingMode> get modes => offering.modes;
+  bool get isOnline => mode == TeachingMode.online;
 
   /// Whether at least one slot applies today.
   bool get hasCurrentSchedule => currentSlots.isNotEmpty;
@@ -148,8 +155,11 @@ final class TeachingLocationDetails {
 
   final TeachingLocation location;
 
-  /// `null` for Online.
+  /// `null` for Online and for a private group.
   final BranchInfo? branch;
+
+  /// The area of the branch or of the private group.
+  Area? get area => offerings.isEmpty ? branch?.area : offerings.first.area;
 
   /// The teacher's offerings here (one block each on the profile, T-5), ordered
   /// by their first current slot.
@@ -174,10 +184,15 @@ final class TeacherProfile {
     required this.teacher,
     required this.mainSubject,
     required Iterable<TeachingLocationDetails> locations,
-  }) : locations = List.unmodifiable(locations);
+    Iterable<Subject> subjects = const [],
+  }) : locations = List.unmodifiable(locations),
+       subjects = List.unmodifiable(subjects);
 
   final Teacher teacher;
   final Subject mainSubject;
+
+  /// The approved subjects, in curriculum order.
+  final List<Subject> subjects;
 
   /// Branches (by center name, then the center's branch order), then Online.
   final List<TeachingLocationDetails> locations;

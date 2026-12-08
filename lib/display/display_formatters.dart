@@ -71,24 +71,34 @@ final class DisplayFormatters {
       _price(price.unit, formatPoundsAmount(price.amount), from: false);
 
   PriceDisplay _price(PriceUnit unit, String amount, {required bool from}) {
-    final perSession = unit == PriceUnit.perSession;
     return PriceDisplay(
       amount: from ? _l10n.priceAmountFrom(amount) : _l10n.priceAmount(amount),
-      unit: perSession ? _l10n.priceUnitSession : _l10n.priceUnitMonth,
-      semanticLabel: switch ((perSession, from)) {
-        (true, false) => _l10n.priceA11ySession(amount),
-        (true, true) => _l10n.priceA11yFromSession(amount),
-        (false, false) => _l10n.priceA11yMonth(amount),
-        (false, true) => _l10n.priceA11yFromMonth(amount),
+      unit: switch (unit) {
+        PriceUnit.perSession => _l10n.priceUnitSession,
+        PriceUnit.perMonth => _l10n.priceUnitMonth,
+        PriceUnit.perCourse => _l10n.priceUnitCourse,
       },
-      bannerSemanticLabel: perSession
-          ? _l10n.priceBannerA11ySession(amount)
-          : _l10n.priceBannerA11yMonth(amount),
+      semanticLabel: switch ((unit, from)) {
+        (PriceUnit.perSession, false) => _l10n.priceA11ySession(amount),
+        (PriceUnit.perSession, true) => _l10n.priceA11yFromSession(amount),
+        (PriceUnit.perMonth, false) => _l10n.priceA11yMonth(amount),
+        (PriceUnit.perMonth, true) => _l10n.priceA11yFromMonth(amount),
+        (PriceUnit.perCourse, false) => _l10n.priceA11yCourse(amount),
+        (PriceUnit.perCourse, true) => _l10n.priceA11yFromCourse(amount),
+      },
+      bannerSemanticLabel: switch (unit) {
+        PriceUnit.perSession => _l10n.priceBannerA11ySession(amount),
+        PriceUnit.perMonth => _l10n.priceBannerA11yMonth(amount),
+        PriceUnit.perCourse => _l10n.priceBannerA11yCourse(amount),
+      },
     );
   }
 
   /// "Online".
   String get onlineLabel => _l10n.online;
+
+  /// "Private group".
+  String get privateGroupLabel => _l10n.privateGroup;
 
   /// "Classes held online": subtitle of the Online location option.
   String get onlineSubtitle => _l10n.onlineSubtitle;

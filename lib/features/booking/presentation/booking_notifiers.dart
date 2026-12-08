@@ -1,10 +1,10 @@
 import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
 import 'package:thanawia/data/booking/booking_rules.dart';
+import 'package:thanawia/data/booking/class_access_repository.dart';
 import 'package:thanawia/data/booking/conflict_rules.dart';
 import 'package:thanawia/data/booking/group_directory_repository.dart';
 import 'package:thanawia/data/booking/staff_repository.dart';
@@ -503,6 +503,14 @@ final class BookingDetailLoaded extends BookingDetailState {
   /// local simulation) or could not be read (the page still works).
   final HistoryView? history;
 }
+
+/// The venue, join link and payment instructions of a confirmed booking of a
+/// teacher's own class; null for every other booking.
+final bookingAccessProvider = FutureProvider.autoDispose
+    .family<ClassAccess?, BookingId>(
+      (ref, id) => ref.watch(classAccessProvider)(id),
+      retry: (_, _) => null,
+    );
 
 final bookingDetailProvider = NotifierProvider.autoDispose
     .family<BookingDetailNotifier, BookingDetailState, BookingId>(

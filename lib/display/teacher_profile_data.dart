@@ -3,8 +3,10 @@ import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/study_fit.dart';
+import 'package:thanawia/data/models/class_details.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
+import 'package:thanawia/data/models/teacher_link.dart';
 import 'package:thanawia/display/contact_sheet.dart';
 import 'package:thanawia/display/directions.dart';
 import 'package:thanawia/display/display_formatters.dart';
@@ -19,6 +21,137 @@ import 'package:thanawia/l10n/generated/app_localizations.dart';
 // all of them live in [SelectedLocationData], which is built by **one**
 // function from **one** location ([buildSelectedLocation]). Nothing in it can
 // belong to another location.
+
+/// Which of the teacher's classes the profile is showing.
+enum ClassTab { all, centers, privateGroups, online }
+
+/// One tab above the classes.
+final class ClassTabData with ValueEquality {
+  const ClassTabData(this.tab, this.label);
+
+  final ClassTab tab;
+  final String label;
+
+  @override
+  List<Object?> get props => [tab, label];
+}
+
+/// An approved external link, with where it goes.
+final class ProfileLink with ValueEquality {
+  const ProfileLink({
+    required this.kind,
+    required this.label,
+    required this.url,
+    required this.semanticLabel,
+  });
+
+  final TeacherLinkKind kind;
+  final String label;
+  final Uri url;
+  final String semanticLabel;
+
+  /// The destination shown to the student.
+  String get host => url.host;
+
+  @override
+  List<Object?> get props => [kind, label, url, semanticLabel];
+}
+
+/// [profile] with only the classes of [tab]; a place left with none is gone.
+TeacherProfile classesFor(TeacherProfile profile, ClassTab tab) {
+  if (tab == ClassTab.all) return profile;
+  bool keeps(TeachingLocation place, OfferingInfo offering) => switch (tab) {
+    ClassTab.all => true,
+    ClassTab.centers => place is BranchLocation,
+    ClassTab.privateGroups => place is PrivateGroupLocation,
+    ClassTab.online => offering.modes.contains(TeachingMode.online),
+  };
+  return TeacherProfile(
+    teacher: profile.teacher,
+    mainSubject: profile.mainSubject,
+    subjects: profile.subjects,
+    locations: [
+      for (final place in profile.locations)
+        if (place.offerings.any((o) => keeps(place.location, o)))
+          TeachingLocationDetails(
+            location: place.location,
+            branch: place.branch,
+            offerings: [
+              for (final o in place.offerings)
+                if (keeps(place.location, o)) o,
+            ],
+          ),
+    ],
+  );
+}
+
+/// The tabs worth showing: none while every class is of one kind.
+List<ClassTabData> _tabs(TeacherProfile profile, AppLocalizations l10n) {
+  final kinds = [
+    for (final tab in [
+      ClassTab.centers,
+      ClassTab.privateGroups,
+      ClassTab.online,
+    ])
+      if (classesFor(profile, tab).locations.isNotEmpty) tab,
+  ];
+  if (kinds.length < 2) return const [];
+  return [
+    ClassTabData(ClassTab.all, l10n.classTabAll),
+    for (final tab in kinds)
+      ClassTabData(tab, switch (tab) {
+        ClassTab.all => l10n.classTabAll,
+        ClassTab.centers => l10n.classTabCenters,
+        ClassTab.privateGroups => l10n.classTabPrivate,
+        ClassTab.online => l10n.classTabOnline,
+      }),
+  ];
+}
+
+String _deliveryLabel(DeliveryMode mode, AppLocalizations l10n) =>
+    switch (mode) {
+      DeliveryMode.inPerson => l10n.deliveryInPerson,
+      DeliveryMode.online => l10n.deliveryOnline,
+      DeliveryMode.hybrid => l10n.deliveryHybrid,
+    };
+
+DeliveryMode _deliveryOf(Offering offering) =>
+    offering.details?.delivery ??
+    (offering.mode == TeachingMode.online
+        ? DeliveryMode.online
+        : DeliveryMode.inPerson);
+
+/// What the teacher says they offer, plus what their listed classes show.
+List<String> _modeLabels(TeacherProfile profile, AppLocalizations l10n) {
+  final modes = {
+    ...profile.teacher.deliveryModes,
+    for (final place in profile.locations)
+      for (final offering in place.offerings) _deliveryOf(offering.offering),
+  };
+  return [
+    for (final mode in DeliveryMode.values)
+      if (modes.contains(mode)) _deliveryLabel(mode, l10n),
+  ];
+}
+
+ProfileLink _link(TeacherLink link, AppLocalizations l10n) {
+  final label = switch (link.kind) {
+    TeacherLinkKind.lms => link.label ?? l10n.linkLms,
+    TeacherLinkKind.website => l10n.linkWebsite,
+    TeacherLinkKind.facebook => l10n.linkFacebook,
+    TeacherLinkKind.instagram => l10n.linkInstagram,
+    TeacherLinkKind.youtube => l10n.linkYouTube,
+    TeacherLinkKind.tiktok => l10n.linkTikTok,
+    TeacherLinkKind.whatsapp => l10n.linkWhatsApp,
+    TeacherLinkKind.other => link.label ?? l10n.linkOther,
+  };
+  return ProfileLink(
+    kind: link.kind,
+    label: label,
+    url: link.url,
+    semanticLabel: l10n.externalLinkA11y(label, link.host),
+  );
+}
 
 /// The icon of a row on the location card; the View maps it to an icon.
 enum LocationRowKind { branch, address, inPerson, online }
@@ -46,7 +179,7 @@ final class LocationCardData with ValueEquality {
 
   final bool isOnline;
 
-  /// The center's name, or "Online".
+  /// The center's or private group's name, or "Online".
   final String title;
 
   /// Branch name, address (when known) and the mode line.
@@ -103,7 +236,21 @@ final class OfferingBlock with ValueEquality {
     this.classification,
     this.fitNote,
     this.fits = false,
+    this.title,
+    this.facts,
+    this.description,
+    this.platformLine,
   });
+
+  /// The class's own title, when it has one.
+  final String? title;
+
+  /// "Physics · Secondary 3 · Hybrid".
+  final String? facts;
+  final String? description;
+
+  /// "Held on Zoom".
+  final String? platformLine;
 
   /// "For: Thanaweya Amma · Science · 2026–2027"; null while the class is not
   /// classified (nothing is shown then, as before).
@@ -142,6 +289,10 @@ final class OfferingBlock with ValueEquality {
     classification,
     fitNote,
     fits,
+    title,
+    facts,
+    description,
+    platformLine,
   ];
 }
 
@@ -306,7 +457,37 @@ final class TeacherProfileData with ValueEquality {
     this.photoUrl,
     this.selected,
     this.unavailable,
+    this.verifiedLabel,
+    this.modeLabels = const [],
+    this.subjectsLabel,
+    this.experience,
+    this.qualifications,
+    this.links = const [],
+    this.platform,
+    this.tabs = const [],
+    this.tab = ClassTab.all,
   });
+
+  /// "Verified", only for a teacher Thanawia checked.
+  final String? verifiedLabel;
+
+  /// "In person", "Online", "Hybrid".
+  final List<String> modeLabels;
+
+  /// The approved subjects, when there are more than the main one.
+  final String? subjectsLabel;
+  final String? experience;
+  final String? qualifications;
+
+  /// Approved links other than the learning platform.
+  final List<ProfileLink> links;
+
+  /// The teacher's learning platform, if one is approved.
+  final ProfileLink? platform;
+
+  /// Empty while every class is of one kind.
+  final List<ClassTabData> tabs;
+  final ClassTab tab;
 
   final TeacherId teacherId;
   final bool isDemo;
@@ -356,6 +537,15 @@ final class TeacherProfileData with ValueEquality {
         locations: locations,
         selected: selected,
         actions: selected.actions,
+        verifiedLabel: verifiedLabel,
+        modeLabels: modeLabels,
+        subjectsLabel: subjectsLabel,
+        experience: experience,
+        qualifications: qualifications,
+        links: links,
+        platform: platform,
+        tabs: tabs,
+        tab: tab,
       );
 
   @override
@@ -368,6 +558,15 @@ final class TeacherProfileData with ValueEquality {
     about,
     photoUrl,
     photoA11y,
+    verifiedLabel,
+    modeLabels,
+    subjectsLabel,
+    experience,
+    qualifications,
+    links,
+    platform,
+    tabs,
+    tab,
     [for (final l in locations) (l.id, l.title, l.subtitle, l.isOnline)],
     selected,
     unavailable,
@@ -385,10 +584,12 @@ TeacherProfileData buildTeacherProfile(
   TeachingLocation? requested,
   AreaId? areaId,
   ClassDescriber? classes,
+  ClassTab tab = ClassTab.all,
 }) {
-  final options = locationOptions(profile, formatters);
+  final shown = classesFor(profile, tab);
+  final options = locationOptions(shown, formatters);
   final selection = pickLocation(
-    profile.locations,
+    shown.locations,
     requested: requested,
     areaId: areaId,
   );
@@ -419,6 +620,26 @@ TeacherProfileData buildTeacherProfile(
     about: teacher.about,
     photoUrl: teacher.photoUrl,
     photoA11y: l10n.teacherPhotoA11y(teacher.name),
+    verifiedLabel: teacher.verified ? l10n.teacherVerified : null,
+    modeLabels: _modeLabels(profile, l10n),
+    subjectsLabel: profile.subjects.any((s) => s.id != profile.mainSubject.id)
+        ? [for (final s in profile.subjects) s.name].join(', ')
+        : null,
+    experience: teacher.experience,
+    qualifications: teacher.qualifications,
+    // A demo record has no outside links (DS-1…DS-9).
+    links: [
+      for (final link in teacher.links)
+        if (!teacher.isDemo && link.kind != TeacherLinkKind.lms)
+          _link(link, l10n),
+    ],
+    platform: [
+      for (final link in teacher.links)
+        if (!teacher.isDemo && link.kind == TeacherLinkKind.lms)
+          _link(link, l10n),
+    ].firstOrNull,
+    tabs: _tabs(profile, l10n),
+    tab: tab,
     locations: options,
     selected: selected,
     unavailable: unavailable,
@@ -428,7 +649,7 @@ TeacherProfileData buildTeacherProfile(
   );
 }
 
-/// The location with [locationId] (a branch ID or [RoutePaths.onlineLocation]),
+/// The location with [locationId] (see [locationIdOf]),
 /// built the same way as the first one, or `null` if the teacher has no such
 /// location.
 SelectedLocationData? selectLocationData(
@@ -439,7 +660,7 @@ SelectedLocationData? selectLocationData(
   ClassDescriber? classes,
 }) {
   for (final details in profile.locations) {
-    if (_idOf(details) == locationId) {
+    if (locationIdOf(details.location) == locationId) {
       return buildSelectedLocation(
         profile,
         details,
@@ -451,11 +672,6 @@ SelectedLocationData? selectLocationData(
   }
   return null;
 }
-
-String _idOf(TeachingLocationDetails details) => switch (details.branch) {
-  final BranchInfo branch => branch.branch.id.value,
-  null => RoutePaths.onlineLocation,
-};
 
 /// Builds everything that depends on [details], the selected location
 /// (S07 §5). Nothing from another location is used.
@@ -473,7 +689,38 @@ SelectedLocationData buildSelectedLocation(
   final LocationCardData card;
   final String selectorValue;
   final String selectorLabel;
-  if (branch == null) {
+  final modes = {for (final o in offerings) ...o.modes};
+  final both = modes.length > 1;
+  final onlineOnly = !modes.contains(TeachingMode.inPerson);
+  final modeRow = LocationCardRow(
+    onlineOnly ? LocationRowKind.online : LocationRowKind.inPerson,
+    both
+        ? l10n.hybridClasses
+        : onlineOnly
+        ? l10n.onlineClasses
+        : l10n.inPersonClasses,
+  );
+  final place = details.location;
+  if (place is PrivateGroupLocation) {
+    final area = details.area == null
+        ? l10n.privateGroup
+        : formatters.areaLabel(details.area!);
+    selectorValue = '${place.name} · $area';
+    selectorLabel = l10n.locationA11y(place.name, area);
+    card = LocationCardData(
+      isOnline: false,
+      title: place.name,
+      rows: [
+        LocationCardRow(LocationRowKind.branch, area),
+        modeRow,
+        if (!onlineOnly)
+          LocationCardRow(
+            LocationRowKind.address,
+            l10n.privateGroupAddressNote,
+          ),
+      ],
+    );
+  } else if (branch == null) {
     selectorValue = formatters.onlineLabel;
     selectorLabel = l10n.locationOnlineA11y;
     card = LocationCardData(
@@ -498,7 +745,7 @@ SelectedLocationData buildSelectedLocation(
       rows: [
         LocationCardRow(LocationRowKind.branch, branchName),
         if (address != null) LocationCardRow(LocationRowKind.address, address),
-        LocationCardRow(LocationRowKind.inPerson, l10n.inPersonClasses),
+        modeRow,
       ],
     );
   }
@@ -521,6 +768,18 @@ SelectedLocationData buildSelectedLocation(
         classification: _classification(offering, classes, l10n),
         fitNote: _fitNote(offering, classes, l10n),
         fits: _fits(offering, classes),
+        title: offering.offering.details?.title,
+        facts: [
+          offering.subject.name,
+          ?formatters.gradesLabel(offering.grades),
+          _deliveryLabel(_deliveryOf(offering.offering), l10n),
+        ].join(' · '),
+        description: offering.offering.details?.description,
+        platformLine: offering.offering.details?.onlinePlatform == null
+            ? null
+            : l10n.onlinePlatformLine(
+                offering.offering.details!.onlinePlatform!,
+              ),
       ),
   ];
 
@@ -536,7 +795,7 @@ SelectedLocationData buildSelectedLocation(
   }
 
   return SelectedLocationData(
-    locationId: _idOf(details),
+    locationId: locationIdOf(details.location),
     selectorValue: selectorValue,
     selectorSemanticLabel: selectorLabel,
     card: card,

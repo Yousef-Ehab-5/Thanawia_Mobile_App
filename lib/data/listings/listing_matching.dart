@@ -4,6 +4,7 @@ import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/education_center.dart';
 import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/models/price.dart';
 import 'package:thanawia/data/models/subject.dart';
 import 'package:thanawia/data/models/teacher.dart';
@@ -48,14 +49,18 @@ bool _teacherOfferingMatches(
   final filters = search.filters;
   if (!_matchesOfferingGroups(offering, filters)) return false;
 
-  // Area applies to in-person offerings; online counts in every area (R-4).
+  // Area applies to in-person attendance; online counts in every area (R-4).
+  // A hybrid class elsewhere still counts, unless only in-person was asked.
   final branch = offering.branch;
+  final area = offering.area;
+  final modes = search.modes.isEmpty
+      ? offering.modes
+      : offering.modes.intersection(search.modes);
+  if (modes.isEmpty) return false;
   if (filters.areaId != null &&
-      branch != null &&
-      branch.area.id != filters.areaId) {
-    return false;
-  }
-  if (search.modes.isNotEmpty && !search.modes.contains(offering.mode)) {
+      area != null &&
+      area.id != filters.areaId &&
+      !modes.contains(TeachingMode.online)) {
     return false;
   }
 
@@ -71,8 +76,8 @@ bool _teacherOfferingMatches(
     }
   }
 
-  // Teachers tab search (R-3): teacher name, the offering's subject, and the
-  // center name and area of the offering's branch.
+  // Teachers tab search (R-3): teacher name, the offering's subject, title and
+  // private group, and its center and area.
   return query.isEmpty ||
       _contains(teacher.name, query) ||
       _contains(teacher.nameAr, query) ||
@@ -80,10 +85,12 @@ bool _teacherOfferingMatches(
       _contains(offering.subject.nameAr, query) ||
       _contains(branch?.center.name, query) ||
       _contains(branch?.center.nameAr, query) ||
-      _contains(branch?.area.name, query) ||
-      _contains(branch?.area.nameAr, query) ||
-      _contains(branch?.area.governorate, query) ||
-      _contains(branch?.area.governorateAr, query);
+      _contains(offering.offering.details?.title, query) ||
+      _contains(offering.offering.details?.groupName, query) ||
+      _contains(area?.name, query) ||
+      _contains(area?.nameAr, query) ||
+      _contains(area?.governorate, query) ||
+      _contains(area?.governorateAr, query);
 }
 
 /// The center's entry in the results, or `null` if it does not match.

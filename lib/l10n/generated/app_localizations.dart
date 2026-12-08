@@ -2036,6 +2036,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For another system, grade or track'**
   String get classOtherStudies;
+
+  /// Price unit: for the whole course.
+  ///
+  /// In en, this message translates to:
+  /// **'/ course'**
+  String get priceUnitCourse;
+
+  /// Spoken price per course.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} Egyptian pounds per course'**
+  String priceA11yCourse(String amount);
+
+  /// Spoken price per course when prices differ.
+  ///
+  /// In en, this message translates to:
+  /// **'from {amount} Egyptian pounds per course'**
+  String priceA11yFromCourse(String amount);
+
+  /// Spoken price banner (per course).
+  ///
+  /// In en, this message translates to:
+  /// **'Price: {amount} Egyptian pounds per course'**
+  String priceBannerA11yCourse(String amount);
+
+  /// A teacher's own group, not at a center.
+  ///
+  /// In en, this message translates to:
+  /// **'Private group'**
+  String get privateGroup;
+
+  /// Private group card.
+  ///
+  /// In en, this message translates to:
+  /// **'The address is shared after your booking is confirmed'**
+  String get privateGroupAddressNote;
+
+  /// A hybrid class or place.
+  ///
+  /// In en, this message translates to:
+  /// **'In person and online'**
+  String get hybridClasses;
+
+  /// Delivery mode.
+  ///
+  /// In en, this message translates to:
+  /// **'In person'**
+  String get deliveryInPerson;
+
+  /// Delivery mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get deliveryOnline;
+
+  /// Delivery mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Hybrid'**
+  String get deliveryHybrid;
+
+  /// The tool an online class uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Held on {platform}'**
+  String onlinePlatformLine(String platform);
+
+  /// Badge: Thanawia checked this teacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get teacherVerified;
+
+  /// Profile subsection.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience'**
+  String get teacherExperienceTitle;
+
+  /// Profile subsection.
+  ///
+  /// In en, this message translates to:
+  /// **'Qualifications'**
+  String get teacherQualificationsTitle;
+
+  /// Profile subsection.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get teacherSubjectsTitle;
+
+  /// Under experience and qualifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Provided by the teacher. Thanawia has not checked it.'**
+  String get teacherOwnWords;
+
+  /// Profile section.
+  ///
+  /// In en, this message translates to:
+  /// **'Official links'**
+  String get officialLinksTitle;
+
+  /// Profile section.
+  ///
+  /// In en, this message translates to:
+  /// **'Online learning platform'**
+  String get learningPlatformTitle;
+
+  /// Explains the external platform.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the teacher\'s own platform, outside Thanawia. Thanawia never asks for your password for it.'**
+  String get learningPlatformBody;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit learning platform'**
+  String get visitLearningPlatform;
+
+  /// Spoken label of an external link.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, opens {host} outside Thanawia'**
+  String externalLinkA11y(String name, String host);
+
+  /// Snackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link.'**
+  String get couldntOpenLink;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get linkWebsite;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Facebook'**
+  String get linkFacebook;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram'**
+  String get linkInstagram;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'YouTube'**
+  String get linkYouTube;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'TikTok'**
+  String get linkTikTok;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional WhatsApp'**
+  String get linkWhatsApp;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get linkOther;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning platform'**
+  String get linkLms;
+
+  /// Profile section.
+  ///
+  /// In en, this message translates to:
+  /// **'Classes'**
+  String get classesTitle;
+
+  /// Tab.
+  ///
+  /// In en, this message translates to:
+  /// **'All classes'**
+  String get classTabAll;
+
+  /// Tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Educational centers'**
+  String get classTabCenters;
+
+  /// Tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Private groups'**
+  String get classTabPrivate;
+
+  /// Tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get classTabOnline;
 }
 
 class _AppLocalizationsDelegate

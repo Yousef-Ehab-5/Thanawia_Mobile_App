@@ -1,8 +1,9 @@
 import 'package:thanawia/core/money.dart';
 import 'package:thanawia/data/models/verification.dart';
 
-/// What a price covers: "EGP 200 / session" or "EGP 900 / month".
-enum PriceUnit { perSession, perMonth }
+/// What a price covers: "EGP 200 / session", "EGP 900 / month" or
+/// "EGP 3,000 / course".
+enum PriceUnit { perSession, perMonth, perCourse }
 
 /// The verified price of one offering.
 ///

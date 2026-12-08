@@ -149,6 +149,8 @@ final class SnapshotListingsRepository implements ListingsRepository {
         teacher: teacher,
         mainSubject: _subjects[teacher.mainSubjectId]!,
         locations: locations,
+        subjects: [for (final id in teacher.subjectIds) ?_subjects[id]]
+          ..sort((a, b) => a.curriculumOrder.compareTo(b.curriculumOrder)),
       ),
     );
   }
@@ -243,13 +245,16 @@ final class SnapshotListingsRepository implements ListingsRepository {
 
   OfferingInfo? _offeringInfo(Offering offering, CalendarDate today) {
     if (!offering.isPublished) return null;
-    final BranchInfo? branch;
+    BranchInfo? branch;
+    Area? groupArea;
     switch (offering.location) {
       case BranchLocation(:final branchId):
         branch = _publishedBranch(branchId);
         if (branch == null) return null;
+      case PrivateGroupLocation(:final areaId):
+        groupArea = areaId == null ? null : _areas[areaId];
       case OnlineLocation():
-        branch = null;
+        break;
     }
     return OfferingInfo(
       offering: offering,
@@ -258,6 +263,7 @@ final class SnapshotListingsRepository implements ListingsRepository {
         ..sort((a, b) => a.level.compareTo(b.level)),
       currentSlots: offering.slots.where((slot) => slot.isCurrentOn(today)),
       branch: branch,
+      groupArea: groupArea,
     );
   }
 
@@ -280,7 +286,8 @@ final class SnapshotListingsRepository implements ListingsRepository {
     return byGroup != 0 ? byGroup : a.id.value.compareTo(b.id.value);
   }
 
-  /// Branches by center name, then the center's branch order; Online last.
+  /// Branches by center name, then the center's branch order; then private
+  /// groups by name; Online last.
   static int _byLocationOrder(
     TeachingLocationDetails a,
     TeachingLocationDetails b,
@@ -288,7 +295,21 @@ final class SnapshotListingsRepository implements ListingsRepository {
     final aBranch = a.branch;
     final bBranch = b.branch;
     if (aBranch == null || bBranch == null) {
-      return (aBranch == null ? 1 : 0) - (bBranch == null ? 1 : 0);
+      int rank(TeachingLocationDetails d) => switch (d.location) {
+        BranchLocation() => 0,
+        PrivateGroupLocation() => 1,
+        OnlineLocation() => 2,
+      };
+      final byKind = rank(a) - rank(b);
+      if (byKind != 0) return byKind;
+      return switch ((a.location, b.location)) {
+        (
+          PrivateGroupLocation(name: final x),
+          PrivateGroupLocation(name: final y),
+        ) =>
+          compareNames(x, y),
+        _ => 0,
+      };
     }
     final byCenter = compareNames(aBranch.center.name, bBranch.center.name);
     if (byCenter != 0) return byCenter;

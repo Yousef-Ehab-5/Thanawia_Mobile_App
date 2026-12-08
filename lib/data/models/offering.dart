@@ -1,4 +1,5 @@
 import 'package:thanawia/core/collection_equality.dart';
+import 'package:thanawia/data/models/class_details.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/listing_status.dart';
 import 'package:thanawia/data/models/model_validation.dart';
@@ -6,12 +7,12 @@ import 'package:thanawia/data/models/price.dart';
 import 'package:thanawia/data/models/schedule_slot.dart';
 import 'package:thanawia/data/models/verification.dart';
 
-/// How classes are held. It follows from the location: branch classes are in
-/// person, online classes are online (S07: "every offering at a location shares
-/// that mode").
+/// How classes are held. It follows from the location unless the class says
+/// otherwise ([ClassDetails.delivery]); a hybrid class is both.
 enum TeachingMode { inPerson, online }
 
-/// Where an offering takes place: a center branch, or online.
+/// Where an offering takes place: a center branch, a teacher's private group,
+/// or online.
 sealed class TeachingLocation {
   const TeachingLocation();
 
@@ -36,6 +37,30 @@ final class BranchLocation extends TeachingLocation {
 
   @override
   String toString() => 'BranchLocation($branchId)';
+}
+
+/// A teacher's own private group. It belongs to no center. Only its name and
+/// area are public; the address goes to confirmed students alone.
+final class PrivateGroupLocation extends TeachingLocation {
+  const PrivateGroupLocation(this.name, [this.areaId]);
+
+  final String name;
+  final AreaId? areaId;
+
+  @override
+  TeachingMode get mode => TeachingMode.inPerson;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PrivateGroupLocation &&
+      other.name == name &&
+      other.areaId == areaId;
+
+  @override
+  int get hashCode => Object.hash(PrivateGroupLocation, name, areaId);
+
+  @override
+  String toString() => 'PrivateGroupLocation($name, $areaId)';
 }
 
 /// Online classes. Not tied to a place, so they count in every area (R-4).
@@ -130,6 +155,7 @@ final class Offering {
     this.centerHandlesInquiries = false,
     this.status = ListingStatus.published,
     this.classification,
+    this.details,
   }) : gradeIds = requireUnique(gradeIds, 'gradeIds'),
        groupLabel = requireTextOrNull(groupLabel, 'groupLabel'),
        slots = List.unmodifiable(
@@ -144,10 +170,8 @@ final class Offering {
         'unverified schedule).',
       );
     }
-    if (centerHandlesInquiries && location is OnlineLocation) {
-      throw ArgumentError(
-        'Online offerings have no center to handle inquiries (T-6).',
-      );
+    if (centerHandlesInquiries && location is! BranchLocation) {
+      throw ArgumentError('Only a center branch can handle inquiries (T-6).');
     }
   }
 
@@ -184,7 +208,20 @@ final class Offering {
   /// The education classification, or null while the class has none.
   final OfferingClassification? classification;
 
-  TeachingMode get mode => location.mode;
+  /// Title, delivery and hosting facts, or null for a class made before them.
+  final ClassDetails? details;
+
+  /// The one way it is taught, for places and labels that show one.
+  TeachingMode get mode => switch (details?.delivery) {
+    DeliveryMode.online => TeachingMode.online,
+    DeliveryMode.inPerson || DeliveryMode.hybrid => TeachingMode.inPerson,
+    null => location.mode,
+  };
+
+  /// Every way it can be attended; a hybrid class has both.
+  Set<TeachingMode> get modes => details?.delivery == DeliveryMode.hybrid
+      ? const {TeachingMode.inPerson, TeachingMode.online}
+      : {mode};
 
   bool get isPublished => status == ListingStatus.published;
 
@@ -202,7 +239,8 @@ final class Offering {
       other.verification == verification &&
       other.centerHandlesInquiries == centerHandlesInquiries &&
       other.status == status &&
-      other.classification == classification;
+      other.classification == classification &&
+      other.details == details;
 
   @override
   int get hashCode => Object.hash(
@@ -218,6 +256,7 @@ final class Offering {
     centerHandlesInquiries,
     status,
     classification,
+    details,
   );
 
   @override

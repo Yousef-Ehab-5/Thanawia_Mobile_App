@@ -66,6 +66,7 @@ void main() {
           if (o.teacherId == id)
             switch (o.location) {
               BranchLocation(:final branchId) => branchId,
+              PrivateGroupLocation(:final name) => name,
               OnlineLocation() => 'online',
             },
       };

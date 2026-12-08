@@ -114,8 +114,9 @@ class BookingReviewScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.s8),
         Text(
-          '${state.summary.title}, ${state.offer.period.label}.\n\nThe center '
-          'confirms your booking. Until then it holds your place until '
+          '${state.summary.title}, ${state.offer.period.label}.\n\n'
+          '${state.summary.centerId == null ? 'The teacher' : 'The center'} '
+          'confirms your booking. Until then your place is held until '
           '${fmtInstant(hold)}.${note == null ? '' : '\n\n$note'}',
           style: context.appText.bodyMedium.copyWith(
             color: context.appColors.textSecondary,
@@ -237,8 +238,8 @@ class BookingReviewScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.s8),
         Text(
           canRequest || state.needsRegistration
-              ? 'Your request is pending until the center confirms it. It is '
-                    'not a reservation or a payment.'
+              ? 'Your request is pending until ${s.decider} confirms it. It '
+                    'is not a reservation or a payment.'
               : (state.offer.studentBookingId != null
                     ? 'You already have a booking for this period.'
                     : fmtSeats(state.offer.availability)),

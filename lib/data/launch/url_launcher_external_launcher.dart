@@ -92,6 +92,14 @@ class UrlLauncherExternalLauncher implements ExternalLauncher {
     );
   }
 
+  @override
+  Future<Result<void>> openLink(Uri url) {
+    if (url.scheme != 'https' || url.host.isEmpty || url.userInfo.isNotEmpty) {
+      return _invalid();
+    }
+    return _open(url, plugin.LaunchMode.externalApplication);
+  }
+
   Future<Result<void>> _invalid() async =>
       const Err(UnexpectedFailure('invalid input'));
 

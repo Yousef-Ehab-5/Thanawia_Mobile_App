@@ -105,14 +105,18 @@ Map<String, Object?> _offeringRow(Offering o) {
     'teacher_id': o.teacherId.value,
     'branch_id': switch (o.location) {
       BranchLocation(:final branchId) => branchId.value,
-      OnlineLocation() => null,
+      PrivateGroupLocation() || OnlineLocation() => null,
     },
     'subject_id': o.subjectId.value,
     'group_label': o.groupLabel,
     'price_piasters': price?.amount.piasters,
     'price_unit': price == null
         ? null
-        : (price.unit == PriceUnit.perSession ? 'per_session' : 'per_month'),
+        : switch (price.unit) {
+            PriceUnit.perSession => 'per_session',
+            PriceUnit.perMonth => 'per_month',
+            PriceUnit.perCourse => 'per_course',
+          },
     'price_verified_on': price == null
         ? null
         : dateText(price.verification.verifiedOn),

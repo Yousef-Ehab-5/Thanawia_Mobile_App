@@ -4,7 +4,7 @@ import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/external_launcher.dart';
 
 /// What a [FakeExternalLauncher] was asked to do.
-enum FakeLaunch { dial, whatsApp, directions }
+enum FakeLaunch { dial, whatsApp, directions, link }
 
 /// An [ExternalLauncher] that records instead of opening anything, so a test can
 /// check exactly what would have been handed to the phone (and, for demo
@@ -31,6 +31,10 @@ class FakeExternalLauncher implements ExternalLauncher {
   @override
   Future<Result<void>> openDirections(String destination) =>
       _record(FakeLaunch.directions, destination);
+
+  @override
+  Future<Result<void>> openLink(Uri url) =>
+      _record(FakeLaunch.link, url.toString());
 
   Future<Result<void>> _record(FakeLaunch kind, String number) async {
     calls.add((kind, number));

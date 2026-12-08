@@ -38,4 +38,9 @@ abstract interface class ExternalLauncher {
   /// failure. A blank, over-long or control-character [destination] is never
   /// turned into a link.
   Future<Result<void>> openDirections(String destination);
+
+  /// Opens a teacher's approved external [url] **outside the app**, in the
+  /// browser or the site's own application. Only https is ever opened, and
+  /// nothing about the student is added to it.
+  Future<Result<void>> openLink(Uri url);
 }

@@ -1810,5 +1810,179 @@
   "classOtherStudies": "For another system, grade or track",
   "@classOtherStudies": {
     "description": "Class details: the class is classified for other studies."
+  },
+  "priceUnitCourse": "/ course",
+  "@priceUnitCourse": {
+    "description": "Price unit: for the whole course."
+  },
+  "priceA11yCourse": "{amount} Egyptian pounds per course",
+  "@priceA11yCourse": {
+    "description": "Spoken price per course.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "3000"
+      }
+    }
+  },
+  "priceA11yFromCourse": "from {amount} Egyptian pounds per course",
+  "@priceA11yFromCourse": {
+    "description": "Spoken price per course when prices differ.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "3000"
+      }
+    }
+  },
+  "priceBannerA11yCourse": "Price: {amount} Egyptian pounds per course",
+  "@priceBannerA11yCourse": {
+    "description": "Spoken price banner (per course).",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "3000"
+      }
+    }
+  },
+  "privateGroup": "Private group",
+  "@privateGroup": {
+    "description": "A teacher's own group, not at a center."
+  },
+  "privateGroupAddressNote": "The address is shared after your booking is confirmed",
+  "@privateGroupAddressNote": {
+    "description": "Private group card."
+  },
+  "hybridClasses": "In person and online",
+  "@hybridClasses": {
+    "description": "A hybrid class or place."
+  },
+  "deliveryInPerson": "In person",
+  "@deliveryInPerson": {
+    "description": "Delivery mode."
+  },
+  "deliveryOnline": "Online",
+  "@deliveryOnline": {
+    "description": "Delivery mode."
+  },
+  "deliveryHybrid": "Hybrid",
+  "@deliveryHybrid": {
+    "description": "Delivery mode."
+  },
+  "onlinePlatformLine": "Held on {platform}",
+  "@onlinePlatformLine": {
+    "description": "The tool an online class uses.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Zoom"
+      }
+    }
+  },
+  "teacherVerified": "Verified",
+  "@teacherVerified": {
+    "description": "Badge: Thanawia checked this teacher."
+  },
+  "teacherExperienceTitle": "Experience",
+  "@teacherExperienceTitle": {
+    "description": "Profile subsection."
+  },
+  "teacherQualificationsTitle": "Qualifications",
+  "@teacherQualificationsTitle": {
+    "description": "Profile subsection."
+  },
+  "teacherSubjectsTitle": "Subjects",
+  "@teacherSubjectsTitle": {
+    "description": "Profile subsection."
+  },
+  "teacherOwnWords": "Provided by the teacher. Thanawia has not checked it.",
+  "@teacherOwnWords": {
+    "description": "Under experience and qualifications."
+  },
+  "officialLinksTitle": "Official links",
+  "@officialLinksTitle": {
+    "description": "Profile section."
+  },
+  "learningPlatformTitle": "Online learning platform",
+  "@learningPlatformTitle": {
+    "description": "Profile section."
+  },
+  "learningPlatformBody": "This is the teacher's own platform, outside Thanawia. Thanawia never asks for your password for it.",
+  "@learningPlatformBody": {
+    "description": "Explains the external platform."
+  },
+  "visitLearningPlatform": "Visit learning platform",
+  "@visitLearningPlatform": {
+    "description": "Button."
+  },
+  "externalLinkA11y": "{name}, opens {host} outside Thanawia",
+  "@externalLinkA11y": {
+    "description": "Spoken label of an external link.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Website"
+      },
+      "host": {
+        "type": "String",
+        "example": "example.com"
+      }
+    }
+  },
+  "couldntOpenLink": "Couldn't open the link.",
+  "@couldntOpenLink": {
+    "description": "Snackbar."
+  },
+  "linkWebsite": "Website",
+  "@linkWebsite": {
+    "description": "Link kind."
+  },
+  "linkFacebook": "Facebook",
+  "@linkFacebook": {
+    "description": "Link kind."
+  },
+  "linkInstagram": "Instagram",
+  "@linkInstagram": {
+    "description": "Link kind."
+  },
+  "linkYouTube": "YouTube",
+  "@linkYouTube": {
+    "description": "Link kind."
+  },
+  "linkTikTok": "TikTok",
+  "@linkTikTok": {
+    "description": "Link kind."
+  },
+  "linkWhatsApp": "Professional WhatsApp",
+  "@linkWhatsApp": {
+    "description": "Link kind."
+  },
+  "linkOther": "Link",
+  "@linkOther": {
+    "description": "Link kind."
+  },
+  "linkLms": "Learning platform",
+  "@linkLms": {
+    "description": "Link kind."
+  },
+  "classesTitle": "Classes",
+  "@classesTitle": {
+    "description": "Profile section."
+  },
+  "classTabAll": "All classes",
+  "@classTabAll": {
+    "description": "Tab."
+  },
+  "classTabCenters": "Educational centers",
+  "@classTabCenters": {
+    "description": "Tab."
+  },
+  "classTabPrivate": "Private groups",
+  "@classTabPrivate": {
+    "description": "Tab."
+  },
+  "classTabOnline": "Online",
+  "@classTabOnline": {
+    "description": "Tab."
   }
 }

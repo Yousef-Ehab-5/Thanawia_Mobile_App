@@ -68,7 +68,8 @@ final class SupabaseCatalogSource implements CatalogSource {
       ),
       _all(
         'teachers',
-        'id,name,name_ar,main_subject_id,about,photo_path,status,is_demo',
+        'id,name,name_ar,main_subject_id,about,photo_path,status,is_demo,'
+            'verification_status',
       ),
       _all(
         'offerings',
@@ -86,6 +87,23 @@ final class SupabaseCatalogSource implements CatalogSource {
       // The order and on/off state of each governorate and its country: an
       // area under a switched-off one is not offered for new choices.
       _all('governorates', 'id,sort_order,active,countries(active)'),
+      _optional(
+        'class_details',
+        'offering_id,hosting,delivery_mode,title,description,group_name,'
+            'area_id,online_platform',
+        order: 'offering_id',
+      ),
+      _optional(
+        'teacher_profile_details',
+        'teacher_id,experience,qualifications,delivery_modes',
+        order: 'teacher_id',
+      ),
+      _optional('teacher_links', 'id,teacher_id,kind,label,url,status'),
+      _optional(
+        'teacher_subjects',
+        'teacher_id,subject_id',
+        order: 'teacher_id',
+      ),
     ]);
     return CatalogRows(
       subjects: results[0],
@@ -98,7 +116,26 @@ final class SupabaseCatalogSource implements CatalogSource {
       contactChannels: results[7],
       trackSubjects: results[8],
       governorates: results[9],
+      classDetails: results[10],
+      teacherDetails: results[11],
+      teacherLinks: results[12],
+      teacherSubjects: results[13],
     );
+  }
+
+  /// A table newer than the database may be (migrations 45 and 46): missing
+  /// means "no such information", not a failed catalog. Anything else fails.
+  Future<List<CatalogRow>> _optional(
+    String table,
+    String columns, {
+    String order = 'id',
+  }) async {
+    try {
+      return await _all(table, columns, order: order);
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST205' || error.code == '42P01') return const [];
+      rethrow;
+    }
   }
 
   Future<List<CatalogRow>> _all(

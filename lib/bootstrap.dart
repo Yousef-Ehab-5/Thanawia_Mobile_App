@@ -15,6 +15,7 @@ import 'package:thanawia/data/auth/secure_auth_storage.dart';
 import 'package:thanawia/data/auth/supabase_auth_repository.dart';
 import 'package:thanawia/data/auth/supabase_config.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
+import 'package:thanawia/data/booking/class_access_repository.dart';
 import 'package:thanawia/data/booking/group_directory_repository.dart';
 import 'package:thanawia/data/booking/notifications_repository.dart';
 import 'package:thanawia/data/booking/schedule_repository.dart';
@@ -445,6 +446,20 @@ List<Override> _bookingOverrides(CatalogMode mode) {
     ticketRepositoryProvider.overrideWith(
       (ref) => SupabaseTicketRepository(records(ref)),
     ),
+    classAccessProvider.overrideWith((ref) {
+      final store = records(ref);
+      return (bookingId) async {
+        try {
+          return ClassAccess.fromAnswer(
+            await store.call('my_class_access', {
+              'p_booking_id': bookingId.value,
+            }),
+          );
+        } on Object {
+          return null;
+        }
+      };
+    }),
     groupDirectoryRepositoryProvider.overrideWith(
       (ref) => SupabaseGroupDirectoryRepository(rest),
     ),

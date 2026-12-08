@@ -127,7 +127,12 @@ void main() {
     for (final MapEntry(key: table, value: url) in byTable.entries) {
       expect(
         url.queryParameters['order'],
-        startsWith(table == 'track_subjects' ? 'track_id.asc' : 'id.asc'),
+        startsWith(switch (table) {
+          'track_subjects' => 'track_id.asc',
+          'class_details' => 'offering_id.asc',
+          'teacher_profile_details' || 'teacher_subjects' => 'teacher_id.asc',
+          _ => 'id.asc',
+        }),
       );
       expect(url.queryParameters.keys.any((k) => k == 'status'), isFalse);
     }

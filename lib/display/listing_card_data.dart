@@ -1,7 +1,9 @@
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/models/ids.dart';
+import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/display/display_formatters.dart';
+import 'package:thanawia/display/selection.dart';
 
 /// Everything a teacher card shows, already formatted (S04 §4.5, S05 §4.6).
 /// Cards take these values; they never see a `Teacher` or a repository.
@@ -177,9 +179,12 @@ TeacherCardData buildTeacherCard(
 }) {
   final teacher = summary.teacher;
   final matching = summary.matchingOfferings;
+  // Classes the student can attend at a place: a branch or a private group.
   final inPerson = [
     for (final offering in matching)
-      if (offering.branch != null) offering,
+      if (offering.area != null &&
+          offering.modes.contains(TeachingMode.inPerson))
+        offering,
   ];
   final price = summary.matchingPrice;
   final priceDisplay = price == null ? null : formatters.price(price);
@@ -193,34 +198,33 @@ TeacherCardData buildTeacherCard(
   if (inPerson.isEmpty) {
     route = RoutePaths.teacher(
       teacher.id.value,
-      location: RoutePaths.onlineLocation,
+      location: locationIdOf(matching.first.offering.location),
     );
   } else {
     final inActiveArea = activeAreaId == null
         ? inPerson
         : [
             for (final offering in inPerson)
-              if (offering.branch!.area.id == activeAreaId) offering,
+              if (offering.area!.id == activeAreaId) offering,
           ];
-    final primary =
-        (inActiveArea.isNotEmpty ? inActiveArea : inPerson).first.branch!;
+    final primary = (inActiveArea.isNotEmpty ? inActiveArea : inPerson).first;
+    final area = primary.area!;
     final otherAreas = <AreaId>{
-      for (final offering in summary.offerings)
-        if (offering.branch != null) offering.branch!.area.id,
-    }..remove(primary.area.id);
+      for (final offering in summary.offerings) ?offering.area?.id,
+    }..remove(area.id);
     final more = otherAreas.length;
     areaLabel = more > 0
-        ? formatters.areaWithMore(primary.area, more)
-        : formatters.areaLabel(primary.area);
+        ? formatters.areaWithMore(area, more)
+        : formatters.areaLabel(area);
     spokenArea = more > 0
-        ? formatters.areaWithMoreSpoken(primary.area, more)
-        : formatters.areaLabel(primary.area);
-    final modes = {for (final offering in matching) offering.mode};
+        ? formatters.areaWithMoreSpoken(area, more)
+        : formatters.areaLabel(area);
+    final modes = {for (final offering in matching) ...offering.modes};
     modeLabel = formatters.modeLabel(modes);
     spokenMode = formatters.modeSpoken(modes);
     route = RoutePaths.teacher(
       teacher.id.value,
-      location: primary.branch.id.value,
+      location: locationIdOf(primary.offering.location),
     );
   }
 

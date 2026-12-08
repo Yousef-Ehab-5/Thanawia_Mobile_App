@@ -20,6 +20,7 @@ final class GroupSummary with ValueEquality {
     this.branchId,
     this.branchName,
     this.areaName,
+    this.privateGroupName,
     this.isDemo = true,
   });
 
@@ -38,14 +39,23 @@ final class GroupSummary with ValueEquality {
   final BranchId? branchId;
   final String? branchName;
   final String? areaName;
+
+  /// A teacher's own group; such a class has no center.
+  final String? privateGroupName;
   final bool isDemo;
+
+  /// Who decides a booking request.
+  String get decider => centerId == null ? 'the teacher' : 'the center';
 
   /// "Physics · Omar Nabil".
   String get title => '$subjectName · $teacherName';
 
-  /// "Online" or "Horizon Learning Center · Shoubra branch".
+  /// "Online", "Nour group · Shoubra" or "Horizon Learning Center · Shoubra
+  /// branch".
   String get whereLabel => isOnline
       ? 'Online'
+      : privateGroupName != null
+      ? [privateGroupName, areaName].whereType<String>().join(' · ')
       : [
           centerName,
           if (!sameName(branchName, centerName)) branchName,
@@ -66,6 +76,7 @@ final class GroupSummary with ValueEquality {
     branchId,
     branchName,
     areaName,
+    privateGroupName,
     isDemo,
   ];
 }

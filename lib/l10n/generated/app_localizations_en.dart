@@ -1241,4 +1241,122 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get classOtherStudies => 'For another system, grade or track';
+
+  @override
+  String get priceUnitCourse => '/ course';
+
+  @override
+  String priceA11yCourse(String amount) {
+    return '$amount Egyptian pounds per course';
+  }
+
+  @override
+  String priceA11yFromCourse(String amount) {
+    return 'from $amount Egyptian pounds per course';
+  }
+
+  @override
+  String priceBannerA11yCourse(String amount) {
+    return 'Price: $amount Egyptian pounds per course';
+  }
+
+  @override
+  String get privateGroup => 'Private group';
+
+  @override
+  String get privateGroupAddressNote =>
+      'The address is shared after your booking is confirmed';
+
+  @override
+  String get hybridClasses => 'In person and online';
+
+  @override
+  String get deliveryInPerson => 'In person';
+
+  @override
+  String get deliveryOnline => 'Online';
+
+  @override
+  String get deliveryHybrid => 'Hybrid';
+
+  @override
+  String onlinePlatformLine(String platform) {
+    return 'Held on $platform';
+  }
+
+  @override
+  String get teacherVerified => 'Verified';
+
+  @override
+  String get teacherExperienceTitle => 'Experience';
+
+  @override
+  String get teacherQualificationsTitle => 'Qualifications';
+
+  @override
+  String get teacherSubjectsTitle => 'Subjects';
+
+  @override
+  String get teacherOwnWords =>
+      'Provided by the teacher. Thanawia has not checked it.';
+
+  @override
+  String get officialLinksTitle => 'Official links';
+
+  @override
+  String get learningPlatformTitle => 'Online learning platform';
+
+  @override
+  String get learningPlatformBody =>
+      'This is the teacher\'s own platform, outside Thanawia. Thanawia never asks for your password for it.';
+
+  @override
+  String get visitLearningPlatform => 'Visit learning platform';
+
+  @override
+  String externalLinkA11y(String name, String host) {
+    return '$name, opens $host outside Thanawia';
+  }
+
+  @override
+  String get couldntOpenLink => 'Couldn\'t open the link.';
+
+  @override
+  String get linkWebsite => 'Website';
+
+  @override
+  String get linkFacebook => 'Facebook';
+
+  @override
+  String get linkInstagram => 'Instagram';
+
+  @override
+  String get linkYouTube => 'YouTube';
+
+  @override
+  String get linkTikTok => 'TikTok';
+
+  @override
+  String get linkWhatsApp => 'Professional WhatsApp';
+
+  @override
+  String get linkOther => 'Link';
+
+  @override
+  String get linkLms => 'Learning platform';
+
+  @override
+  String get classesTitle => 'Classes';
+
+  @override
+  String get classTabAll => 'All classes';
+
+  @override
+  String get classTabCenters => 'Educational centers';
+
+  @override
+  String get classTabPrivate => 'Private groups';
+
+  @override
+  String get classTabOnline => 'Online';
 }

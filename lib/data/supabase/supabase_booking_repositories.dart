@@ -1,4 +1,5 @@
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show PostgrestClient, PostgrestException;
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
@@ -512,10 +513,24 @@ final class SupabaseGroupDirectoryRepository
           'branches(id,name,center_id,centers(name),areas(name))',
         )
         .order('id', ascending: true);
-    return [for (final r in rows) _summary(r)];
+    final details = await _classDetails();
+    return [for (final r in rows) _summary(r, details[r['id']])];
   }
 
-  GroupSummary _summary(Map<String, dynamic> r) {
+  /// Migration 46; none of it on a database that does not have it yet.
+  Future<Map<Object?, Map<String, dynamic>>> _classDetails() async {
+    try {
+      final rows = await _rest
+          .from('class_details')
+          .select('offering_id,hosting,delivery_mode,group_name,areas(name)');
+      return {for (final r in rows) r['offering_id']: r};
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST205' || error.code == '42P01') return const {};
+      rethrow;
+    }
+  }
+
+  GroupSummary _summary(Map<String, dynamic> r, Map<String, dynamic>? details) {
     final teacher = r['teachers'] as Map<String, dynamic>;
     final branch = r['branches'] as Map<String, dynamic>?;
     final grades =
@@ -539,14 +554,21 @@ final class SupabaseGroupDirectoryRepository
             end: _time(s['end_time'] as String),
           ),
       ]..sort(),
-      isOnline: branch == null,
+      isOnline: details == null
+          ? branch == null
+          : details['delivery_mode'] == 'online',
+      privateGroupName: details?['hosting'] == 'private_group'
+          ? details!['group_name'] as String?
+          : null,
       groupLabel: r['group_label'] as String?,
       centerId: branch == null ? null : CenterId(branch['center_id'] as String),
       centerName:
           (branch?['centers'] as Map<String, dynamic>?)?['name'] as String?,
       branchId: branch == null ? null : BranchId(branch['id'] as String),
       branchName: branch?['name'] as String?,
-      areaName: (branch?['areas'] as Map<String, dynamic>?)?['name'] as String?,
+      areaName:
+          ((branch ?? details)?['areas'] as Map<String, dynamic>?)?['name']
+              as String?,
       isDemo: r['is_demo'] as bool? ?? false,
     );
   }

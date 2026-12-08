@@ -80,6 +80,9 @@ final class CatalogSnapshot {
       if (offering.location case BranchLocation(:final branchId)) {
         _require(branchIds, branchId, offering);
       }
+      if (offering.location case PrivateGroupLocation(:final areaId?)) {
+        _require(areaIds, areaId, offering);
+      }
     }
   }
 

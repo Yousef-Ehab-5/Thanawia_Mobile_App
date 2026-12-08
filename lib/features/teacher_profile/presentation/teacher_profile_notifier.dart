@@ -107,6 +107,9 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
   TeacherProfile? _profile;
   int _generation = 0;
 
+  /// The classes the student is looking at.
+  ClassTab _tab = ClassTab.all;
+
   /// A contact launch is starting: a second tap is ignored.
   bool _launching = false;
 
@@ -140,6 +143,7 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     requested: requested,
     areaId: preferences.areaId,
     classes: _classes(preferences),
+    tab: _tab,
   );
 
   /// Names classifications and compares them with the student's studies.
@@ -180,7 +184,7 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     if (current is! ProfileLoaded || profile == null) return null;
     if (current.data.selected?.locationId == locationId) return null;
     final selected = selectLocationData(
-      profile,
+      classesFor(profile, _tab),
       locationId,
       ref.read(displayFormattersProvider),
       ref.read(appLocalizationsProvider),
@@ -189,6 +193,48 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     if (selected == null) return null;
     state = ProfileLoaded(current.data.withSelected(selected));
     return selected;
+  }
+
+  /// Shows another kind of class: the places, schedule, prices and actions are
+  /// rebuilt from those classes only. The place being looked at is kept when
+  /// it has classes of that kind.
+  void selectTab(ClassTab tab) {
+    final current = state;
+    final profile = _profile;
+    if (current is! ProfileLoaded || profile == null || tab == _tab) return;
+    _tab = tab;
+    final shown = current.data.selected?.locationId;
+    final keep = classesFor(
+      profile,
+      tab,
+    ).locations.any((l) => locationIdOf(l.location) == shown);
+    state = ProfileLoaded(
+      _build(
+        profile,
+        _lastPreferences,
+        requested: keep ? parseLocationQuery(shown) : null,
+      ),
+    );
+  }
+
+  /// Opens an approved external link that the page offers; anything else is
+  /// ignored. Returns what happened so the View can say when it failed.
+  Future<LaunchOutcome> openLink(ProfileLink link) async {
+    final current = state;
+    if (_launching || current is! ProfileLoaded) return LaunchOutcome.ignored;
+    final data = current.data;
+    if (link != data.platform && !data.links.contains(link)) {
+      return LaunchOutcome.ignored;
+    }
+    _launching = true;
+    try {
+      final result = await ref
+          .read(externalLauncherProvider)
+          .openLink(link.url);
+      return result is Ok ? LaunchOutcome.opened : LaunchOutcome.failed;
+    } finally {
+      _launching = false;
+    }
   }
 
   /// Hands the channel the student chose in the contact sheet to the phone's

@@ -13,8 +13,29 @@ import 'package:thanawia/display/display_formatters.dart';
 TeachingLocation? parseLocationQuery(String? value) {
   if (value == null || value.isEmpty) return null;
   if (value == RoutePaths.onlineLocation) return const OnlineLocation();
+  if (value.startsWith(_groupPrefix)) {
+    final rest = value.substring(_groupPrefix.length);
+    final slash = rest.indexOf('/');
+    if (slash >= 0 && slash < rest.length - 1) {
+      final area = rest.substring(0, slash);
+      return PrivateGroupLocation(
+        rest.substring(slash + 1),
+        area.isEmpty ? null : AreaId(area),
+      );
+    }
+  }
   return BranchLocation(BranchId(value));
 }
+
+const String _groupPrefix = 'group:';
+
+/// The `location` query value of a place: what [parseLocationQuery] reads.
+String locationIdOf(TeachingLocation location) => switch (location) {
+  BranchLocation(:final branchId) => branchId.value,
+  PrivateGroupLocation(:final name, :final areaId) =>
+    '$_groupPrefix${areaId?.value ?? ''}/$name',
+  OnlineLocation() => RoutePaths.onlineLocation,
+};
 
 /// The location a teacher profile opens on (S07 §4.5):
 /// 1. the one passed in by the screen that opened it;
@@ -40,7 +61,7 @@ LocationSelection pickLocation(
   }
   if (areaId != null) {
     for (final location in locations) {
-      if (location.branch?.area.id == areaId) return SelectedLocation(location);
+      if (location.area?.id == areaId) return SelectedLocation(location);
     }
   }
   return SelectedLocation(locations.first);
@@ -130,13 +151,13 @@ final class LocationOption {
     required this.isOnline,
   });
 
-  /// The branch ID, or [RoutePaths.onlineLocation].
+  /// See [locationIdOf].
   final String id;
 
-  /// The center's name, or "Online".
+  /// The center's or private group's name, or "Online".
   final String title;
 
-  /// The branch name, or "Classes held online".
+  /// The branch name, the group's area, or "Classes held online".
   final String subtitle;
   final bool isOnline;
 }
@@ -147,14 +168,22 @@ List<LocationOption> locationOptions(
   DisplayFormatters formatters,
 ) => [
   for (final location in profile.locations)
-    switch (location.branch) {
-      final BranchInfo branch => LocationOption(
+    switch ((location.location, location.branch)) {
+      (_, final BranchInfo branch) => LocationOption(
         id: branch.branch.id.value,
         title: branch.center.name,
         subtitle: formatters.branchLabel(branch),
         isOnline: false,
       ),
-      null => LocationOption(
+      (final PrivateGroupLocation group, _) => LocationOption(
+        id: locationIdOf(group),
+        title: group.name,
+        subtitle: location.area == null
+            ? formatters.privateGroupLabel
+            : formatters.areaLabel(location.area!),
+        isOnline: false,
+      ),
+      _ => LocationOption(
         id: RoutePaths.onlineLocation,
         title: formatters.onlineLabel,
         subtitle: formatters.onlineSubtitle,

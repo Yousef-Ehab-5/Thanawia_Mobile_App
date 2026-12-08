@@ -1,8 +1,10 @@
 import 'package:thanawia/core/collection_equality.dart';
+import 'package:thanawia/data/models/class_details.dart';
 import 'package:thanawia/data/models/contact_channel.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/listing_status.dart';
 import 'package:thanawia/data/models/model_validation.dart';
+import 'package:thanawia/data/models/teacher_link.dart';
 
 /// A teacher listed in Thanawia.
 ///
@@ -21,7 +23,18 @@ final class Teacher {
     Iterable<ContactChannel> contactChannels = const [],
     this.status = ListingStatus.published,
     String? nameAr,
-  }) : name = requireText(name, 'name'),
+    this.verified = false,
+    String? experience,
+    String? qualifications,
+    Iterable<TeacherLink> links = const [],
+    Iterable<SubjectId> subjectIds = const [],
+    Iterable<DeliveryMode> deliveryModes = const [],
+  }) : subjectIds = List.unmodifiable(subjectIds),
+       deliveryModes = Set.unmodifiable(deliveryModes),
+       experience = requireTextOrNull(experience, 'experience'),
+       qualifications = requireTextOrNull(qualifications, 'qualifications'),
+       links = List.unmodifiable(links),
+       name = requireText(name, 'name'),
        nameAr = requireTextOrNull(nameAr, 'nameAr'),
        about = requireTextOrNull(about, 'about'),
        contactChannels = requireContactChannels(
@@ -58,6 +71,22 @@ final class Teacher {
 
   final ListingStatus status;
 
+  /// Thanawia checked this teacher. Never true for a demo record.
+  final bool verified;
+
+  /// In the teacher's own words; Thanawia does not verify them.
+  final String? experience;
+  final String? qualifications;
+
+  /// Approved links only.
+  final List<TeacherLink> links;
+
+  /// The subjects Thanawia approved for this teacher.
+  final List<SubjectId> subjectIds;
+
+  /// How the teacher says they teach.
+  final Set<DeliveryMode> deliveryModes;
+
   bool get isPublished => status == ListingStatus.published;
 
   @override
@@ -71,7 +100,13 @@ final class Teacher {
       other.photoUrl == photoUrl &&
       listsEqual(other.contactChannels, contactChannels) &&
       other.isDemo == isDemo &&
-      other.status == status;
+      other.status == status &&
+      other.verified == verified &&
+      other.experience == experience &&
+      other.qualifications == qualifications &&
+      listsEqual(other.links, links) &&
+      listsEqual(other.subjectIds, subjectIds) &&
+      setsEqual(other.deliveryModes, deliveryModes);
 
   @override
   int get hashCode => Object.hash(
@@ -84,6 +119,12 @@ final class Teacher {
     Object.hashAll(contactChannels),
     isDemo,
     status,
+    verified,
+    experience,
+    qualifications,
+    Object.hashAll(links),
+    Object.hashAll(subjectIds),
+    Object.hashAllUnordered(deliveryModes),
   );
 
   @override

@@ -168,6 +168,17 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     }
   }
 
+  Future<void> _openLink(ProfileLink link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final failure = AppLocalizations.of(context).couldntOpenLink;
+    final outcome = await ref
+        .read(teacherProfileProvider(_request).notifier)
+        .openLink(link);
+    if (outcome == LaunchOutcome.failed) {
+      showAppSnackBar(messenger, failure, above: _anchor);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -271,6 +282,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                       data: data,
                       onChooseLocation: () => unawaited(_chooseLocation(data)),
                       onOpenCenter: (route) => unawaited(context.push(route)),
+                      onSelectTab: ref
+                          .read(teacherProfileProvider(_request).notifier)
+                          .selectTab,
+                      onOpenLink: (link) => unawaited(_openLink(link)),
                     ),
                     ?widget.bookingSection,
                   ],
