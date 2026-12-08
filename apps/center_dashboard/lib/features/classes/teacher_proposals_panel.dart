@@ -121,7 +121,7 @@ class TeacherProposalsPanel extends ConsumerWidget {
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text('${data['title']}${change ? ' (change)' : ''}'),
+      title: Text('${proposalName(p)}${change ? ' (change)' : ''}'),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

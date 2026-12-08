@@ -166,3 +166,18 @@ String reviewStatusLabel(String? status) => switch (status) {
   'changes_requested' => 'Changes requested',
   _ => 'No review needed',
 };
+
+/// What to call a proposed class: its title, or for a class that never had one
+/// its group name or subject.
+String proposalName(Map<Object?, Object?> proposal) {
+  final data = proposal['data'] as Map<Object?, Object?>?;
+  final before = proposal['before'] as Map<Object?, Object?>?;
+  for (final value in [
+    data?['title'],
+    before?['group_label'],
+    proposal['subject'],
+  ]) {
+    if (value is String && value.trim().isNotEmpty) return value;
+  }
+  return 'Class';
+}

@@ -657,7 +657,7 @@ class _Proposals extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(
               '${p['offering_id'] != null && p['status'] == 'pending' ? 'Change: ' : ''}'
-              '${(p['data'] as Map?)?['title']} · ${p['center']}, ${p['branch']}',
+              '${proposalName(p)} · ${p['center']}, ${p['branch']}',
             ),
             subtitle: Text(
               '${p['status']}${p['note'] == null ? '' : ': ${p['note']}'}',
