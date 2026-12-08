@@ -42,6 +42,20 @@ is loaded. The Dart test `test/data/catalog/catalog_rows_test.dart` decodes it, 
 app's mapping is checked against **real PostgreSQL output** (dates as text, times as
 `HH:MM:SS`, embedded grades and slots), not against my idea of it.
 
+## Server tests (Flutter against the local database and API)
+
+```
+python supabase/local-postgres/run_server_tests.py              # both groups
+python supabase/local-postgres/run_server_tests.py catalog      # real-catalog rules (5 tests)
+python supabase/local-postgres/run_server_tests.py booking      # booking contract and isolation (38 tests)
+```
+
+Each group gets **its own new database and its own PostgREST** on a free port, with a
+signing secret made for that run; both are removed afterwards. The groups must not share
+a database: the catalog group's extra centers and the booking group's scenarios change
+each other's results. Use this runner instead of pointing `flutter test` at a long-running
+API.
+
 ## The race tests (overbooking, double submission)
 
 ```
