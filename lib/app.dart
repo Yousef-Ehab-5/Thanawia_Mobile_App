@@ -87,10 +87,10 @@ class _ThanawiaAppState extends ConsumerState<ThanawiaApp> {
       debugShowCheckedModeBanner: false,
       // Around every page, so the bottom navigation stays reachable by
       // keyboard even from pages with nothing focusable.
-      // Dark status-bar icons on every light page; Home's Deep header
+      // Status-bar icons that read on the theme's pages; Home's Deep header
       // overrides this for itself.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppTheme.light().appBarTheme.systemOverlayStyle!,
+        value: Theme.of(context).appBarTheme.systemOverlayStyle!,
         child: AppKeyboardTraversal(child: child ?? const SizedBox.shrink()),
       ),
     );
