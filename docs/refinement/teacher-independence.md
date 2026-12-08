@@ -63,3 +63,12 @@ Android emulator and the three dashboards in headless Chrome, against a local Po
 4. Teacher: propose a center class and a change to one; Center: approve.
 5. Admin: open a class's Booking dialog and confirm it stays closed and says why.
 6. Admin: try archive and restore on a test teacher (not a real one).
+
+## Automated results (8 Dec 2026, local)
+
+* `dart format`: no change. `flutter analyze`: no issues in the app, three dashboards and two packages.
+* Tests: app 2103 passed, 63 skipped; Center 63; Teacher 34; Admin 69 passed, 2 skipped; dashboard kit 21.
+* Server tests against local PostgreSQL + PostgREST: contract and isolation 38 passed; real-catalog 5 passed. Run them on separate fresh databases: together, contract rows push the catalog rows off the first page and two catalog tests fail.
+* SQL tests: all passed. Concurrency tests: passed. Upgrade test 42 to 49: passed.
+* Development builds: APK, app bundle and the three web dashboards; the demo-content scan was clean.
+* Hosted: nothing was run.
