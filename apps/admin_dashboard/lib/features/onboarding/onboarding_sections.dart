@@ -233,7 +233,8 @@ class CenterOnboardingSection extends ConsumerWidget {
       title: 'Business details of $centerName',
       message:
           'Only details the center gave or Thanawia checked. Leave a field '
-          'empty when it is not known.',
+          'empty when it is not known. The email and website are public: use '
+          'business ones, never personal ones.',
       fields: [
         FieldSpec(
           'Name in Arabic',

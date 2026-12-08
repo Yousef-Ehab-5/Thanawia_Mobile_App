@@ -377,7 +377,13 @@ class _DetailsCardState extends ConsumerState<_DetailsCard> {
           TextField(
             controller: email,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Business email'),
+            decoration: const InputDecoration(
+              labelText: 'Business email',
+              helperText:
+                  "Public. Use the center's business address, never a "
+                  'personal one.',
+              helperMaxLines: 2,
+            ),
           ),
           const SizedBox(height: AppSpacing.s12),
           TextField(
