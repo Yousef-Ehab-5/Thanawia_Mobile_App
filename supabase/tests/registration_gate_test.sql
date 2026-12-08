@@ -107,9 +107,23 @@ begin
   if rg_test.policies('rg-real') <> 0 then
     raise exception 'the platform switch alone offered registration';
   end if;
+  -- Only a platform owner opens it, with a reason, and only an eligible center.
+  perform rg_test.as_user('owner');
+  j := public.admin_set_center_registration('rg-real', true, 'Opened by the center itself');
+  if coalesce(j ->> 'outcome', '') = 'saved' then raise exception 'a center opened its own registration'; end if;
+  perform rg_test.as_user('platform_owner');
+  j := public.admin_set_center_registration('rg-real', true, 'short');
+  if j ->> 'reason' <> 'reason_required' then raise exception 'reason: %', j; end if;
+  j := public.admin_set_center_registration('rg-other', true, 'No written agreement yet');
+  if j ->> 'reason' <> 'not_eligible' then raise exception 'ineligible center: %', j; end if;
+  j := public.admin_set_center_registration('rg-real', true, 'Rolled-back test opening');
+  if j ->> 'outcome' <> 'saved' then raise exception 'open: %', j; end if;
   reset role;
-  insert into public.center_registration_authorizations (center_id, open, reason)
-  values ('rg-real', true, 'rolled-back test');
+  if not exists (select 1 from public.review_authorship
+                  where action = 'registration_authorized' and subject_id = 'rg-real'
+                    and actor = current_setting('rg.platform_owner')::uuid) then
+    raise exception 'the authorizer was not recorded';
+  end if;
   set local role authenticated;
   perform rg_test.as_user('student');
   if rg_test.policies('rg-real') <> 1 then raise exception 'an open offer is hidden'; end if;
