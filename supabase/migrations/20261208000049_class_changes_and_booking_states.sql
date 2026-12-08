@@ -532,4 +532,53 @@ $$;
 revoke all on function public.class_booking_states(text) from public;
 grant execute on function public.class_booking_states(text) to anon, authenticated;
 
+-- Applications ask for a listed group's seats (group_availability) or a class's
+-- booking state. Answering for any period ID, listed or not and at any chosen
+-- time, is an internal step and no longer callable by clients.
+revoke all on function public.period_availability(text, timestamptz) from public, anon, authenticated;
+
+-- Who reviewed or authorized, kept after that account is deleted (owner,
+-- 8 Dec 2026). The columns on the records themselves are cleared on deletion.
+-- Only the account ID is kept: no name, email or role, and it grants nothing.
+-- Private: no client can read or write it. Retention is still to be decided.
+create table public.review_authorship (
+  id bigint generated always as identity primary key,
+  action text not null check (action in ('teacher_archived', 'link_reviewed', 'class_reviewed',
+                                         'proposal_decided', 'registration_authorized')),
+  subject_id text not null,
+  actor uuid not null,
+  at timestamptz not null default now()
+);
+alter table public.review_authorship enable row level security;
+revoke all on public.review_authorship from public, anon, authenticated;
+
+-- Arguments: action, actor column, time column, subject ID column.
+create function public.remember_review_author() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  now_row jsonb := to_jsonb(new);
+  old_row jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) else '{}'::jsonb end;
+begin
+  if now_row ->> tg_argv[1] is not null
+     and (now_row ->> tg_argv[1] is distinct from old_row ->> tg_argv[1]
+          or now_row ->> tg_argv[2] is distinct from old_row ->> tg_argv[2]) then
+    insert into public.review_authorship (action, subject_id, actor)
+    values (tg_argv[0], now_row ->> tg_argv[3], (now_row ->> tg_argv[1])::uuid);
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.remember_review_author() from public, anon, authenticated;
+
+create trigger teachers_archive_author after insert or update on public.teachers
+  for each row execute function public.remember_review_author('teacher_archived', 'archived_by', 'archived_at', 'id');
+create trigger teacher_links_review_author after insert or update on public.teacher_links
+  for each row execute function public.remember_review_author('link_reviewed', 'reviewed_by', 'reviewed_at', 'id');
+create trigger class_details_review_author after insert or update on public.class_details
+  for each row execute function public.remember_review_author('class_reviewed', 'reviewed_by', 'reviewed_at', 'offering_id');
+create trigger class_proposals_decision_author after insert or update on public.class_proposals
+  for each row execute function public.remember_review_author('proposal_decided', 'decided_by', 'decided_at', 'id');
+create trigger center_registration_author after insert or update on public.center_registration_authorizations
+  for each row execute function public.remember_review_author('registration_authorized', 'updated_by', 'updated_at', 'center_id');
+
 commit;

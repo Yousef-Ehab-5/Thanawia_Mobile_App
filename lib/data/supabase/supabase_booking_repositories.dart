@@ -299,7 +299,9 @@ final class SupabaseBookingRepository implements BookingRepository {
     final settingsCall = _started(
       rest
           .from('group_booking_settings')
-          .select()
+          // Named columns: the agreement reference is not readable by
+          // clients (migration 43), so `*` would be refused.
+          .select('offering_id,bookings_enabled,requires_registration,is_demo')
           .eq('offering_id', groupId.value),
     );
     final periodsCall = _started(_records.periodsOf(groupId.value));

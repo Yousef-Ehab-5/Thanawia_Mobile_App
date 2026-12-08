@@ -238,7 +238,7 @@ begin
   if j ->> 'reason' is distinct from 'closed_by_center' then raise exception 'closed: %', j; end if;
 
   -- Seats: 1 left of 2 after s1's hold.
-  if (select seats_left from public.period_availability('rb-p-main')) <> 1 then
+  if (select seats_left from public.group_availability('rb-group-a') where period_id = 'rb-p-main') <> 1 then
     raise exception 'expected 1 seat left';
   end if;
 
@@ -271,7 +271,7 @@ declare
 begin
   update public.bookings set hold_ends_at = now() - interval '1 minute'
    where id = current_setting('rb.book_s2')::uuid;
-  if (select seats_left from public.period_availability('rb-p-main')) <> 1 then
+  if (select seats_left from public.group_availability('rb-group-a') where period_id = 'rb-p-main') <> 1 then
     raise exception 'an expired hold still holds a seat';
   end if;
   set local role authenticated;

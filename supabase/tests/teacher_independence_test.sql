@@ -607,4 +607,33 @@ begin
 end;
 $$;
 
+-- 6. Deleting a reviewer's account clears the reference on the record and keeps
+--    the account ID in the private authorship list only.
+do $$
+declare
+  v_staff uuid := current_setting('ic.staff')::uuid;
+  v_missing text;
+begin
+  select string_agg(a, ', ') into v_missing
+    from unnest(array['teacher_archived', 'link_reviewed', 'class_reviewed', 'proposal_decided']) a
+   where not exists (select 1 from public.review_authorship r where r.action = a);
+  if v_missing is not null then raise exception 'no author recorded for %', v_missing; end if;
+  if not exists (select 1 from public.teacher_links where reviewed_by = v_staff) then
+    raise exception 'expected a link reviewed by the staff administrator';
+  end if;
+  delete from auth.users where id = v_staff;
+  if exists (select 1 from public.teacher_links where reviewed_by = v_staff)
+     or exists (select 1 from public.class_details where reviewed_by = v_staff) then
+    raise exception 'the deleted account is still referenced on records';
+  end if;
+  if not exists (select 1 from public.review_authorship where actor = v_staff and action = 'link_reviewed') then
+    raise exception 'the reviewer was forgotten';
+  end if;
+  if exists (select 1 from public.role_grants where account_id = v_staff) then
+    raise exception 'the deleted account kept a role';
+  end if;
+  raise notice 'review authorship tests passed';
+end;
+$$;
+
 rollback;

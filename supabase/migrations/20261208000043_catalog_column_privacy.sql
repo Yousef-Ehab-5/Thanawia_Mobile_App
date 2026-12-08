@@ -1,4 +1,5 @@
 -- Internal columns of the public catalog are no longer readable by clients.
+-- (teachers, centers, offerings, teacher-center assignments, booking settings)
 --
 -- Migration 5 granted SELECT on whole tables; later migrations added internal
 -- columns to those tables (who verified a record, the administrator's notes,
@@ -8,8 +9,8 @@
 -- Administrators and members read these through functions, as before.
 --
 -- DEPLOYMENT ORDER: build and run the applications of this release first. An
--- older student app or Center Dashboard asks for every column of teachers or
--- centers and would be refused.
+-- older student app or Center Dashboard asks for every column of teachers,
+-- centers or group booking settings and would be refused.
 --
 -- A column added later is NOT readable until it is granted here by name.
 begin;
@@ -20,7 +21,11 @@ declare
     'teachers', array['account_id', 'verification_note', 'verified_by', 'suspension_reason',
                       'status_before_suspension'],
     'centers', array['verification_note', 'verified_by', 'suspension_reason', 'status_before_suspension'],
-    'offerings', array['classified_by']);
+    'offerings', array['classified_by'],
+    -- Account identifiers of whoever asked for or decided an assignment.
+    'teacher_center_affiliations', array['requested_by', 'decided_by'],
+    -- The reference of the center's written (commercial) agreement.
+    'group_booking_settings', array['agreement_reference']);
   t text;
   cols text;
 begin

@@ -286,7 +286,7 @@ begin
   if j ->> 'reason' <> 'reason_required' then raise exception 'cancel reason: %', j; end if;
   j := ad_test.call(format('select public.admin_cancel_booking(%L, %L)', booking, 'Duplicate account, confirmed by phone'));
   if j ->> 'outcome' <> 'canceled' then raise exception 'cancel: %', j; end if;
-  if (select seats_left from public.period_availability('ad-p')) <> 4 then raise exception 'seat not back'; end if;
+  if (select seats_left from public.group_availability('ad-o') where period_id = 'ad-p') <> 4 then raise exception 'seat not back'; end if;
   j := ad_test.call(format('select public.admin_booking_detail(%L)', booking));
   if j -> 'booking' ->> 'status' <> 'canceled' or jsonb_array_length(j -> 'booking' -> 'history') < 1 then
     raise exception 'booking detail: %', j;
