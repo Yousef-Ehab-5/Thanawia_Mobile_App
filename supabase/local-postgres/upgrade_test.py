@@ -204,6 +204,11 @@ def student_view(conn):
     return seen
 
 
+def checks_file(conn, name):
+    with open(path("checks", name), encoding="utf-8") as handle:
+        return dict(conn.execute(handle.read()).fetchall())
+
+
 def availability(conn):
     return dict(conn.execute(
         "select p.id, a.code || ':' || coalesce(a.seats_left::text, '')"
@@ -217,6 +222,8 @@ def main():
     before = snapshot(conn, shape)
     seats_before = availability(conn)
     outside_before = outside(conn)
+    # The same queries the owner runs on hosted, before and after.
+    counts_before = checks_file(conn, "migrations_43_51_counts.sql")
     seen_before = student_view(conn)
     must(all(outside_before[t] for t in OUTSIDE) and all(seen_before))
     print(f"  existing rows: {sum(map(len, before.values()))} in "
@@ -249,8 +256,18 @@ def main():
     seen_after = student_view(conn)
     print(f"  the booked student reads (bookings, periods, lectures, attendance, registrations): {seen_after}")
 
+    counts_after = checks_file(conn, "migrations_43_51_counts.sql")
+    different = [k for k, v in counts_before.items() if counts_after[k] != v]
+    after_check = checks_file(conn, "migrations_43_51_after_check.sql")
+    # No history table here; the invented records include a demo period only.
+    not_true = [k for k, v in after_check.items() if v is not True and "history" not in k]
+    print(f"  hosted check files: {len(counts_before)} fingerprints, differing: {different or 'none'};"
+          f" {len(after_check)} checks, not true: {not_true or 'none'}")
+
     one = lambda sql: conn.execute(sql).fetchone()[0]
     checks = {
+        "the hosted fingerprints are unchanged": not different,
+        "the hosted after-check passes": not not_true,
         "accounts, sessions and storage are unchanged": outside(conn) == outside_before,
         "the booked student reads the same records": seen_after == seen_before,
         "existing bookings keep their earlier cancellation rule":

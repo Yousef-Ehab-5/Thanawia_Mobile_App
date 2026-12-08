@@ -2,7 +2,7 @@
 
 **Do not run this yet.** It needs your separate approval after hosted verification. The project rules also still apply: real bookings stay off until fulfilment (D1) and a written agreement exist, and the development project is not approved for real students.
 
-Requires migrations 43 to 49. **A platform owner** (with two-step verification) does the administrator steps.
+Requires migrations 43 to 51. **A platform owner** (with two-step verification) does the administrator steps.
 
 ## The class you choose
 

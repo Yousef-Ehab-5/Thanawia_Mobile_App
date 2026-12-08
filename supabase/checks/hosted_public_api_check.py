@@ -1,7 +1,6 @@
 """Asks the hosted API, as an anonymous visitor, what it may and may not read.
 
-    python supabase/checks/hosted_public_api_check.py            # after migrations 43 to 49
-    python supabase/checks/hosted_public_api_check.py --after-51 # after the proposed migration 51
+    python supabase/checks/hosted_public_api_check.py            # after migrations 43 to 51
 
 Read only: every request asks for zero rows (or only a count), so no record is
 transferred or printed. Uses the publishable key from env/supabase.json, which
@@ -27,6 +26,7 @@ HIDDEN = {
     "teacher_center_affiliations": ["requested_by", "decided_by"],
     "group_booking_settings": ["agreement_reference"],
 }
+# Migration 51: moderation states and dates.
 HIDDEN_BY_51 = {
     "teachers": ["verified_at", "suspended_at", "archived_at"],
     "centers": ["verification_status", "verified_at", "suspended_at"],
@@ -64,9 +64,8 @@ def get(path, headers=None):
 
 def main():
     hidden = {t: list(c) for t, c in HIDDEN.items()}
-    if "--after-51" in sys.argv:
-        for table, columns in HIDDEN_BY_51.items():
-            hidden.setdefault(table, []).extend(columns)
+    for table, columns in HIDDEN_BY_51.items():
+        hidden.setdefault(table, []).extend(columns)
     results = []
 
     def check(ok, text):

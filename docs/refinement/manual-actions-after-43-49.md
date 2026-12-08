@@ -1,6 +1,6 @@
 # Your actions after migrations 43 to 49
 
-For the platform owner. **Only after** the migrations are applied and verified ([readiness report](migration-readiness-43-49.md)). You do these yourself, with real information only. Nothing here opens real booking or registration.
+For the platform owner. **Only after** migrations 43 to 51 are applied and verified ([upgrade guide](migration-readiness-43-51.md)). You do these yourself, with real information only. Nothing here opens real booking or registration.
 
 ## 0. Run the applications against the hosted development project
 
@@ -75,7 +75,7 @@ Only `https` addresses on the platform's own website, or an Egyptian mobile numb
 
 Follow [first-real-class-checklist.md](first-real-class-checklist.md), **sections 1 to 4 only**: the listing, the verified center or approved independent class, the signed written agreement (record it only if it really exists), a booking period with its price and seats. **Stop before section 5.** The platform switch stays off, so the class keeps showing that booking is not open.
 
-Apply the proposed booking protection (migration 50) before any real booking is ever opened.
+Booking protection (migration 50) is part of the upgrade; verification must have passed.
 
 ## What to tell me
 

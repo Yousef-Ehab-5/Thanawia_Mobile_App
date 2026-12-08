@@ -48,7 +48,7 @@ Why still listed: the login account and the marketplace profile are separate rec
 
 ## Applying, activating and checking
 
-* Migrations 43 to 49: [migration-readiness-43-49.md](migration-readiness-43-49.md).
+* Migrations 43 to 51: [migration-readiness-43-51.md](migration-readiness-43-51.md).
 * Opening booking for one real class: [first-real-class-checklist.md](first-real-class-checklist.md).
 
 ## Local verification in the real applications (8 Dec 2026, fixtures, not hosted)

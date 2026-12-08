@@ -8,9 +8,14 @@
 # anywhere. The files go to private\backups\ (ignored by Git): they hold PERSONAL
 # DATA, so do not copy them into the repository, e-mail or a shared folder.
 #
-# What is in the backup: every table of the public schema (all Thanawia records).
-# What is not: Supabase sign-in accounts and passwords (the auth schema), and the
-# photo files in Storage. Migrations 43 to 49 change neither.
+# What is saved:
+#   * every table of the public schema (all Thanawia records and the ticket
+#     signing key), as a restorable dump;
+#   * a copy of the photo files in Storage (both buckets are public);
+#   * the fingerprints of supabase\checks\migrations_43_51_counts.sql, which
+#     verify_hosted_upgrade.ps1 compares after the migrations.
+# What is not: sign-in accounts and passwords (the auth schema). Migrations 43 to
+# 51 change neither accounts nor files; the fingerprints prove it afterwards.
 #
 # Needs: the PostgreSQL 18 client tools, and the local test PostgreSQL running on
 # port 54399 (supabase\local-postgres\README.md). The connection address comes
@@ -19,6 +24,7 @@ param(
     [string]$SourceUrl,
     [string]$PgBin = 'C:\Program Files\PostgreSQL\18\bin',
     [int]$LocalPort = 54399,
+    [string]$StorageUrl,
     [switch]$NoPassword
 )
 
@@ -37,6 +43,7 @@ if (-not $SourceUrl) {
     $SourceUrl = (Get-Content $file -TotalCount 1).Trim()
 }
 if ($SourceUrl -match '://[^/@]*:[^/@]*@') { Stop-Backup 'do not put the password in the address; you are asked for it.' }
+if (-not $StorageUrl -and $SourceUrl -match 'postgres\.([a-z]{20})[:@]') { $StorageUrl = "https://$($Matches[1]).supabase.co" }
 
 $folder = Join-Path $root 'private\backups'
 New-Item -ItemType Directory -Force $folder | Out-Null
@@ -55,6 +62,7 @@ try {
     if (-not $NoPassword) {
         $secure = Read-Host 'Database password (it is not shown or saved)' -AsSecureString
         $env:PGPASSWORD = (New-Object System.Net.NetworkCredential('', $secure)).Password
+        $env:PGSSLMODE = 'require'
     }
     $env:PGCLIENTENCODING = 'UTF8'
 
@@ -65,7 +73,34 @@ try {
     $after = & "$PgBin\psql.exe" -X -At -d $SourceUrl -c $countSql
     if ($LASTEXITCODE -ne 0) { Stop-Backup 'could not read the source database again.' }
     if (($before -join "`n") -ne ($after -join "`n")) { Stop-Backup 'rows changed while backing up; close the apps and run it again.' }
+    $baseline = & "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -f 'supabase\checks\migrations_43_51_counts.sql'
+    if ($LASTEXITCODE -ne 0) { Stop-Backup 'could not read the fingerprints.' }
+    $files = @(& "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -c "select bucket_id, name, coalesce(metadata ->> 'size', '') from storage.objects where bucket_id in (select id from storage.buckets where public) order by 1, 2")
+    if ($LASTEXITCODE -ne 0) { Stop-Backup 'could not list the stored files.' }
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    Remove-Item Env:PGSSLMODE -ErrorAction SilentlyContinue
+
+    # The photo files, through their public addresses (no key needed).
+    $photos = Join-Path $folder "thanawia-photos-$stamp"
+    $copied = 0
+    if ($files.Count -gt 0) {
+        if (-not $StorageUrl) { Stop-Backup 'there are stored files but no storage address; pass -StorageUrl.' }
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = 'SilentlyContinue'
+        foreach ($line in $files) {
+            $bucket, $name, $size = $line -split '\|'
+            $parts = @($name -split '/')
+            # A file name comes from whoever uploaded it: never let it leave the folder.
+            if ($parts | Where-Object { $_ -in '', '.', '..' -or $_ -match '[\\:*?"<>|]' }) { Stop-Backup "unexpected file name in storage: $bucket/$name" }
+            $target = Join-Path $photos (@($bucket) + $parts -join '\')
+            New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+            $address = "$($StorageUrl.TrimEnd('/'))/storage/v1/object/public/$bucket/" + (($parts | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/')
+            try { Invoke-WebRequest -UseBasicParsing -Uri $address -OutFile $target }
+            catch { Stop-Backup "could not copy $bucket/$name" }
+            if ($size -and (Get-Item -LiteralPath $target).Length -ne [long]$size) { Stop-Backup "$bucket/$name was copied incompletely." }
+            $copied++
+        }
+    }
 
     # The proof: restore into an empty local database and count again.
     & "$PgBin\psql.exe" -X -q @local -d postgres -c "drop database if exists $scratch with (force)" -c "create database $scratch"
@@ -86,15 +121,20 @@ try {
 
     $total = ($before | ForEach-Object { [int]($_ -split '\|')[1] } | Measure-Object -Sum).Sum
     $before | Set-Content -Encoding utf8 $countsFile
+    $baselineFile = Join-Path $folder "thanawia-public-$stamp.baseline.txt"
+    $baseline | Set-Content -Encoding utf8 $baselineFile
     $hash = (Get-FileHash -Algorithm SHA256 $dump).Hash
     Write-Host ''
     Write-Host 'BACKUP VERIFIED' -ForegroundColor Green
     Write-Host "  File    : $dump"
     Write-Host "  SHA-256 : $hash"
     Write-Host "  Restored: $($before.Count) tables, $total rows, same as the source."
+    Write-Host "  Photos  : $copied of $($files.Count) files copied"
+    Write-Host "  Baseline: $baselineFile"
 }
 finally {
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
     Remove-Item Env:PGCLIENTENCODING -ErrorAction SilentlyContinue
+    Remove-Item Env:PGSSLMODE -ErrorAction SilentlyContinue
     & "$PgBin\psql.exe" -X -q @local -d postgres -c "drop database if exists $scratch with (force)"
 }

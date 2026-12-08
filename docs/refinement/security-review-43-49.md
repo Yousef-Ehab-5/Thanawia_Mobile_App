@@ -55,7 +55,7 @@ Limits you should know:
 * The ID of an account is also already kept without a link in class booking authorizations and events, agreements, verification and suspension actors, and registration and booking history.
 * The older general audit log still clears its actor on deletion (unchanged behaviour). Say if it should keep it too.
 
-## Center staff editing their own class (decided; migration 50 proposed)
+## Center staff editing their own class (migration 50, approved)
 
-The owner's rule (8 December): **block** price and schedule changes that affect existing bookings. Until the proposed migration 50 is approved and applied, a center's direct editing can still change price and class facts while students hold bookings. No real class can be booked today. See section 10 of the [readiness report](migration-readiness-43-49.md).
+The owner's rule (8 December): **block** price and schedule changes that affect existing bookings. Migration 50 does this and was approved on 9 December; until it is applied, a center's direct editing can still change booked facts. No real class can be booked today. The final review's additions are in section 1 of the [upgrade guide](migration-readiness-43-51.md).
 
