@@ -59,12 +59,16 @@ class ClassFormDialog extends StatefulWidget {
     required this.options,
     required this.proposal,
     required this.save,
+    this.changing = false,
     this.initial = const {},
     super.key,
   });
 
   final ClassFormOptions options;
   final bool proposal;
+
+  /// A proposal to change a class that exists.
+  final bool changing;
   final Map<String, Object?> initial;
   final Future<ServerRefusal?> Function(
     Map<String, Object?> data,
@@ -109,7 +113,9 @@ class _ClassFormDialogState extends State<ClassFormDialog> {
   late String? _system = _initial['system_id'] as String?;
   late String? _year = _initial['academic_year_id'] as String?;
   late String? _area = _initial['area_id'] as String?;
-  String? _branch;
+  late String? _branch = widget.proposal
+      ? _initial['branch_id'] as String?
+      : null;
   late TrackScope? _scope = TrackScope.fromKey(
     _initial['track_scope'] as String?,
   );
@@ -303,7 +309,11 @@ class _ClassFormDialogState extends State<ClassFormDialog> {
     if (scopes.length == 1) _scope = scopes.single;
     return AlertDialog(
       title: Text(
-        widget.proposal ? 'Propose a class to a center' : 'Independent class',
+        widget.changing
+            ? 'Propose a change'
+            : widget.proposal
+            ? 'Propose a class to a center'
+            : 'Independent class',
       ),
       content: SizedBox(
         width: 560,
@@ -313,7 +323,10 @@ class _ClassFormDialogState extends State<ClassFormDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                widget.proposal
+                widget.changing
+                    ? 'The form shows the class as it is now. Nothing changes '
+                          'until the center approves.'
+                    : widget.proposal
                     ? 'The center decides. It keeps control of the schedule, '
                           'price, seats and bookings.'
                     : 'Thanawia reviews an independent class before students '

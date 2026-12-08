@@ -22,10 +22,26 @@ Map<String, Object?> _proposal(String status) => {
   },
 };
 
+Map<String, Object?> _change({String? blocked, bool stale = false}) => {
+  ..._proposal('pending'),
+  'offering_id': 'o1',
+  'before': {
+    'title': 'Evening physics',
+    'price_piasters': 15000,
+    'price_unit': 'per_month',
+    'delivery_mode': 'hybrid',
+    'grade_ids': <Object?>[],
+  },
+  'commitments': {'bookings': 2},
+  'stale': stale,
+  'blocked': blocked,
+};
+
 Future<(List<(String, Map<String, Object?>)>, List<bool>)> _pump(
   WidgetTester tester,
-  String status,
-) async {
+  String status, {
+  Map<String, Object?>? proposal,
+}) async {
   tester.view.physicalSize = const Size(1200, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -39,7 +55,7 @@ Future<(List<(String, Map<String, Object?>)>, List<bool>)> _pump(
           return function == 'center_class_proposals'
               ? {
                   'outcome': 'proposals',
-                  'proposals': [_proposal(status)],
+                  'proposals': [proposal ?? _proposal(status)],
                 }
               : {'outcome': 'approved'};
         }),
@@ -71,6 +87,37 @@ void main() {
     expect(decision.$2['p_approve'], isTrue);
     expect(changed, [true]);
   });
+
+  testWidgets('a change shows what differs and the seats students hold', (
+    tester,
+  ) async {
+    await _pump(tester, 'pending', proposal: _change());
+    expect(find.text('Price: EGP 150.00 → EGP 200.00'), findsOneWidget);
+    expect(find.text('Students hold 2 seats.'), findsOneWidget);
+    final approve = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Approve'),
+    );
+    expect(approve.onPressed, isNotNull);
+  });
+
+  for (final (name, proposal, reason) in [
+    ('that breaks bookings', _change(blocked: 'times_committed'), 'booked'),
+    ('that is out of date', _change(stale: true), 'changed after'),
+  ]) {
+    testWidgets('a change $name cannot be approved', (tester) async {
+      final (calls, _) = await _pump(tester, 'pending', proposal: proposal);
+      expect(find.textContaining('Cannot be approved'), findsOneWidget);
+      expect(find.textContaining(reason), findsWidgets);
+      final approve = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Approve'),
+      );
+      expect(approve.onPressed, isNull);
+      expect(
+        calls.where((c) => c.$1 == 'center_decide_class_proposal'),
+        isEmpty,
+      );
+    });
+  }
 
   testWidgets('decided proposals take no space', (tester) async {
     await _pump(tester, 'approved');

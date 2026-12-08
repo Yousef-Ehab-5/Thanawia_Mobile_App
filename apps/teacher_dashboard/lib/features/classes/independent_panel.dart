@@ -34,6 +34,132 @@ Future<bool> _run(
   return refusal == null;
 }
 
+Future<Map<String, Object?>?> _ask(
+  BuildContext context,
+  WidgetRef ref,
+  String function,
+  Map<String, Object?> params,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    return await serverAnswer(ref.read(serverCallProvider), function, params);
+  } on ServerRefusal catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(independenceMessage(e.reason))),
+    );
+    return null;
+  }
+}
+
+/// A new independent class, an edit of one, or a proposal to a center. With
+/// [changing], the proposal is a change to that center class.
+Future<void> _openForm(
+  BuildContext context,
+  WidgetRef ref,
+  String teacherId,
+  Map<String, Object?> extras, {
+  Map<String, Object?>? existing,
+  bool proposal = false,
+  String? changing,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final sync = ref.read(teacherSyncProvider.notifier);
+  final catalog = await _ask(context, ref, 'class_catalog', const {});
+  if (catalog == null || !context.mounted) return;
+  final saved = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => ClassFormDialog(
+      options: ClassFormOptions.fromJson(catalog, extras),
+      proposal: proposal,
+      changing: changing != null,
+      initial: existing ?? const {},
+      save: (data, branchId) => proposal
+          ? runServer(ref, 'teacher_propose_class', {
+              'p_teacher_id': teacherId,
+              'p_branch_id': branchId,
+              'p_offering_id': changing,
+              'p_data': data,
+            })
+          : runServer(ref, 'teacher_save_class', {
+              'p_teacher_id': teacherId,
+              'p_offering_id': existing?['offering_id'],
+              'p_data': data,
+            }),
+    ),
+  );
+  if (saved != true) return;
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        proposal ? 'Sent to the center.' : 'Saved. Submit it for review.',
+      ),
+    ),
+  );
+  sync.refresh();
+}
+
+/// Asks the center to change one of the teacher's classes there. The form
+/// starts from the class as it is now; nothing changes until the center agrees.
+Future<void> proposeClassChange(
+  BuildContext context,
+  WidgetRef ref,
+  String offeringId,
+) async {
+  final teacherId = ref.read(selectedTeacherProvider)?.teacherId;
+  if (teacherId == null) return;
+  final now = await _ask(context, ref, 'teacher_class_for_change', {
+    'p_offering_id': offeringId,
+  });
+  if (now == null || !context.mounted) return;
+  final extras = await _ask(context, ref, 'teacher_class_extras', {
+    'p_teacher_id': teacherId,
+  });
+  if (extras == null || !context.mounted) return;
+  final booked = ((now['commitments'] as Map?)?['bookings'] as num?) ?? 0;
+  const bookedNote =
+      'Students hold seats in this class. The center cannot change the '
+      'branch, classification, delivery or weekly times they booked, and '
+      'cannot cut booked lectures or seats.';
+  const pendingNote =
+      'A change is already waiting. Once one is applied, the others are out '
+      'of date.';
+  if (booked > 0 || now['pending'] == true) {
+    final goOn = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Before you propose a change'),
+        content: Text(
+          [
+            if (booked > 0) bookedNote,
+            if (now['pending'] == true) pendingNote,
+          ].join('\n\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (goOn != true || !context.mounted) return;
+  }
+  await _openForm(
+    context,
+    ref,
+    teacherId,
+    extras,
+    existing: (now['data']! as Map).cast<String, Object?>(),
+    proposal: true,
+    changing: offeringId,
+  );
+}
+
 /// The teacher's own classes: create, edit, submit and run independent ones,
 /// and propose classes to the centers they teach at.
 class IndependentClassesPanel extends ConsumerWidget {
@@ -204,62 +330,6 @@ class IndependentClassesPanel extends ConsumerWidget {
       ),
     );
   }
-
-  Future<void> _openForm(
-    BuildContext context,
-    WidgetRef ref,
-    String teacherId,
-    Map<String, Object?> extras, {
-    Map<String, Object?>? existing,
-    bool proposal = false,
-  }) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final sync = ref.read(teacherSyncProvider.notifier);
-    final Map<String, Object?> catalog;
-    try {
-      catalog = await serverAnswer(
-        ref.read(serverCallProvider),
-        'class_catalog',
-        const {},
-      );
-    } on ServerRefusal catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(independenceMessage(e.reason))),
-      );
-      return;
-    }
-    if (!context.mounted) return;
-    final saved = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => ClassFormDialog(
-        options: ClassFormOptions.fromJson(catalog, extras),
-        proposal: proposal,
-        initial: existing ?? const {},
-        save: (data, branchId) => proposal
-            ? runServer(ref, 'teacher_propose_class', {
-                'p_teacher_id': teacherId,
-                'p_branch_id': branchId,
-                'p_offering_id': null,
-                'p_data': data,
-              })
-            : runServer(ref, 'teacher_save_class', {
-                'p_teacher_id': teacherId,
-                'p_offering_id': existing?['offering_id'],
-                'p_data': data,
-              }),
-      ),
-    );
-    if (saved != true) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          proposal ? 'Sent to the center.' : 'Saved. Submit it for review.',
-        ),
-      ),
-    );
-    sync.refresh();
-  }
 }
 
 /// The teacher's side of booking for one independent class.
@@ -323,10 +393,14 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
                     if (ok && mounted) setState(() => _enabled = on);
                   },
                 ),
+                _Periods(
+                  offeringId: widget.offeringId,
+                  onEdit: (period) => unawaited(_editPeriod(period)),
+                ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.date_range_outlined),
                   label: const Text('Add a booking period'),
-                  onPressed: () => unawaited(_addPeriod()),
+                  onPressed: () => unawaited(_editPeriod(null)),
                 ),
               ],
             );
@@ -342,37 +416,133 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
     ],
   );
 
-  Future<void> _addPeriod() async {
+  /// Adds a period, or changes [period]. A price someone agreed to and dates
+  /// someone booked are not offered for editing (the server refuses them too).
+  Future<void> _editPeriod(Map<String, Object?>? period) async {
+    final priceLocked = period?['price_locked'] == true;
+    final datesLocked = period?['dates_locked'] == true;
+    String? held(String key) => period == null ? null : '${period[key]}';
+    const rules =
+        'Dates as YYYY-MM-DD. Lectures follow the weekly times. Seats cannot '
+        'exceed the class capacity.';
     final v = await askForm(
       context,
-      title: 'Add a booking period',
-      message:
-          'Dates as YYYY-MM-DD. Lectures follow the weekly times. Seats cannot '
-          'exceed the class capacity.',
-      fields: const [
-        FormFieldSpec('label', 'Name, for example First term'),
-        FormFieldSpec('starts', 'Starts on'),
-        FormFieldSpec('ends', 'Ends on'),
-        FormFieldSpec('opens', 'Requests accepted from'),
-        FormFieldSpec('price', 'Price (EGP)'),
-        FormFieldSpec('quota', 'Seats'),
+      title: period == null ? 'Add a booking period' : 'Edit the period',
+      message: [
+        rules,
+        if (datesLocked)
+          'The dates cannot change: the period has bookings or lecture history.',
+        if (priceLocked)
+          'The price cannot change: a student holds a seat or has paid.',
+      ].join('\n'),
+      fields: [
+        FormFieldSpec(
+          'label',
+          'Name, for example First term',
+          initial: held('label'),
+        ),
+        if (!datesLocked) ...[
+          FormFieldSpec('starts', 'Starts on', initial: held('starts_on')),
+          FormFieldSpec('ends', 'Ends on', initial: held('ends_on')),
+        ],
+        FormFieldSpec(
+          'opens',
+          'Requests accepted from',
+          initial: held('opens_on'),
+        ),
+        if (!priceLocked)
+          FormFieldSpec(
+            'price',
+            'Price (EGP)',
+            initial: period == null
+                ? null
+                : '${(period['price_piasters']! as num) / 100}',
+          ),
+        FormFieldSpec('quota', 'Seats', initial: held('quota')),
+        if (period != null)
+          FormFieldSpec(
+            'open',
+            'New requests',
+            initial: period['bookings_open'] == true ? 'yes' : 'no',
+            choices: const {'yes': 'Accepted', 'no': 'Stopped'},
+          ),
       ],
     );
     if (v == null || !mounted) return;
-    String? date(String key) =>
-        DateTime.tryParse(v[key]!.trim()) == null ? null : v[key]!.trim();
-    final price = double.tryParse(v['price']!.trim());
-    await _run(context, ref, 'teacher_save_period', {
-      'p_offering_id': widget.offeringId,
-      'p_period_id': null,
-      'p_label': v['label'],
-      'p_starts_on': date('starts'),
-      'p_ends_on': date('ends'),
-      'p_opens_on': date('opens'),
-      'p_price_piasters': price == null ? null : (price * 100).round(),
-      'p_quota': int.tryParse(v['quota']!.trim()),
-      'p_bookings_open': true,
-    }, 'Period added.');
+    String? date(String key, String stored) {
+      final typed = v[key]?.trim();
+      if (typed == null) return held(stored);
+      return DateTime.tryParse(typed) == null ? null : typed;
+    }
+
+    final typedPrice = double.tryParse(v['price']?.trim() ?? '');
+    await _run(
+      context,
+      ref,
+      'teacher_save_period',
+      {
+        'p_offering_id': widget.offeringId,
+        'p_period_id': period?['id'],
+        'p_label': v['label'],
+        'p_starts_on': date('starts', 'starts_on'),
+        'p_ends_on': date('ends', 'ends_on'),
+        'p_opens_on': date('opens', 'opens_on'),
+        'p_price_piasters': priceLocked
+            ? (period!['price_piasters']! as num).toInt()
+            : typedPrice == null
+            ? null
+            : (typedPrice * 100).round(),
+        'p_quota': int.tryParse(v['quota']!.trim()),
+        'p_bookings_open': v['open'] != 'no',
+      },
+      period == null ? 'Period added.' : 'Period saved.',
+    );
+    if (mounted) {
+      ref.invalidate(
+        serverDataProvider(
+          ServerQuery('teacher_class_periods', {
+            'p_offering_id': widget.offeringId,
+          }),
+        ),
+      );
+    }
+  }
+}
+
+/// The class's booking periods with the seats already given.
+class _Periods extends ConsumerWidget {
+  const _Periods({required this.offeringId, required this.onEdit});
+
+  final String offeringId;
+  final ValueChanged<Map<String, Object?>> onEdit;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref
+        .watch(
+          serverDataProvider(
+            ServerQuery('teacher_class_periods', {'p_offering_id': offeringId}),
+          ),
+        )
+        .value;
+    return Column(
+      children: [
+        for (final p in rowsOf(data?['periods']))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('${p['label']} · ${p['starts_on']} to ${p['ends_on']}'),
+            subtitle: Text(
+              'EGP ${((p['price_piasters']! as num) / 100).toStringAsFixed(2)}'
+              ' · ${p['used']} of ${p['quota']} seats taken'
+              '${p['bookings_open'] == true ? '' : ' · new requests stopped'}',
+            ),
+            trailing: TextButton(
+              onPressed: () => onEdit(p),
+              child: const Text('Edit period'),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -486,6 +656,7 @@ class _Proposals extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(
+              '${p['offering_id'] != null && p['status'] == 'pending' ? 'Change: ' : ''}'
               '${(p['data'] as Map?)?['title']} · ${p['center']}, ${p['branch']}',
             ),
             subtitle: Text(

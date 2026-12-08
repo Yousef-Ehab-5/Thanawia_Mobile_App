@@ -1,4 +1,4 @@
-/// English sentences for the reason codes of migrations 44 to 47, shared by
+/// English sentences for the reason codes of migrations 44 to 49, shared by
 /// the three dashboards.
 String independenceMessage(String reason) => switch (reason) {
   'update_needed' =>
@@ -65,6 +65,23 @@ String independenceMessage(String reason) => switch (reason) {
   'invalid_quota' => 'Seats cannot be more than the class capacity.',
   'quota_below_used' => 'More seats are already taken than this.',
   'dates_fixed' => 'The dates of a period cannot change after it is created.',
+  'class_changed_since' =>
+    'The class changed after this was proposed. Ask for a new proposal.',
+  'branch_committed' =>
+    'Students hold seats here, so the branch cannot change.',
+  'classification_committed' =>
+    'Students hold seats here, so the subject, system, year, tracks and booked '
+        'grades cannot change.',
+  'delivery_committed' =>
+    'Students hold seats here, so the way the class is taught cannot change.',
+  'location_committed' =>
+    'Students hold seats here, so the area cannot change.',
+  'times_committed' =>
+    'Students booked these weekly times. Move a single lecture instead, or '
+        'wait until the booked period ends.',
+  'dates_committed' => 'Booked lectures or history fall outside these dates.',
+  'price_committed' =>
+    'A student holds a seat or has paid, so this period\'s price cannot change.',
   'no_sessions' => 'No lecture falls between these dates.',
   'expired' => 'The request expired.',
   'no_seats' => 'No seat is left.',

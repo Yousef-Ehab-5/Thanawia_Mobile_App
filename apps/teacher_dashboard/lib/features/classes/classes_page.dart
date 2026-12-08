@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/core/value_equality.dart';
@@ -217,13 +219,13 @@ class _Pick extends StatelessWidget {
   );
 }
 
-class _ClassCard extends StatelessWidget {
+class _ClassCard extends ConsumerWidget {
   const _ClassCard(this.c);
 
   final TeacherClass c;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final muted = context.appColors.textSecondary;
     return AppCard(
       child: Column(
@@ -284,6 +286,15 @@ class _ClassCard extends StatelessWidget {
               LabeledValue('Price', priceLabel(c.pricePiasters, c.priceUnit)),
             ],
           ),
+          if (c.centerId != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.edit_note_outlined),
+              label: const Text('Propose a change'),
+              onPressed: () =>
+                  unawaited(proposeClassChange(context, ref, c.id)),
+            ),
+          ],
           const SizedBox(height: AppSpacing.s12),
           if (c.periods.isEmpty)
             Text(

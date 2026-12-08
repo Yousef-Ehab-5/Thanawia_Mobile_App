@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia_dashboard_kit/server_calls.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
@@ -27,6 +29,9 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         selectedTeacherProvider.overrideWith(_Teacher.new),
+        clockProvider.overrideWithValue(
+          FixedClock(DateTime.utc(2026, 12, 8, 10)),
+        ),
         if (call != null) serverCallProvider.overrideWithValue(call),
       ],
       child: MaterialApp(
@@ -140,6 +145,88 @@ void main() {
     // The server's refusal is shown and nothing typed is lost.
     expect(find.textContaining('already has a class'), findsOneWidget);
     expect(find.text('Physics online'), findsOneWidget);
+  });
+
+  testWidgets('a change proposal starts from the class and names it', (
+    tester,
+  ) async {
+    final sent = <(String, Map<String, Object?>)>[];
+    await _pump(
+      tester,
+      Consumer(
+        builder: (context, ref, _) => TextButton(
+          onPressed: () => proposeClassChange(context, ref, 'o9'),
+          child: const Text('go'),
+        ),
+      ),
+      call: (function, params) async {
+        sent.add((function, params));
+        return switch (function) {
+          'teacher_class_for_change' => {
+            'outcome': 'class',
+            'commitments': {'bookings': 1},
+            'pending': false,
+            'data': {
+              'branch_id': 'b1',
+              'title': 'Evening physics',
+              'system_id': 'sys',
+              'grade_ids': ['g3'],
+              'subject_id': 'phy',
+              'academic_year_id': 'y',
+              'price_piasters': 15000,
+              'price_unit': 'per_month',
+              'delivery_mode': 'in_person',
+              'capacity': 20,
+              'slots': [
+                {'day': 'monday', 'start': '17:00', 'end': '18:00'},
+              ],
+            },
+          },
+          'class_catalog' => {
+            'outcome': 'ok',
+            'systems': [
+              {'id': 'sys', 'name': 'General'},
+            ],
+            'grades': [
+              {'id': 'g3', 'name': 'Secondary 3'},
+            ],
+            'subjects': [
+              {'id': 'phy', 'name': 'Physics'},
+            ],
+            'years': [
+              {'id': 'y', 'label': '2026-2027'},
+            ],
+          },
+          'teacher_class_extras' => {
+            'outcome': 'extras',
+            'subjects': ['phy'],
+            'areas': <Object?>[],
+            'branches': [
+              {'id': 'b1', 'center': 'A Center', 'name': 'Main'},
+            ],
+            'classes': <Object?>[],
+          },
+          _ => {'outcome': 'proposed'},
+        };
+      },
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    // Booked classes are explained before the form opens.
+    expect(find.textContaining('Students hold seats'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Propose a change'), findsOneWidget);
+    expect(find.text('Evening physics'), findsOneWidget);
+    await tester.enterText(find.text('Evening physics'), 'Evening physics B');
+    await tester.tap(find.byType(FilledButton).last);
+    await tester.pumpAndSettle();
+    final proposal = sent
+        .singleWhere((c) => c.$1 == 'teacher_propose_class')
+        .$2;
+    expect(proposal['p_offering_id'], 'o9');
+    expect(proposal['p_branch_id'], 'b1');
+    expect((proposal['p_data']! as Map)['title'], 'Evening physics B');
   });
 
   testWidgets('links show their review state', (tester) async {

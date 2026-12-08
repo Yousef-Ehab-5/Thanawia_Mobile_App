@@ -28,8 +28,8 @@ Future<bool> _run(
   return refusal == null;
 }
 
-/// Classes that teachers of this center proposed. The center decides; an
-/// approved class is saved as a draft that the center lists itself.
+/// Classes and class changes that teachers of this center proposed. Only the
+/// center applies them; a new class is saved as a draft it lists itself.
 class TeacherProposalsPanel extends ConsumerWidget {
   const TeacherProposalsPanel({
     required this.centerId,
@@ -93,29 +93,64 @@ class TeacherProposalsPanel extends ConsumerWidget {
       '$delivery · capacity ${data['capacity'] ?? 'not stated'}',
       if (times.isNotEmpty) times,
     ];
+    final change = p['offering_id'] != null;
+    final before = (p['before'] as Map?)?.cast<String, Object?>() ?? {};
+    final changes = change ? proposalChanges(before, data) : const <String>[];
+    final booked = ((p['commitments'] as Map?)?['bookings'] as num?) ?? 0;
+    final stale = p['stale'] == true;
+    final blocked = p['blocked'] as String?;
+    final cannot = stale
+        ? independenceMessage('class_changed_since')
+        : blocked == null
+        ? null
+        : independenceMessage(blocked);
     Future<void> decide({required bool approve, String? note}) async {
       final ok = await _run(
         context,
         ref,
         'center_decide_class_proposal',
         {'p_proposal_id': p['id'], 'p_approve': approve, 'p_note': note},
-        approve
-            ? 'Saved as a draft class. Check it, then list it.'
-            : 'Proposal declined.',
+        !approve
+            ? 'Proposal declined.'
+            : change
+            ? 'Change applied to the class.'
+            : 'Saved as a draft class. Check it, then list it.',
       );
       if (ok) onChanged();
     }
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(
-        '${data['title']}${p['offering_id'] == null ? '' : ' (change)'}',
+      title: Text('${data['title']}${change ? ' (change)' : ''}'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!change)
+            Text(facts.join('\n'))
+          else ...[
+            Text(facts.first),
+            if (changes.isEmpty)
+              const Text('No difference from the class as it is.')
+            else
+              Text(changes.join('\n')),
+            if (booked > 0)
+              Text('Students hold $booked ${booked == 1 ? 'seat' : 'seats'}.'),
+            if (cannot != null)
+              Text(
+                'Cannot be approved: $cannot',
+                style: context.appText.bodyMedium.copyWith(
+                  color: context.appColors.error,
+                ),
+              ),
+          ],
+        ],
       ),
-      subtitle: Text(facts.join('\n')),
       trailing: Wrap(
         children: [
           TextButton(
-            onPressed: () => unawaited(decide(approve: true)),
+            onPressed: cannot == null
+                ? () => unawaited(decide(approve: true))
+                : null,
             child: const Text('Approve'),
           ),
           TextButton(
@@ -137,6 +172,65 @@ class TeacherProposalsPanel extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// What a proposed change would alter, one "Field: old → new" line each.
+List<String> proposalChanges(
+  Map<String, Object?> before,
+  Map<String, Object?> after,
+) {
+  String shown(String key, Object? v) {
+    if (v == null || v == '' || (v is List && v.isEmpty)) return 'not set';
+    return switch (key) {
+      'price_piasters' => 'EGP ${((v as num) / 100).toStringAsFixed(2)}',
+      'delivery_mode' => deliveryModeLabel('$v'),
+      'price_unit' => '$v'.replaceAll('_', ' '),
+      'slots' => [
+        for (final s in rowsOf(v)) '${s['day']} ${s['start']} to ${s['end']}',
+      ].join(', '),
+      _ => '$v',
+    };
+  }
+
+  String ids(Object? v) =>
+      ([for (final e in v as List<Object?>? ?? const []) '$e']..sort()).join();
+  const named = {
+    'title': 'Title',
+    'description': 'Description',
+    'price_piasters': 'Price',
+    'price_unit': 'Charged',
+    'capacity': 'Capacity',
+    'delivery_mode': 'Delivery',
+    'online_platform': 'Online platform',
+    'starts_on': 'Starts on',
+    'ends_on': 'Ends on',
+    'slots': 'Weekly times',
+  };
+  // Stored as ids: say only that they change.
+  const ided = {
+    'subject_id': 'Subject',
+    'system_id': 'Education system',
+    'academic_year_id': 'Academic year',
+    'track_scope': 'Tracks',
+  };
+  String line(String key, String label) =>
+      '$label: ${shown(key, before[key])} → ${shown(key, after[key])}';
+  return [
+    for (final e in named.entries)
+      if (after.containsKey(e.key) &&
+          shown(e.key, before[e.key]) != shown(e.key, after[e.key]))
+        line(e.key, e.value),
+    for (final e in ided.entries)
+      if (after.containsKey(e.key) && '${before[e.key]}' != '${after[e.key]}')
+        '${e.value} changes',
+    if (after.containsKey('grade_ids') &&
+        ids(before['grade_ids']) != ids(after['grade_ids']))
+      'Grades change',
+    if (after.containsKey('track_ids') &&
+        '${before['track_scope']}' == '${after['track_scope']}' &&
+        ids(before['track_ids']) != ids(after['track_ids']))
+      'Tracks change',
+  ];
 }
 
 /// Title, delivery mode, platform, capacity and dates of a center class.
