@@ -15,6 +15,7 @@ import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
+import 'package:thanawia_dashboard_kit/reset_redirect.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show MissingConfigurationApp;
 
@@ -57,7 +58,7 @@ Future<void> main() async {
           SupabaseAdminAccountRepository(
             client,
             // A reset link brings the browser back to this dashboard.
-            resetRedirect: Uri.base.replace(query: '', fragment: '').toString(),
+            resetRedirect: passwordResetRedirect(Uri.base),
           ),
         ),
         adminRepositoryProvider.overrideWithValue(

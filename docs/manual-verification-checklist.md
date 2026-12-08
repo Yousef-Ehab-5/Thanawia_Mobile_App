@@ -579,3 +579,11 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 - Legal review: parental consent and legal basis for minors (A6), minimum age (A5), data location (A7, the development project is in Frankfurt), privacy policy, retention.
 - Support email, privacy-policy URL and account-deletion web page (A9): **you provide the real contact details**; none are invented.
 - `INTERNET` permission, backup protection and encrypted storage are done in code; confirm on a physical Android phone before release.
+
+## Teacher password recovery (8 Dec 2026)
+
+- A test teacher account uses an address that cannot receive mail (Gmail does not allow underscores), so "Forgot password?" can never reach it. Use `supabase/dev/set_account_password.ps1` (development only; the secret key and the password are typed at hidden prompts).
+- Fixed: the Teacher and Admin Dashboards sent the reset return address with a trailing `?#`.
+- Checked in a real browser against a local stand-in for Supabase Auth: request, recovery link, new password, old password refused, new password accepted. **Not checked:** a real recovery email from the hosted project.
+- Open: a used or expired reset link shows the sign-in page without saying why.
+- A reset link works only in the same browser and at the same address (port included) that asked for it.
