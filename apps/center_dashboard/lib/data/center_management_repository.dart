@@ -5,6 +5,7 @@ import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart'
     show catalogFailure;
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
+import 'package:thanawia_dashboard_kit/independence_words.dart';
 import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 
 // The center's own setup (branches, assigned teachers, classes with their
@@ -481,6 +482,18 @@ String manageMessage(Map<String, dynamic> answer) {
     'dates_fixed' =>
       'The first and last day cannot change once sessions exist; move single '
           'sessions instead.',
+    // Booked terms (migrations 49 and 50): the same words in every dashboard.
+    'branch_committed' ||
+    'capacity_below_used' ||
+    'classification_committed' ||
+    'delivery_committed' ||
+    'location_committed' ||
+    'teacher_committed' ||
+    'times_committed' ||
+    'dates_committed' ||
+    'price_committed' ||
+    'terms_committed' ||
+    'cancel_terms_committed' => independenceMessage(reason),
     'reason_required' => 'Write a reason the students will see.',
     'session_past' => 'Past lectures cannot be changed.',
     'session_exists' => 'There is already a lecture at that date and time.',

@@ -75,7 +75,18 @@ String independenceMessage(String reason) => switch (reason) {
   'delivery_committed' =>
     'Students hold seats here, so the way the class is taught cannot change.',
   'location_committed' =>
-    'Students hold seats here, so the area cannot change.',
+    'Students hold seats here, so where the lectures are held (area, address '
+        'or map position) cannot change.',
+  'teacher_committed' =>
+    'Students hold seats with this teacher, so the teacher cannot change.',
+  'payment_terms_committed' =>
+    'Students hold seats here, so the payment instructions cannot change.',
+  'terms_committed' =>
+    'Students hold seats here, so what they signed up for (a month or a course, '
+        'and whether a registration is needed) cannot change.',
+  'cancel_terms_committed' =>
+    'Students hold seats, so the cancellation notice cannot be made longer. A '
+        'shorter one is allowed.',
   'times_committed' =>
     'Students booked these weekly times. Move a single lecture instead, or '
         'wait until the booked period ends.',

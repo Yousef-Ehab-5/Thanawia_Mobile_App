@@ -271,6 +271,8 @@ String adminMessage(Object? reason) => switch (reason) {
   'too_many_invitations' => 'Too many open invitations. Revoke unused ones.',
   'not_pending' => 'This was already used, revoked or expired.',
   'not_cancelable' => 'Only a waiting or confirmed booking can be canceled.',
+  'classification_committed' =>
+    'Students hold seats in this class, so its classification cannot change.',
   'invalid_values' => 'Check the values: one of them was not accepted.',
   'invalid_icon' => 'Choose one of the listed icons.',
   'track_of_another_system' =>

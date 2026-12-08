@@ -57,6 +57,10 @@ def run_file(conn, path):
         return run_text(conn, handle.read(), os.path.relpath(path, ROOT))
 
 
+def proposed():
+    return [p for p in os.environ.get("THANAWIA_PROPOSED", "").split(",") if p]
+
+
 def reset():
     admin = connect("postgres")
     admin.execute(f'drop database if exists "{DB}" with (force)')
@@ -66,6 +70,9 @@ def reset():
     ok = run_file(conn, os.path.join(ROOT, "supabase/local-postgres/stubs.sql"))
     for path in sorted(glob.glob(os.path.join(ROOT, "supabase/migrations/*.sql"))):
         ok = run_file(conn, path) and ok
+    # Migrations still awaiting approval, only when named: comma-separated paths.
+    for path in proposed():
+        ok = run_file(conn, os.path.join(ROOT, path)) and ok
     # Local test support (movable clock, contract scenarios). Never a migration.
     ok = run_file(conn, os.path.join(ROOT, "supabase/local-postgres/test_support.sql")) and ok
     return conn, ok
@@ -134,7 +141,10 @@ def main():
             seed = os.path.join(ROOT, "supabase/seed", name)
             if os.path.exists(seed):
                 ok = run_file(conn, seed) and ok
-        for path in sorted(glob.glob(os.path.join(ROOT, "supabase/tests/*.sql"))):
+        tests = sorted(glob.glob(os.path.join(ROOT, "supabase/tests/*.sql")))
+        if proposed():
+            tests += sorted(glob.glob(os.path.join(ROOT, "supabase/proposed/tests/*.sql")))
+        for path in tests:
             ok = run_file(conn, path) and ok
         print("ALL OK" if ok else "SOME FAILED")
         sys.exit(0 if ok else 1)
