@@ -19,13 +19,19 @@ Local database and local fixture applications only. Nothing here has been verifi
 * Through the API with fixture accounts: a teacher, center, student or outsider cannot open a class; another center or a student gets "not found"; a visitor is refused account IDs, the agreement reference, private class data and seat availability.
 * Through the applications: another center sees nothing even with the first center's ID in the address; an account without a role is refused.
 
-## Still public on purpose (tell me if any should not be)
+## Public information, reviewed against your rules (8 December)
 
-* Contact phone numbers published as listing contacts (real, non-demo listings).
-* A center's business email and website.
-* Verification status and date, and whether a teacher or center is suspended or archived.
-* Booking period seat quotas and registration policy fields (fees, dates).
-* Teacher experience, qualifications and approved links.
+| Visible to visitors | Your rule | Result |
+|---|---|---|
+| Listing phone numbers (`contact_channels`) | Professional or business numbers designated for public display | Meets it. Only an administrator adds one, in a dialog that says students see it. Account phone numbers are never copied there |
+| A center's business email and website | Explicitly public business contacts | The field now **says it is public** (both dashboards). Check any value already entered: it was entered before the wording |
+| Teacher name, photo, biography, experience, qualifications, approved links, subjects, classes | Allowed | Meets it |
+| Teacher `verification_status` | Needed for the "Verified" badge | Stays |
+| Teacher and center verification, suspension and archive **dates**; center verification status; when a class was classified; when a teacher's center assignment was asked and decided | Moderation information: restrict | **Proposed migration 51** removes them from visitors and ordinary accounts. No application reads them directly. Not applied |
+| Period seat quota (the seats given to Thanawia), prices, dates; registration policy fees and dates | Published class information | Stays |
+| Internal IDs of listings (teacher, center, class) | Needed to link records | Stays. They are not account identifiers |
+
+Already restricted by migration 43: login account IDs, verification notes and reviewers, suspension reasons, assignment requesters, agreement references.
 
 ## The six account-deletion exceptions
 

@@ -672,6 +672,25 @@ begin
   if exists (select 1 from public.role_grants where account_id = v_staff) then
     raise exception 'the deleted account kept a role';
   end if;
+  -- The kept ID opens nothing. A token issued before the deletion still names
+  -- the account until it expires: it is nobody's.
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('sub', v_staff, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  set local role authenticated;
+  if public.admin_teacher_lifecycle('ic-t') ->> 'reason' is distinct from 'not_found' then
+    raise exception 'a deleted account still reads as an administrator';
+  end if;
+  if ic_test.state_of('select 1 from public.review_authorship') <> '42501' then
+    raise exception 'a client can read who reviewed';
+  end if;
+  reset role;
+  -- Nothing decides access from this table: only its writer names it.
+  if (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.prosrc like '%review_authorship%') <> 1
+     or exists (select 1 from pg_policies where coalesce(qual, '') || coalesce(with_check, '') like '%review_authorship%')
+     or exists (select 1 from pg_views where schemaname = 'public' and definition like '%review_authorship%') then
+    raise exception 'something other than its writer uses review_authorship';
+  end if;
   raise notice 'review authorship tests passed';
 end;
 $$;

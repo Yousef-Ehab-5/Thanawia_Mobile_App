@@ -34,3 +34,23 @@ An engineer cannot decide these; each is for you (and counsel where noted). Unti
 * Teachers never see payments or contact details of students; administrators monitor attendance and cash totals but cannot record or edit them.
 * Access to a student's registration form (which holds the guardian's phone) is limited by the database to that student, the staff of the center the registration belongs to, and administrators (RLS and function checks, tested). A review of exactly which fields each dashboard displays is part of the counsel review of the privacy notice.
 * Nothing is sold, shared with advertisers or used for profiling; no third-party analytics SDK is in the apps.
+
+## 4. Who reviewed or authorized, after an account is deleted
+
+Approved by the owner (8 December 2026): keep the account identifier and the time, so a decision can still be attributed to one account. Takes effect with migration 49.
+
+| Question | Answer |
+|---|---|
+| What is kept | `review_authorship`: the action (teacher archived, link reviewed, class reviewed, proposal decided, registration authorized), the record's ID, the account's ID, the time |
+| What is not kept | Name, e-mail, phone, role, any other detail of the person. A proposal's proposer is not a reviewer and is not copied |
+| Other places an account ID stays without a link | Class booking authorizations and their events, agreements, verification and suspension actors, registration and booking history. The older general audit log clears its actor on deletion (unchanged) |
+| Who can read it | No client. Only the database owner (Supabase dashboard, backups) |
+| Can it grant access | No. Roles live in `role_grants`, removed with the account; only the writing trigger names the table; a token issued before deletion gets "not found" (tested in `supabase/tests/teacher_independence_test.sql`). A new account always gets a new ID |
+| Is it personal data | Treat it as pseudonymous personal data: alone it identifies nobody, but a backup or another record could link it |
+
+Requirements before real users (open, for you and counsel):
+
+* The privacy notice must say that an identifier and times of review and authorization decisions are kept after deletion, why (accountability), and for how long.
+* Set the retention period. **None is set and nothing is deleted automatically today.** Engineering suggestion: the same period as the audit log (decision 4).
+* A person who asks what is held about them, after deletion, can only be matched if they can show the old account ID; say so in the request procedure.
+* Backups keep their own copies for the backup retention period.
