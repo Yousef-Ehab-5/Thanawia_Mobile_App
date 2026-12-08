@@ -101,6 +101,15 @@ begin
 
   -- 3. Switch open (only inside this rolled-back test): offered and accepted.
   update public.platform_flags set real_bookings_enabled = true;
+  -- The switch alone opens no registration (migration 48).
+  set local role authenticated;
+  perform rg_test.as_user('student');
+  if rg_test.policies('rg-real') <> 0 then
+    raise exception 'the platform switch alone offered registration';
+  end if;
+  reset role;
+  insert into public.center_registration_authorizations (center_id, open, reason)
+  values ('rg-real', true, 'rolled-back test');
   set local role authenticated;
   perform rg_test.as_user('student');
   if rg_test.policies('rg-real') <> 1 then raise exception 'an open offer is hidden'; end if;

@@ -7,6 +7,7 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/centers/center_registration_section.dart';
 import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
@@ -187,6 +188,7 @@ class CenterDetailView extends ConsumerWidget {
               onAction: (action, reason) =>
                   actions.setCenterState(c.id, action, reason: reason),
             ),
+            if (!c.isDemo) CenterRegistrationSection(centerId: c.id),
             const SectionTitle('What depends on it now'),
             Text(impact, style: context.appText.bodyMedium),
             const SectionTitle('Profile'),

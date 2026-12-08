@@ -79,6 +79,8 @@ begin
   insert into public.center_agreements (center_id, reference, signed_on, effective_from, recorded_by)
   select c.id, 'TEST-' || c.id, current_date - 30, current_date - 30, gen_random_uuid()
     from public.centers c where c.id like 'lh-%' and not c.is_demo;
+  insert into public.center_registration_authorizations (center_id, open, reason)
+  select c.id, true, 'rolled-back test' from public.centers c where c.id like 'lh-%' and not c.is_demo;
   insert into public.group_booking_settings (offering_id, bookings_enabled, requires_registration, agreement_reference)
   values ('lh-g', true, true, 'AGR-LH');
   -- Migration 47: a real class also needs a verified teacher and its own opening.

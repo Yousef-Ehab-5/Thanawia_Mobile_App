@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/centers/center_registration_section.dart';
 import 'package:thanawia_admin_dashboard/features/classes/class_booking_panels.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/features/teachers/teacher_independence_sections.dart';
@@ -159,5 +160,40 @@ void main() {
     expect(find.text('Delete permanently'), findsNothing);
     expect(find.text('Disconnect the account'), findsNothing);
     expect(find.textContaining('It has classes'), findsOneWidget);
+  });
+
+  testWidgets('annual registration is opened on its own, by an owner', (
+    tester,
+  ) async {
+    Map<String, Object?> answer(String function) =>
+        function == 'admin_center_registration'
+        ? {
+            'outcome': 'registration',
+            'authorized': false,
+            'open': false,
+            'block_reasons': ['real_bookings_not_open'],
+          }
+        : {'outcome': 'saved'};
+    await _pump(
+      tester,
+      const CenterRegistrationSection(centerId: 'c1'),
+      identity: _staff,
+      answer: answer,
+    );
+    expect(find.text('Open registration'), findsNothing);
+    final calls = await _pump(
+      tester,
+      const CenterRegistrationSection(centerId: 'c1'),
+      identity: _owner,
+      answer: answer,
+    );
+    expect(
+      find.text('The platform-wide booking switch is off.'),
+      findsOneWidget,
+    );
+    expect(
+      calls.map((c) => c.$1),
+      isNot(contains('admin_set_center_registration')),
+    );
   });
 }

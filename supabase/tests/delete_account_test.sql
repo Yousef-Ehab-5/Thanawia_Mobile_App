@@ -143,7 +143,8 @@ begin
              'teacher_links.reviewed_by',
              'class_details.reviewed_by',
              'class_proposals.proposed_by',
-             'class_proposals.decided_by'))
+             'class_proposals.decided_by',
+             'center_registration_authorizations.updated_by'))
      );
   if n <> 0 then
     raise exception 'a table references auth.users without on delete cascade';
