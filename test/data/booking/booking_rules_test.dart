@@ -270,6 +270,23 @@ void main() {
     test('the deadline is the first session minus 24 hours (or more)', () {
       expect(cancellationDeadline(period, 24), deadline);
       expect(cancellationDeadline(period, 48), DateTime.utc(2026, 11, 29, 16));
+      // A first lecture moved earlier keeps the promised time; one moved later
+      // gives more.
+      final promised = period.firstSessionStartsAt.add(const Duration(days: 7));
+      expect(
+        cancellationDeadline(period, 24, promisedFirstStart: promised),
+        promised.subtract(const Duration(hours: 24)),
+      );
+      expect(
+        cancellationDeadline(
+          period,
+          24,
+          promisedFirstStart: period.firstSessionStartsAt.subtract(
+            const Duration(days: 7),
+          ),
+        ),
+        deadline,
+      );
     });
 
     test('a live pending request can always be canceled', () {

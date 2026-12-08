@@ -505,18 +505,25 @@ final class SupabaseGroupDirectoryRepository
 
   final PostgrestClient _rest;
 
-  Future<List<GroupSummary>> _all() async {
+  /// [listedOnly] leaves out classes that are no longer listed: a student with
+  /// a booking can still read theirs (migration 50), and they must show in
+  /// the bookings, never as a class to choose.
+  Future<List<GroupSummary>> _all({bool listedOnly = false}) async {
     final rows = await _rest
         .from('offerings')
         .select(
-          'id,group_label,branch_id,is_demo,teacher_id,teachers(id,name),'
+          'id,status,group_label,branch_id,is_demo,teacher_id,teachers(id,name),'
           'subjects(name),offering_grades(grade_id,grades(name,level)),'
           'schedule_slots(day,start_time,end_time,valid_from,valid_until),'
           'branches(id,name,center_id,centers(name),areas(name))',
         )
         .order('id', ascending: true);
     final details = await _classDetails();
-    return [for (final r in rows) _summary(r, details[r['id']])];
+    return [
+      for (final r in rows)
+        if (!listedOnly || r['status'] == 'published')
+          _summary(r, details[r['id']]),
+    ];
   }
 
   /// Migration 46; none of it on a database that does not have it yet.
@@ -579,19 +586,21 @@ final class SupabaseGroupDirectoryRepository
   Future<Result<List<GroupSummary>>> forTeacher(TeacherId teacherId) =>
       StudentRecords.guard(
         () async => [
-          for (final g in await _all())
+          for (final g in await _all(listedOnly: true))
             if (g.teacherId == teacherId) g,
         ],
       );
 
   @override
-  Future<Result<List<GroupSummary>>> forCenter(CenterId centerId) =>
-      StudentRecords.guard(
-        () async => [
-          for (final g in await _all())
-            if (g.centerId == centerId) g,
-        ],
-      );
+  Future<Result<List<GroupSummary>>> forCenter(
+    CenterId centerId, {
+    bool includeUnlisted = false,
+  }) => StudentRecords.guard(
+    () async => [
+      for (final g in await _all(listedOnly: !includeUnlisted))
+        if (g.centerId == centerId) g,
+    ],
+  );
 
   @override
   Future<Result<Map<OfferingId, GroupSummary>>> summaries(

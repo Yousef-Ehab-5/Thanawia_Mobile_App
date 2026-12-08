@@ -1,6 +1,4 @@
--- Tests for the PROPOSED migration 51. Run through run_sql.py with
--- THANAWIA_PROPOSED naming the migration (see booking_protection_test.sql).
--- Read-only apart from the rollback. Look for "public column tests passed".
+-- Tests for migration 51. Read-only apart from the rollback. Look for "public column tests passed".
 
 begin;
 

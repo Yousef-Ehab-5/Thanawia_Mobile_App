@@ -1,17 +1,18 @@
--- PROPOSED migration 50: protection of the terms students have already booked.
+-- Migration 50: protection of what students have already booked.
 --
--- NOT APPLIED ANYWHERE and deliberately not in supabase/migrations, so that
--- `supabase db push` cannot pick it up. It needs the owner's approval; on
--- approval the file moves to supabase/migrations unchanged.
+-- Approved by the owner (9 Dec 2026), subject to the SQL and security review.
 -- Needs migrations 1 to 49.
 --
 -- "Committed" means what it means in migration 49: a confirmed booking, or a
 -- pending request whose seat hold has not expired, in a period that has not
 -- ended. While a class has such a booking, ordinary editing cannot change the
 -- terms the student agreed to. Nothing is rescheduled, cancelled or deleted:
--- the edit is refused with a reason. The one explicit way to move or cancel a
--- single lecture (center_reschedule_session, with its reason and its record)
--- is unchanged.
+-- the edit is refused with a reason. A single lecture can still be moved or
+-- cancelled (center_reschedule_session: a reason, a record, a signal to the
+-- booked students), except the only lecture left in a period.
+--
+-- It also keeps bookings whole when a class is hidden or under review (the last
+-- three sections).
 --
 -- Each guarded function takes the row locks that request_booking takes before it
 -- looks, so a request and an edit made at the same moment are decided one after
@@ -510,7 +511,277 @@ begin
 end;
 $$;
 
+-- --------------------------------------------------- one lecture at a time
+
+-- A period always has a lecture: cancelling every one would end a booking without
+-- saying so, and the applications cannot show a period with none. The last one
+-- can be moved; a booking is ended by cancelling the booking.
+alter function public.center_reschedule_session(text, date, time, date, time, time, text)
+  rename to center_reschedule_session_unguarded;
+
+create function public.center_reschedule_session(
+  p_period_id text,
+  p_old_date date,
+  p_old_start time,
+  p_new_date date,
+  p_new_start time,
+  p_new_end time,
+  p_reason text
+)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_center text;
+begin
+  select public.offering_center(p.offering_id) into v_center from public.booking_periods p where p.id = p_period_id;
+  if p_new_date is null and auth.uid() is not null and v_center is not null and public.is_center_member(v_center)
+     and btrim(coalesce(p_reason, '')) <> '' then
+    perform 1 from public.booking_periods p where p.id = p_period_id for update;
+    if (select count(*) from public.period_sessions s where s.period_id = p_period_id) = 1
+       and exists (select 1 from public.period_sessions s where s.period_id = p_period_id
+                    and s.session_date = p_old_date and s.start_time = p_old_start) then
+      return jsonb_build_object('reason', 'last_lecture');
+    end if;
+  end if;
+  return public.center_reschedule_session_unguarded(p_period_id, p_old_date, p_old_start, p_new_date,
+    p_new_start, p_new_end, p_reason);
+end;
+$$;
+
+-- ----------------------------------------------- the student's right to cancel
+
+-- The first lecture as it stood when the seat was requested. A lecture moved
+-- earlier afterwards does not shorten the time to cancel; one moved later gives
+-- more. Bookings made before this migration have none and are counted from the
+-- schedule as it is, as before.
+alter table public.bookings add column promised_first_start timestamptz;
+
+create function public.remember_promised_start()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  select min(public.cairo_instant(s.session_date, s.start_time)) into new.promised_first_start
+    from public.period_sessions s where s.period_id = new.period_id;
+  return new;
+end;
+$$;
+create trigger bookings_remember_promised_start before insert on public.bookings
+  for each row execute function public.remember_promised_start();
+
+-- Migration 7's function with the promised start, and with attendance: someone
+-- who has been to a lecture asks the center.
+create or replace function public.cancel_booking(p_booking_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  me uuid := auth.uid();
+  at_time timestamptz := public.app_now();
+  b public.bookings;
+  first_start timestamptz;
+  period_end timestamptz;
+  notice integer := 24;
+  center text;
+  year_id text;
+begin
+  if me is null then
+    raise exception 'not signed in' using errcode = '28000';
+  end if;
+  select * into b from public.bookings where id = p_booking_id and student_id = me for update;
+  if not found then
+    return jsonb_build_object('outcome', 'refused', 'reason', 'not_found');
+  end if;
+  select min(public.cairo_instant(x.session_date, x.start_time)),
+         max(public.cairo_instant(x.session_date, x.end_time))
+    into first_start, period_end
+    from public.period_sessions x where x.period_id = b.period_id;
+  if b.status = 'pending' and at_time < b.hold_ends_at then
+    update public.bookings set status = 'canceled', ended_by = 'student', decided_at = at_time
+     where id = b.id;
+    return jsonb_build_object('outcome', 'canceled', 'booking_id', b.id);
+  end if;
+  if b.status = 'confirmed' and at_time < period_end then
+    select bc.center_id, y.id into center, year_id
+      from public.booking_periods q
+      join public.offerings o on o.id = q.offering_id
+      left join public.branches bc on bc.id = o.branch_id
+      join public.academic_years y on q.starts_on between y.starts_on and y.ends_on
+     where q.id = b.period_id;
+    select coalesce(rp.cancel_notice_hours, 24) into notice from public.registration_policies rp
+     where rp.center_id = center and rp.academic_year_id = year_id;
+    first_start := greatest(first_start, b.promised_first_start);
+    if at_time >= first_start
+       or exists (select 1 from public.attendance_records a
+                   where a.booking_id = b.id and a.status in ('present', 'late')) then
+      return jsonb_build_object('outcome', 'contact_center', 'reason', 'period_started');
+    end if;
+    if at_time > first_start - make_interval(hours => coalesce(notice, 24)) then
+      return jsonb_build_object('outcome', 'contact_center', 'reason', 'deadline_passed');
+    end if;
+    update public.bookings set status = 'canceled', ended_by = 'student', decided_at = at_time
+     where id = b.id;
+    return jsonb_build_object('outcome', 'canceled', 'booking_id', b.id);
+  end if;
+  return jsonb_build_object('outcome', 'refused', 'reason', 'not_cancelable');
+end;
+$$;
+
+-- ----------------------------------------- waiting requests during moderation
+
+-- While Thanawia reviews an edited class, or has suspended a teacher or center,
+-- nothing can be confirmed. A request that was waiting must not run out because
+-- of that: it is held until joining closes. The student can cancel at any time.
+-- An already expired request is not revived.
+create function public.hold_waiting_requests(p_offering_id text)
+returns void
+language sql
+volatile
+security definer
+set search_path = ''
+as $$
+  update public.bookings b
+     set hold_ends_at = greatest(b.hold_ends_at, coalesce(p.join_deadline,
+           (select min(public.cairo_instant(s.session_date, s.start_time))
+              from public.period_sessions s where s.period_id = p.id)))
+    from public.booking_periods p
+   where p.id = b.period_id and p.offering_id = p_offering_id
+     and b.status = 'pending' and public.app_now() < b.hold_ends_at
+$$;
+
+create function public.hold_requests_during_class_review()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.review_status = 'approved' and new.review_status <> 'approved' then
+    perform public.hold_waiting_requests(new.offering_id);
+  end if;
+  return null;
+end;
+$$;
+create trigger class_details_hold_requests after update of review_status on public.class_details
+  for each row execute function public.hold_requests_during_class_review();
+
+-- Argument: 'teacher' or 'center'.
+create function public.hold_requests_during_suspension()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.suspended_at is null and new.suspended_at is not null then
+    perform public.hold_waiting_requests(o.id)
+       from public.offerings o
+       left join public.branches br on br.id = o.branch_id
+      where case tg_argv[0] when 'teacher' then o.teacher_id = new.id else br.center_id = new.id end;
+  end if;
+  return null;
+end;
+$$;
+create trigger teachers_hold_requests after update of suspended_at on public.teachers
+  for each row execute function public.hold_requests_during_suspension('teacher');
+create trigger centers_hold_requests after update of suspended_at on public.centers
+  for each row execute function public.hold_requests_during_suspension('center');
+
+-- ------------------------------------------- a booked student keeps the class
+
+-- Row level security showed a class only while it was listed (or to its staff).
+-- A student with a booking then lost the class, its periods and its lectures as
+-- soon as it was unlisted, sent to review or suspended, and the application
+-- could not load their bookings at all. They keep reading what they booked; the
+-- same columns as the public, nothing private.
+create function public.my_booked_offering_ids()
+returns setof text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.offering_id from public.bookings b
+    join public.booking_periods p on p.id = b.period_id
+   where b.student_id = auth.uid() and public.is_active_account()
+$$;
+
+create function public.my_booked_teacher_ids()
+returns setof text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.teacher_id from public.offerings o where o.id in (select public.my_booked_offering_ids())
+$$;
+
+create function public.my_booked_branch_ids()
+returns setof text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.branch_id from public.offerings o
+   where o.id in (select public.my_booked_offering_ids()) and o.branch_id is not null
+$$;
+
+create function public.my_booked_center_ids()
+returns setof text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select b.center_id from public.branches b where b.id in (select public.my_booked_branch_ids())
+$$;
+
+-- Periods, lectures, weekly times, grades, settings and class details follow the
+-- class through their existing policies.
+create policy "students read the classes they booked" on public.offerings
+  for select to authenticated using (id in (select public.my_booked_offering_ids()));
+create policy "students read the teachers they booked" on public.teachers
+  for select to authenticated using (id in (select public.my_booked_teacher_ids()));
+create policy "students read the branches they booked" on public.branches
+  for select to authenticated using (id in (select public.my_booked_branch_ids()));
+create policy "students read the centers they booked" on public.centers
+  for select to authenticated using (id in (select public.my_booked_center_ids()));
+
 -- ------------------------------------------------------------------- grants
+
+revoke all on function
+  public.center_reschedule_session_unguarded(text, date, time, date, time, time, text),
+  public.remember_promised_start(),
+  public.hold_waiting_requests(text),
+  public.hold_requests_during_class_review(),
+  public.hold_requests_during_suspension()
+  from public, anon, authenticated;
+
+revoke all on function
+  public.center_reschedule_session(text, date, time, date, time, time, text),
+  public.my_booked_offering_ids(),
+  public.my_booked_teacher_ids(),
+  public.my_booked_branch_ids(),
+  public.my_booked_center_ids()
+  from public, anon;
+
+grant execute on function
+  public.center_reschedule_session(text, date, time, date, time, time, text),
+  public.my_booked_offering_ids(),
+  public.my_booked_teacher_ids(),
+  public.my_booked_branch_ids(),
+  public.my_booked_center_ids()
+  to authenticated;
 
 -- The helpers and the earlier functions are not callable by clients.
 revoke all on function

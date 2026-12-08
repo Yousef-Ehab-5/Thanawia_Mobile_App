@@ -271,9 +271,20 @@ SeatAvailability periodAvailability({
 // ---------------------------------------------------------------- deadlines
 
 /// The last instant the student can cancel in the app (plan §5A.4): the first
-/// session's start minus [noticeHours] (at least 24).
-DateTime cancellationDeadline(BookingPeriod period, int noticeHours) =>
-    period.firstSessionStartsAt.subtract(Duration(hours: noticeHours));
+/// session's start minus [noticeHours] (at least 24). A first lecture moved
+/// earlier after the seat was requested does not shorten it: the later of the
+/// current start and [promisedFirstStart] counts.
+DateTime cancellationDeadline(
+  BookingPeriod period,
+  int noticeHours, {
+  DateTime? promisedFirstStart,
+}) {
+  var first = period.firstSessionStartsAt;
+  if (promisedFirstStart != null && promisedFirstStart.isAfter(first)) {
+    first = promisedFirstStart;
+  }
+  return first.subtract(Duration(hours: noticeHours));
+}
 
 /// Whether a booking can be canceled in the app now (plan §5A.4):
 /// - a pending request: any time while it is live;

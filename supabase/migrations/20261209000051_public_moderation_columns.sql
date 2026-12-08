@@ -1,8 +1,7 @@
--- PROPOSED migration 51: moderation dates and states are no longer public.
+-- Migration 51: moderation dates and states are no longer public.
 --
--- NOT APPLIED ANYWHERE and deliberately not in supabase/migrations. It needs the
--- owner's approval; on approval the file moves to supabase/migrations unchanged.
--- Needs migrations 1 to 49 (independent of the proposed migration 50).
+-- Approved by the owner (9 Dec 2026), subject to the SQL and security review.
+-- Needs migrations 1 to 50.
 --
 -- Migration 43 hid the notes, reasons and account identifiers. These columns are
 -- also about moderation or about when something was decided, and no application

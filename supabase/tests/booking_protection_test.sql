@@ -1,7 +1,4 @@
--- Tests for the PROPOSED migration 50 (booking protection). Run with
---   THANAWIA_PROPOSED=supabase/proposed/20261209000050_booking_protection.sql \
---   python supabase/local-postgres/run_sql.py all
--- Everything is fictional (is_demo), starts with "bp-" and is rolled back.
+-- Tests for migration 50 (booking protection). Everything is fictional (is_demo), starts with "bp-" and is rolled back.
 -- Look for the notice "booking protection tests passed".
 
 begin;
@@ -258,20 +255,176 @@ begin
 end;
 $$;
 
--- 6. The earlier functions and the helpers are closed to clients.
+-- 6. A lecture moved earlier does not shorten the time to cancel; attending does.
+do $$
+declare
+  v_period text := current_setting('bp.period');
+  first record;
+  v_booking uuid;
+begin
+  update public.bookings set status = 'confirmed', decided_at = now() where idempotency_key = 'bp-key-live';
+  select id into v_booking from public.bookings where idempotency_key = 'bp-key-live';
+  select s.session_date, s.start_time, s.end_time into first from public.period_sessions s
+   where s.period_id = v_period order by 1, 2 limit 1;
+  if (select promised_first_start from public.bookings where id = v_booking)
+     is distinct from public.cairo_instant(first.session_date, first.start_time) then
+    raise exception 'the promised first lecture was not kept';
+  end if;
+  set local role authenticated;
+  perform bp_test.as_user('owner');
+  perform bp_test.expect(public.center_reschedule_session(v_period, first.session_date, first.start_time,
+    current_date, '23:58', '23:59', 'Room change'), 'moved', 'a lecture moved earlier');
+
+  perform bp_test.as_user('s2');
+  perform bp_test.expect(public.cancel_booking(v_booking), 'canceled', 'cancel after the lecture moved earlier');
+  reset role;
+
+  -- Made before this migration: counted from the schedule as it is.
+  update public.bookings set status = 'confirmed', ended_by = null, promised_first_start = null where id = v_booking;
+  set local role authenticated;
+  perform bp_test.expect(public.cancel_booking(v_booking), 'deadline_passed', 'no promised start');
+  reset role;
+
+  update public.bookings set promised_first_start = public.cairo_instant(first.session_date, first.start_time)
+   where id = v_booking;
+  insert into public.attendance_records (booking_id, period_id, session_date, start_time, status, method,
+    recorded_role, is_demo)
+  values (v_booking, v_period, current_date, '23:58', 'present', 'manual', 'center_owner', true);
+  set local role authenticated;
+  perform bp_test.expect(public.cancel_booking(v_booking), 'period_started', 'someone who attended');
+  perform bp_test.as_user('owner');
+  perform bp_test.expect(public.center_reschedule_session(v_period, current_date, '23:58',
+    first.session_date, first.start_time, first.end_time, 'Moved back'), 'moved', 'moved back');
+  reset role;
+end;
+$$;
+
+-- 7. The only lecture left in a period cannot be cancelled, only moved.
+do $$
+declare
+  v_period text := current_setting('bp.period');
+  v_later text;
+  first record;
+begin
+  select s.session_date, s.start_time, s.end_time into first from public.period_sessions s
+   where s.period_id = v_period order by 1, 2 limit 1;
+  delete from public.period_sessions s where s.period_id = v_period
+     and (s.session_date, s.start_time) <> (first.session_date, first.start_time);
+  select id into v_later from public.booking_periods
+   where offering_id = current_setting('bp.class') and id <> v_period;
+  delete from public.period_sessions s where s.period_id = v_later
+     and (s.session_date, s.start_time) <>
+         (select session_date, start_time from public.period_sessions where period_id = v_later order by 1, 2 limit 1);
+  set local role authenticated;
+  perform bp_test.as_user('other');
+  perform bp_test.expect(public.center_reschedule_session(v_period, first.session_date, first.start_time,
+    null, null, null, 'x'), 'not_found', 'other center, last lecture');
+  perform bp_test.as_user('owner');
+  perform bp_test.expect(public.center_reschedule_session(v_period, first.session_date, first.start_time,
+    null, null, null, 'Holiday'), 'last_lecture', 'cancel the last booked lecture');
+  perform bp_test.expect(public.center_reschedule_session(v_period, first.session_date, first.start_time,
+    first.session_date + 1, first.start_time, first.end_time, 'Holiday'), 'moved', 'move the last booked lecture');
+  perform bp_test.expect(public.center_reschedule_session(v_later, s.session_date, s.start_time,
+    null, null, null, 'Holiday'), 'last_lecture', 'the last lecture of a period nobody booked')
+    from public.period_sessions s where s.period_id = v_later;
+  reset role;
+end;
+$$;
+
+-- 8. A waiting request is held while Thanawia reviews or suspends; an expired one stays expired.
+do $$
+declare
+  v_class text := current_setting('bp.class');
+  v_until timestamptz;
+  cause text;
+begin
+  select coalesce(p.join_deadline, public.cairo_instant(s.session_date, s.start_time)) into v_until
+    from public.booking_periods p join public.period_sessions s on s.period_id = p.id
+   where p.id = current_setting('bp.period');
+  update public.class_details set hosting = 'private_group', review_status = 'approved' where offering_id = v_class;
+  foreach cause in array array['review', 'teacher', 'center'] loop
+    update public.bookings set status = 'pending', decided_at = null, ended_by = null,
+      hold_ends_at = now() + interval '1 hour' where idempotency_key = 'bp-key-live';
+    if cause = 'review' then
+      update public.class_details set review_status = 'submitted' where offering_id = v_class;
+    elsif cause = 'teacher' then
+      update public.teachers set suspended_at = now() where id = 'bp-t';
+    else
+      update public.centers set suspended_at = now() where id = 'bp-c';
+    end if;
+    if (select hold_ends_at from public.bookings where idempotency_key = 'bp-key-live') is distinct from v_until then
+      raise exception 'the waiting request was not held (%)', cause;
+    end if;
+    if (select hold_ends_at from public.bookings where idempotency_key = 'bp-key-expired') > now() then
+      raise exception 'an expired request came back (%)', cause;
+    end if;
+    update public.teachers set suspended_at = null where id = 'bp-t';
+    update public.centers set suspended_at = null where id = 'bp-c';
+  end loop;
+end;
+$$;
+
+-- 9. A booked student keeps reading what was booked after it leaves the listings; nobody else does.
+do $$
+declare
+  who text;
+  got text;
+  wanted text;
+begin
+  update public.offerings set status = 'draft' where id = current_setting('bp.class');
+  update public.teachers set status = 'draft' where id = 'bp-t';
+  update public.branches set status = 'draft' where id = 'bp-b1';
+  update public.centers set status = 'draft' where id = 'bp-c';
+  foreach who in array array['s2', 'other', 'visitor'] loop
+    if who = 'visitor' then
+      set local role anon;
+      perform set_config('request.jwt.claims', '', true);
+    else
+      set local role authenticated;
+      perform bp_test.as_user(who);
+    end if;
+    select concat_ws(' ',
+      (select count(*) from public.offerings where id = current_setting('bp.class')),
+      (select count(*) from public.booking_periods where id = current_setting('bp.period')),
+      (select count(*) from public.period_sessions where period_id = current_setting('bp.period')),
+      (select count(*) from public.teachers where id = 'bp-t'),
+      (select count(*) from public.branches where id = 'bp-b1'),
+      (select count(*) from public.centers where id = 'bp-c')) into got;
+    wanted := case when who = 's2' then '1 1 1 1 1 1' else '0 0 0 0 0 0' end;
+    if got <> wanted then
+      raise exception '% reads %, wanted %', who, got, wanted;
+    end if;
+    -- The class's private terms stay closed.
+    if who = 's2' and bp_test.state_of('select * from public.class_private') <> '42501' then
+      raise exception 'a student reads private class terms';
+    end if;
+    reset role;
+  end loop;
+end;
+$$;
+
+-- 10. The earlier functions and the helpers are closed to clients.
 do $$
 declare
   f record;
 begin
   for f in select p.oid::regprocedure::text as name from pg_proc p
             join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public'
-           where p.proname like '%\_unguarded' or p.proname in ('lock_class_for_edit', 'class_has_commitments') loop
+           where p.proname like '%\_unguarded' or p.proname in ('lock_class_for_edit', 'class_has_commitments',
+             'remember_promised_start', 'hold_waiting_requests', 'hold_requests_during_class_review',
+             'hold_requests_during_suspension') loop
     if has_function_privilege('anon', f.name, 'execute') or has_function_privilege('authenticated', f.name, 'execute') then
       raise exception 'callable by clients: %', f.name;
     end if;
   end loop;
-  if (select count(*) from pg_proc where proname like '%\_unguarded') <> 10 then
-    raise exception 'expected ten guarded functions';
+  if (select count(*) from pg_proc where proname like '%\_unguarded') <> 11 then
+    raise exception 'expected eleven guarded functions';
+  end if;
+  if has_function_privilege('anon', 'public.my_booked_offering_ids()', 'execute')
+     or has_function_privilege('anon', 'public.my_booked_teacher_ids()', 'execute')
+     or has_function_privilege('anon', 'public.my_booked_branch_ids()', 'execute')
+     or has_function_privilege('anon', 'public.my_booked_center_ids()', 'execute') then
+    raise exception 'a visitor may ask for booked records';
   end if;
   set local role anon;
   if bp_test.state_of('select public.center_set_slots(''x'', ''[]'')') <> '42501' then

@@ -33,7 +33,10 @@ final class DemoGroupDirectoryRepository implements GroupDirectoryRepository {
       ]);
 
   @override
-  Future<Result<List<GroupSummary>>> forCenter(CenterId centerId) async => Ok([
+  Future<Result<List<GroupSummary>>> forCenter(
+    CenterId centerId, {
+    bool includeUnlisted = false,
+  }) async => Ok([
     for (final g in _world.groupSummaries())
       if (g.centerId == centerId) g,
   ]);

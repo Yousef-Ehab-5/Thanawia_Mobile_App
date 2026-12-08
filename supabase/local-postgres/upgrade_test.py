@@ -132,6 +132,27 @@ def add_records(conn):
     print(f"  booking: {state[1]} ({booked.get('outcome')} {booked.get('reason', '')})")
     must(state == ("confirmed", "confirmed"))
 
+    # Attendance with its history, a cash receipt, a sign-in session and a photo.
+    conn.execute(
+        "insert into public.attendance_records (booking_id, period_id, session_date, start_time, status,"
+        " method, recorded_by, recorded_role, is_demo)"
+        " select b.id, b.period_id, s.session_date, s.start_time, 'present', 'manual', %s,"
+        " 'center_owner', true from public.bookings b join lateral (select * from public.period_sessions s"
+        " where s.period_id = b.period_id order by session_date, start_time limit 1) s on true", (OPERATOR,))
+    conn.execute(
+        "insert into public.attendance_events (record_id, booking_id, period_id, session_date, start_time,"
+        " to_status, method, actor_id, actor_role)"
+        " select id, booking_id, period_id, session_date, start_time, status, method, recorded_by,"
+        " recorded_role from public.attendance_records")
+    conn.execute(
+        "insert into public.payment_records (booking_id, amount_piasters, recorded_by, recorded_role,"
+        " idempotency_key, is_demo) select id, 1000, %s, 'center_owner', 'upgrade-cash-0001', true"
+        " from public.bookings", (OPERATOR,))
+    conn.execute("insert into auth.sessions (id, user_id, created_at) values (gen_random_uuid(), %s, now())",
+                 (STUDENT,))
+    conn.execute("insert into storage.objects (bucket_id, name, owner, metadata)"
+                 " values ('teacher-photos', 'rc-real-t/photo.jpg', %s, '{\"size\": 10}')", (ADMIN,))
+
 
 def columns(conn):
     result = {}
@@ -154,6 +175,35 @@ def snapshot(conn, shape):
     return result
 
 
+OUTSIDE = ("auth.users", "auth.sessions", "storage.buckets", "storage.objects")
+
+
+def outside(conn):
+    """Accounts, sessions and storage: no migration may change them."""
+    result = {
+        table: sorted(r[0] for r in conn.execute(f"select to_jsonb(r)::text from {table} r"))
+        for table in OUTSIDE
+    }
+    result["storage rules"] = sorted(r[0] for r in conn.execute(
+        "select to_jsonb(p)::text from pg_policies p where schemaname in ('storage', 'auth')"))
+    return result
+
+
+def student_view(conn):
+    """What the booked student reads through row level security."""
+    as_user(conn, STUDENT)
+    conn.execute("set role authenticated")
+    seen = conn.execute(
+        "select (select count(*) from public.bookings),"
+        " (select count(*) from public.booking_periods p join public.bookings b on b.period_id = p.id),"
+        " (select count(*) from public.period_sessions s join public.bookings b on b.period_id = s.period_id),"
+        " (select count(*) from public.attendance_records),"
+        " (select count(*) from public.registrations)").fetchone()
+    conn.execute("reset role")
+    conn.execute("select set_config('request.jwt.claims', '', false)")
+    return seen
+
+
 def availability(conn):
     return dict(conn.execute(
         "select p.id, a.code || ':' || coalesce(a.seats_left::text, '')"
@@ -166,6 +216,9 @@ def main():
     shape = columns(conn)
     before = snapshot(conn, shape)
     seats_before = availability(conn)
+    outside_before = outside(conn)
+    seen_before = student_view(conn)
+    must(all(outside_before[t] for t in OUTSIDE) and all(seen_before))
     print(f"  existing rows: {sum(map(len, before.values()))} in "
           f"{sum(1 for r in before.values() if r)} tables")
 
@@ -180,6 +233,9 @@ def main():
                 new = len(set(after[table]) - set(before[table]))
                 print(f"  CHANGED {table}: {gone} rows gone or altered, {new} new")
         before = after
+        if outside(conn) != outside_before:
+            failed = True
+            print("  CHANGED accounts or storage")
 
     new_tables = {t: n for t, n in columns(conn).items() if t not in shape}
     filled = {t: len(r) for t, r in snapshot(conn, new_tables).items() if r}
@@ -190,8 +246,18 @@ def main():
     changed = {k: (v, seats_after.get(k)) for k, v in seats_before.items() if seats_after.get(k) != v}
     print(f"  period availability changed: {changed or 'none'}")
 
+    seen_after = student_view(conn)
+    print(f"  the booked student reads (bookings, periods, lectures, attendance, registrations): {seen_after}")
+
     one = lambda sql: conn.execute(sql).fetchone()[0]
     checks = {
+        "accounts, sessions and storage are unchanged": outside(conn) == outside_before,
+        "the booked student reads the same records": seen_after == seen_before,
+        "existing bookings keep their earlier cancellation rule":
+            one("select count(*) = 0 from public.bookings where promised_first_start is not null"),
+        "visitors cannot read moderation dates":
+            one("select not has_column_privilege('anon', 'public.teachers', 'suspended_at', 'select')"
+                " and not has_column_privilege('anon', 'public.centers', 'verified_at', 'select')"),
         "global real booking switch is off":
             one("select not real_bookings_enabled from public.platform_flags"),
         "no class is authorized for booking":

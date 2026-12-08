@@ -7,11 +7,15 @@ import 'package:thanawia/data/models/ids.dart';
 /// Names and schedules of the class groups that can be booked, so lists of
 /// bookings, registrations and classes can say what they are about. Read-only.
 abstract interface class GroupDirectoryRepository {
-  /// Every bookable group of [teacherId].
+  /// Every listed group of [teacherId].
   Future<Result<List<GroupSummary>>> forTeacher(TeacherId teacherId);
 
-  /// Every bookable group held at [centerId].
-  Future<Result<List<GroupSummary>>> forCenter(CenterId centerId);
+  /// Every listed group held at [centerId]. A center's own console passes
+  /// [includeUnlisted] to see the others too.
+  Future<Result<List<GroupSummary>>> forCenter(
+    CenterId centerId, {
+    bool includeUnlisted = false,
+  });
 
   /// The groups named by [ids] (unknown ones are left out).
   Future<Result<Map<OfferingId, GroupSummary>>> summaries(

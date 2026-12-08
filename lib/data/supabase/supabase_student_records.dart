@@ -234,6 +234,7 @@ final class StudentRecords {
           r.booking,
           r.period,
           centerId: r.centerId,
+          promisedFirstStart: r.promisedFirstStart,
           policies: policies,
           registrations: registrations,
           now: now,
@@ -248,6 +249,7 @@ final class StudentRecords {
     required List<RegistrationPolicy> policies,
     required List<Registration> registrations,
     required DateTime now,
+    DateTime? promisedFirstStart,
   }) {
     final policy = _policyFor(policies, centerId, period.startsOn);
     final registration = centerId == null
@@ -261,6 +263,7 @@ final class StudentRecords {
       cancelDeadline: cancellationDeadline(
         period,
         policy?.cancelNoticeHours ?? RegistrationPolicy.minCancelNoticeHours,
+        promisedFirstStart: promisedFirstStart,
       ),
       registrationStatus: registration?.status,
       awaitingRegistration:
@@ -307,7 +310,12 @@ final class RecordNotFound implements Exception {
 }
 
 final class BookingRow {
-  BookingRow(this.booking, this.period, this.centerId);
+  BookingRow(
+    this.booking,
+    this.period,
+    this.centerId, {
+    this.promisedFirstStart,
+  });
 
   factory BookingRow.from(Map<String, dynamic> row) {
     final periodRow = row['booking_periods'] as Map<String, dynamic>;
@@ -318,12 +326,17 @@ final class BookingRow {
       bookingFromRow(row, period.groupId),
       period,
       branch?['center_id'] as String?,
+      promisedFirstStart: _instantOrNull(row['promised_first_start']),
     );
   }
 
   final Booking booking;
   final BookingPeriod period;
   final String? centerId;
+
+  /// The first lecture as it stood when the seat was requested (migration 50);
+  /// `null` on older bookings.
+  final DateTime? promisedFirstStart;
 }
 
 // ---------------------------------------------------------------------------

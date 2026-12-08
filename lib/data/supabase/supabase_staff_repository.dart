@@ -77,7 +77,8 @@ final class SupabaseStaffRepository implements StaffRepository {
     // many groups otherwise waits on each answer in turn.
     final groupList = <GroupSummary>[
       for (final found in await Future.wait([
-        for (final c in centers) groups.forCenter(CenterId(c)),
+        for (final c in centers)
+          groups.forCenter(CenterId(c), includeUnlisted: true),
       ]))
         if (found case Ok(:final value)) ...value,
     ];
@@ -128,6 +129,9 @@ final class SupabaseStaffRepository implements StaffRepository {
             bookingFromRow(row, period.groupId),
             period,
             centerId: group.centerId?.value,
+            promisedFirstStart: DateTime.tryParse(
+              row['promised_first_start'] as String? ?? '',
+            )?.toUtc(),
             policies: policies,
             registrations: [
               for (final r in registrations)

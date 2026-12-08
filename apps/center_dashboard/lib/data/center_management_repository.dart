@@ -496,6 +496,9 @@ String manageMessage(Map<String, dynamic> answer) {
     'cancel_terms_committed' => independenceMessage(reason),
     'reason_required' => 'Write a reason the students will see.',
     'session_past' => 'Past lectures cannot be changed.',
+    'last_lecture' =>
+      'This is the only lecture left in this period. Move it to another day '
+          'instead.',
     'session_exists' => 'There is already a lecture at that date and time.',
     'branch_has_classes' =>
       'Archive or move the listed classes of this branch first.',

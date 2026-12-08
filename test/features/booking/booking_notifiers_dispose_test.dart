@@ -57,8 +57,10 @@ final class _EmptyDirectory implements GroupDirectoryRepository {
   Future<Result<Map<CenterId, String>>> centerNames() async => const Ok({});
 
   @override
-  Future<Result<List<GroupSummary>>> forCenter(CenterId centerId) async =>
-      const Ok([]);
+  Future<Result<List<GroupSummary>>> forCenter(
+    CenterId centerId, {
+    bool includeUnlisted = false,
+  }) async => const Ok([]);
 
   @override
   Future<Result<List<GroupSummary>>> forTeacher(TeacherId teacherId) async =>

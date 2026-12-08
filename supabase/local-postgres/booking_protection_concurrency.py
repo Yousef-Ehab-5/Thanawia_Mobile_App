@@ -1,8 +1,7 @@
 """A booking request and a class edit at the same moment, on two real connections.
 
-    set THANAWIA_PROPOSED=supabase/proposed/20261209000050_booking_protection.sql
     python supabase/local-postgres/run_sql.py reset
-    python supabase/proposed/tests/booking_protection_concurrency.py
+    python supabase/local-postgres/booking_protection_concurrency.py
 
 In each case the first connection keeps its transaction open; the second must
 WAIT for it and then decide with what the first one wrote. Without migration 50
@@ -15,7 +14,7 @@ import sys
 import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "local-postgres"))
+sys.path.insert(0, HERE)
 import concurrency_test as base  # noqa: E402
 
 REQUEST = ("select public.request_booking('cc-period', %s)", ("cc-key-protect-1",))
