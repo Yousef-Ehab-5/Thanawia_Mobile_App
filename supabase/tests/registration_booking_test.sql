@@ -157,6 +157,12 @@ begin
   insert into public.group_booking_settings (offering_id, bookings_enabled, requires_registration, agreement_reference)
   values ('rb-group-a', true, true, 'AGR-TEST-A'),
          ('rb-group-b', true, false, 'AGR-TEST-B');
+  -- Migration 47: a real class also needs a verified teacher and its own opening.
+  update public.teachers set verification_status = 'verified'
+   where not is_demo and id in (select o.teacher_id from public.offerings o where o.id like 'rb-%');
+  insert into public.class_booking_authorizations (offering_id, state, reason, updated_by)
+  select o.id, 'open', 'test fixture', gen_random_uuid() from public.offerings o
+   where o.id like 'rb-%' and not o.is_demo;
 end;
 $$;
 

@@ -263,7 +263,7 @@ begin
   if j ->> 'reason' is distinct from 'invalid_description' then raise exception 'long text: %', j; end if;
   j := td_test.call($q$select public.teacher_save_profile('td-t1', '  About me  ', 'td-t1/me.png')$q$);
   if j ->> 'outcome' is distinct from 'saved' then raise exception 'profile: %', j; end if;
-  if td_test.call($q$select to_jsonb(t) from public.teachers t where t.id = 'td-t1'$q$) ->> 'about' <> 'About me' then
+  if td_test.call($q$select jsonb_build_object('about', t.about) from public.teachers t where t.id = 'td-t1'$q$) ->> 'about' <> 'About me' then
     raise exception 'about not saved';
   end if;
   if td_test.state_of($q$update public.teachers set status = 'draft', name = 'X' where id = 'td-t1'$q$) <> '42501' then

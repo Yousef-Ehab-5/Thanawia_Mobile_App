@@ -74,6 +74,12 @@ begin
     from public.centers c where c.id like 'sh-%' and not c.is_demo;
   insert into public.group_booking_settings (offering_id, bookings_enabled, requires_registration, agreement_reference)
   values ('sh-g', true, true, 'AGR-SH');
+  -- Migration 47: a real class also needs a verified teacher and its own opening.
+  update public.teachers set verification_status = 'verified'
+   where not is_demo and id in (select o.teacher_id from public.offerings o where o.id like 'sh-%');
+  insert into public.class_booking_authorizations (offering_id, state, reason, updated_by)
+  select o.id, 'open', 'test fixture', gen_random_uuid() from public.offerings o
+   where o.id like 'sh-%' and not o.is_demo;
   insert into public.booking_periods (id, offering_id, kind, label, starts_on, ends_on, opens_on,
                                       price_piasters, quota, quota_confirmed_on, bookings_open) values
     ('sh-p', 'sh-g', 'month', 'One', current_date + 10, current_date + 40, current_date - 1, 80000, 5, current_date, true),

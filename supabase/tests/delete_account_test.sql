@@ -136,7 +136,14 @@ begin
              'attendance_events.actor_id',
              'ticket_scans.actor_id',
              'payment_records.recorded_by',
-             'payment_records.voided_by'))
+             'payment_records.voided_by',
+             -- Teacher lifecycle, links and class reviews (migrations 44 to 46):
+             -- the record stays when the reviewer's account is deleted.
+             'teachers.archived_by',
+             'teacher_links.reviewed_by',
+             'class_details.reviewed_by',
+             'class_proposals.proposed_by',
+             'class_proposals.decided_by'))
      );
   if n <> 0 then
     raise exception 'a table references auth.users without on delete cascade';

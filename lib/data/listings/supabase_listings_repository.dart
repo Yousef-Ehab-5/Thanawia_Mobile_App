@@ -55,15 +55,21 @@ final class SupabaseCatalogSource implements CatalogSource {
       // active flag and the coordinates exist from migration 37 on.
       _all('areas', '*'),
       _all('grades', '*'),
-      // Every readable column: the Arabic name exists from migration 29 on,
-      // and an older schema must still load (it simply has none).
-      _all('centers', '*'),
+      // Named columns: internal ones are not readable by clients (migration
+      // 43), so `*` would be refused.
+      _all(
+        'centers',
+        'id,name,name_ar,description,cover_path,logo_path,status,is_demo',
+      ),
       _all(
         'branches',
         'id,center_id,name,area_id,address,opening_information,sort_order,'
             'verified_on,status,is_demo',
       ),
-      _all('teachers', '*'),
+      _all(
+        'teachers',
+        'id,name,name_ar,main_subject_id,about,photo_path,status,is_demo',
+      ),
       _all(
         'offerings',
         'id,teacher_id,branch_id,subject_id,group_label,price_piasters,'

@@ -184,7 +184,7 @@ begin
   if j ->> 'reason' is distinct from 'invalid_description' then raise exception 'long text: %', j; end if;
   j := ct_test.call($q$select public.center_save_profile('ct-a', '  About A  ', 'ct-a/cover.png')$q$);
   if j ->> 'outcome' is distinct from 'saved' then raise exception 'profile: %', j; end if;
-  if ct_test.call($q$select to_jsonb(c) from public.centers c where c.id = 'ct-a'$q$) ->> 'description' <> 'About A' then
+  if ct_test.call($q$select jsonb_build_object('description', c.description) from public.centers c where c.id = 'ct-a'$q$) ->> 'description' <> 'About A' then
     raise exception 'description not saved';
   end if;
 

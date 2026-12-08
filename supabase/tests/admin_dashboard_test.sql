@@ -175,8 +175,10 @@ begin
   perform ad_test.as_user('newteacher');
   j := ad_test.call(format('select public.accept_invitation(%L)', code));
   if j ->> 'role' <> 'teacher' or not public.is_teacher_account(teacher_id) then raise exception 'teacher accept: %', j; end if;
-  if ad_test.call(format($q$select to_jsonb(t) from public.teachers t where t.id = %L$q$, teacher_id)) ->> 'account_id'
-     <> current_setting('ad.newteacher') then
+  -- account_id is not readable by any client since migration 43.
+  reset role;
+  if (select t.account_id::text from public.teachers t where t.id = teacher_id)
+     is distinct from current_setting('ad.newteacher') then
     raise exception 'account not linked';
   end if;
   perform ad_test.as_user('staff');

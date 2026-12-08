@@ -170,6 +170,17 @@ begin
     raise exception 'an eligible real class did not open';
   end if;
   perform ca_test.as_user('student');
+  j := ca_test.call($q$select public.request_booking('ca-p', 'ca-key-0000')$q$);
+  if j ->> 'reason' is distinct from 'not_enabled' then
+    raise exception 'an unopened real class took a request: %', j;
+  end if;
+  reset role;
+  -- Migration 47: a real class also needs a verified teacher and its own opening.
+  update public.teachers set verification_status = 'verified' where id = 'ca-t-real';
+  insert into public.class_booking_authorizations (offering_id, state, reason, updated_by)
+  values ('ca-g', 'open', 'test fixture', gen_random_uuid());
+  set local role authenticated;
+  perform ca_test.as_user('student');
   j := ca_test.call($q$select public.request_booking('ca-p', 'ca-key-0001')$q$);
   if j ->> 'outcome' <> 'requested' then raise exception 'eligible request: %', j; end if;
   perform set_config('ca.booking', j ->> 'booking_id', true);
@@ -200,7 +211,9 @@ begin
   update public.group_booking_settings set bookings_enabled = false where offering_id = 'ca-g';
   set local role authenticated;
   perform ca_test.as_user('owner');
-  if ca_test.state_of(format('select public.decide_booking(%L, true)', current_setting('ca.booking'))) <> '23514' then
+  -- Since migration 47 the refusal is an answer, not an error.
+  if ca_test.call(format('select public.decide_booking(%L, true)', current_setting('ca.booking'))) ->> 'reason'
+     is distinct from 'not_authorized' then
     raise exception 'a booking was confirmed without an agreement';
   end if;
   reset role;

@@ -254,9 +254,12 @@ final class SupabaseCenterTeamRepository implements CenterTeamRepository {
         ),
         _client
             .from('centers')
-            // Every column the account may read (the business details exist
-            // from migration 29 on; older schemas simply lack them).
-            .select()
+            // Named columns: internal ones are not readable by clients
+            // (migration 43), so `*` would be refused.
+            .select(
+              'name,name_ar,description,cover_path,logo_path,is_demo,'
+              'business_email,website',
+            )
             .eq('id', centerId)
             .single(),
         _client.rpc<List<dynamic>>(
