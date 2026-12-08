@@ -74,8 +74,24 @@ List<Widget> inlineAsync<T>({
   required AsyncValue<T> value,
   required String what,
   required List<Widget> Function(T data) builder,
+  bool record = false,
 }) {
-  if (value.hasValue) return builder(value.requireValue);
+  // A record that has since been removed or hidden is not shown from memory.
+  final error = value.error;
+  final gone =
+      record && error is LoadFailure && error.failure is NotFoundFailure;
+  if (value.hasValue && !gone) return builder(value.requireValue);
+  if (gone) {
+    return const [
+      AppStateView(
+        icon: Icons.search_off_outlined,
+        title: 'No longer available',
+        message:
+            'This record was removed, hidden or is not open to you. Close '
+            'this window to return to the list.',
+      ),
+    ];
+  }
   if (value.hasError) return [_ErrorView(value.error, what)];
   return const [
     Padding(
@@ -552,15 +568,16 @@ void showResult(BuildContext context, ActionResult result) =>
     showDecisionMessage(context, ok: result.ok, message: result.message);
 
 /// A large dialog for the details of a record (full screen on a phone).
-Future<void> showDetail(
-  BuildContext context, {
-  required String title,
-  required Widget child,
-}) {
-  final phone = MediaQuery.sizeOf(context).width < 720;
-  return showDialog<void>(
-    context: context,
-    builder: (context) => Dialog(
+class DetailDialog extends StatelessWidget {
+  const DetailDialog({required this.title, required this.child, super.key});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < 720;
+    return Dialog(
       insetPadding: phone
           ? EdgeInsets.zero
           : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
@@ -598,8 +615,8 @@ Future<void> showDetail(
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Asks for a reason (recorded in the audit log). Null when canceled.

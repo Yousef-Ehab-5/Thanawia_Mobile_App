@@ -12,6 +12,7 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
@@ -24,13 +25,10 @@ class TeacherDashboardApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return DashboardRouterApp(
       title: 'Teacher Dashboard · Thanawia',
-      debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      // No theme setting yet: the dark theme is prepared and tested only.
-      themeMode: ThemeMode.light,
       home: const AuthGate(),
     );
   }
@@ -46,9 +44,19 @@ class AuthGate extends ConsumerWidget {
     final account = ref.watch(accountIdProvider);
     final recovering = ref.watch(passwordRecoveryProvider);
     final accounts = ref.read(teacherAccountRepositoryProvider);
+    ref.listen(accountIdProvider, (before, now) {
+      // Another account (or none) never inherits this one's place.
+      if (before?.value != null && before?.value != now.value) {
+        ref.read(dashboardLocationProvider.notifier).clear();
+      }
+    });
+    // A failed token refresh (offline) is an error on this stream while the
+    // session still exists: stay where we are.
+    final id = account.value;
     return switch (account) {
-      AsyncData(value: final id?) when recovering => _NewPassword(id: id),
-      AsyncData(value: null) || AsyncError() => DashboardSignInScreen(
+      _ when id != null && recovering => _NewPassword(id: id),
+      _ when id != null => const _TeacherGate(),
+      AsyncData() || AsyncError() => DashboardSignInScreen(
         title: 'Teacher Dashboard',
         intro:
             'Sign in with your teacher account to see your classes, schedule '
@@ -64,7 +72,6 @@ class AuthGate extends ConsumerWidget {
           onActivate: accounts.activate,
         ),
       ),
-      AsyncData() => const _TeacherGate(),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
     };
   }
@@ -78,8 +85,10 @@ class _TeacherGate extends ConsumerWidget {
     final access = ref.watch(teacherAccessProvider);
     Future<void> signOut() =>
         ref.read(teacherAccountRepositoryProvider).signOut();
+    // A re-check that fails keeps the screen; the server checks every read.
+    final known = access.value;
     return switch (access) {
-      AsyncData(value: final teachers) when teachers.isEmpty => Scaffold(
+      _ when known != null && known.isEmpty => Scaffold(
         body: CenteredPanel(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -106,7 +115,7 @@ class _TeacherGate extends ConsumerWidget {
           ),
         ),
       ),
-      AsyncData(value: final teachers) => TeacherShell(teachers: teachers),
+      _ when known != null => TeacherShell(teachers: known),
       AsyncError(:final error) => Scaffold(
         body: CenteredPanel(
           child: AppStateView(

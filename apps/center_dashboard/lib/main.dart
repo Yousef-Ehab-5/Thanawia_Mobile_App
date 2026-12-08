@@ -21,9 +21,11 @@ import 'package:thanawia_center_dashboard/features/attendance/attendance_page.da
 import 'package:thanawia_center_dashboard/features/attendance/ticket_scanner.dart';
 import 'package:thanawia_center_dashboard/ui/browser_qr_scanner.dart';
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
+import 'package:thanawia_dashboard_kit/browser_reload.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show MissingConfigurationApp;
+import 'package:thanawia_dashboard_kit/startup.dart';
 
 /// Composition root (ADR-002): Supabase with the publishable key only (from
 /// `--dart-define-from-file=../../env/supabase.json`), the center console over
@@ -46,13 +48,25 @@ Future<void> main() async {
     return;
   }
   registerThanawiaFontLicenses();
-  await Supabase.initialize(
-    url: url,
-    publishableKey: key,
-    // Real-catalog mode: the database leaves fictional records out of
-    // everything this dashboard reads (migration 38).
-    headers: BuildEnvironment.catalogHeaders,
+  final failure = await startUp(
+    () => Supabase.initialize(
+      url: url,
+      publishableKey: key,
+      // Real-catalog mode: the database leaves fictional records out of
+      // everything this dashboard reads (migration 38).
+      headers: BuildEnvironment.catalogHeaders,
+    ),
   );
+  if (failure != null) {
+    runApp(
+      StartupFailureApp(
+        theme: AppTheme.light(),
+        message: failure,
+        onRetry: reloadPage,
+      ),
+    );
+    return;
+  }
   final client = Supabase.instance.client;
   final accounts = SupabaseDashboardAccountRepository(client);
   runApp(

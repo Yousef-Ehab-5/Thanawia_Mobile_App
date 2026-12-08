@@ -8,6 +8,7 @@ import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
@@ -30,10 +31,18 @@ class SelectedTeacher extends Notifier<TeacherAccess?> {
   @override
   TeacherAccess? build() {
     final access = ref.watch(teacherAccessProvider).value ?? const [];
-    return access.isEmpty ? null : access.first;
+    // The address names the teacher; only one this account has is used.
+    final wanted = ref.watch(
+      dashboardLocationProvider.select((l) => l.params['teacher']),
+    );
+    if (access.isEmpty) return null;
+    return access.where((t) => t.teacherId == wanted).firstOrNull ??
+        access.first;
   }
 
-  void choose(TeacherAccess teacher) => state = teacher;
+  void choose(TeacherAccess teacher) => ref
+      .read(dashboardLocationProvider.notifier)
+      .change({'teacher': teacher.teacherId});
 }
 
 /// The id every read uses; reads fail fast without one.

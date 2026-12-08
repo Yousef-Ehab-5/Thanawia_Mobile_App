@@ -7,6 +7,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -60,13 +61,7 @@ class StudentsPage extends ConsumerWidget {
                     'Joined ${when(s.joined)} · last sign-in '
                     '${s.lastSignIn == null ? 'never' : when(s.lastSignIn)} · '
                     '${countLine(s.registrations, 'registration', 'registrations')}',
-                onTap: () => unawaited(
-                  showDetail(
-                    context,
-                    title: s.name,
-                    child: StudentDetailView(id: s.id),
-                  ),
-                ),
+                onTap: () => openAdminRecord(ref, s.id),
               ),
             Pager(list: AdminList.students, total: p.total),
           ],
@@ -110,6 +105,7 @@ class StudentDetailView extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: inlineAsync(
         value: detail,
+        record: true,
         what: 'this student',
         builder: (s) => [
           const AppMessageBanner(

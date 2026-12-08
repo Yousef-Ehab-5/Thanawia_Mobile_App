@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 
 /// The sections of the dashboard, in sidebar order. Pages open another
 /// section by this id (pages never import each other or the shell).
@@ -42,9 +44,25 @@ final adminSectionProvider =
       AdminSectionNotifier.new,
     );
 
+/// The section named by the address (Overview when it names none).
 class AdminSectionNotifier extends Notifier<AdminSection> {
   @override
-  AdminSection build() => AdminSection.overview;
+  AdminSection build() {
+    final name = ref.watch(dashboardLocationProvider.select((l) => l.section));
+    return AdminSection.values.asNameMap()[name] ?? AdminSection.overview;
+  }
 
-  void open(AdminSection section) => state = section;
+  /// Opens a section with the view choices its list had.
+  void open(AdminSection section) => ref
+      .read(dashboardLocationProvider.notifier)
+      .go(
+        DashboardLocation(
+          section.name,
+          ref.read(sectionParamsProvider(section)),
+        ),
+      );
 }
+
+/// Opens (or closes, with null) the record of the section being shown.
+void openAdminRecord(WidgetRef ref, String? id) =>
+    ref.read(dashboardLocationProvider.notifier).change({'id': id});

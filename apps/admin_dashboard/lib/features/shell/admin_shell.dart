@@ -22,10 +22,12 @@ import 'package:thanawia_admin_dashboard/features/overview/overview_page.dart';
 import 'package:thanawia_admin_dashboard/features/permissions/permissions_page.dart';
 import 'package:thanawia_admin_dashboard/features/registrations/registrations_page.dart';
 import 'package:thanawia_admin_dashboard/features/settings/settings_page.dart';
+import 'package:thanawia_admin_dashboard/features/shell/admin_record_dialog.dart';
 import 'package:thanawia_admin_dashboard/features/students/students_page.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/features/teachers/teachers_page.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/dashboard_sidebar.dart';
 
 /// Desktop and tablet: a sidebar with labels (it scrolls on short windows).
@@ -66,7 +68,22 @@ class AdminShell extends ConsumerWidget {
       children: [
         _TopBar(identity: identity, section: section, menu: phone),
         const Divider(height: 1),
-        Expanded(child: _SectionBody(section: section)),
+        Expanded(
+          child: RecordDialogHost(
+            // A new host per section: another section's record never opens.
+            key: ValueKey(section),
+            id: adminRecordSections.contains(section)
+                ? ref.watch(dashboardLocationProvider.select((l) => l.id))
+                : null,
+            dialog: (context, id) =>
+                AdminRecordDialog(section: section, id: id),
+            // The scroll position of each section is remembered.
+            child: KeyedSubtree(
+              key: PageStorageKey(section.name),
+              child: _SectionBody(section: section),
+            ),
+          ),
+        ),
       ],
     );
     if (!phone) {

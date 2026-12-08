@@ -8,6 +8,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -78,7 +79,7 @@ class TeachersPage extends ConsumerWidget {
                     '${t.subject} · ${countLine(t.centers, 'center', 'centers')} · '
                     '${countLine(t.classesListed, 'class listed', 'classes listed')} · '
                     '${countLine(t.enrollments, 'enrollment', 'enrollments')} now',
-                onTap: () => unawaited(openTeacher(context, t.id, t.name)),
+                onTap: () => openAdminRecord(ref, t.id),
               ),
             Pager(list: AdminList.teachers, total: p.total),
           ],
@@ -87,13 +88,6 @@ class TeachersPage extends ConsumerWidget {
     );
   }
 }
-
-Future<void> openTeacher(BuildContext context, String id, String name) =>
-    showDetail(
-      context,
-      title: name,
-      child: TeacherDetailView(id: id),
-    );
 
 Future<void> _teacherForm(
   BuildContext context,
@@ -105,10 +99,10 @@ Future<void> _teacherForm(
     builder: (_) => _TeacherForm(teacher: t),
   );
   if (answer == null || !context.mounted) return;
-  final (result, name) = answer;
+  final (result, _) = answer;
   showResult(context, result);
   if (t == null && result.ok && result.id != null) {
-    await openTeacher(context, result.id!, name);
+    openAdminRecord(ref, result.id);
   }
 }
 
@@ -264,6 +258,7 @@ class TeacherDetailView extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: inlineAsync(
         value: detail,
+        record: true,
         what: 'this teacher',
         builder: (t) => [
           Wrap(

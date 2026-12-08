@@ -7,6 +7,7 @@ import 'package:thanawia/data/models/ids.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/console_change_feed.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 
 /// How often the dashboard asks the server again on its own, so a request a
 /// student sends from the phone appears without a manual refresh. `null`
@@ -21,10 +22,13 @@ final selectedCenterProvider = NotifierProvider<SelectedCenter, String?>(
 );
 
 class SelectedCenter extends Notifier<String?> {
+  // The address names the center; the shell uses only one this account has.
   @override
-  String? build() => null;
+  String? build() =>
+      ref.watch(dashboardLocationProvider.select((l) => l.params['center']));
 
-  void select(String centerId) => state = centerId;
+  void select(String centerId) =>
+      ref.read(dashboardLocationProvider.notifier).change({'center': centerId});
 }
 
 /// The staff console of the signed-in account: every registration, booking

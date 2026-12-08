@@ -15,6 +15,7 @@ import 'package:thanawia_center_dashboard/features/console/console_notifier.dart
 import 'package:thanawia_center_dashboard/ui/history_button.dart';
 import 'package:thanawia_center_dashboard/ui/reason_dialog.dart';
 import 'package:thanawia_center_dashboard/ui/status_badges.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/page_body.dart';
 
 final bookingFilterProvider =
@@ -23,11 +24,36 @@ final bookingFilterProvider =
     );
 
 class BookingFilter extends Notifier<({BookingView? view, String query})> {
+  // The status is part of the address; the search (it may hold a student's
+  // name) stays in memory only.
   @override
-  ({BookingView? view, String query}) build() =>
-      (view: BookingView.awaiting, query: '');
+  ({BookingView? view, String query}) build() {
+    ref.listen(dashboardLocationProvider, (_, next) {
+      if (next.section == 'bookings') {
+        state = (view: _viewOf(next.params['filter']), query: state.query);
+      }
+    });
+    final location = ref.read(dashboardLocationProvider);
+    return (
+      view: location.section == 'bookings'
+          ? _viewOf(location.params['filter'])
+          : BookingView.awaiting,
+      query: '',
+    );
+  }
 
-  void show(BookingView? view) => state = (view: view, query: state.query);
+  static BookingView? _viewOf(String? name) => name == 'all'
+      ? null
+      : BookingView.values.asNameMap()[name] ?? BookingView.awaiting;
+
+  /// The address value of the status shown now.
+  String get param => state.view?.name ?? 'all';
+
+  void show(BookingView? view) {
+    state = (view: view, query: state.query);
+    ref.read(dashboardLocationProvider.notifier).change({'filter': param});
+  }
+
   void search(String query) => state = (view: state.view, query: query);
 }
 
@@ -87,7 +113,8 @@ class BookingRequestsPage extends ConsumerWidget {
           onSelected: notifier.show,
         ),
         const SizedBox(height: AppSpacing.s12),
-        TextField(
+        TextFormField(
+          initialValue: filter.query,
           decoration: const InputDecoration(
             prefixIcon: Icon(Icons.search),
             hintText: 'Search by student or class',

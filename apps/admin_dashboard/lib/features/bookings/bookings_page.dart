@@ -7,6 +7,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -60,13 +61,7 @@ class BookingsPage extends ConsumerWidget {
                     'Requested ${when(b.requestedAt)}'
                     '${b.decidedAt == null ? '' : ' · decided ${when(b.decidedAt)}'}'
                     '${b.status == 'canceled' ? ' · by ${endedByLabel(b.endedBy)}' : ''}',
-                onTap: () => unawaited(
-                  showDetail(
-                    context,
-                    title: 'Booking',
-                    child: BookingDetailView(id: b.id),
-                  ),
-                ),
+                onTap: () => openAdminRecord(ref, b.id),
               ),
             Pager(list: AdminList.bookings, total: p.total),
           ],
@@ -90,6 +85,7 @@ class BookingDetailView extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: inlineAsync(
         value: detail,
+        record: true,
         what: 'this booking',
         builder: (b) => [
           const AppMessageBanner(

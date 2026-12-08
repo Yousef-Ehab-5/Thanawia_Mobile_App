@@ -6,23 +6,24 @@ import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
+import 'package:thanawia_center_dashboard/features/bookings/booking_requests_page.dart';
 import 'package:thanawia_center_dashboard/features/join/join_center.dart';
+import 'package:thanawia_center_dashboard/features/registrations/registrations_page.dart';
 import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 import 'package:thanawia_center_dashboard/features/sign_in/sign_in_screen.dart';
+import 'package:thanawia_center_dashboard/features/students/students_page.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 
 class CenterDashboardApp extends StatelessWidget {
   const CenterDashboardApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return DashboardRouterApp(
       title: 'Center Dashboard · Thanawia',
-      debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      // No theme setting yet: the dark theme is prepared and tested only.
-      themeMode: ThemeMode.light,
       home: const AuthGate(),
     );
   }
@@ -36,10 +37,22 @@ class AuthGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountIdProvider);
+    ref.listen(accountIdProvider, (before, now) {
+      // Another account (or none) never inherits this one's place.
+      if (before?.value != null && before?.value != now.value) {
+        ref.read(dashboardLocationProvider.notifier).clear();
+        ref
+          ..invalidate(bookingFilterProvider)
+          ..invalidate(registrationFilterProvider)
+          ..invalidate(studentQueryProvider);
+      }
+    });
+    // A failed token refresh (offline) is an error on this stream while the
+    // session still exists: stay where we are.
+    final signedIn = account.value != null;
     return switch (account) {
-      AsyncData(value: null) => const SignInScreen(),
-      AsyncData() => const _CenterGate(),
-      AsyncError() => const SignInScreen(),
+      _ when signedIn => const _CenterGate(),
+      AsyncData() || AsyncError() => const SignInScreen(),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
     };
   }
@@ -53,8 +66,10 @@ class _CenterGate extends ConsumerWidget {
     final access = ref.watch(centerAccessProvider);
     Future<void> signOut() =>
         ref.read(dashboardAccountRepositoryProvider).signOut();
+    // A re-check that fails keeps the screen; the server checks every read.
+    final known = access.value;
     return switch (access) {
-      AsyncData(value: final centers) when centers.isEmpty => Scaffold(
+      _ when known != null && known.isEmpty => Scaffold(
         body: CenteredPanel(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -80,7 +95,7 @@ class _CenterGate extends ConsumerWidget {
           ),
         ),
       ),
-      AsyncData(value: final centers) => DashboardShell(centers: centers),
+      _ when known != null => DashboardShell(centers: known),
       AsyncError(:final error) => Scaffold(
         body: CenteredPanel(
           child: AppStateView(

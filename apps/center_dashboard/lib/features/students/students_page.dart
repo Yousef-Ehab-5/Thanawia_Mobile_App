@@ -39,7 +39,8 @@ class StudentsPage extends ConsumerWidget {
       children: [
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: TextField(
+          child: TextFormField(
+            initialValue: query,
             decoration: const InputDecoration(
               labelText: 'Search by name or mobile',
               prefixIcon: Icon(Icons.search),

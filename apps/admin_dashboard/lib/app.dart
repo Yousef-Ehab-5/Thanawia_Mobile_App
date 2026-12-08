@@ -14,9 +14,11 @@ import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/settings/password_form.dart';
 import 'package:thanawia_admin_dashboard/features/shell/admin_shell.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart';
 
@@ -25,13 +27,10 @@ class AdminDashboardApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return DashboardRouterApp(
       title: 'Admin Dashboard · Thanawia',
-      debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      // No theme setting yet: the dark theme is prepared and tested only.
-      themeMode: ThemeMode.light,
       home: const AuthGate(),
     );
   }
@@ -47,8 +46,20 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(accountIdProvider);
     final accounts = ref.read(adminAccountRepositoryProvider);
+    ref.listen(accountIdProvider, (before, now) {
+      // Another account (or none) never inherits this one's place or search.
+      if (before?.value != null && before?.value != now.value) {
+        ref.read(dashboardLocationProvider.notifier).clear();
+        ref.invalidate(listQueryProvider);
+        ref.invalidate(secondFilterProvider);
+      }
+    });
+    // A failed token refresh (offline) is an error on this stream while the
+    // session still exists: stay where we are.
+    final signedIn = account.value != null;
     return switch (account) {
-      AsyncData(value: null) || AsyncError() => DashboardSignInScreen(
+      _ when signedIn => const _AccessGate(),
+      AsyncData() || AsyncError() => DashboardSignInScreen(
         title: 'Admin Dashboard',
         intro:
             'For Thanawia administrators. Sign in, then confirm with your '
@@ -65,7 +76,6 @@ class AuthGate extends ConsumerWidget {
           onActivate: accounts.activate,
         ),
       ),
-      AsyncData() => const _AccessGate(),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
     };
   }
@@ -78,16 +88,19 @@ class _AccessGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final access = ref.watch(adminAccessProvider);
     final recovering = ref.watch(passwordRecoveryProvider);
+    // Once access is known, a re-check keeps the screen; its answer replaces
+    // it only when it differs. The server checks every request anyway.
+    final known = access.value;
     return switch (access) {
-      AsyncData(:final value) when !value.identity.isAdmin =>
+      _ when known != null && !known.identity.isAdmin =>
         recovering ? const _NewPassword() : const _NoAccess(),
-      AsyncData(:final value) when value.mfa.verifiedFactorId == null =>
+      _ when known != null && known.mfa.verifiedFactorId == null =>
         const _SetUpTwoStep(),
-      AsyncData(:final value) when !value.mfa.aal2 => _TwoStepCode(
-        factorId: value.mfa.verifiedFactorId!,
+      _ when known != null && !known.mfa.aal2 => _TwoStepCode(
+        factorId: known.mfa.verifiedFactorId!,
       ),
-      AsyncData() when recovering => const _NewPassword(),
-      AsyncData(:final value) => AdminShell(identity: value.identity),
+      _ when known != null && recovering => const _NewPassword(),
+      _ when known != null => AdminShell(identity: known.identity),
       AsyncError(:final error) => Scaffold(
         body: CenteredPanel(
           child: AppStateView(

@@ -8,6 +8,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -74,7 +75,7 @@ class CentersPage extends ConsumerWidget {
                     '${countLine(c.owners, 'owner', 'owners')}, '
                     '${countLine(c.staff, 'staff member', 'staff')} · '
                     '${countLine(c.enrollments, 'enrollment', 'enrollments')} now',
-                onTap: () => unawaited(openCenter(context, c.id, c.name)),
+                onTap: () => openAdminRecord(ref, c.id),
               ),
             Pager(list: AdminList.centers, total: p.total),
           ],
@@ -83,13 +84,6 @@ class CentersPage extends ConsumerWidget {
     );
   }
 }
-
-Future<void> openCenter(BuildContext context, String id, String name) =>
-    showDetail(
-      context,
-      title: name,
-      child: CenterDetailView(id: id),
-    );
 
 Future<void> _newCenter(BuildContext context, WidgetRef ref) async {
   final values = await askFields(
@@ -119,7 +113,7 @@ Future<void> _newCenter(BuildContext context, WidgetRef ref) async {
       );
   if (!context.mounted) return;
   showResult(context, r);
-  if (r.ok && r.id != null) await openCenter(context, r.id!, values[0]);
+  if (r.ok && r.id != null) openAdminRecord(ref, r.id);
 }
 
 class CenterDetailView extends ConsumerWidget {
@@ -136,6 +130,7 @@ class CenterDetailView extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: inlineAsync(
         value: detail,
+        record: true,
         what: 'this center',
         builder: (c) {
           final i = c.impact;

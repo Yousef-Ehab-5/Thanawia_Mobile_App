@@ -10,7 +10,9 @@ import 'package:thanawia_admin_dashboard/data/admin_attendance.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/geography.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
@@ -101,20 +103,94 @@ class ListQueryNotifier extends Notifier<ListQuery> {
   final AdminList list;
 
   @override
-  ListQuery build() => const ListQuery();
+  ListQuery build() {
+    final section = _sectionOf[list];
+    if (section == null) return const ListQuery();
+    // Back, Forward and a typed address change what the list shows.
+    ref.listen(dashboardLocationProvider, (_, next) {
+      if (next.section == section) {
+        state = _fromParams(next.params, state.search);
+      }
+    });
+    final location = ref.read(dashboardLocationProvider);
+    return location.section == section
+        ? _fromParams(location.params, '')
+        : const ListQuery();
+  }
+
+  ListQuery _fromParams(Map<String, String> params, String kept) => ListQuery(
+    search: _publicSearch.contains(list) ? params['q'] ?? '' : kept,
+    filter: params['filter'] ?? 'all',
+    offset: (int.tryParse(params['page'] ?? '') ?? 0).clamp(0, 1000000),
+  );
+
+  /// What the address carries for this list.
+  static Map<String, String> params(AdminList list, ListQuery q) => {
+    if (_publicSearch.contains(list) && q.search.isNotEmpty) 'q': q.search,
+    if (q.filter != 'all') 'filter': q.filter,
+    if (q.offset > 0) 'page': '${q.offset}',
+  };
+
+  void _set(ListQuery next) {
+    state = next;
+    final section = _sectionOf[list];
+    if (ref.read(dashboardLocationProvider).section != section) return;
+    final values = params(list, next);
+    ref.read(dashboardLocationProvider.notifier).change({
+      'q': values['q'],
+      'filter': values['filter'],
+      'page': values['page'],
+    });
+  }
 
   void search(String text) =>
-      state = ListQuery(search: text.trim(), filter: state.filter);
+      _set(ListQuery(search: text.trim(), filter: state.filter));
 
   void filter(String value) =>
-      state = ListQuery(search: state.search, filter: value);
+      _set(ListQuery(search: state.search, filter: value));
 
-  void page(int offset) => state = ListQuery(
-    search: state.search,
-    filter: state.filter,
-    offset: offset < 0 ? 0 : offset,
+  void page(int offset) => _set(
+    ListQuery(
+      search: state.search,
+      filter: state.filter,
+      offset: offset < 0 ? 0 : offset,
+    ),
   );
 }
+
+/// The lists whose filters and page live in the address, by section name.
+/// Invitations and roles share one section, so they stay in memory.
+const _sectionOf = {
+  AdminList.students: 'students',
+  AdminList.centers: 'centers',
+  AdminList.branches: 'branches',
+  AdminList.teachers: 'teachers',
+  AdminList.classes: 'classes',
+  AdminList.registrations: 'registrations',
+  AdminList.bookings: 'bookings',
+  AdminList.audit: 'audit',
+};
+
+/// Only searches over public records go into the address: a student's name
+/// or an email would otherwise stay in the browser's history.
+const _publicSearch = {
+  AdminList.centers,
+  AdminList.branches,
+  AdminList.teachers,
+  AdminList.classes,
+};
+
+/// The view choices of a section's list, for the address.
+final sectionParamsProvider = Provider.autoDispose
+    .family<Map<String, String>, AdminSection>((ref, section) {
+      final list = _sectionOf.entries
+          .where((e) => e.value == section.name)
+          .firstOrNull
+          ?.key;
+      return list == null
+          ? const {}
+          : ListQueryNotifier.params(list, ref.watch(listQueryProvider(list)));
+    });
 
 /// A second filter some lists have (a role next to a status, an entity next
 /// to an action).

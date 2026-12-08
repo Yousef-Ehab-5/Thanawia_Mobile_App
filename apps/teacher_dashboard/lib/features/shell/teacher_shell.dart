@@ -7,6 +7,7 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/dashboard_sidebar.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
@@ -52,11 +53,20 @@ final teacherSectionProvider =
       TeacherSectionNotifier.new,
     );
 
+/// The section named by the address (Overview when it names none).
 class TeacherSectionNotifier extends Notifier<TeacherSection> {
   @override
-  TeacherSection build() => TeacherSection.overview;
+  TeacherSection build() {
+    final name = ref.watch(dashboardLocationProvider.select((l) => l.section));
+    return TeacherSection.values.asNameMap()[name] ?? TeacherSection.overview;
+  }
 
-  void open(TeacherSection section) => state = section;
+  void open(TeacherSection section) {
+    final teacher = ref.read(dashboardLocationProvider).params['teacher'];
+    ref
+        .read(dashboardLocationProvider.notifier)
+        .go(DashboardLocation(section.name, {'teacher': ?teacher}));
+  }
 }
 
 /// Desktop and tablet: a sidebar with labels (it scrolls on short windows).
@@ -95,10 +105,14 @@ class TeacherShell extends ConsumerWidget {
         _TopBar(teachers: teachers, section: section, menu: phone),
         const Divider(height: 1),
         Expanded(
-          child: _SectionBody(
-            section: section,
-            hidden:
-                (ref.watch(selectedTeacherProvider) ?? teachers.first).hidden,
+          // The scroll position of each section is remembered.
+          child: KeyedSubtree(
+            key: PageStorageKey(section.name),
+            child: _SectionBody(
+              section: section,
+              hidden:
+                  (ref.watch(selectedTeacherProvider) ?? teachers.first).hidden,
+            ),
           ),
         ),
       ],

@@ -16,6 +16,7 @@ import 'package:thanawia_center_dashboard/features/registrations/registration_po
 import 'package:thanawia_center_dashboard/ui/history_button.dart';
 import 'package:thanawia_center_dashboard/ui/reason_dialog.dart';
 import 'package:thanawia_center_dashboard/ui/status_badges.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/page_body.dart';
 
 final registrationFilterProvider =
@@ -25,9 +26,30 @@ final registrationFilterProvider =
 
 class RegistrationFilter extends Notifier<RegistrationStatus?> {
   @override
-  RegistrationStatus? build() => RegistrationStatus.pending;
+  RegistrationStatus? build() {
+    ref.listen(dashboardLocationProvider, (_, next) {
+      if (next.section == 'registrations') {
+        state = _statusOf(next.params['filter']);
+      }
+    });
+    final location = ref.read(dashboardLocationProvider);
+    return location.section == 'registrations'
+        ? _statusOf(location.params['filter'])
+        : RegistrationStatus.pending;
+  }
 
-  void show(RegistrationStatus? status) => state = status;
+  static RegistrationStatus? _statusOf(String? name) => name == 'all'
+      ? null
+      : RegistrationStatus.values.asNameMap()[name] ??
+            RegistrationStatus.pending;
+
+  /// The address value of the status shown now.
+  String get param => state?.name ?? 'all';
+
+  void show(RegistrationStatus? status) {
+    state = status;
+    ref.read(dashboardLocationProvider.notifier).change({'filter': param});
+  }
 }
 
 /// Annual registrations at the center (R3, R6): confirm, ask for a correction

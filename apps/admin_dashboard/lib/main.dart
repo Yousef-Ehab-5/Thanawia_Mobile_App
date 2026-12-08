@@ -12,12 +12,14 @@ import 'package:thanawia_admin_dashboard/data/admin_account_repository.dart';
 import 'package:thanawia_admin_dashboard/data/admin_repository.dart';
 import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
+import 'package:thanawia_dashboard_kit/browser_reload.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/reset_redirect.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show MissingConfigurationApp;
+import 'package:thanawia_dashboard_kit/startup.dart';
 
 /// Composition root (ADR-002): Supabase with the publishable key only (from
 /// `--dart-define-from-file=../../env/supabase.json`); the admin server
@@ -41,13 +43,25 @@ Future<void> main() async {
     return;
   }
   registerThanawiaFontLicenses();
-  await Supabase.initialize(
-    url: url,
-    publishableKey: key,
-    // Real-catalog mode: the database leaves fictional records out of
-    // everything this dashboard reads (migration 38).
-    headers: BuildEnvironment.catalogHeaders,
+  final failure = await startUp(
+    () => Supabase.initialize(
+      url: url,
+      publishableKey: key,
+      // Real-catalog mode: the database leaves fictional records out of
+      // everything this dashboard reads (migration 38).
+      headers: BuildEnvironment.catalogHeaders,
+    ),
   );
+  if (failure != null) {
+    runApp(
+      StartupFailureApp(
+        theme: AppTheme.light(),
+        message: failure,
+        onRetry: reloadPage,
+      ),
+    );
+    return;
+  }
   final client = Supabase.instance.client;
   runApp(
     ProviderScope(

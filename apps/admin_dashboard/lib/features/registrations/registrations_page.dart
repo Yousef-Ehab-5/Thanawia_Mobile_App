@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
@@ -61,16 +60,7 @@ class RegistrationsPage extends ConsumerWidget {
                     'Year ${r.year} · version ${r.version} · sent '
                     '${when(r.submittedAt)}'
                     '${r.decidedAt == null ? '' : ' · decided ${when(r.decidedAt)}'}',
-                onTap: () => unawaited(
-                  showDetail(
-                    context,
-                    title: 'Registration',
-                    child: RegistrationHistoryView(
-                      id: r.id,
-                      title: '${r.studentName} · ${r.centerName}',
-                    ),
-                  ),
-                ),
+                onTap: () => openAdminRecord(ref, r.id),
               ),
             Pager(list: AdminList.registrations, total: p.total),
           ],

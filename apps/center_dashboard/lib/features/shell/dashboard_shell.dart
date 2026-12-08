@@ -27,6 +27,7 @@ import 'package:thanawia_center_dashboard/features/team/staff_page.dart';
 import 'package:thanawia_center_dashboard/features/team/teachers_page.dart';
 import 'package:thanawia_center_dashboard/features/team/team_notifier.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/dashboard_router.dart';
 import 'package:thanawia_dashboard_kit/dashboard_sidebar.dart';
 
 /// The dashboard's sections. Only what works against the server is listed;
@@ -89,11 +90,34 @@ final dashboardSectionProvider =
       DashboardSectionNotifier.new,
     );
 
+/// The section named by the address (Overview when it names none).
 class DashboardSectionNotifier extends Notifier<DashboardSection> {
   @override
-  DashboardSection build() => DashboardSection.overview;
+  DashboardSection build() {
+    final name = ref.watch(dashboardLocationProvider.select((l) => l.section));
+    return DashboardSection.values.asNameMap()[name] ??
+        DashboardSection.overview;
+  }
 
-  void open(DashboardSection section) => state = section;
+  void open(DashboardSection section) {
+    final center = ref.read(dashboardLocationProvider).params['center'];
+    // The section's status filter goes into the address with it.
+    final filter = switch (section) {
+      DashboardSection.bookings =>
+        ref.read(bookingFilterProvider.notifier).param,
+      DashboardSection.registrations =>
+        ref.read(registrationFilterProvider.notifier).param,
+      _ => null,
+    };
+    ref
+        .read(dashboardLocationProvider.notifier)
+        .go(
+          DashboardLocation(section.name, {
+            'center': ?center,
+            'filter': ?filter,
+          }),
+        );
+  }
 }
 
 /// Desktop: an extended sidebar. Tablet: a compact rail. Phone: a drawer
@@ -124,7 +148,11 @@ class DashboardShell extends ConsumerWidget {
       data: (c) => CenterView.of(c, center.centerId),
     );
     final width = MediaQuery.sizeOf(context).width;
-    final content = _SectionBody(section: section, center: center);
+    final content = KeyedSubtree(
+      // The scroll position of each section is remembered.
+      key: PageStorageKey(section.name),
+      child: _SectionBody(section: section, center: center),
+    );
     final badges = {
       DashboardSection.bookings: view?.pendingBookings ?? 0,
       DashboardSection.registrations: view?.pendingRegistrations ?? 0,

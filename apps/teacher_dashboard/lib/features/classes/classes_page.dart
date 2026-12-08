@@ -43,10 +43,9 @@ final class ClassFilter with ValueEquality {
   List<Object?> get props => [text, centerId, subject, grade, status];
 }
 
-final classFilterProvider =
-    NotifierProvider.autoDispose<ClassFilterNotifier, ClassFilter>(
-      ClassFilterNotifier.new,
-    );
+final classFilterProvider = NotifierProvider<ClassFilterNotifier, ClassFilter>(
+  ClassFilterNotifier.new,
+);
 
 class ClassFilterNotifier extends Notifier<ClassFilter> {
   @override
@@ -120,7 +119,8 @@ class ClassesPage extends ConsumerWidget {
               children: [
                 SizedBox(
                   width: 280,
-                  child: TextField(
+                  child: TextFormField(
+                    initialValue: filter.text,
                     decoration: const InputDecoration(
                       labelText: 'Search classes',
                       prefixIcon: Icon(Icons.search),
