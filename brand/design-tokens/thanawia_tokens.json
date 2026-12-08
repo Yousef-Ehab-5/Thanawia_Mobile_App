@@ -1,0 +1,709 @@
+{
+  "version": "1.0",
+  "source": "app_identity/Thanawia brand identity.html",
+  "palette": {
+    "deep": "#0C1B44",
+    "royal": "#2453E8",
+    "periwinkle": "#7B93FF",
+    "nile": "#00B3A4",
+    "paper": "#F5F7FD",
+    "white": "#FFFFFF"
+  },
+  "scales": {
+    "royal": {
+      "50": "#EEF2FE",
+      "100": "#DCE4FD",
+      "200": "#B9C9FB",
+      "300": "#8FA8F6",
+      "400": "#5B80F0",
+      "500": "#2453E8",
+      "600": "#1C43C9",
+      "700": "#1736A3",
+      "800": "#142D80",
+      "900": "#0F2160"
+    },
+    "navy": {
+      "0": "#FFFFFF",
+      "25": "#F5F7FD",
+      "50": "#EEF1F8",
+      "100": "#E3E7F1",
+      "200": "#CDD3E3",
+      "300": "#AEB6CC",
+      "400": "#8590AB",
+      "500": "#646F8C",
+      "600": "#4C5674",
+      "700": "#36405D",
+      "800": "#1B2A55",
+      "900": "#0C1B44",
+      "950": "#070F26"
+    },
+    "nile": {
+      "50": "#E6F7F6",
+      "100": "#C2EEEA",
+      "300": "#4FD1C5",
+      "500": "#00B3A4",
+      "600": "#00978A",
+      "700": "#007A70",
+      "800": "#005E57"
+    },
+    "periwinkle": {
+      "200": "#CCD6FF",
+      "400": "#9FB0FF",
+      "500": "#7B93FF",
+      "600": "#5F78F2"
+    }
+  },
+  "semantic": [
+    {
+      "name": "bg.canvas",
+      "light": "#F5F7FD",
+      "dark": "#070F26",
+      "use": "App background behind everything"
+    },
+    {
+      "name": "bg.surface",
+      "light": "#FFFFFF",
+      "dark": "#0C1B44",
+      "use": "Cards, sheets, sidebars, inputs"
+    },
+    {
+      "name": "bg.raised",
+      "light": "#FFFFFF",
+      "dark": "#13245A",
+      "use": "Menus, popovers, elevated cards"
+    },
+    {
+      "name": "bg.subtle",
+      "light": "#EEF1F8",
+      "dark": "#0A1636",
+      "use": "Table stripes, wells, skeletons"
+    },
+    {
+      "name": "bg.inverse",
+      "light": "#0C1B44",
+      "dark": "#EEF1F8",
+      "use": "Brand panels, splash, tooltips"
+    },
+    {
+      "name": "text.primary",
+      "light": "#0C1B44",
+      "dark": "#EEF1FA",
+      "use": "Headings and body"
+    },
+    {
+      "name": "text.secondary",
+      "light": "#4C5674",
+      "dark": "#AEB8D6",
+      "use": "Supporting text, labels"
+    },
+    {
+      "name": "text.tertiary",
+      "light": "#5E6987",
+      "dark": "#8F9BBE",
+      "use": "Placeholders, captions, timestamps"
+    },
+    {
+      "name": "text.disabled",
+      "light": "#AEB6CC",
+      "dark": "#4A577D",
+      "use": "Disabled labels (exempt from contrast)"
+    },
+    {
+      "name": "text.onPrimary",
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF",
+      "use": "Text on Royal buttons"
+    },
+    {
+      "name": "text.onInverse",
+      "light": "#FFFFFF",
+      "dark": "#0C1B44",
+      "use": "Text on bg.inverse"
+    },
+    {
+      "name": "text.link",
+      "light": "#2453E8",
+      "dark": "#9FB0FF",
+      "use": "Links and text buttons"
+    },
+    {
+      "name": "border.subtle",
+      "light": "#E3E7F1",
+      "dark": "#1B2A55",
+      "use": "Dividers, card outlines"
+    },
+    {
+      "name": "border.default",
+      "light": "#CDD3E3",
+      "dark": "#2A3B73",
+      "use": "Containers that need an edge"
+    },
+    {
+      "name": "border.strong",
+      "light": "#8590AB",
+      "dark": "#5A6A99",
+      "use": "Input and checkbox outlines (3:1)"
+    },
+    {
+      "name": "border.focus",
+      "light": "#2453E8",
+      "dark": "#9FB0FF",
+      "use": "Focus ring, 2px"
+    },
+    {
+      "name": "primary.default",
+      "light": "#2453E8",
+      "dark": "#3360F0",
+      "use": "Primary buttons, active controls"
+    },
+    {
+      "name": "primary.hover",
+      "light": "#1C43C9",
+      "dark": "#3D6BF5",
+      "use": "Hover"
+    },
+    {
+      "name": "primary.pressed",
+      "light": "#1736A3",
+      "dark": "#2453E8",
+      "use": "Pressed"
+    },
+    {
+      "name": "primary.subtle",
+      "light": "#EEF2FE",
+      "dark": "#16286A",
+      "use": "Selected nav item, chips, highlights"
+    },
+    {
+      "name": "primary.onSubtle",
+      "light": "#1736A3",
+      "dark": "#CCD6FF",
+      "use": "Text and icons on primary.subtle"
+    },
+    {
+      "name": "disabled.bg",
+      "light": "#E3E7F1",
+      "dark": "#1B2A55",
+      "use": "Disabled button fill"
+    },
+    {
+      "name": "disabled.fg",
+      "light": "#8590AB",
+      "dark": "#5A6A99",
+      "use": "Disabled button label"
+    },
+    {
+      "name": "accent.nile",
+      "light": "#00B3A4",
+      "dark": "#00B3A4",
+      "use": "Signature accent: the top dot, one highlight per screen"
+    },
+    {
+      "name": "accent.nileText",
+      "light": "#007A70",
+      "dark": "#4FD1C5",
+      "use": "Nile when it must be read as text"
+    },
+    {
+      "name": "success.fg",
+      "light": "#0E7A4E",
+      "dark": "#5BD89E",
+      "use": "Success text and icons"
+    },
+    {
+      "name": "success.bg",
+      "light": "#E7F6EE",
+      "dark": "#0F2E2A",
+      "use": "Success banners and badges"
+    },
+    {
+      "name": "warning.fg",
+      "light": "#8F5400",
+      "dark": "#FFC266",
+      "use": "Warning text and icons"
+    },
+    {
+      "name": "warning.bg",
+      "light": "#FFF4E0",
+      "dark": "#33260A",
+      "use": "Warning banners and badges"
+    },
+    {
+      "name": "error.fg",
+      "light": "#C4241A",
+      "dark": "#FF8A80",
+      "use": "Error text, icons, destructive buttons"
+    },
+    {
+      "name": "error.bg",
+      "light": "#FDECEA",
+      "dark": "#3A1418",
+      "use": "Error banners and field backgrounds"
+    },
+    {
+      "name": "info.fg",
+      "light": "#1C43C9",
+      "dark": "#9FB0FF",
+      "use": "Information text and icons"
+    },
+    {
+      "name": "info.bg",
+      "light": "#EEF2FE",
+      "dark": "#14245C",
+      "use": "Information banners"
+    }
+  ],
+  "checks": [
+    {
+      "fg": "text.primary",
+      "bg": "bg.canvas",
+      "mode": "light",
+      "ratio": 15.61,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.primary",
+      "bg": "bg.canvas",
+      "mode": "dark",
+      "ratio": 16.83,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.primary",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 16.72,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.primary",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 14.81,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.primary",
+      "bg": "bg.subtle",
+      "mode": "light",
+      "ratio": 14.79,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.primary",
+      "bg": "bg.subtle",
+      "mode": "dark",
+      "ratio": 15.75,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.secondary",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 7.26,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.secondary",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 8.46,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.secondary",
+      "bg": "bg.canvas",
+      "mode": "light",
+      "ratio": 6.78,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.secondary",
+      "bg": "bg.canvas",
+      "mode": "dark",
+      "ratio": 9.61,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.tertiary",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 5.46,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.tertiary",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 6.05,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.tertiary",
+      "bg": "bg.canvas",
+      "mode": "light",
+      "ratio": 5.1,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.tertiary",
+      "bg": "bg.canvas",
+      "mode": "dark",
+      "ratio": 6.88,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.link",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 6.04,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.link",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 8.06,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.link",
+      "bg": "bg.canvas",
+      "mode": "light",
+      "ratio": 5.64,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.link",
+      "bg": "bg.canvas",
+      "mode": "dark",
+      "ratio": 9.16,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onPrimary",
+      "bg": "primary.default",
+      "mode": "light",
+      "ratio": 6.04,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onPrimary",
+      "bg": "primary.default",
+      "mode": "dark",
+      "ratio": 5.16,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onPrimary",
+      "bg": "primary.hover",
+      "mode": "light",
+      "ratio": 7.79,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onPrimary",
+      "bg": "primary.hover",
+      "mode": "dark",
+      "ratio": 4.55,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onPrimary",
+      "bg": "primary.pressed",
+      "mode": "light",
+      "ratio": 10.03,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onPrimary",
+      "bg": "primary.pressed",
+      "mode": "dark",
+      "ratio": 6.04,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "primary.onSubtle",
+      "bg": "primary.subtle",
+      "mode": "light",
+      "ratio": 8.97,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "primary.onSubtle",
+      "bg": "primary.subtle",
+      "mode": "dark",
+      "ratio": 9.46,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onInverse",
+      "bg": "bg.inverse",
+      "mode": "light",
+      "ratio": 16.72,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "text.onInverse",
+      "bg": "bg.inverse",
+      "mode": "dark",
+      "ratio": 14.79,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "border.strong",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 3.19,
+      "need": 3,
+      "ok": true
+    },
+    {
+      "fg": "border.strong",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 3.15,
+      "need": 3,
+      "ok": true
+    },
+    {
+      "fg": "border.focus",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 6.04,
+      "need": 3,
+      "ok": true
+    },
+    {
+      "fg": "border.focus",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 8.06,
+      "need": 3,
+      "ok": true
+    },
+    {
+      "fg": "primary.default",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 6.04,
+      "need": 3,
+      "ok": true
+    },
+    {
+      "fg": "primary.default",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 3.24,
+      "need": 3,
+      "ok": true
+    },
+    {
+      "fg": "accent.nileText",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 5.23,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "accent.nileText",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 8.96,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "success.fg",
+      "bg": "success.bg",
+      "mode": "light",
+      "ratio": 4.81,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "success.fg",
+      "bg": "success.bg",
+      "mode": "dark",
+      "ratio": 8.14,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "warning.fg",
+      "bg": "warning.bg",
+      "mode": "light",
+      "ratio": 5.61,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "warning.fg",
+      "bg": "warning.bg",
+      "mode": "dark",
+      "ratio": 9.25,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "error.fg",
+      "bg": "error.bg",
+      "mode": "light",
+      "ratio": 5.08,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "error.fg",
+      "bg": "error.bg",
+      "mode": "dark",
+      "ratio": 7.11,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "info.fg",
+      "bg": "info.bg",
+      "mode": "light",
+      "ratio": 6.96,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "info.fg",
+      "bg": "info.bg",
+      "mode": "dark",
+      "ratio": 7.05,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "success.fg",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 5.37,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "success.fg",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 9.36,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "warning.fg",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 6.11,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "warning.fg",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 10.48,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "error.fg",
+      "bg": "bg.surface",
+      "mode": "light",
+      "ratio": 5.81,
+      "need": 4.5,
+      "ok": true
+    },
+    {
+      "fg": "error.fg",
+      "bg": "bg.surface",
+      "mode": "dark",
+      "ratio": 7.32,
+      "need": 4.5,
+      "ok": true
+    }
+  ],
+  "facts": {
+    "white on royal": 6.04,
+    "white on deep": 16.72,
+    "deep on paper": 15.61,
+    "royal on white": 6.04,
+    "nile on white": 2.63,
+    "nile on deep": 6.36,
+    "periwinkle on deep": 5.94,
+    "royal on deep": 2.77
+  },
+  "type": {
+    "latin": "Lexend",
+    "arabic": "Readex Pro",
+    "scale": {
+      "display": {
+        "size": 32,
+        "line": 40,
+        "weight": 600
+      },
+      "headline": {
+        "size": 24,
+        "line": 32,
+        "weight": 600
+      },
+      "title": {
+        "size": 18,
+        "line": 26,
+        "weight": 600
+      },
+      "body": {
+        "size": 16,
+        "line": 24,
+        "weight": 400
+      },
+      "bodySmall": {
+        "size": 14,
+        "line": 20,
+        "weight": 400
+      },
+      "label": {
+        "size": 13,
+        "line": 18,
+        "weight": 500
+      },
+      "caption": {
+        "size": 12,
+        "line": 16,
+        "weight": 400
+      }
+    }
+  }
+}
