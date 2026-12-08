@@ -153,7 +153,7 @@ Future<void> _applyFilters(
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('content (S05 §3, §4)', () {
     testWidgets('title, caption, tabs, search, controls, results line, cards', (

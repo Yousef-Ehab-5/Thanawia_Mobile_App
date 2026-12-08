@@ -61,7 +61,7 @@ final class _FixedHistory implements LifecycleHistoryRepository {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   test('the server answer maps to events, oldest first', () {
     final h = lifecycleHistoryFromJson(_answer);

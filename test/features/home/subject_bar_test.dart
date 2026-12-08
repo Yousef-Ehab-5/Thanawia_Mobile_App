@@ -119,7 +119,7 @@ Future<void> _openExploreFilters(WidgetTester tester) async {
 Finder _chip(String name) => find.widgetWithText(AppChoiceChip, name);
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('a new subject on the student\'s track is in the bar, in order, '
       'and in the filters', (tester) async {

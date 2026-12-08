@@ -42,7 +42,7 @@ Finder _tile(String name) => find.descendant(
 );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   test('a track narrows only when it has a subject list', () {
     expect(subjectsOfTrack(null, subjectsByTrack), isNull);

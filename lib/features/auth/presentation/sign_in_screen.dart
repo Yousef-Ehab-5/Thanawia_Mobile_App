@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
@@ -11,6 +10,7 @@ import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_text_field.dart';
 import 'package:thanawia/features/auth/presentation/auth_notifiers.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
 /// Sign in: the first screen a student who is not signed in sees. Email and
 /// password, a way to reset the password, and the way to create an account.
@@ -66,16 +66,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               padding: const EdgeInsets.all(AppSpacing.authPageMargin),
               children: [
                 const SizedBox(height: AppSpacing.s24),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.menu_book,
-                      size: 36,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: AppSpacing.s8),
-                    Text('Thanawia', style: text.brand),
-                  ],
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: ThanawiaLogo.symbol(width: 72),
                 ),
                 const SizedBox(height: AppSpacing.s32),
                 Semantics(

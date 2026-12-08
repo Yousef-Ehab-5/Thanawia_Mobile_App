@@ -13,7 +13,7 @@ import '../../helpers/screen_size.dart';
 // test/journeys/prototype_journey_test.dart.
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('shows an honest empty state and the demo label', (tester) async {
     setPhoneScreen(tester, widthDp: 393, heightDp: 1200);

@@ -109,7 +109,7 @@ Future<void> _openProfileTab(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('a genuine first run (S03 §3, §13.1)', () {
     testWidgets('opens onboarding with nothing selected', (tester) async {

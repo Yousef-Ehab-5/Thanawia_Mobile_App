@@ -13,6 +13,7 @@ import 'package:thanawia/data/models/education_system.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia/design_system/widgets/app_bar_symbol.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_location_picker.dart';
@@ -164,6 +165,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
     if (state.confirmEmail != null) {
       return AppPage(
+        trailing: const AppBarSymbol(),
         title: 'Check your email',
         onBack: () => context.go(RoutePaths.signInPath),
         children: [
@@ -261,6 +263,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
     final completing = widget.completeProfile;
     return AppPage(
+      trailing: const AppBarSymbol(),
       title: completing ? 'Student profile' : 'Create account',
       onBack: _back,
       children: [

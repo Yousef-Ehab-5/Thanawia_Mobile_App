@@ -201,7 +201,7 @@ CenterProfile _oneBranch({
 );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('content (S08 §3, §4)', () {
     testWidgets('title, cover, name, area, description, selector, address', (

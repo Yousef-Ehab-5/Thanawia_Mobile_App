@@ -19,7 +19,7 @@ import '../../helpers/screen_size.dart';
 // student's area (found with a screenshot: it kept saying "Choose area").
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('Home names the student\'s area once the areas arrive', (
     tester,

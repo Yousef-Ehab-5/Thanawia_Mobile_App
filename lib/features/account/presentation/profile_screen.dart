@@ -50,7 +50,7 @@ class ProfileScreen extends ConsumerWidget {
           semanticLabel: [title, ?subtitle].join('. '),
           child: Row(
             children: [
-              ExcludeSemantics(child: Icon(icon, color: colors.navy)),
+              ExcludeSemantics(child: Icon(icon, color: colors.textPrimary)),
               const SizedBox(width: AppSpacing.s12),
               Expanded(
                 child: Column(
@@ -212,7 +212,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     ExcludeSemantics(
-                      child: Icon(Icons.logout, color: colors.navy),
+                      child: Icon(Icons.logout, color: colors.textPrimary),
                     ),
                     const SizedBox(width: AppSpacing.s12),
                     Expanded(child: Text('Sign out', style: text.titleMedium)),

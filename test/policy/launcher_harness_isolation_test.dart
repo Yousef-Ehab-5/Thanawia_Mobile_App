@@ -37,7 +37,7 @@ Iterable<String> _directives(File file) => file
     );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('production code cannot reach the harness', () {
     test('nothing under lib/ imports, exports or parts anything in tool/', () {

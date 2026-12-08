@@ -33,7 +33,7 @@ Finder _pageTitle(String title) => find.descendant(
 );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('starts on Home with Home selected', (tester) async {
     setPhoneScreen(tester, widthDp: 393);

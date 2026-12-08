@@ -148,7 +148,7 @@ void _expectNoBranchData({required bool teacher}) {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   for (final size in _sizes) {
     group('at ${_sizeName(size)}', () {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:thanawia/data/auth/auth_repository.dart';
@@ -77,15 +78,21 @@ class _ThanawiaAppState extends ConsumerState<ThanawiaApp> {
       routerConfig: ref.watch(appRouterProvider),
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light(),
-      // Light theme only in V1 (decision G0-5).
+      darkTheme: AppTheme.dark(),
+      // Light only in V1 (decision G0-5): the dark theme is prepared and
+      // tested, but there is no theme setting.
       themeMode: ThemeMode.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       // Around every page, so the bottom navigation stays reachable by
       // keyboard even from pages with nothing focusable.
-      builder: (context, child) =>
-          AppKeyboardTraversal(child: child ?? const SizedBox.shrink()),
+      // Dark status-bar icons on every light page; Home's Deep header
+      // overrides this for itself.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: AppTheme.light().appBarTheme.systemOverlayStyle!,
+        child: AppKeyboardTraversal(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

@@ -72,7 +72,7 @@ void expectNoFictionalContent() {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('Home says nothing is listed yet', (tester) async {
     await _emptyApp(tester);

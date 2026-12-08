@@ -376,6 +376,7 @@ class _WeekStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final primary = Theme.of(context).colorScheme.primary;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -423,14 +424,14 @@ class _WeekStrip extends StatelessWidget {
                           fmtWeekdayShort(day),
                           style: context.appText.caption.copyWith(
                             color: day == selected
-                                ? Colors.white
+                                ? onPrimary
                                 : colors.textSecondary,
                           ),
                         ),
                         Text(
                           '${day.day}',
                           style: context.appText.labelLarge.copyWith(
-                            color: day == selected ? Colors.white : null,
+                            color: day == selected ? onPrimary : null,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -438,7 +439,7 @@ class _WeekStrip extends StatelessWidget {
                           Icons.circle,
                           size: 6,
                           color: (perDay[day] ?? 0) > 0
-                              ? (day == selected ? Colors.white : primary)
+                              ? (day == selected ? onPrimary : primary)
                               : Colors.transparent,
                         ),
                       ],

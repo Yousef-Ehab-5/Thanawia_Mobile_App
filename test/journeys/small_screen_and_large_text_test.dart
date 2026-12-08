@@ -66,7 +66,7 @@ final class _LongHistory implements LifecycleHistoryRepository {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   for (final (width, scale) in const [
     (320.0, 1.0),

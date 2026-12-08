@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown while the process starts, until Flutter draws its first frame.
+         Light and dark system settings use the same Deep splash. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <!-- Android 12+: the system splash screen. -->
+        <item name="android:windowSplashScreenBackground">@color/thanawia_deep</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_v31</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_branding_v31</item>
+    </style>
+    <!-- Behind the Flutter UI; the app has a light theme only. -->
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/thanawia_canvas</item>
+    </style>
+</resources>

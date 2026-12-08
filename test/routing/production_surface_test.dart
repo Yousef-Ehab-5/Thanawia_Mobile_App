@@ -20,7 +20,7 @@ List<Override> _productionLike() => [
 ];
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('Profile offers no books, no prototype tools, no Demo label', (
     tester,

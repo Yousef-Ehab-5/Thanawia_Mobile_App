@@ -33,7 +33,7 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('register, book, get confirmed and see it in the Schedule', (
     tester,

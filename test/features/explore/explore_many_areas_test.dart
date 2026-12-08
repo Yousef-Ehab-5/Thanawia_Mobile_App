@@ -79,7 +79,7 @@ Future<ProviderContainer> _open(WidgetTester tester, List<Area> areas) async {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('a few areas use the same picker, not a row of chips', (
     tester,

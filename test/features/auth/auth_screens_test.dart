@@ -64,7 +64,7 @@ Future<void> _choose(WidgetTester tester, String label, String row) async {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('a signed-out student sees Sign in first, with both options', (
     tester,

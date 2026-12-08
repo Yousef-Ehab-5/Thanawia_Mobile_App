@@ -119,7 +119,7 @@ class _Profiles extends ConfigurableListings {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   for (final size in _sizes) {
     final name = '${size.$1.round()} dp / ${(size.$2 * 100).round()}%';

@@ -109,7 +109,7 @@ Future<void> _close(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('an open ticket shows the QR code, the backup code and the fee', (
     tester,

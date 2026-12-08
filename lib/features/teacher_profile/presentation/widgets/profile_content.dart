@@ -202,7 +202,9 @@ class _NameAndSubtitle extends StatelessWidget {
         const SizedBox(height: AppSpacing.s4),
         Text.rich(
           TextSpan(
-            style: context.appText.bodyLarge.copyWith(color: colors.navy),
+            style: context.appText.bodyLarge.copyWith(
+              color: colors.textPrimary,
+            ),
             children: [
               TextSpan(
                 text: data.subjectLabel,

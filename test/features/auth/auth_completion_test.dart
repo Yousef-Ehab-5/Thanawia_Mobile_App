@@ -98,7 +98,7 @@ Future<void> _signUpThroughTheForm(
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('Check your email (Confirm email on)', () {
     testWidgets('says the same neutral thing and offers to send it again', (

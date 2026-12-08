@@ -19,7 +19,7 @@ import '../../helpers/screen_size.dart';
 // supabase/tests/qr_verification_test.sql, section 1).
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('finished lectures open their ticket from the Schedule', (
     tester,

@@ -135,7 +135,7 @@ Future<void> _onboardScience(WidgetTester tester) async {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   for (final size in _sizes) {
     group('at ${_sizeName(size)}', () {

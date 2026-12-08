@@ -45,19 +45,6 @@ Future<void> _icons() async {
   await icons.load();
 }
 
-/// Segoe UI stands in for Inter where Arabic must be readable in the picture.
-Future<void> _arabicCapableFont() async {
-  final text = FontLoader('Inter');
-  for (final f in ['segoeui', 'seguisb', 'segoeuib']) {
-    text.addFont(
-      Future.value(
-        ByteData.sublistView(File('C:/Windows/Fonts/$f.ttf').readAsBytesSync()),
-      ),
-    );
-  }
-  await text.load();
-}
-
 List<Area> _areas() {
   const rows = [
     ('dokki', 'Dokki', 'Giza', 'الدقي', 'الجيزة'),
@@ -117,7 +104,7 @@ Future<void> _shot(WidgetTester tester, String name) => expectLater(
 );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('Home: the area picker with search', (tester) async {
     await _start(tester);
@@ -139,7 +126,6 @@ void main() {
     await tester.tap(find.byType(AppFilterButton));
     await tester.pumpAndSettle();
     await _shot(tester, 'student_explore_filters');
-    await tester.runAsync(_arabicCapableFont);
     await tester.tap(find.byType(AppSelectorField));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'الدقي');

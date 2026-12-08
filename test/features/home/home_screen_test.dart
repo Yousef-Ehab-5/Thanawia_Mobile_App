@@ -26,6 +26,7 @@ import 'package:thanawia/features/explore/presentation/explore_state.dart';
 import 'package:thanawia/features/home/presentation/widgets/home_sections.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_screen.dart';
 import 'package:thanawia/routing/app_router.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
 import '../../helpers/app_fonts.dart';
 import '../../helpers/app_harness.dart';
@@ -122,14 +123,14 @@ const _centerLabel =
 const _areaSelector = 'Area: Shoubra, Cairo. Change area';
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('content (S04 §3, §4)', () {
     testWidgets('brand, area, caption, search, subjects, teachers, centers', (
       tester,
     ) async {
       await _home(tester);
-      expect(find.text('Thanawia'), findsOneWidget);
+      expect(find.byType(ThanawiaLogo), findsOneWidget);
       expect(find.bySemanticsLabel(_areaSelector), findsOneWidget);
       expect(find.text('Demo content'), findsOneWidget);
       expect(find.text('Teacher, subject, or center'), findsOneWidget);
@@ -439,7 +440,7 @@ void main() {
       expect(find.bySemanticsLabel('Loading teachers'), findsOneWidget);
       expect(find.bySemanticsLabel('Loading centers'), findsOneWidget);
       expect(
-        find.text('Thanawia'),
+        find.byType(ThanawiaLogo),
         findsOneWidget,
         reason: 'bar shows at once',
       );
@@ -950,7 +951,7 @@ void main() {
     testWidgets('the area selector wraps below the brand when they do not fit '
         '(S04 §4.1)', (tester) async {
       await _home(tester, width: 320, textScale: 2);
-      final brand = tester.getRect(find.text('Thanawia'));
+      final brand = tester.getRect(find.byType(ThanawiaLogo));
       final selector = tester.getRect(find.bySemanticsLabel(_areaSelector));
       expect(selector.top, greaterThanOrEqualTo(brand.bottom));
       expect(selector.left, lessThan(brand.right + 1));

@@ -1,15 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/section_state.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
+import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_location_picker.dart';
 import 'package:thanawia/design_system/widgets/app_pressable.dart';
@@ -24,6 +26,7 @@ import 'package:thanawia/display/tab_reselect.dart';
 import 'package:thanawia/features/home/presentation/home_notifier.dart';
 import 'package:thanawia/features/home/presentation/widgets/home_sections.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
 /// Home tab (S04): where students start. It confirms their area, offers search
 /// and subject shortcuts, and shows a few teachers and centers in that area.
@@ -171,70 +174,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // last item scrolls fully above it (G0-11).
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          child: ListView(
-            controller: _scroll,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            children: [
-              Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppSpacing.maxContentWidth,
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.pageMargin,
-                      0,
-                      AppSpacing.pageMargin,
-                      AppSpacing.sectionGap + bottomPadding,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _BrandBar(
-                          areaLabel: home.areaLabel,
-                          onChooseArea: _chooseArea,
-                        ),
-                        if (home.showDemoCaption)
-                          Padding(
-                            padding: const EdgeInsets.only(top: AppSpacing.s4),
-                            child: Text(
-                              l10n.demoContentCaption,
-                              style: context.appText.caption,
-                            ),
+    // The Deep header keeps its color behind the status bar while the page
+    // scrolls under it.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        body: Column(
+          children: [
+            ColoredBox(
+              color: ThanawiaPalette.deep,
+              child: SizedBox(
+                height: MediaQuery.paddingOf(context).top,
+                width: double.infinity,
+              ),
+            ),
+            Expanded(
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: ListView(
+                    controller: _scroll,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    children: [
+                      _HomeHeader(
+                        areaLabel: home.areaLabel,
+                        onChooseArea: _chooseArea,
+                        caption: home.showDemoCaption
+                            ? l10n.demoContentCaption
+                            : null,
+                      ),
+                      _Centered(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            AppSpacing.pageMargin,
+                            AppSpacing.s16,
+                            AppSpacing.pageMargin,
+                            AppSpacing.sectionGap + bottomPadding,
                           ),
-                        const SizedBox(height: AppSpacing.s12),
-                        AppSearchField(
-                          hintText: l10n.searchPlaceholder,
-                          shortHintText: l10n.searchPlaceholderShort,
-                          semanticLabel: l10n.searchA11y,
-                          // Opens Explore with the keyboard up (H-4).
-                          onTap: () => context.go(
-                            RoutePaths.explore(focusSearchField: true),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              HomeSubjectTiles(
+                                state: home.subjects,
+                                hasOthers: home.otherSubjects.isNotEmpty,
+                                onViewAll: () => unawaited(_viewAllSubjects()),
+                              ),
+                              const SizedBox(height: AppSpacing.sectionGap),
+                              ..._body(context, l10n, home, notifier),
+                              ?widget.extraSection,
+                            ],
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.s16),
-                        HomeSubjectTiles(
-                          state: home.subjects,
-                          hasOthers: home.otherSubjects.isNotEmpty,
-                          onViewAll: () => unawaited(_viewAllSubjects()),
-                        ),
-                        const SizedBox(height: AppSpacing.sectionGap),
-                        ..._body(context, l10n, home, notifier),
-                        ?widget.extraSection,
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -306,6 +310,91 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+class _Centered extends StatelessWidget {
+  const _Centered({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppSpacing.maxContentWidth),
+      child: child,
+    ),
+  );
+}
+
+/// The branded header: the dark logo and the location selector on Deep, with
+/// the search field below them.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({
+    required this.areaLabel,
+    required this.onChooseArea,
+    required this.caption,
+  });
+
+  final String? areaLabel;
+  final VoidCallback onChooseArea;
+
+  /// "Demo content", in demo builds only.
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final light = Theme.of(context);
+    return Theme(
+      data: AppTheme.dark(),
+      child: Builder(
+        builder: (context) => DecoratedBox(
+          decoration: const BoxDecoration(
+            color: ThanawiaPalette.deep,
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(AppRadii.large),
+            ),
+          ),
+          child: _Centered(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageMargin,
+                0,
+                AppSpacing.pageMargin,
+                AppSpacing.s16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _BrandBar(areaLabel: areaLabel, onChooseArea: onChooseArea),
+                  if (caption != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s4),
+                      child: Text(caption!, style: context.appText.caption),
+                    ),
+                  const SizedBox(height: AppSpacing.s12),
+                  // The search field stays a white field on the Deep header.
+                  Theme(
+                    data: light,
+                    child: AppSearchField(
+                      hintText: l10n.searchPlaceholder,
+                      shortHintText: l10n.searchPlaceholderShort,
+                      semanticLabel: l10n.searchA11y,
+                      // Opens Explore with the keyboard up (H-4).
+                      onTap: () => context.go(
+                        RoutePaths.explore(focusSearchField: true),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The brand mark and the location selector (S04 §4.1). When both do not fit
 /// on one line, the selector wraps below the brand mark, left-aligned; the area
 /// name is never truncated.
@@ -328,15 +417,9 @@ class _BrandBar extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.menu_book_outlined,
-                size: 28,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: AppSpacing.s8),
               Semantics(
                 header: true,
-                child: Text(l10n.appTitle, style: context.appText.brand),
+                child: ThanawiaLogo(width: 132, semanticLabel: l10n.appTitle),
               ),
             ],
           ),
@@ -370,7 +453,7 @@ class _BrandBar extends StatelessWidget {
                 Icon(
                   Icons.expand_more,
                   size: 20,
-                  color: context.appColors.navy,
+                  color: context.appColors.textPrimary,
                 ),
               ],
             ),

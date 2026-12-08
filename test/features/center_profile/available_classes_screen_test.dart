@@ -175,7 +175,7 @@ CenterProfile _twoBranches({
 const _fixtureCenter = CenterId('c');
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('the section (F8 §4)', () {
     testWidgets('sits between Teachers and Weekly schedule, with its heading', (

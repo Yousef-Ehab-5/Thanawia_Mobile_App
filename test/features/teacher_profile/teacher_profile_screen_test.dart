@@ -169,7 +169,7 @@ List<String> _captureAnnouncements(WidgetTester tester) {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('content (S07 §3, §4)', () {
     testWidgets(
