@@ -183,7 +183,7 @@ class StudentDetailView extends ConsumerWidget {
                   ),
                 ],
                 subtitle:
-                    '${b.center ?? 'Online'} · ${b.period}\n'
+                    '${b.center ?? 'Independent class'} · ${b.period}\n'
                     'Requested ${when(b.requestedAt)}'
                     '${b.decidedAt == null ? '' : ' · decided ${when(b.decidedAt)}'}',
               ),

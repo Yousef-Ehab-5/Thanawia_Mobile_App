@@ -57,7 +57,7 @@ class BookingsPage extends ConsumerWidget {
                   ),
                 ],
                 subtitle:
-                    '${b.centerName ?? 'Online'} · ${b.period}\n'
+                    '${b.centerName ?? 'Independent class'} · ${b.period}\n'
                     'Requested ${when(b.requestedAt)}'
                     '${b.decidedAt == null ? '' : ' · decided ${when(b.decidedAt)}'}'
                     '${b.status == 'canceled' ? ' · by ${endedByLabel(b.endedBy)}' : ''}',

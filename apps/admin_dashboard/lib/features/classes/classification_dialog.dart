@@ -120,7 +120,7 @@ class _ClassificationDialogState extends ConsumerState<_ClassificationDialog> {
                 return [
                   Text(row.title, style: context.appText.titleMedium),
                   Text(
-                    '${row.centerName ?? 'Online'} · grades '
+                    '${row.centerName ?? 'Independent class'} · grades '
                     '${row.gradeNames.isEmpty ? 'none' : row.gradeNames.join(', ')}',
                     style: context.appText.bodyMedium.copyWith(
                       color: context.appColors.textSecondary,

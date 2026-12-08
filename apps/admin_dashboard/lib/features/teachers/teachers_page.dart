@@ -471,7 +471,7 @@ class TeacherDetailView extends ConsumerWidget {
                   ),
                 ],
                 subtitle:
-                    '${c.place ?? 'Online'} · ${c.confirmed} confirmed now',
+                    '${c.place ?? 'Independent class'} · ${c.confirmed} confirmed now',
               ),
         ],
       ),

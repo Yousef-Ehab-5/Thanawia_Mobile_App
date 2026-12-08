@@ -360,7 +360,7 @@ class CenterDetailView extends ConsumerWidget {
                     ),
                   ],
                   subtitle:
-                      '${cl.place ?? 'Online'} · ${cl.confirmed} confirmed · '
+                      '${cl.place ?? 'Independent class'} · ${cl.confirmed} confirmed · '
                       '${cl.waiting} waiting',
                 ),
           ];
