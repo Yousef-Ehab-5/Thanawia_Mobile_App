@@ -1,5 +1,7 @@
 # Thanawia Design System (V1)
 
+> **Superseded in part (8 Dec 2026): [Brand Identity V1.0](../brand/README.md) is the authoritative visual standard.** Its [design tokens](../brand/design-tokens.md) replace §1 (color) and §2 (typography, Inter) below, and it governs the logo, icons, splash, themes and the dashboard sidebar. Layout, spacing, shape, components, states, writing style and accessibility (§3 onwards) still apply where they do not conflict with it.
+
 | | |
 |---|---|
 | Status | **Approved: Gate 0** (13 Nov 2026). Decisions G0-1 to G0-8 recorded in §14. **Amended 17 Nov 2026** (Phase 3 Step 7, owner-approved): G0-9 shared subtle shadow on cards, G0-10 pill-shaped chips, selectors and search bars, G0-11 floating bottom navigation. Changes from here on need owner approval. |

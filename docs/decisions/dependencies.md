@@ -96,6 +96,16 @@ Hard rule 8 forbids Gradle/Kotlin workarounds unless a reproduced failure proves
 - **20 Nov 2026 (Step 5.1):** `url_launcher` 6.3.3 resolved against Flutter 3.44.6 / Dart 3.12.2 (`pub add --dry-run`, then the real add). `pubspec.lock` gained 10 packages and lost or changed none. An Android debug APK builds with the setting above, and its merged manifest contains no `CALL_PHONE` or `SEND_SMS`. Adding or resolving a plugin makes the tool regenerate `lib/l10n/generated/` with CRLF line endings; the committed files stay LF, so they are restored (or re-normalized after `flutter gen-l10n`) before every commit.
 - **20 Nov 2026 (Step 5.3):** `shared_preferences` 2.5.6 resolved against Flutter 3.44.6 / Dart 3.12.2 with exit code 0. `pubspec.lock` gained 18 packages and lost or changed none; SDKs unchanged. The Android debug APK builds (about 2 minutes; one earlier attempt failed once in `:app:packageDebug` with `!zip.isFile()` and succeeded on an immediate retry after stopping the Gradle daemon: a transient incremental-build error, not a dependency problem). Merged manifest: minSdk 24, no new permission, no new query. Native libraries added to the APK: `libdartjni.so`, `libdatastore_shared_counter.so`.
 
+## Brand Identity V1.0 (8 Dec 2026)
+
+| Package | Version | Why | Source | License |
+|---|---|---|---|---|
+| `flutter_svg` (in `packages/thanawia_brand`) | 2.5.1 (exact) | Draws the supplied logo SVGs without altering their geometry | pub.dev; repository `flutter/packages` (`third_party/packages/flutter_svg`) | MIT |
+
+Checks: pure Dart, **no native code, permission, manifest or Info.plist change**; requires Dart ^3.12 and Flutter >=3.44, which match the pinned toolchain; a dry run added eight pure-Dart packages (`flutter_svg`, `cli_util`, `path_parsing`, `petitparser`, `vector_graphics`, `vector_graphics_codec`, `vector_graphics_compiler`, `xml`) and changed none. Not paid, no account. `thanawia_brand` itself is a path dependency of all four applications.
+
+**Fonts (bundled files, not packages):** Lexend v1.008 (`googlefonts/lexend`) and Readex Pro v1.205 (`ThomasJockin/readexpro`), static 400, 500 and 600, SIL Open Font License 1.1; the license files ship with them and appear on the licenses page. **Inter was removed.**
+
 ## QR tickets (2 Dec 2026)
 
 | Package | Version | Why | Source |
