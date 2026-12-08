@@ -305,7 +305,7 @@ class _DashboardActivationScreenState extends State<DashboardActivationScreen> {
       ),
     );
     return Scaffold(
-      backgroundColor: context.appColors.surfaceMuted,
+      backgroundColor: context.appColors.canvas,
       body: CenteredPanel(
         child: AppCard(
           child: AutofillGroup(

@@ -25,9 +25,12 @@ class TeacherDashboardApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Thanawia Teacher Dashboard',
+      title: 'Teacher Dashboard · Thanawia',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      // No theme setting yet: the dark theme is prepared and tested only.
+      themeMode: ThemeMode.light,
       home: const AuthGate(),
     );
   }
@@ -131,7 +134,7 @@ class _NewPassword extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: context.appColors.surfaceMuted,
+      backgroundColor: context.appColors.canvas,
       body: CenteredPanel(
         child: AppCard(
           child: Column(

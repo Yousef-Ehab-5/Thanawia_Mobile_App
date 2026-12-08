@@ -6,7 +6,6 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/proto_format.dart';
-
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/features/activity/center_activity.dart';
 import 'package:thanawia_center_dashboard/features/activity/notifications_page.dart';
@@ -27,8 +26,8 @@ import 'package:thanawia_center_dashboard/features/team/profile_page.dart';
 import 'package:thanawia_center_dashboard/features/team/staff_page.dart';
 import 'package:thanawia_center_dashboard/features/team/teachers_page.dart';
 import 'package:thanawia_center_dashboard/features/team/team_notifier.dart';
-import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/dashboard_sidebar.dart';
 
 /// The dashboard's sections. Only what works against the server is listed;
 /// later sections arrive with their features (no placeholder pages).
@@ -133,6 +132,15 @@ class DashboardShell extends ConsumerWidget {
     void open(int i) =>
         ref.read(dashboardSectionProvider.notifier).open(sections[i]);
 
+    final destinations = [
+      for (final s in sections)
+        SidebarDestination(
+          label: s.label,
+          icon: s.icon,
+          selectedIcon: s.selectedIcon,
+          badge: badges[s] ?? 0,
+        ),
+    ];
     final phone = width < medium;
     final page = Column(
       children: [
@@ -149,101 +157,42 @@ class DashboardShell extends ConsumerWidget {
 
     if (!phone) {
       return Scaffold(
-        backgroundColor: context.appColors.surfaceMuted,
+        backgroundColor: context.appColors.canvas,
         body: Row(
           children: [
-            // Scrollable when the sections do not fit the window's height.
-            LayoutBuilder(
-              builder: (context, constraint) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraint.maxHeight),
-                  child: IntrinsicHeight(
-                    child: NavigationRail(
-                      extended: width >= wide,
-                      minExtendedWidth: 248,
-                      backgroundColor: Colors.white,
-                      selectedIndex: sections.indexOf(section),
-                      onDestinationSelected: open,
-                      labelType: width >= wide
-                          ? NavigationRailLabelType.none
-                          : NavigationRailLabelType.all,
-                      leading: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: AppSpacing.s16,
-                        ),
-                        child: width >= wide
-                            ? const SizedBox(
-                                width: 216,
-                                child: BrandMark(subtitle: 'Center Dashboard'),
-                              )
-                            : Icon(
-                                Icons.menu_book_rounded,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                      ),
-                      destinations: [
-                        for (final s in sections)
-                          NavigationRailDestination(
-                            icon: _Badged(
-                              count: badges[s] ?? 0,
-                              child: Icon(s.icon),
-                            ),
-                            selectedIcon: _Badged(
-                              count: badges[s] ?? 0,
-                              child: Icon(s.selectedIcon),
-                            ),
-                            label: Text(s.label),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            DashboardSidebar(
+              roleName: 'Center Dashboard',
+              destinations: destinations,
+              selectedIndex: sections.indexOf(section),
+              onSelected: open,
+              width: 248,
+              collapsed: width < wide,
             ),
-            const VerticalDivider(width: 1),
             Expanded(child: page),
           ],
         ),
       );
     }
     return Scaffold(
-      backgroundColor: context.appColors.surfaceMuted,
+      backgroundColor: context.appColors.canvas,
       body: SafeArea(child: page),
-      drawer: NavigationDrawer(
-        selectedIndex: sections.indexOf(section),
-        onDestinationSelected: (i) {
-          open(i);
-          Navigator.of(context).pop();
-        },
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(AppSpacing.s24),
-            child: BrandMark(subtitle: 'Center Dashboard'),
+      drawer: Drawer(
+        width: 280,
+        child: Builder(
+          builder: (context) => DashboardSidebar(
+            roleName: 'Center Dashboard',
+            destinations: destinations,
+            selectedIndex: sections.indexOf(section),
+            width: 280,
+            onSelected: (i) {
+              open(i);
+              Navigator.of(context).pop();
+            },
           ),
-          for (final s in sections)
-            NavigationDrawerDestination(
-              icon: _Badged(count: badges[s] ?? 0, child: Icon(s.icon)),
-              selectedIcon: _Badged(
-                count: badges[s] ?? 0,
-                child: Icon(s.selectedIcon),
-              ),
-              label: Text(s.label),
-            ),
-        ],
+        ),
       ),
     );
   }
-}
-
-class _Badged extends StatelessWidget {
-  const _Badged({required this.count, required this.child});
-
-  final int count;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      count == 0 ? child : Badge(label: Text('$count'), child: child);
 }
 
 class _TopBar extends ConsumerWidget {
@@ -268,7 +217,7 @@ class _TopBar extends ConsumerWidget {
     final updated = notifier.updatedAt;
     final accounts = ref.read(dashboardAccountRepositoryProvider);
     return Material(
-      color: Colors.white,
+      color: context.appColors.surface,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(

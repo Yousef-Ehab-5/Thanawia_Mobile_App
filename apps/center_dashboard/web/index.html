@@ -18,23 +18,45 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Thanawia Center Dashboard.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="thanawia_center_dashboard">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="Thanawia Center">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48"/>
+  <meta name="theme-color" content="#0C1B44">
 
-  <title>Thanawia Center Dashboard</title>
+  <!-- Loading state: the symbol on Deep until Flutter draws its first frame.
+       Nothing moves, so reduced motion needs no special case. -->
+  <style>
+    html, body { margin: 0; background: #0C1B44; }
+    #thanawia-loading {
+      position: fixed; inset: 0; display: flex; align-items: center;
+      justify-content: center; background: #0C1B44;
+    }
+    #thanawia-loading img { width: 72px; height: 72px; }
+  </style>
+
+  <title>Center Dashboard · Thanawia</title>
   <link rel="manifest" href="manifest.json">
   <!-- jsQR 1.4.0 (Apache-2.0, see vendor/jsQR.LICENSE.txt): reads QR codes from the camera; vendored, not loaded from a network. -->
   <script src="vendor/jsQR.js"></script>
 </head>
 <body>
+  <div id="thanawia-loading" role="status" aria-label="Loading Thanawia">
+    <img src="favicon.svg" alt="Thanawia">
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('thanawia-loading');
+      if (loading) loading.remove();
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

@@ -321,7 +321,9 @@ class _WeekGrid extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.s8),
                     decoration: BoxDecoration(
-                      color: d == today ? colors.primary : Colors.white,
+                      color: d == today
+                          ? colors.primary
+                          : context.appColors.surface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: context.appColors.border),
                     ),
@@ -331,7 +333,7 @@ class _WeekGrid extends StatelessWidget {
                         fmtDate(d),
                         textAlign: TextAlign.center,
                         style: context.appText.labelLarge.copyWith(
-                          color: d == today ? Colors.white : null,
+                          color: d == today ? colors.onPrimary : null,
                         ),
                       ),
                     ),

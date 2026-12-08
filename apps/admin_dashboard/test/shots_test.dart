@@ -12,6 +12,7 @@ import 'package:thanawia_admin_dashboard/data/onboarding_repository.dart';
 import 'package:thanawia_admin_dashboard/features/geography/geography_forms.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
+import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 
 import 'support/fakes.dart';
@@ -28,18 +29,25 @@ final String? _shots = Platform.environment['THANAWIA_SHOTS'];
 /// Real fonts, so the pictures show real text and icons (the test engine
 /// otherwise draws every glyph as a box).
 Future<void> _loadFonts() async {
-  // The pictures need Arabic glyphs, which Inter does not have and the test
-  // engine has no fallback for: Segoe UI (Latin and Arabic) stands in for Inter
-  // here. In the real apps the platform supplies the Arabic font.
-  final text = FontLoader('Inter');
-  for (final f in ['segoeui', 'seguisb', 'segoeuib']) {
-    text.addFont(
-      Future.value(
-        ByteData.sublistView(File('C:/Windows/Fonts/$f.ttf').readAsBytesSync()),
-      ),
-    );
+  // The brand fonts: Lexend, with Readex Pro for the Arabic names.
+  for (final (family, path) in [
+    (ThanawiaFonts.latin, 'lexend/Lexend'),
+    (ThanawiaFonts.arabic, 'readex_pro/ReadexPro'),
+  ]) {
+    final loader = FontLoader(family);
+    for (final weight in ['Regular', 'Medium', 'SemiBold']) {
+      loader.addFont(
+        Future.value(
+          ByteData.sublistView(
+            File(
+              '../../packages/thanawia_brand/assets/fonts/$path-$weight.ttf',
+            ).readAsBytesSync(),
+          ),
+        ),
+      );
+    }
+    await loader.load();
   }
-  await text.load();
   final icons = FontLoader('MaterialIcons')
     ..addFont(
       Future.value(

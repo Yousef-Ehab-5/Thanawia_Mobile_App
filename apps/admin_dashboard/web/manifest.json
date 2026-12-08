@@ -3,10 +3,10 @@
     "short_name": "Thanawia Admin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#142B4A",
-    "theme_color": "#142B4A",
+    "background_color": "#0C1B44",
+    "theme_color": "#0C1B44",
     "description": "Thanawia Admin Dashboard for Thanawia administrators.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

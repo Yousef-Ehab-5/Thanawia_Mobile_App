@@ -277,10 +277,14 @@ class TrendBars extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '${p.weekStart.day}/${p.weekStart.month}',
-                        style: context.appText.caption.copyWith(
-                          color: context.appColors.textSecondary,
+                      // One line in a narrow column: shrunk, never wrapped.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${p.weekStart.day}/${p.weekStart.month}',
+                          style: context.appText.caption.copyWith(
+                            color: context.appColors.textSecondary,
+                          ),
                         ),
                       ),
                     ],

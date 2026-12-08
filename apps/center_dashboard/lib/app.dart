@@ -17,9 +17,12 @@ class CenterDashboardApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Thanawia Center Dashboard',
+      title: 'Center Dashboard · Thanawia',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      // No theme setting yet: the dark theme is prepared and tested only.
+      themeMode: ThemeMode.light,
       home: const AuthGate(),
     );
   }

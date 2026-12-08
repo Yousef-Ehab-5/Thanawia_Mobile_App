@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_buttons.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/design_system/widgets/app_text_field.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
 import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
@@ -104,97 +106,181 @@ class _DashboardSignInScreenState extends State<DashboardSignInScreen> {
     });
   }
 
+  /// From this width the brand panel sits beside the form.
+  static const double splitWidth = 900;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.appColors.surfaceMuted,
-      body: CenteredPanel(
-        child: AppCard(
-          child: AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const BrandMark(),
-                const SizedBox(height: AppSpacing.s24),
-                Semantics(
-                  header: true,
-                  child: Text(widget.title, style: context.appText.display),
-                ),
-                const SizedBox(height: AppSpacing.s4),
-                Text(
-                  widget.intro,
-                  style: context.appText.bodyMedium.copyWith(
-                    color: context.appColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s24),
-                AppTextField(
-                  label: 'Email',
-                  controller: _email,
-                  icon: Icons.mail_outline,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: AppSpacing.s16),
-                AppTextField(
-                  label: 'Password',
-                  controller: _password,
-                  icon: Icons.lock_outline,
-                  obscurable: true,
-                  showPasswordLabel: 'Show password',
-                  hidePasswordLabel: 'Hide password',
-                  autofillHints: const [AutofillHints.password],
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => unawaited(_signIn()),
-                ),
-                if (_message != null) ...[
-                  const SizedBox(height: AppSpacing.s16),
-                  AppMessageBanner(
-                    message: _message!,
-                    tone: _info ? AppBannerTone.info : AppBannerTone.error,
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.s24),
-                AppPrimaryButton(
-                  label: 'Sign in',
-                  expand: true,
-                  loading: _busy,
-                  onPressed: () => unawaited(_signIn()),
-                ),
-                if (widget.activationPage != null) ...[
-                  const SizedBox(height: AppSpacing.s16),
-                  AppSecondaryButton(
-                    label: 'Activate your account',
-                    expand: true,
-                    onPressed: _busy
-                        ? null
-                        : () => unawaited(
-                            Navigator.of(context).push(
-                              MaterialPageRoute<String>(
-                                builder: (_) => widget.activationPage!(),
-                              ),
-                            ),
-                          ),
-                  ),
-                  const SizedBox(height: AppSpacing.s4),
-                  Text(
-                    'Invited by Thanawia or your center? Create your account '
-                    'with your invitation code.',
-                    textAlign: TextAlign.center,
-                    style: context.appText.caption,
-                  ),
-                ],
-                if (widget.onRequestReset != null) ...[
-                  const SizedBox(height: AppSpacing.s8),
-                  Center(
-                    child: TextButton(
-                      onPressed: _busy ? null : () => unawaited(_reset()),
-                      child: const Text('Forgot password?'),
+      backgroundColor: context.appColors.canvas,
+      body: LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxWidth < splitWidth) {
+            return CenteredPanel(
+              child: AppCard(child: _form(context, split: false)),
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: box.maxWidth * 0.42,
+                child: _BrandPanel(title: widget.title, intro: widget.intro),
+              ),
+              Expanded(
+                child: CenteredPanel(child: _form(context, split: true)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _form(BuildContext context, {required bool split}) {
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (split) ...[
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: ThanawiaLogo.symbol(width: 56),
+            ),
+            const SizedBox(height: AppSpacing.s16),
+            Semantics(
+              header: true,
+              child: Text(
+                'Sign in to the ${widget.title}',
+                style: context.appText.display,
+              ),
+            ),
+          ] else ...[
+            const Align(alignment: Alignment.centerLeft, child: BrandMark()),
+            const SizedBox(height: AppSpacing.s24),
+            Semantics(
+              header: true,
+              child: Text(widget.title, style: context.appText.display),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              widget.intro,
+              style: context.appText.bodyMedium.copyWith(
+                color: context.appColors.textSecondary,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.s24),
+          AppTextField(
+            label: 'Email',
+            controller: _email,
+            icon: Icons.mail_outline,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: AppSpacing.s16),
+          AppTextField(
+            label: 'Password',
+            controller: _password,
+            icon: Icons.lock_outline,
+            obscurable: true,
+            showPasswordLabel: 'Show password',
+            hidePasswordLabel: 'Hide password',
+            autofillHints: const [AutofillHints.password],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => unawaited(_signIn()),
+          ),
+          if (_message != null) ...[
+            const SizedBox(height: AppSpacing.s16),
+            AppMessageBanner(
+              message: _message!,
+              tone: _info ? AppBannerTone.info : AppBannerTone.error,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.s24),
+          AppPrimaryButton(
+            label: 'Sign in',
+            expand: true,
+            loading: _busy,
+            onPressed: () => unawaited(_signIn()),
+          ),
+          if (widget.activationPage != null) ...[
+            const SizedBox(height: AppSpacing.s16),
+            AppSecondaryButton(
+              label: 'Activate your account',
+              expand: true,
+              onPressed: _busy
+                  ? null
+                  : () => unawaited(
+                      Navigator.of(context).push(
+                        MaterialPageRoute<String>(
+                          builder: (_) => widget.activationPage!(),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ],
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              'Invited by Thanawia or your center? Create your account '
+              'with your invitation code.',
+              textAlign: TextAlign.center,
+              style: context.appText.caption,
+            ),
+          ],
+          if (widget.onRequestReset != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            Center(
+              child: TextButton(
+                onPressed: _busy ? null : () => unawaited(_reset()),
+                child: const Text('Forgot password?'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Deep, with the dark logo, the role and one line about it.
+class _BrandPanel extends StatelessWidget {
+  const _BrandPanel({required this.title, required this.intro});
+
+  final String title;
+  final String intro;
+
+  @override
+  Widget build(BuildContext context) {
+    return Theme(
+      data: AppTheme.dark(),
+      child: Builder(
+        builder: (context) => ColoredBox(
+          color: context.appColors.surface,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.s48),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const ThanawiaLogo(width: 220),
+                    const SizedBox(height: AppSpacing.s32),
+                    Semantics(
+                      header: true,
+                      child: Text(title, style: context.appText.hero),
+                    ),
+                    const SizedBox(height: AppSpacing.s12),
+                    Text(
+                      intro,
+                      style: context.appText.bodyLarge.copyWith(
+                        color: context.appColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

@@ -26,9 +26,12 @@ class AdminDashboardApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Thanawia Admin Dashboard',
+      title: 'Admin Dashboard · Thanawia',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      // No theme setting yet: the dark theme is prepared and tested only.
+      themeMode: ThemeMode.light,
       home: const AuthGate(),
     );
   }
@@ -113,7 +116,7 @@ class _Panel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: context.appColors.surfaceMuted,
+      backgroundColor: context.appColors.canvas,
       body: CenteredPanel(
         child: AppCard(
           child: Column(

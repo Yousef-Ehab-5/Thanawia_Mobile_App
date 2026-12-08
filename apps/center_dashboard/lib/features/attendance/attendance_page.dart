@@ -653,7 +653,7 @@ class ScanResultCard extends StatelessWidget {
                   color: switch (tone) {
                     AppBannerTone.info => Theme.of(context).colorScheme.primary,
                     AppBannerTone.success => colors.success,
-                    AppBannerTone.warning => const Color(0xFFB45309),
+                    AppBannerTone.warning => context.appColors.warning,
                     _ => Theme.of(context).colorScheme.error,
                   },
                 ),

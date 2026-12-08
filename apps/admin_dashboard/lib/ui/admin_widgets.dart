@@ -435,7 +435,7 @@ class ListRow extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.s8),
       elevation: 0,
-      color: Colors.white,
+      color: context.appColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: context.appColors.border),

@@ -39,16 +39,14 @@ Future<void> main() async {
     runApp(MissingConfigurationApp(theme: AppTheme.light()));
     return;
   }
-  await (
-    loadInter(),
-    Supabase.initialize(
-      url: url,
-      publishableKey: key,
-      // Real-catalog mode: the database leaves fictional records out of
-      // everything this dashboard reads (migration 38).
-      headers: BuildEnvironment.catalogHeaders,
-    ),
-  ).wait;
+  registerThanawiaFontLicenses();
+  await Supabase.initialize(
+    url: url,
+    publishableKey: key,
+    // Real-catalog mode: the database leaves fictional records out of
+    // everything this dashboard reads (migration 38).
+    headers: BuildEnvironment.catalogHeaders,
+  );
   final client = Supabase.instance.client;
   runApp(
     ProviderScope(

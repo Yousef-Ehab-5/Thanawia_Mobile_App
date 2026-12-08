@@ -6,9 +6,8 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/proto_format.dart';
-
-import 'package:thanawia_dashboard_kit/brand_mark.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/dashboard_sidebar.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_account_repository.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
 import 'package:thanawia_teacher_dashboard/features/analytics/analytics_page.dart';
@@ -81,6 +80,15 @@ class TeacherShell extends ConsumerWidget {
     const sections = TeacherSection.values;
     void open(int i) =>
         ref.read(teacherSectionProvider.notifier).open(sections[i]);
+    final destinations = [
+      for (final s in sections)
+        SidebarDestination(
+          label: s.label,
+          icon: s.icon,
+          selectedIcon: s.selectedIcon,
+          badge: badges[s] ?? 0,
+        ),
+    ];
     final phone = width < medium;
     final page = Column(
       children: [
@@ -97,97 +105,41 @@ class TeacherShell extends ConsumerWidget {
     );
     if (!phone) {
       return Scaffold(
-        backgroundColor: context.appColors.surfaceMuted,
+        backgroundColor: context.appColors.canvas,
         body: Row(
           children: [
-            // Eleven sections: the rail scrolls on short windows.
-            _ScrollingRail(
-              child: NavigationRail(
-                extended: true,
-                minExtendedWidth: width >= wide ? 248 : 220,
-                backgroundColor: Colors.white,
-                selectedIndex: section.index,
-                onDestinationSelected: open,
-                leading: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: AppSpacing.s16),
-                  child: SizedBox(
-                    width: 196,
-                    child: BrandMark(subtitle: 'Teacher Dashboard'),
-                  ),
-                ),
-                destinations: [
-                  for (final s in sections)
-                    NavigationRailDestination(
-                      icon: _Badged(count: badges[s] ?? 0, child: Icon(s.icon)),
-                      selectedIcon: _Badged(
-                        count: badges[s] ?? 0,
-                        child: Icon(s.selectedIcon),
-                      ),
-                      label: Text(s.label),
-                    ),
-                ],
-              ),
+            DashboardSidebar(
+              roleName: 'Teacher Dashboard',
+              destinations: destinations,
+              selectedIndex: section.index,
+              onSelected: open,
+              width: width >= wide ? 248 : 220,
             ),
-            const VerticalDivider(width: 1),
             Expanded(child: page),
           ],
         ),
       );
     }
     return Scaffold(
-      backgroundColor: context.appColors.surfaceMuted,
+      backgroundColor: context.appColors.canvas,
       body: SafeArea(child: page),
-      drawer: NavigationDrawer(
-        selectedIndex: section.index,
-        onDestinationSelected: (i) {
-          open(i);
-          Navigator.of(context).pop();
-        },
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(AppSpacing.s24),
-            child: BrandMark(subtitle: 'Teacher Dashboard'),
+      drawer: Drawer(
+        width: 280,
+        child: Builder(
+          builder: (context) => DashboardSidebar(
+            roleName: 'Teacher Dashboard',
+            destinations: destinations,
+            selectedIndex: section.index,
+            width: 280,
+            onSelected: (i) {
+              open(i);
+              Navigator.of(context).pop();
+            },
           ),
-          for (final s in sections)
-            NavigationDrawerDestination(
-              icon: _Badged(count: badges[s] ?? 0, child: Icon(s.icon)),
-              selectedIcon: _Badged(
-                count: badges[s] ?? 0,
-                child: Icon(s.selectedIcon),
-              ),
-              label: Text(s.label),
-            ),
-        ],
+        ),
       ),
     );
   }
-}
-
-class _ScrollingRail extends StatelessWidget {
-  const _ScrollingRail({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: box.maxHeight),
-        child: IntrinsicHeight(child: child),
-      ),
-    ),
-  );
-}
-
-class _Badged extends StatelessWidget {
-  const _Badged({required this.count, required this.child});
-
-  final int count;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) =>
-      count == 0 ? child : Badge(label: Text('$count'), child: child);
 }
 
 class _TopBar extends ConsumerWidget {
@@ -207,7 +159,7 @@ class _TopBar extends ConsumerWidget {
     final teacher = ref.watch(selectedTeacherProvider) ?? teachers.first;
     final accounts = ref.read(teacherAccountRepositoryProvider);
     return Material(
-      color: Colors.white,
+      color: context.appColors.surface,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(
