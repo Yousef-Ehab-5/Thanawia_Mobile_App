@@ -16,4 +16,17 @@ select item, value from (
   union all select 'role grants', count(*)::text from public.role_grants
   union all select 'accounts', count(*)::text from auth.users
   union all select 'real booking switch', real_bookings_enabled::text from public.platform_flags
+  -- Fingerprints (not the data): the same identifiers and the same terms.
+  union all select 'ids: teachers', md5(coalesce(string_agg(id || '|' || name || '|' || status, ',' order by id), ''))
+    from public.teachers
+  union all select 'ids: centers', md5(coalesce(string_agg(id || '|' || name || '|' || status, ',' order by id), ''))
+    from public.centers
+  union all select 'ids: branches', md5(coalesce(string_agg(id || '|' || center_id || '|' || status || '|' || coalesce(address, ''), ',' order by id), ''))
+    from public.branches
+  union all select 'ids: classes and prices', md5(coalesce(string_agg(id || '|' || teacher_id || '|' || coalesce(branch_id, '') || '|' || status
+      || '|' || coalesce(price_piasters::text, '') || '|' || coalesce(price_unit, ''), ',' order by id), ''))
+    from public.offerings
+  union all select 'ids: weekly times', md5(coalesce(string_agg(offering_id || '|' || day || '|' || start_time || '|' || end_time, ','
+      order by offering_id, day, start_time), '')) from public.schedule_slots
+  union all select 'ids: accounts', md5(coalesce(string_agg(id::text, ',' order by id), '')) from auth.users
 ) t order by item;
