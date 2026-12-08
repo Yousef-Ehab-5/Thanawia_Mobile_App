@@ -1216,6 +1216,53 @@ void main() {
       );
     });
 
+    testWidgets('with several venues, each Contact button reaches its own '
+        'number (FR-1)', (tester) async {
+      TeachingLocationDetails venue(String id, String name, String number) {
+        final single = realProfile(
+          branch: branchFixture(
+            id: id,
+            name: name,
+            verification: verifiedNov10,
+            channels: [callChannel(number)],
+          ),
+          offerings: [
+            offeringFixture(
+              id: 'o-$id',
+              handles: true,
+              price: priceFixture(200),
+              location: BranchLocation(BranchId(id)),
+            ),
+          ],
+        );
+        return single.locations.single;
+      }
+
+      final profile = TeacherProfile(
+        teacher: teacherFixture(),
+        mainSubject: fixtureSubject,
+        locations: [venue('b1', 'North', call), venue('b2', 'South', whatsApp)],
+      );
+      await openReal(tester, profile, height: 2600);
+      for (final (id, own, other) in [
+        ('b1', call, whatsApp),
+        ('b2', whatsApp, call),
+      ]) {
+        final button = find.descendant(
+          of: find.byKey(ValueKey(id)),
+          matching: find.text('Contact center'),
+        );
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(find.text(own), findsOneWidget);
+        expect(find.text(other), findsNothing);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('opening the sheet launches nothing', (tester) async {
       final (container, _) = await openReal(
         tester,
