@@ -8,6 +8,7 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 
 import 'package:thanawia_dashboard_kit/page_body.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
+import 'package:thanawia_teacher_dashboard/features/classes/independent_panel.dart';
 import 'package:thanawia_teacher_dashboard/features/sync/teacher_state.dart';
 import 'package:thanawia_teacher_dashboard/ui/teacher_format.dart';
 import 'package:thanawia_teacher_dashboard/ui/teacher_widgets.dart';
@@ -104,9 +105,10 @@ class ClassesPage extends ConsumerWidget {
         ];
         return PageBody(
           children: [
+            const IndependentClassesPanel(),
             Text(
-              'Prices, seats, booking periods and listing are set by each '
-              'center. Ask the center to change them.',
+              'For center classes, prices, seats, booking periods and listing '
+              'are set by the center. Send a proposal or ask the center.',
               style: context.appText.bodyMedium.copyWith(
                 color: context.appColors.textSecondary,
               ),
@@ -164,8 +166,8 @@ class ClassesPage extends ConsumerWidget {
                 icon: Icons.groups_outlined,
                 title: 'No classes yet',
                 message:
-                    'A center gives you a class after you accept its request. '
-                    'Your classes appear here as soon as a center creates them.',
+                    'Classes appear here when a center creates them or when '
+                    'you create an independent class.',
               )
             else if (shown.isEmpty)
               EmptyNote(

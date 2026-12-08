@@ -968,8 +968,27 @@ begin
   end if;
   return jsonb_build_object('outcome', 'extras',
     'independence_problem', public.teacher_independence_problem(p_teacher_id),
+    'branches', coalesce((
+      select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'center', c.name) order by c.name, b.name)
+        from public.teacher_center_affiliations a
+        join public.centers c on c.id = a.center_id
+        join public.branches b on b.center_id = c.id
+       where a.teacher_id = p_teacher_id and a.status = 'active'), '[]'::jsonb),
+    'areas', coalesce((
+      select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'governorate', g.name)
+               order by g.sort_order, g.name, a.sort_order, a.name)
+        from public.areas a
+        join public.governorates g on g.id = a.governorate_id
+       where a.active and g.active), '[]'::jsonb),
     'classes', coalesce((
-      select jsonb_agg(jsonb_build_object('offering_id', o.id, 'hosting', d.hosting,
+      select jsonb_agg(jsonb_build_object('offering_id', o.id, 'hosting', d.hosting, 'status', o.status,
+               'price_piasters', o.price_piasters, 'price_unit', o.price_unit,
+               'bookings_enabled', coalesce((select s.bookings_enabled from public.group_booking_settings s
+                                              where s.offering_id = o.id), false),
+               'slots', coalesce((select jsonb_agg(jsonb_build_object('day', s.day,
+                            'start', to_char(s.start_time, 'HH24:MI'), 'end', to_char(s.end_time, 'HH24:MI'))
+                            order by s.day, s.start_time)
+                          from public.schedule_slots s where s.offering_id = o.id), '[]'::jsonb),
                'delivery_mode', d.delivery_mode, 'title', d.title, 'description', d.description,
                'starts_on', d.starts_on, 'ends_on', d.ends_on, 'capacity', d.capacity, 'group_name', d.group_name,
                'area_id', d.area_id, 'online_platform', d.online_platform, 'review_status', d.review_status,

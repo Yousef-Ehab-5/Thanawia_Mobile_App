@@ -11,6 +11,7 @@ import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/page_body.dart';
 import 'package:thanawia_teacher_dashboard/data/teacher_models.dart';
+import 'package:thanawia_teacher_dashboard/features/profile/profile_extras_panel.dart';
 import 'package:thanawia_teacher_dashboard/features/sync/teacher_state.dart';
 import 'package:thanawia_teacher_dashboard/ui/teacher_widgets.dart';
 
@@ -216,6 +217,8 @@ class _ProfileFormState extends ConsumerState<_ProfileForm> {
             ],
           ),
         ),
+        const SizedBox(height: AppSpacing.s16),
+        const ProfileExtrasPanel(),
       ],
     );
   }
