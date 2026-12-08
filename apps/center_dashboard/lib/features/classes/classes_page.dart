@@ -21,6 +21,7 @@ import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
 import 'package:thanawia_dashboard_kit/page_body.dart';
+import 'package:thanawia_dashboard_kit/server_calls.dart';
 
 final classFilterProvider = NotifierProvider<ClassFilter, String?>(
   ClassFilter.new,
@@ -228,14 +229,7 @@ class _ClassCard extends ConsumerWidget {
                   tone: AppBadgeTone.warning,
                 ),
               if (c.status == 'published')
-                AppStatusBadge(
-                  label: c.bookingsEnabled
-                      ? 'Taking bookings'
-                      : 'Bookings closed',
-                  tone: c.bookingsEnabled
-                      ? AppBadgeTone.info
-                      : AppBadgeTone.neutral,
-                ),
+                _BookingBadge(offeringId: c.id, enabled: c.bookingsEnabled),
             ],
           ),
           const SizedBox(height: AppSpacing.s8),
@@ -606,4 +600,37 @@ String? _openBlockedReason(BookingEligibility? eligibility, ManagedClass c) {
   return 'Bookings cannot open yet: '
       '${eligibilityReasonText(eligibility.reasons.first)}'
       '${eligibility.reasons.length > 1 ? ' (and ${eligibility.reasons.length - 1} more: see "Real bookings" above)' : ''}';
+}
+
+/// What a student would find now. The center's own switch is not enough for a
+/// real class: Thanawia also opens or pauses each one.
+class _BookingBadge extends ConsumerWidget {
+  const _BookingBadge({required this.offeringId, required this.enabled});
+
+  final String offeringId;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Before migration 49 there is no per-class answer: the switch is shown.
+    final blocked =
+        ref
+                .watch(
+                  serverDataProvider(
+                    ServerQuery('class_booking_status', {
+                      'p_offering_id': offeringId,
+                    }),
+                  ),
+                )
+                .value?['block_reasons']
+            as List<Object?>?;
+    final (label, tone) = !enabled
+        ? ('Bookings closed', AppBadgeTone.neutral)
+        : blocked == null || blocked.isEmpty
+        ? ('Taking bookings', AppBadgeTone.info)
+        : blocked.length == 1 && blocked.first == 'class_paused'
+        ? ('Bookings paused', AppBadgeTone.warning)
+        : ('Not open to students', AppBadgeTone.warning);
+    return AppStatusBadge(label: label, tone: tone);
+  }
 }

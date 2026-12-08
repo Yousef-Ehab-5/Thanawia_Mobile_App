@@ -50,7 +50,7 @@ class RealBookingsPanel extends StatelessWidget {
                   header: true,
                   child: Text(
                     e.eligible
-                        ? 'Real bookings: your classes can take bookings'
+                        ? 'Real bookings: your center is eligible. Thanawia opens each class.'
                         : 'Real bookings are not open for your center yet',
                     style: context.appText.titleMedium,
                   ),
