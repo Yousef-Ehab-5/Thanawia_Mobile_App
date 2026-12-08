@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/centers/center_registration_section.dart';
@@ -46,6 +48,8 @@ Future<List<(String, Map<String, Object?>)>> _pump(
     ProviderScope(
       overrides: [
         identityProvider.overrideWithValue(identity),
+        clockProvider.overrideWithValue(FixedClock(DateTime.utc(2026, 12, 8))),
+        refreshIntervalProvider.overrideWithValue(null),
         serverCallProvider.overrideWithValue((function, params) async {
           calls.add((function, params));
           return answer(function);
@@ -96,6 +100,10 @@ void main() {
       answer: (f) =>
           f == 'admin_class_booking' ? _booking() : {'outcome': 'saved'},
     );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold)),
+    );
+    final before = container.read(refreshTickProvider).tick;
     await tester.tap(find.widgetWithText(FilledButton, 'Open booking'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Checked and agreed');
@@ -107,6 +115,8 @@ void main() {
       'p_action': 'open',
       'p_reason': 'Checked and agreed',
     });
+    // The lists behind the panel are read again after a change.
+    expect(container.read(refreshTickProvider).tick, before + 1);
   });
 
   testWidgets('staff see the state but no booking controls', (tester) async {

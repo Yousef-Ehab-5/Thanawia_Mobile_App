@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
 import 'package:thanawia_dashboard_kit/independence_words.dart';
 import 'package:thanawia_dashboard_kit/server_calls.dart';
@@ -16,7 +17,11 @@ Future<bool> runAndSay(
   String done,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
+  // Taken before the wait: the panel may be gone when the server answers.
+  final container = ProviderScope.containerOf(context, listen: false);
   final refusal = await runServer(ref, function, params);
+  // The lists, queues and records behind this panel are read again too.
+  if (refusal == null) container.read(refreshTickProvider.notifier).refresh();
   final result = ActionResult(
     refusal == null,
     refusal == null ? done : _explain(refusal),
