@@ -191,11 +191,19 @@ class _MeasuredSize extends StatefulWidget {
 class _MeasuredSizeState extends State<_MeasuredSize> {
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final size = context.size;
-      if (size != null) widget.onSize(size);
-    });
+    WidgetsBinding.instance.addPostFrameCallback(_report);
     return widget.child;
+  }
+
+  void _report(Duration _) {
+    if (!mounted) return;
+    final box = context.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      widget.onSize(box.size);
+    } else {
+      // The first frame of a cold start can end before layout (reading the
+      // size then throws): measure after the next frame.
+      WidgetsBinding.instance.addPostFrameCallback(_report);
+    }
   }
 }
