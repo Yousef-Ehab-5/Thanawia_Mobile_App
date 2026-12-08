@@ -46,7 +46,11 @@ String priceLabel(int? piasters, String? unit) => piasters == null
     ? 'Not set by the center'
     : 'EGP ${piasters ~/ 100}'
           '${piasters % 100 == 0 ? '' : '.${(piasters % 100).toString().padLeft(2, '0')}'}'
-          ' / ${unit == 'per_month' ? 'month' : 'session'}';
+          ' / ${switch (unit) {
+            'per_month' => 'month',
+            'per_course' => 'course',
+            _ => 'session',
+          }}';
 
 String timesLabel(List<ClassTime> times) => times.isEmpty
     ? 'No weekly times yet'
