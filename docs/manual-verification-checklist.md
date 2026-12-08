@@ -590,4 +590,6 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 
 ## U. Teacher independence (8 Dec 2026; local only)
 
-Pending: migrations 43 to 48 (your approval), then hosted checks and the six manual acceptance steps in `docs/refinement/teacher-independence.md`. None are claimed as passed.
+Done locally (fixtures, not hosted): the real-application run, the upgrade test and the security review.
+
+Pending, in order: (1) approve `docs/refinement/migration-readiness-43-49.md`; (2) install the new builds; (3) back up, apply 43 to 49 and run the two checks; (4) hosted verification and the six manual steps in `docs/refinement/teacher-independence.md`; (5) archive Reda Elfarouk; (6) decide the center-editing rule. Opening a real class needs a separate approval (`docs/refinement/first-real-class-checklist.md`). None of the hosted steps are claimed as passed.
