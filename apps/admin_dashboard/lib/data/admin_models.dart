@@ -805,6 +805,7 @@ final class TeacherRow with ValueEquality {
     required this.classesListed,
     required this.enrollments,
     required this.createdAt,
+    this.archived = false,
   });
 
   final String id;
@@ -812,6 +813,7 @@ final class TeacherRow with ValueEquality {
   final String subject;
   final String status;
   final String verification;
+  final bool archived;
   final bool suspended;
   final bool isDemo;
   final bool linked;
@@ -821,7 +823,14 @@ final class TeacherRow with ValueEquality {
   final DateTime createdAt;
 
   @override
-  List<Object?> get props => [id, name, status, verification, suspended];
+  List<Object?> get props => [
+    id,
+    name,
+    status,
+    verification,
+    suspended,
+    archived,
+  ];
 }
 
 /// The account a teacher record is linked to.

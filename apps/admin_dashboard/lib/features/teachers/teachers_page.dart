@@ -10,6 +10,7 @@ import 'package:thanawia_admin_dashboard/data/admin_models.dart';
 import 'package:thanawia_admin_dashboard/features/onboarding/onboarding_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
+import 'package:thanawia_admin_dashboard/features/teachers/teacher_independence_sections.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
 import 'package:thanawia_admin_dashboard/ui/record_actions.dart';
@@ -32,12 +33,15 @@ class TeachersPage extends ConsumerWidget {
           searchHint: 'Teacher name',
           filters: const [
             ('all', 'All'),
+            ('active', 'Active'),
+            ('unpublished', 'Unpublished'),
             ('to_verify', 'To verify'),
             ('verified', 'Verified'),
             ('published', 'Listed'),
             ('draft', 'Draft'),
             ('unlinked', 'No account'),
             ('suspended', 'Suspended'),
+            ('archived', 'Archived'),
             if (BuildEnvironment.fictionalToolsAvailable) ('demo', 'Demo'),
           ],
           extra: FilledButton.icon(
@@ -69,6 +73,8 @@ class TeachersPage extends ConsumerWidget {
                   ),
                   if (t.suspended)
                     const StatusPill('Suspended', tone: PillTone.bad),
+                  if (t.archived)
+                    const StatusPill('Archived', tone: PillTone.warn),
                   StatusPill(
                     t.linked ? 'Account linked' : 'No account',
                     tone: t.linked ? PillTone.info : PillTone.neutral,
@@ -428,6 +434,9 @@ class TeacherDetailView extends ConsumerWidget {
                     : null,
               ),
           ],
+          TeacherLifecycleSection(teacherId: t.id, teacherName: t.name),
+          TeacherLinksSection(teacherId: t.id),
+          TeacherAgreementSection(teacherId: t.id),
           const SectionTitle('Centers'),
           if (t.centers.isEmpty)
             Text(

@@ -300,6 +300,7 @@ TeacherRow teacherFromJson(Json j) => TeacherRow(
   status: j['status'] as String,
   verification: j['verification'] as String,
   suspended: j['suspended'] as bool? ?? false,
+  archived: j['archived'] as bool? ?? false,
   isDemo: j['is_demo'] as bool? ?? false,
   linked: j['linked'] as bool? ?? false,
   centers: intOf(j['centers']),

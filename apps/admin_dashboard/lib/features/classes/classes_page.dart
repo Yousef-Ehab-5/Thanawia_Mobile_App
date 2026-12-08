@@ -6,6 +6,7 @@ import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 
 import 'package:thanawia_admin_dashboard/data/admin_models.dart';
+import 'package:thanawia_admin_dashboard/features/classes/class_booking_panels.dart';
 import 'package:thanawia_admin_dashboard/features/classes/classification_dialog.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_format.dart';
@@ -22,6 +23,7 @@ class ClassesPage extends ConsumerWidget {
     final page = ref.watch(classesProvider);
     return PageBody(
       children: [
+        const ClassReviewsPanel(),
         const ListToolbar(
           list: AdminList.classes,
           searchHint: 'Subject, teacher, group or center',
@@ -78,42 +80,51 @@ class _ClassTile extends StatelessWidget {
       ],
       onTap: () => unawaited(showClassificationDialog(context, c)),
       subtitle: [
-        if (place.isEmpty) 'Online' else place,
+        if (place.isEmpty) 'Independent class' else place,
         c.classificationText ?? 'Not classified yet',
         if (c.periods.isEmpty) 'No current period',
         for (final s in c.periods) _periodLine(s),
       ].join('\n'),
-      trailing: c.periods.isEmpty
-          ? null
-          : SizedBox(
-              width: 160,
-              child: Column(
-                children: [
-                  for (final s in c.periods)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.s8),
-                      child: ExcludeSemantics(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${s.confirmed}'
-                              '${s.held > 0 ? ' + ${s.held}' : ''} / ${s.quota}',
-                              style: context.appText.caption,
-                            ),
-                            const SizedBox(height: 2),
-                            FillBar(
-                              quota: s.quota,
-                              confirmed: s.confirmed,
-                              held: s.held,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+      trailing: SizedBox(
+        width: 160,
+        child: Column(
+          children: [
+            TextButton.icon(
+              icon: const Icon(Icons.event_available_outlined),
+              label: const Text('Booking'),
+              onPressed: () => unawaited(
+                showClassBookingDialog(
+                  context,
+                  offeringId: c.id,
+                  title: c.title,
+                ),
               ),
             ),
+            for (final s in c.periods)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+                child: ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${s.confirmed}'
+                        '${s.held > 0 ? ' + ${s.held}' : ''} / ${s.quota}',
+                        style: context.appText.caption,
+                      ),
+                      const SizedBox(height: 2),
+                      FillBar(
+                        quota: s.quota,
+                        confirmed: s.confirmed,
+                        held: s.held,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

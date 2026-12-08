@@ -17,6 +17,7 @@ import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/reset_redirect.dart';
+import 'package:thanawia_dashboard_kit/server_calls.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show MissingConfigurationApp;
 import 'package:thanawia_dashboard_kit/startup.dart';
@@ -82,6 +83,7 @@ Future<void> main() async {
           SupabaseOnboardingRepository(client),
         ),
         imageFilePickerProvider.overrideWithValue(const BrowserImagePicker()),
+        serverCallProvider.overrideWithValue(supabaseServerCall(client)),
       ],
       child: const AdminDashboardApp(),
     ),

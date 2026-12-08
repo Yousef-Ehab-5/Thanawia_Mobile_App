@@ -6,13 +6,13 @@ import 'package:thanawia/core/clock.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/design_system/widgets/environment_error_app.dart';
-
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
 import 'package:thanawia_dashboard_kit/browser_reload.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
 import 'package:thanawia_dashboard_kit/image_picking.dart';
 import 'package:thanawia_dashboard_kit/load_failure.dart';
 import 'package:thanawia_dashboard_kit/reset_redirect.dart';
+import 'package:thanawia_dashboard_kit/server_calls.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show MissingConfigurationApp;
 import 'package:thanawia_dashboard_kit/startup.dart';
@@ -78,6 +78,7 @@ Future<void> main() async {
           SupabaseTeacherRepository(client),
         ),
         imageFilePickerProvider.overrideWithValue(const BrowserImagePicker()),
+        serverCallProvider.overrideWithValue(supabaseServerCall(client)),
         teacherChangeFeedProvider.overrideWithValue(
           SupabaseTeacherChangeFeed(client),
         ),

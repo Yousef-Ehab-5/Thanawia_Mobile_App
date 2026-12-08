@@ -9,7 +9,6 @@ import 'package:thanawia/data/supabase/supabase_booking_repositories.dart';
 import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
 import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/design_system/widgets/environment_error_app.dart';
-
 import 'package:thanawia_center_dashboard/app.dart';
 import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/attendance_repository.dart';
@@ -23,6 +22,7 @@ import 'package:thanawia_center_dashboard/ui/browser_qr_scanner.dart';
 import 'package:thanawia_dashboard_kit/browser_image_picker.dart';
 import 'package:thanawia_dashboard_kit/browser_reload.dart';
 import 'package:thanawia_dashboard_kit/fonts.dart';
+import 'package:thanawia_dashboard_kit/server_calls.dart';
 import 'package:thanawia_dashboard_kit/sign_in_screen.dart'
     show MissingConfigurationApp;
 import 'package:thanawia_dashboard_kit/startup.dart';
@@ -82,6 +82,7 @@ Future<void> main() async {
           SupabaseCenterTeamRepository(client),
         ),
         imageFilePickerProvider.overrideWithValue(const BrowserImagePicker()),
+        serverCallProvider.overrideWithValue(supabaseServerCall(client)),
         centerReportRepositoryProvider.overrideWithValue(
           SupabaseCenterReportRepository(client),
         ),
