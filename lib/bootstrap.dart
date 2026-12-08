@@ -51,8 +51,8 @@ import 'package:thanawia/data/supabase/supabase_staff_repository.dart';
 import 'package:thanawia/data/supabase/supabase_student_records.dart';
 import 'package:thanawia/data/supabase/supabase_ticket_repository.dart';
 import 'package:thanawia/data/ticket/ticket_repository.dart';
-import 'package:thanawia/design_system/fonts/inter_font_license.dart';
 import 'package:thanawia/design_system/widgets/environment_error_app.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
 /// Composition root (ADR-001): the one place where the app is assembled.
 ///
@@ -76,7 +76,7 @@ import 'package:thanawia/design_system/widgets/environment_error_app.dart';
 Future<void> bootstrap({List<Override> overrides = const <Override>[]}) async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
-  registerInterFontLicense();
+  registerThanawiaFontLicenses();
 
   final verdict = BuildEnvironment.verdict;
   if (verdict is EnvironmentRefused) {

@@ -18,7 +18,7 @@ Widget _app(Widget body) => MaterialApp(
 );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('AppDetailBar', () {
     testWidgets('with no title it is the back button only, 56 dp tall', (

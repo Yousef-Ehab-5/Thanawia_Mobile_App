@@ -1,119 +1,153 @@
 import 'package:flutter/painting.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
-/// Type scale from the approved design system (Gate 0, §2). Typeface: Inter, bundled.
+/// Type scale of Brand Identity V1.0: Lexend, with Readex Pro for Arabic;
+/// weights 400, 500 and 600 only. Every size and line height is one of the
+/// manual's seven steps.
 ///
-/// Styles carry size, line height, weight and letter spacing only. Colors are applied
-/// by the theme, so the same style can be navy, secondary or primary as needed.
-/// Line heights sit on a 4-dp baseline. Text always follows the system text size;
-/// nothing here limits scaling.
+/// Styles carry no color; the theme applies it. Text always follows the system
+/// text size; nothing here limits scaling.
 abstract final class AppTypography {
-  static const String fontFamily = 'Inter';
+  static const String fontFamily = ThanawiaFonts.latin;
+  static const List<String> fontFamilyFallback = ThanawiaFonts.fallback;
 
-  /// Screen titles ("Explore"), profile names, sign-in headline. 28/36, ExtraBold.
+  /// Display 32/40: brand panels and hero headings.
+  static const TextStyle hero = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 32,
+    height: 40 / 32,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+  );
+
+  /// Headline 24/32: screen titles, profile names.
   static const TextStyle display = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 28,
-    height: 36 / 28,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.4,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 24,
+    height: 32 / 24,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
   );
 
-  /// "Thanawia" wordmark and the "Center profile" top-bar title. 22/28, ExtraBold.
+  /// Title 18/26: top-bar titles.
   static const TextStyle brand = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 22,
-    height: 28 / 22,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.3,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
   );
 
-  /// Section headers. 20/28, Bold.
+  /// Title 18/26: section headers.
   static const TextStyle titleLarge = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 20,
-    height: 28 / 20,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.2,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 18,
+    height: 26 / 18,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
   );
 
-  /// Card names, location-card titles, schedule tile time. 18/24, Bold.
+  /// Body size, semibold: card names, tile times.
   static const TextStyle titleMedium = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 18,
-    height: 24 / 18,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.1,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 16,
+    height: 24 / 16,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
   );
 
-  /// About text, descriptions, input text. 16/24, Regular.
+  /// Body 16/24: descriptions and input text.
   static const TextStyle bodyLarge = TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 16,
     height: 24 / 16,
     fontWeight: FontWeight.w400,
     letterSpacing: 0,
   );
 
-  /// Meta rows, schedule subtitles, helper text. 14/20, Regular.
+  /// Body small 14/20: meta rows and helper text.
   static const TextStyle bodyMedium = TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 14,
     height: 20 / 14,
     fontWeight: FontWeight.w400,
     letterSpacing: 0,
   );
 
-  /// Field labels, toggle, Filter/Sort, "See all", text links. 16/24, SemiBold.
+  /// Body size, medium: field labels, text links.
   static const TextStyle labelLarge = TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 16,
     height: 24 / 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     letterSpacing: 0,
   );
 
-  /// Subject-tile labels, chips. 14/20, SemiBold.
+  /// Body small size, medium: chips and tiles.
   static const TextStyle labelMedium = TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 14,
     height: 20 / 14,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+  );
+
+  /// Label 13/18: compact labels and table headings.
+  static const TextStyle label = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 13,
+    height: 18 / 13,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+  );
+
+  /// Caption 12/16: tab labels, timestamps.
+  static const TextStyle caption = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 12,
+    height: 16 / 12,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 0,
+  );
+
+  /// Button labels.
+  static const TextStyle button = TextStyle(
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    fontSize: 16,
+    height: 24 / 16,
     fontWeight: FontWeight.w600,
     letterSpacing: 0,
   );
 
-  /// Tab labels, "Demo" chip, "Last verified". 12/16, Medium.
-  static const TextStyle caption = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 12,
-    height: 16 / 12,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.1,
-  );
-
-  /// Primary and secondary button labels. 18/24, Bold.
-  static const TextStyle button = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 18,
-    height: 24 / 18,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-  );
-
-  /// Price on cards. 16/24, Bold.
+  /// Price on cards.
   static const TextStyle price = TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 16,
     height: 24 / 16,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     letterSpacing: 0,
   );
 
-  /// Price banner on profiles. 18/24, Bold.
+  /// Price banner on profiles.
   static const TextStyle priceLarge = TextStyle(
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: 18,
-    height: 24 / 18,
-    fontWeight: FontWeight.w700,
+    height: 26 / 18,
+    fontWeight: FontWeight.w600,
     letterSpacing: 0,
   );
 }

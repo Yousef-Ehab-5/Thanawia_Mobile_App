@@ -46,7 +46,11 @@ class AppChoiceChip extends StatelessWidget {
         ? (colors.surfaceMuted, colors.border, colors.textDisabled)
         : selected
         ? (colors.primarySoft, primary, primary)
-        : (Theme.of(context).colorScheme.surface, colors.border, colors.navy);
+        : (
+            Theme.of(context).colorScheme.surface,
+            colors.border,
+            colors.textPrimary,
+          );
 
     return AppPressable(
       onTap: onTap,
@@ -140,7 +144,7 @@ class AppActiveFilterChip extends StatelessWidget {
                   child: Text(label, style: context.appText.labelMedium),
                 ),
                 const SizedBox(width: AppSpacing.s4),
-                Icon(Icons.close, size: 18, color: colors.navy),
+                Icon(Icons.close, size: 18, color: colors.textPrimary),
               ],
             ),
           ),
@@ -173,7 +177,7 @@ class AppFilterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final enabled = onTap != null;
-    final color = enabled ? colors.navy : colors.textDisabled;
+    final color = enabled ? colors.textPrimary : colors.textDisabled;
     return AppPressable(
       onTap: onTap,
       semanticLabel: semanticLabel,
@@ -236,7 +240,7 @@ class AppSortButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final enabled = onTap != null;
-    final color = enabled ? colors.navy : colors.textDisabled;
+    final color = enabled ? colors.textPrimary : colors.textDisabled;
     return AppPressable(
       onTap: onTap,
       semanticLabel: semanticLabel,
@@ -367,7 +371,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
                 segments[i],
                 i,
                 primary: primary,
-                navy: colors.navy,
+                navy: colors.textPrimary,
                 inset: const EdgeInsets.symmetric(vertical: 2),
               ),
           ],
@@ -405,7 +409,7 @@ class AppSegmentedControl<T> extends StatelessWidget {
                     segments[i],
                     i,
                     primary: primary,
-                    navy: colors.navy,
+                    navy: colors.textPrimary,
                     inset: EdgeInsets.only(
                       left: i == 0 ? 2 : 0,
                       right: i == segments.length - 1 ? 2 : 0,

@@ -93,7 +93,7 @@ void _expectClear(WidgetTester tester) {
 const _sizes = <(double, double)>[(393, 1.0), (360, 1.3), (320, 2.0)];
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   for (final (width, scale) in _sizes) {
     group('at $width dp / ${(scale * 100).round()}% text', () {

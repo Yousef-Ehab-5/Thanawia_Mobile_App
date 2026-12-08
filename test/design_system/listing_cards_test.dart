@@ -68,7 +68,7 @@ AppTeacherListCard _list({
 );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('teacher grid card (Home)', () {
     testWidgets('cards in a row have equal heights and bottom-aligned prices', (

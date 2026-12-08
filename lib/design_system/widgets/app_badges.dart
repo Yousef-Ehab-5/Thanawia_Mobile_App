@@ -35,7 +35,7 @@ class AppDemoBadge extends StatelessWidget {
       child: Text(
         label,
         style: context.appText.caption.copyWith(
-          color: colors.navy,
+          color: colors.textPrimary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -95,7 +95,7 @@ class AppStatusBadge extends StatelessWidget {
             child: Text(
               label,
               style: context.appText.caption.copyWith(
-                color: colors.navy,
+                color: colors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

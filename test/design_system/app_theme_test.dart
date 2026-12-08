@@ -5,6 +5,7 @@ import 'package:thanawia/design_system/theme/app_theme.dart';
 import 'package:thanawia/design_system/theme/app_theme_colors.dart';
 import 'package:thanawia/design_system/tokens/app_colors.dart';
 import 'package:thanawia/design_system/tokens/app_radii.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
 void main() {
   final theme = AppTheme.light();
@@ -15,7 +16,7 @@ void main() {
     expect(theme.colorScheme.primary, AppColors.primary);
     expect(theme.colorScheme.onSurface, AppColors.navy);
     expect(theme.colorScheme.error, AppColors.error);
-    expect(theme.scaffoldBackgroundColor, AppColors.surface);
+    expect(theme.scaffoldBackgroundColor, AppColors.canvas);
   });
 
   test('exposes the design-system extensions', () {
@@ -27,10 +28,10 @@ void main() {
     );
   });
 
-  test('text uses Inter in navy', () {
-    expect(theme.textTheme.bodyLarge!.fontFamily, 'Inter');
+  test('text uses Lexend in Deep', () {
+    expect(theme.textTheme.bodyLarge!.fontFamily, ThanawiaFonts.latin);
     expect(theme.textTheme.bodyLarge!.color, AppColors.navy);
-    expect(theme.textTheme.titleLarge!.fontWeight, FontWeight.w700);
+    expect(theme.textTheme.titleLarge!.fontWeight, FontWeight.w600);
   });
 
   group('primary button (§7.1)', () {
@@ -50,7 +51,7 @@ void main() {
       );
       expect(
         style.backgroundColor!.resolve({WidgetState.disabled}),
-        AppColors.surfaceMuted,
+        AppColors.disabledSurface,
       );
       expect(
         style.foregroundColor!.resolve({WidgetState.disabled}),

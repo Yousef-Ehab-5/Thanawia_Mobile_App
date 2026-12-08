@@ -105,7 +105,7 @@ class _AppTextFieldState extends State<AppTextField> {
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
       style: text.bodyLarge.copyWith(
-        color: widget.enabled ? colors.navy : colors.textDisabled,
+        color: widget.enabled ? colors.textPrimary : colors.textDisabled,
       ),
       decoration: InputDecoration(
         hintText: widget.hintText,

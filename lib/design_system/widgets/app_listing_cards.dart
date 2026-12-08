@@ -365,7 +365,10 @@ class AppTeacherRowCard extends StatelessWidget {
         photoWidth: 88,
         photoHeight: 64,
         trailing: ExcludeSemantics(
-          child: Icon(Icons.chevron_right, color: context.appColors.navy),
+          child: Icon(
+            Icons.chevron_right,
+            color: context.appColors.textPrimary,
+          ),
         ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

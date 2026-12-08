@@ -30,7 +30,11 @@ class AppBellButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(Icons.notifications_none, color: colors.navy, size: 26),
+              Icon(
+                Icons.notifications_none,
+                color: colors.textPrimary,
+                size: 26,
+              ),
               if (count > 0)
                 Positioned(
                   top: 6,
@@ -48,10 +52,10 @@ class AppBellButton extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       count > 9 ? '9+' : '$count',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: context.appText.caption.copyWith(
+                        color: Theme.of(context).colorScheme.onError,
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         height: 1.1,
                       ),
                     ),

@@ -106,7 +106,7 @@ class AppSheetAction extends StatelessWidget {
             children: [
               if (icon != null) ...[
                 ExcludeSemantics(
-                  child: Icon(icon, size: 24, color: colors.navy),
+                  child: Icon(icon, size: 24, color: colors.textPrimary),
                 ),
                 const SizedBox(width: AppSpacing.s12),
               ],

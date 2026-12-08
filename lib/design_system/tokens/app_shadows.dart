@@ -7,6 +7,6 @@ abstract final class AppShadows {
   /// Used on cards and on the floating bottom navigation, always together with
   /// their 1-dp border. Bottom sheets and dialogs keep the theme's own shadow.
   static const List<BoxShadow> subtle = [
-    BoxShadow(color: Color(0x0F142B4A), offset: Offset(0, 1), blurRadius: 3),
+    BoxShadow(color: Color(0x0F0C1B44), offset: Offset(0, 1), blurRadius: 3),
   ];
 }

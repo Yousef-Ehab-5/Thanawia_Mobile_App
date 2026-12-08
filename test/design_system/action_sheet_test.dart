@@ -74,7 +74,7 @@ Future<Object?> _openActions(BuildContext context) =>
     );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('showAppActionSheet', () {
     testWidgets('lists the rows with their lines beneath, under the title', (

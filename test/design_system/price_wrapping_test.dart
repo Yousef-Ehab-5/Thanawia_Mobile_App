@@ -94,7 +94,7 @@ AppPriceValue _value((String, String, String) p) =>
     AppPriceValue(amount: p.$1, unit: p.$2, semanticLabel: p.$3);
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('price text helpers', () {
     test('the number is glued to the currency, the unit is one piece', () {

@@ -242,7 +242,7 @@ class _AppLocationPickerState extends State<AppLocationPicker> {
                 child: Icon(
                   Icons.map_outlined,
                   size: 24,
-                  color: context.appColors.navy,
+                  color: context.appColors.textPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.s12),

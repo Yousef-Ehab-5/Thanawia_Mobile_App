@@ -69,7 +69,7 @@ Future<void> _open(WidgetTester tester, Widget host) async {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('a long list gets a search field that filters rows', (
     tester,

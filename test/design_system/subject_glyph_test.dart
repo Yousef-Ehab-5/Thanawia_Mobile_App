@@ -10,7 +10,7 @@ import '../helpers/screen_size.dart';
 // in the data needs no change to a screen.
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('AppSubjectGlyph.fromKey', () {
     test('every known key maps to its own glyph', () {

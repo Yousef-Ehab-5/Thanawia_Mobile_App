@@ -52,7 +52,7 @@ AppOfferingCard _card({
 );
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('shows every line it is given, in order', (tester) async {
     await tester.pumpWidget(_app(_card()));

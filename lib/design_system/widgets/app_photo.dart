@@ -170,8 +170,8 @@ const List<Color> _hairs = [
 ];
 
 const List<Color> _shirts = [
-  Color(0xFF2563EB),
-  Color(0xFF142B4A),
+  Color(0xFF2453E8),
+  Color(0xFF0C1B44),
   Color(0xFF0F766E),
   Color(0xFF7C3AED),
   Color(0xFFB45309),
@@ -326,7 +326,7 @@ class _PortraitPainter extends CustomPainter {
     );
     if (glasses) {
       final frame = Paint()
-        ..color = const Color(0xFF142B4A)
+        ..color = const Color(0xFF0C1B44)
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(1.5, headR * 0.07);
       canvas.drawCircle(Offset(cx - eyeDx, eyeY), headR * 0.27, frame);
@@ -344,11 +344,11 @@ class _PortraitPainter extends CustomPainter {
 }
 
 const List<Color> _walls = [
-  Color(0xFF2563EB),
+  Color(0xFF2453E8),
   Color(0xFF0F766E),
   Color(0xFF7C3AED),
   Color(0xFFB45309),
-  Color(0xFF142B4A),
+  Color(0xFF0C1B44),
 ];
 
 /// A flat illustrated center: a building with windows and a door, a few trees

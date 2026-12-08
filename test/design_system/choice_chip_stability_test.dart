@@ -66,7 +66,7 @@ Map<String, Rect> _rects(WidgetTester tester) => {
 };
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('a chip has the same width selected and unselected', () {
     for (final label in [

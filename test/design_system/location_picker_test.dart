@@ -67,7 +67,7 @@ Future<List<String>> _show(
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   testWidgets('loading shows a spinner and nothing invented', (tester) async {
     await _show(tester, places: const [], status: LocationListStatus.loading);

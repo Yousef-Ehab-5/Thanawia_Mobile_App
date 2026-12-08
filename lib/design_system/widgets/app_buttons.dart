@@ -150,12 +150,12 @@ class AppTonalButton extends StatelessWidget {
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? colors.textDisabled
-              : colors.navy,
+              : colors.textPrimary,
         ),
         iconColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? colors.textDisabled
-              : colors.navy,
+              : colors.textPrimary,
         ),
         iconSize: const WidgetStatePropertyAll(20),
       ),
@@ -163,7 +163,7 @@ class AppTonalButton extends StatelessWidget {
         label: label,
         icon: icon,
         loading: false,
-        spinnerColor: colors.navy,
+        spinnerColor: colors.textPrimary,
       ),
     );
     return AppFocusRing(

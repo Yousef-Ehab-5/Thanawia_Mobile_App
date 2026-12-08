@@ -63,7 +63,7 @@ class AppScheduleList extends StatelessWidget {
                       child: Icon(
                         Icons.calendar_today_outlined,
                         size: 20,
-                        color: context.appColors.navy,
+                        color: context.appColors.textPrimary,
                       ),
                     ),
                     const SizedBox(width: AppSpacing.s12),
@@ -114,7 +114,7 @@ class AppScheduleTile extends StatelessWidget {
                 child: Icon(
                   Icons.calendar_today_outlined,
                   size: 22,
-                  color: colors.navy,
+                  color: colors.textPrimary,
                 ),
               ),
             ),
@@ -177,7 +177,9 @@ class AppLocationCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ExcludeSemantics(child: Icon(icon, size: 28, color: colors.navy)),
+            ExcludeSemantics(
+              child: Icon(icon, size: 28, color: colors.textPrimary),
+            ),
             const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: Column(
@@ -195,7 +197,7 @@ class AppLocationCard extends StatelessWidget {
               ExcludeSemantics(
                 child: Padding(
                   padding: const EdgeInsets.only(left: AppSpacing.s8),
-                  child: Icon(Icons.chevron_right, color: colors.navy),
+                  child: Icon(Icons.chevron_right, color: colors.textPrimary),
                 ),
               ),
           ],

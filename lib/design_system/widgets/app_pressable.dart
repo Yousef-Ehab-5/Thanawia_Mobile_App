@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:thanawia/design_system/tokens/app_colors.dart';
+import 'package:thanawia/design_system/theme/theme_context.dart';
+
 import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 
@@ -60,7 +61,7 @@ class _AppFocusRingState extends State<AppFocusRing> {
                   key: const ValueKey('app-focus-ring'),
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: AppColors.primary,
+                      color: context.appColors.focus,
                       width: AppFocusRing.width,
                     ),
                     borderRadius: BorderRadius.all(

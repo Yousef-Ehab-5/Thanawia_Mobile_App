@@ -18,7 +18,7 @@ void _setScreen(WidgetTester tester, double width, double scale) {
 }
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   const widths = [320.0, 360.0, 393.0];
   const scales = [1.0, 1.3, 2.0];

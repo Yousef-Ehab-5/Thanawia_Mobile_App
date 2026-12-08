@@ -94,7 +94,7 @@ class AppOfferingCard extends StatelessWidget {
                 ),
               ),
               ExcludeSemantics(
-                child: Icon(Icons.chevron_right, color: colors.navy),
+                child: Icon(Icons.chevron_right, color: colors.textPrimary),
               ),
             ],
           ),

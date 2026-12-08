@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/design_system/tokens/app_colors.dart';
+import 'package:thanawia_brand/thanawia_brand.dart';
 
 /// WCAG 2.1 contrast ratio between two opaque colors.
 double contrast(Color a, Color b) {
@@ -42,12 +43,8 @@ void main() {
     });
   }
 
-  // Pairs the design system forbids for text (§1.3). This test documents why.
-  test('forbidden text pairs stay below 4.5:1', () {
-    expect(
-      contrast(AppColors.textSecondary, AppColors.primarySoft),
-      lessThan(4.5),
-    );
-    expect(contrast(AppColors.error, AppColors.errorSoft), lessThan(4.5));
+  // Brand Identity V1.0: Nile is an accent, never text on a light surface.
+  test('Nile stays below 4.5:1 on white', () {
+    expect(contrast(ThanawiaPalette.nile, AppColors.surface), lessThan(4.5));
   });
 }

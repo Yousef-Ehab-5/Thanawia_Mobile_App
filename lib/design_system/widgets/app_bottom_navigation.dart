@@ -200,7 +200,7 @@ class _AppBottomNavigationTab extends StatelessWidget {
     final colors = context.appColors;
     final color = selected
         ? Theme.of(context).colorScheme.primary
-        : colors.navy;
+        : colors.textSecondary;
     final iconOnly = mode == AppBottomNavigationMode.iconOnly;
 
     // The tab's screen-reader node also reports keyboard focus.
@@ -240,7 +240,7 @@ class _AppBottomNavigationTab extends StatelessWidget {
             child: Ink(
               decoration: selected
                   ? BoxDecoration(
-                      color: colors.surfaceMuted,
+                      color: colors.primarySoft,
                       borderRadius: AppRadii.fullAll,
                     )
                   : null,

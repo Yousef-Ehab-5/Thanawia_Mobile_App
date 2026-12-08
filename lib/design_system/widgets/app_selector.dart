@@ -101,7 +101,7 @@ class AppSelectorField extends StatelessWidget {
   );
 
   Widget _chevron(BuildContext context) =>
-      Icon(Icons.expand_more, color: context.appColors.navy);
+      Icon(Icons.expand_more, color: context.appColors.textPrimary);
 
   Widget _inline(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget - 2),
@@ -156,7 +156,10 @@ class AppSelectorField extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
         child: Row(
           children: [
-            Icon(Icons.account_balance_outlined, color: context.appColors.navy),
+            Icon(
+              Icons.account_balance_outlined,
+              color: context.appColors.textPrimary,
+            ),
             const SizedBox(width: AppSpacing.s12),
             Expanded(child: Text(value, style: context.appText.titleMedium)),
           ],

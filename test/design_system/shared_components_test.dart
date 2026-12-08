@@ -44,7 +44,7 @@ Color? _buttonFill(WidgetTester tester, Finder button) => tester
     .color;
 
 void main() {
-  setUpAll(loadInterFont);
+  setUpAll(loadBrandFonts);
 
   group('buttons', () {
     testWidgets('destructive primary: filled error with readable text (D10)', (
@@ -87,7 +87,7 @@ void main() {
       await tester.pumpWidget(
         _app(const AppPrimaryButton(label: 'Log in', onPressed: null)),
       );
-      expect(_buttonFill(tester, button), AppColors.surfaceMuted);
+      expect(_buttonFill(tester, button), AppColors.disabledSurface);
       expect(
         _semantics(
           tester,
