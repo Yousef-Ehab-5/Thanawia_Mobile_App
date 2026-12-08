@@ -16,6 +16,7 @@ import 'package:thanawia_center_dashboard/data/account_repository.dart';
 import 'package:thanawia_center_dashboard/data/center_management_repository.dart';
 import 'package:thanawia_center_dashboard/features/classes/class_dialogs.dart';
 import 'package:thanawia_center_dashboard/features/classes/real_bookings_panel.dart';
+import 'package:thanawia_center_dashboard/features/classes/teacher_proposals_panel.dart';
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
@@ -107,6 +108,10 @@ class _List extends ConsumerWidget {
           RealBookingsPanel(eligibility: eligibility),
           const SizedBox(height: AppSpacing.s16),
         ],
+        TeacherProposalsPanel(
+          centerId: centerId,
+          onChanged: () => ref.invalidate(centerSetupProvider(centerId)),
+        ),
         Wrap(
           spacing: AppSpacing.s12,
           runSpacing: AppSpacing.s12,
@@ -303,6 +308,11 @@ class _ClassCard extends ConsumerWidget {
                     'Class saved.',
                   );
                 }()),
+              ),
+              AppSecondaryButton(
+                label: 'Delivery',
+                onPressed: () =>
+                    unawaited(editClassDelivery(context, ref, c.id)),
               ),
               AppSecondaryButton(
                 label: 'Weekly times',

@@ -529,6 +529,28 @@ end;
 $$;
 revoke all on function public.write_center_class_details(text, jsonb) from public, anon, authenticated;
 
+-- The current facts, so the center's form starts from them.
+create function public.center_class_details(p_offering_id text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_center text := public.offering_center(p_offering_id);
+begin
+  if auth.uid() is null or v_center is null or not public.is_center_member(v_center) then
+    return jsonb_build_object('reason', 'not_found');
+  end if;
+  return jsonb_build_object('outcome', 'details', 'details', (
+    select jsonb_build_object('delivery_mode', d.delivery_mode, 'title', d.title, 'description', d.description,
+             'starts_on', d.starts_on, 'ends_on', d.ends_on, 'capacity', d.capacity,
+             'online_platform', d.online_platform)
+      from public.class_details d where d.offering_id = p_offering_id));
+end;
+$$;
+
 create function public.center_set_class_details(p_offering_id text, p_data jsonb)
 returns jsonb
 language plpgsql
@@ -1039,6 +1061,7 @@ begin
     'teacher_save_class(text, text, jsonb)', 'teacher_submit_class(text)',
     'teacher_set_class_listed(text, boolean)', 'admin_class_reviews()',
     'admin_review_class(text, boolean, text)', 'center_set_class_details(text, jsonb)',
+    'center_class_details(text)',
     'teacher_propose_class(text, text, text, jsonb)', 'teacher_class_proposals(text)',
     'teacher_withdraw_proposal(uuid)', 'center_class_proposals(text)',
     'center_decide_class_proposal(uuid, boolean, text)', 'teacher_set_booking_enabled(text, boolean)',
