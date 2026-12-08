@@ -1,4 +1,4 @@
--- Tests for migrations 43 to 47: column privacy, teacher lifecycle, profile
+-- Tests for migrations 43 to 49: column privacy, teacher lifecycle, profile
 -- links, independent classes, center proposals and per-class booking
 -- authorization. Everything is rolled back; ids start with "ic-". The platform
 -- switch is turned on only inside this rolled-back transaction.
@@ -358,6 +358,198 @@ begin
 end;
 $$;
 
+-- 5b. Migration 49: booked facts stay as booked (independent classes).
+do $$
+declare
+  j jsonb;
+  v_online text := current_setting('ic.online');
+  form jsonb := current_setting('ic.form')::jsonb || '{"price_piasters":25000}'::jsonb;
+  p public.booking_periods%rowtype;
+  change record;
+begin
+  select * into p from public.booking_periods where offering_id = v_online;
+  set local role authenticated;
+  perform ic_test.as_user('teacher');
+  for change in select * from (values
+      ('{"slots":[{"day":"friday","start":"17:00","end":"18:00"}]}', 'times_committed'),
+      ('{"grade_ids":["secondary-2"]}', 'classification_committed'),
+      ('{"hosting":"private_group","delivery_mode":"hybrid","group_name":"G","area_id":"shoubra","venue_address":"1 Street"}',
+       'delivery_committed'),
+      ('{"capacity":0}', 'capacity_below_used')) v(patch, wanted) loop
+    perform ic_test.expect(public.teacher_save_class('ic-t', v_online, form || change.patch::jsonb),
+                           change.wanted, 'booked class: ' || change.wanted);
+  end loop;
+  perform ic_test.expect(public.teacher_save_class('ic-t', v_online,
+      form || jsonb_build_object('ends_on', current_date + 20)), 'dates_committed', 'cutting booked lectures');
+  perform ic_test.expect(public.teacher_save_period(v_online, p.id, p.label, p.starts_on, p.ends_on, p.opens_on,
+      p.price_piasters + 100, p.quota), 'price_committed', 'price of a held seat');
+  perform ic_test.expect(public.teacher_save_period(v_online, p.id, p.label, p.starts_on, p.ends_on + 7, p.opens_on,
+      p.price_piasters, p.quota), 'dates_committed', 'dates of a booked period');
+  perform ic_test.expect(public.teacher_save_period(v_online, p.id, p.label, p.starts_on, p.ends_on, p.opens_on,
+      p.price_piasters, 0), 'quota_below_used', 'fewer seats than given');
+  perform ic_test.expect(public.teacher_save_period(v_online, p.id, 'Renamed term', p.starts_on, p.ends_on,
+      p.opens_on, p.price_piasters, p.quota, false), 'saved', 'safe period edit');
+  j := ic_test.expect(public.teacher_class_periods(v_online), 'periods', 'periods');
+  if not (j -> 'periods' -> 0 ->> 'price_locked')::boolean or not (j -> 'periods' -> 0 ->> 'dates_locked')::boolean then
+    raise exception 'locks not reported: %', j;
+  end if;
+  perform ic_test.as_user('teacher2');
+  perform ic_test.expect(public.teacher_class_periods(v_online), 'not_found', 'another teacher reading periods');
+  perform ic_test.expect(public.teacher_save_period(v_online, p.id, 'x', p.starts_on, p.ends_on, p.opens_on,
+      p.price_piasters, p.quota), 'not_found', 'another teacher editing');
+
+  -- A period nobody booked may be moved; its lectures are made again.
+  perform ic_test.as_user('teacher');
+  j := ic_test.expect(public.teacher_save_period(v_online, null, 'Next', current_date + 10, current_date + 40,
+      current_date, 20000, 1), 'saved', 'second period');
+  perform ic_test.expect(public.teacher_save_period(v_online, j ->> 'period_id', 'Next', current_date + 40,
+      current_date + 60, current_date, 30000, 1), 'saved', 'moving an unbooked period');
+  reset role;
+  if exists (select 1 from public.period_sessions s where s.period_id = j ->> 'period_id'
+               and s.session_date < current_date + 40) then
+    raise exception 'old lectures stayed after moving the period';
+  end if;
+  if (select count(*) from public.period_sessions s where s.period_id = j ->> 'period_id') = 0 then
+    raise exception 'a moved period has no lectures';
+  end if;
+end;
+$$;
+
+-- 5c. Migration 49: changing a center class needs the center, and keeps bookings.
+do $$
+declare
+  j jsonb;
+  v_class text := current_setting('ic.center_class');
+  current jsonb;
+  v_first uuid;
+  v_second uuid;
+  v_period text;
+begin
+  set local role authenticated;
+  perform ic_test.as_user('teacher2');
+  perform ic_test.expect(public.teacher_class_for_change(v_class), 'not_found', 'another teacher');
+  perform ic_test.as_user('teacher');
+  current := ic_test.expect(public.teacher_class_for_change(v_class), 'class', 'current facts') -> 'data';
+  if current ->> 'title' <> 'IC Center physics' or jsonb_array_length(current -> 'slots') <> 1 then
+    raise exception 'current facts: %', current;
+  end if;
+  j := ic_test.expect(public.teacher_propose_class('ic-t', 'ic-a-1', v_class,
+        current || '{"title":"IC Renamed","price_piasters":30000}'), 'proposed', 'change');
+  v_first := (j ->> 'proposal_id')::uuid;
+  j := ic_test.expect(public.teacher_propose_class('ic-t', 'ic-a-1', v_class,
+        current || '{"capacity":25}'), 'proposed', 'second change');
+  v_second := (j ->> 'proposal_id')::uuid;
+  reset role;
+  -- Nothing changed yet.
+  if (select title from public.class_details where offering_id = v_class) <> 'IC Center physics' then
+    raise exception 'a proposal changed the class by itself';
+  end if;
+  set local role authenticated;
+  perform ic_test.as_user('co_b');
+  perform ic_test.expect(public.center_decide_class_proposal(v_first, true, null), 'not_found', 'other center');
+  perform ic_test.as_user('co_a');
+  j := public.center_class_proposals('ic-a') -> 'proposals' -> 0;
+  if j -> 'before' ->> 'title' <> 'IC Center physics' or (j ->> 'stale')::boolean then
+    raise exception 'center view: %', j;
+  end if;
+  perform ic_test.expect(public.center_decide_class_proposal(v_first, true, null), 'approved', 'apply change');
+  perform ic_test.expect(public.center_decide_class_proposal(v_second, true, null),
+                         'class_changed_since', 'outdated change');
+  reset role;
+  if not exists (select 1 from public.class_details d join public.offerings o on o.id = d.offering_id
+                  where o.id = v_class and d.title = 'IC Renamed' and o.price_piasters = 30000 and d.capacity = 20) then
+    raise exception 'the change was not applied as proposed';
+  end if;
+
+  -- A student's confirmed seat (inserted directly: real booking stays closed).
+  insert into public.booking_periods (offering_id, kind, label, starts_on, ends_on, opens_on, price_piasters,
+                                      quota, quota_confirmed_on)
+  values (v_class, 'month', 'IC month', current_date + 10, current_date + 40, current_date, 30000, 5, current_date)
+  returning id into v_period;
+  insert into public.period_sessions (period_id, session_date, start_time, end_time)
+  values (v_period, current_date + 12, '15:00', '16:00');
+  set local session_replication_role = replica;
+  insert into public.bookings (student_id, period_id, status, hold_ends_at, idempotency_key)
+  values (current_setting('ic.s2')::uuid, v_period, 'confirmed', now() + interval '1 day', 'ic-center-seat');
+  set local session_replication_role = origin;
+
+  set local role authenticated;
+  perform ic_test.as_user('teacher');
+  current := public.teacher_class_for_change(v_class) -> 'data';
+  j := ic_test.expect(public.teacher_propose_class('ic-t', 'ic-a-1', v_class,
+        current || '{"slots":[{"day":"friday","start":"15:00","end":"16:00"}]}'), 'proposed', 'move times');
+  v_first := (j ->> 'proposal_id')::uuid;
+  j := ic_test.expect(public.teacher_propose_class('ic-t', 'ic-a-1', v_class,
+        current || '{"description":"Bring your book."}'), 'proposed', 'harmless change');
+  v_second := (j ->> 'proposal_id')::uuid;
+  perform ic_test.as_user('co_a');
+  perform ic_test.expect(public.center_decide_class_proposal(v_first, true, null), 'times_committed',
+                         'times students booked');
+  perform ic_test.expect(public.center_decide_class_proposal(v_second, true, null), 'approved', 'harmless');
+  reset role;
+  if (select status from public.class_proposals where id = v_first) <> 'pending'
+     or (select count(*) from public.schedule_slots where offering_id = v_class and day = 'thursday') <> 1 then
+    raise exception 'a refused change left a trace';
+  end if;
+end;
+$$;
+
+-- 5d. Migration 49: anyone may know only whether a listed class takes bookings.
+do $$
+declare
+  v_online text := current_setting('ic.online');
+  states jsonb;
+begin
+  set local role anon;
+  select jsonb_object_agg(offering_id, state) into states from public.class_booking_states('ic-t');
+  if states ->> v_online <> 'closed' or states ->> current_setting('ic.group') <> 'closed'
+     or states ? current_setting('ic.center_class') then
+    raise exception 'states of closed and draft classes: %', states;
+  end if;
+  if ic_test.state_of('select public.class_snapshot(''x'')') <> '42501'
+     or ic_test.state_of('select public.class_commitments(''x'')') <> '42501'
+     or ic_test.state_of('select public.teacher_class_periods(''x'')') <> '42501' then
+    raise exception 'an internal class function is callable by anyone';
+  end if;
+  reset role;
+  set local role authenticated;
+  if ic_test.state_of($q$select public.teacher_save_class_unchecked('ic-t', null, '{}')$q$) <> '42501' then
+    raise exception 'the unchecked save is callable';
+  end if;
+  reset role;
+
+  update public.platform_flags set real_bookings_enabled = true;
+  update public.booking_periods set bookings_open = true where offering_id = v_online;
+  set local role authenticated;
+  perform ic_test.as_user('owner');
+  perform ic_test.expect(public.admin_set_class_booking(v_online, 'reopen', 'Open again for the test'), 'saved', 're');
+  reset role;
+  set local role anon;
+  select jsonb_object_agg(offering_id, state) into states from public.class_booking_states('ic-t');
+  -- The first period's one seat is taken; the second, unbooked one is open.
+  if states ->> v_online <> 'open' then raise exception 'open: %', states; end if;
+  reset role;
+  update public.booking_periods set quota = 0 where offering_id = v_online and label = 'Next';
+  set local role anon;
+  select jsonb_object_agg(offering_id, state) into states from public.class_booking_states('ic-t');
+  if states ->> v_online <> 'full' then raise exception 'full: %', states; end if;
+  reset role;
+  set local role authenticated;
+  perform ic_test.as_user('owner');
+  perform ic_test.expect(public.admin_set_class_booking(v_online, 'pause', 'Pausing for the test'), 'saved', 'pause');
+  reset role;
+  set local role anon;
+  select jsonb_object_agg(offering_id, state) into states from public.class_booking_states('ic-t');
+  if states ->> v_online <> 'paused' then raise exception 'paused: %', states; end if;
+  reset role;
+  set local role authenticated;
+  perform ic_test.as_user('owner');
+  perform ic_test.expect(public.admin_set_class_booking(v_online, 'close', 'Closing after the test'), 'saved', 'close');
+  reset role;
+  update public.platform_flags set real_bookings_enabled = false;
+end;
+$$;
+
 -- 6. Lifecycle: disconnect, archive, restore, delete only what has no history.
 do $$
 declare
@@ -385,7 +577,7 @@ begin
   end if;
   reset role;
   if (select count(*) from public.bookings b join public.booking_periods p on p.id = b.period_id
-        join public.offerings o on o.id = p.offering_id where o.teacher_id = 'ic-t') <> 1 then
+        join public.offerings o on o.id = p.offering_id where o.teacher_id = 'ic-t') <> 2 then
     raise exception 'history lost';
   end if;
   set local role authenticated;
