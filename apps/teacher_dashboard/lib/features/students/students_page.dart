@@ -150,7 +150,7 @@ class StudentsPage extends ConsumerWidget {
                         style: context.appText.titleMedium,
                       ),
                       Text(
-                        '${g.first.centerName ?? 'Online'} · '
+                        '${g.first.centerName ?? 'Independent class'} · '
                         '${g.length == 1 ? '1 student' : '${g.length} students'}',
                         style: context.appText.caption.copyWith(
                           color: context.appColors.textSecondary,

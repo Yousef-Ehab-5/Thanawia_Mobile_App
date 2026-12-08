@@ -494,6 +494,46 @@ begin
 end;
 $$;
 
+-- 5e. Migration 49: what running the dashboards found.
+do $$
+declare
+  j jsonb;
+  current jsonb;
+  c jsonb;
+begin
+  -- A center class that never had a title or a capacity can still be changed.
+  insert into public.offerings (id, teacher_id, branch_id, subject_id, group_label, status)
+  values ('ic-plain', 'ic-t', 'ic-a-1', 'physics', 'Plain', 'draft');
+  insert into public.offering_grades values ('ic-plain', 'secondary-3');
+  set local role authenticated;
+  perform ic_test.as_user('teacher');
+  current := public.teacher_class_for_change('ic-plain') -> 'data';
+  j := current || jsonb_build_object('system_id', 'thanaweya-amma', 'grade_ids', jsonb_build_array('secondary-3'),
+         'track_scope', 'all', 'track_ids', '[]'::jsonb, 'price_piasters', 22000, 'price_unit', 'per_session',
+         'academic_year_id', (select id from public.academic_years
+                               where current_date between starts_on and ends_on));
+  perform ic_test.expect(public.teacher_propose_class('ic-t', 'ic-a-1', 'ic-plain', j), 'proposed', 'untitled change');
+  perform ic_test.expect(public.teacher_propose_class('ic-t', 'ic-a-1', null, j), 'invalid_form',
+                         'a new class still needs a title');
+
+  -- A hybrid private group is not reported as "online", is marked independent, and a
+  -- class students cannot book is not reported as taking bookings.
+  for c in select jsonb_array_elements(public.teacher_classes('ic-t') -> 'classes') loop
+    if c ->> 'offering_id' = current_setting('ic.group')
+       and (c ->> 'mode' <> 'hybrid' or not (c ->> 'independent')::boolean) then
+      raise exception 'private group: %', c;
+    end if;
+    if c ->> 'offering_id' = 'ic-plain' and (c ->> 'booking_state' <> 'closed' or (c ->> 'independent')::boolean) then
+      raise exception 'plain class: %', c;
+    end if;
+  end loop;
+  if jsonb_array_length(public.teacher_classes('ic-t') -> 'classes') < 3 then raise exception 'classes lost'; end if;
+  reset role;
+  delete from public.class_proposals where offering_id = 'ic-plain';
+  delete from public.offerings where id = 'ic-plain';
+end;
+$$;
+
 -- 5d. Migration 49: anyone may know only whether a listed class takes bookings.
 do $$
 declare

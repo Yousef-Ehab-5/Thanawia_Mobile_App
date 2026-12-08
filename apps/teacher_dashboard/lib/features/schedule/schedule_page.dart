@@ -401,7 +401,7 @@ class _Block extends StatelessWidget {
             ),
             Text(l.title, style: context.appText.bodyMedium),
             Text(
-              l.online ? 'Online' : (l.centerName ?? ''),
+              l.online ? 'Online' : (l.centerName ?? 'Private group'),
               style: context.appText.caption.copyWith(
                 color: colors.textSecondary,
               ),

@@ -110,6 +110,9 @@ final class TeacherClass with ValueEquality {
     required this.times,
     required this.periods,
     this.classification,
+    this.independent = false,
+    this.hybrid = false,
+    this.bookingState,
   });
 
   final String id;
@@ -126,6 +129,16 @@ final class TeacherClass with ValueEquality {
   /// `draft`, `published` (listed) or `unlisted` (archived): set by the center.
   final String status;
   final bool online;
+
+  /// Taught both in person and online.
+  final bool hybrid;
+
+  /// The teacher's own class (private group or online), not a center's.
+  final bool independent;
+
+  /// `open`, `paused` or `closed` as the server would answer a student now;
+  /// null before migration 49.
+  final String? bookingState;
   final String? centerId;
   final String? centerName;
   final String? branchName;
@@ -148,6 +161,10 @@ final class TeacherClass with ValueEquality {
     pricePiasters,
     priceUnit,
     bookingsEnabled,
+    bookingState,
+    independent,
+    hybrid,
+    online,
     grades,
     times,
     periods,

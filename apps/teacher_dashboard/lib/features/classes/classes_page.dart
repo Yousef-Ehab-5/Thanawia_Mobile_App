@@ -94,7 +94,12 @@ class ClassesPage extends ConsumerWidget {
       value: classes,
       what: 'your classes',
       onRetry: () => ref.invalidate(classesProvider),
-      builder: (all) {
+      builder: (everything) {
+        // Independent classes have their own section above.
+        final all = [
+          for (final c in everything)
+            if (!c.independent) c,
+        ];
         final centers = <String, String>{
           for (final c in all)
             if (c.centerId != null) c.centerId!: c.centerName ?? '',
@@ -108,80 +113,83 @@ class ClassesPage extends ConsumerWidget {
         return PageBody(
           children: [
             const IndependentClassesPanel(),
-            Text(
-              'For center classes, prices, seats, booking periods and listing '
-              'are set by the center. Send a proposal or ask the center.',
-              style: context.appText.bodyMedium.copyWith(
-                color: context.appColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            Wrap(
-              spacing: AppSpacing.s12,
-              runSpacing: AppSpacing.s12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 280,
-                  child: TextFormField(
-                    initialValue: filter.text,
-                    decoration: const InputDecoration(
-                      labelText: 'Search classes',
-                      prefixIcon: Icon(Icons.search),
-                    ),
-                    onChanged: notifier.search,
-                  ),
-                ),
-                _Pick(
-                  label: 'Center',
-                  value: filter.centerId,
-                  options: {for (final e in centers.entries) e.key: e.value},
-                  onChanged: (v) => notifier.set(centerId: v),
-                ),
-                _Pick(
-                  label: 'Subject',
-                  value: filter.subject,
-                  options: {for (final s in subjects) s: s},
-                  onChanged: (v) => notifier.set(subject: v),
-                ),
-                _Pick(
-                  label: 'Grade',
-                  value: filter.grade,
-                  options: {for (final g in grades) g: g},
-                  onChanged: (v) => notifier.set(grade: v),
-                ),
-                _Pick(
-                  label: 'Status',
-                  value: filter.status,
-                  options: const {
-                    'published': 'Listed',
-                    'draft': 'Draft',
-                    'unlisted': 'Archived',
-                  },
-                  onChanged: (v) => notifier.set(status: v),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.s16),
-            if (all.isEmpty)
+            if (everything.isEmpty)
               const EmptyNote(
                 icon: Icons.groups_outlined,
                 title: 'No classes yet',
                 message:
                     'Classes appear here when a center creates them or when '
                     'you create an independent class.',
-              )
-            else if (shown.isEmpty)
-              EmptyNote(
-                icon: Icons.filter_alt_off_outlined,
-                title: 'No class matches these filters',
-                message: 'Clear the filters to see all ${all.length} classes.',
-              )
-            else
-              for (final c in shown) ...[
-                _ClassCard(c),
-                const SizedBox(height: AppSpacing.s16),
-              ],
+              ),
+            if (all.isNotEmpty) ...[
+              Text(
+                'For center classes, prices, seats, booking periods and listing '
+                'are set by the center. Send a proposal or ask the center.',
+                style: context.appText.bodyMedium.copyWith(
+                  color: context.appColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              Wrap(
+                spacing: AppSpacing.s12,
+                runSpacing: AppSpacing.s12,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 280,
+                    child: TextFormField(
+                      initialValue: filter.text,
+                      decoration: const InputDecoration(
+                        labelText: 'Search classes',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: notifier.search,
+                    ),
+                  ),
+                  _Pick(
+                    label: 'Center',
+                    value: filter.centerId,
+                    options: {for (final e in centers.entries) e.key: e.value},
+                    onChanged: (v) => notifier.set(centerId: v),
+                  ),
+                  _Pick(
+                    label: 'Subject',
+                    value: filter.subject,
+                    options: {for (final s in subjects) s: s},
+                    onChanged: (v) => notifier.set(subject: v),
+                  ),
+                  _Pick(
+                    label: 'Grade',
+                    value: filter.grade,
+                    options: {for (final g in grades) g: g},
+                    onChanged: (v) => notifier.set(grade: v),
+                  ),
+                  _Pick(
+                    label: 'Status',
+                    value: filter.status,
+                    options: const {
+                      'published': 'Listed',
+                      'draft': 'Draft',
+                      'unlisted': 'Archived',
+                    },
+                    onChanged: (v) => notifier.set(status: v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s16),
+              if (shown.isEmpty)
+                EmptyNote(
+                  icon: Icons.filter_alt_off_outlined,
+                  title: 'No class matches these filters',
+                  message:
+                      'Clear the filters to see all ${all.length} classes.',
+                )
+              else
+                for (final c in shown) ...[
+                  _ClassCard(c),
+                  const SizedBox(height: AppSpacing.s16),
+                ],
+            ],
           ],
         );
       },
@@ -247,12 +255,12 @@ class _ClassCard extends ConsumerWidget {
               ),
               if (c.status == 'published')
                 AppStatusBadge(
-                  label: c.bookingsEnabled
-                      ? 'Taking bookings'
-                      : 'Bookings closed',
-                  tone: c.bookingsEnabled
-                      ? AppBadgeTone.info
-                      : AppBadgeTone.neutral,
+                  label: bookingStateLabel(c),
+                  tone: switch (bookingStateLabel(c)) {
+                    'Taking bookings' => AppBadgeTone.info,
+                    'Bookings paused' => AppBadgeTone.warning,
+                    _ => AppBadgeTone.neutral,
+                  },
                 ),
               if (c.isDemo) const AppDemoBadge(label: 'Demo'),
             ],
@@ -271,7 +279,14 @@ class _ClassCard extends ConsumerWidget {
                   area: c.area,
                 ),
               ),
-              LabeledValue('Mode', c.online ? 'Online' : 'In person'),
+              LabeledValue(
+                'Mode',
+                c.online
+                    ? 'Online'
+                    : c.hybrid
+                    ? 'In person and online'
+                    : 'In person',
+              ),
               LabeledValue('Subject', c.subject),
               LabeledValue('Group', c.groupLabel ?? 'Main group'),
               LabeledValue(

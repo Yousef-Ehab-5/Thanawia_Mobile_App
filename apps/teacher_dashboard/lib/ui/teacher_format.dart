@@ -63,13 +63,23 @@ String placeLabel({
   String? centerName,
   String? branchName,
   String? area,
-}) => online
-    ? 'Online'
-    : [
-        centerName,
-        branchName,
-        area,
-      ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+}) {
+  if (online) return 'Online';
+  final parts = [
+    centerName,
+    branchName,
+    area,
+  ].whereType<String>().where((s) => s.isNotEmpty);
+  return parts.isEmpty ? 'Private group' : parts.join(' · ');
+}
+
+/// What a student would find when trying to book this class now.
+String bookingStateLabel(TeacherClass c) => switch (c.bookingState) {
+  'open' => 'Taking bookings',
+  'paused' => 'Bookings paused',
+  'closed' => 'Bookings closed',
+  _ => c.bookingsEnabled ? 'Taking bookings' : 'Bookings closed',
+};
 
 /// "2 confirmed · 1 waiting · 2 seats left of 5".
 String seatsLine(ClassPeriod p) {

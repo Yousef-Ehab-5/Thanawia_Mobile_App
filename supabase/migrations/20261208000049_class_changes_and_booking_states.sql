@@ -581,4 +581,123 @@ create trigger class_proposals_decision_author after insert or update on public.
 create trigger center_registration_author after insert or update on public.center_registration_authorizations
   for each row execute function public.remember_review_author('registration_authorized', 'updated_by', 'updated_at', 'center_id');
 
+-- An existing class has no title or capacity: proposing a change must not
+-- require inventing them.
+create or replace function public.teacher_propose_class(p_teacher_id text, p_branch_id text, p_offering_id text, p_data jsonb)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_center text;
+  v_problem text;
+  v_id uuid;
+begin
+  if auth.uid() is null or not public.is_teacher_account(p_teacher_id) then
+    return jsonb_build_object('reason', 'not_found');
+  end if;
+  select b.center_id into v_center from public.branches b where b.id = p_branch_id;
+  -- An unrelated center answers exactly like a branch that does not exist.
+  if v_center is null or not exists (select 1 from public.teacher_center_affiliations a
+        where a.teacher_id = p_teacher_id and a.center_id = v_center and a.status = 'active') then
+    return jsonb_build_object('reason', 'not_affiliated');
+  end if;
+  if p_offering_id is not null and not exists (select 1 from public.offerings o
+        where o.id = p_offering_id and o.teacher_id = p_teacher_id and public.offering_center(o.id) = v_center) then
+    return jsonb_build_object('reason', 'not_found');
+  end if;
+  if jsonb_typeof(p_data) is distinct from 'object' or length(p_data::text) > 8000
+     or (char_length(btrim(coalesce(p_data ->> 'title', ''))) not between 3 and 120
+         -- A change to a class that never had a title does not have to invent one.
+         and not (p_offering_id is not null and btrim(coalesce(p_data ->> 'title', '')) = ''
+                  and (public.class_snapshot(p_offering_id) ->> 'title') is null)) then
+    return jsonb_build_object('reason', 'invalid_form');
+  end if;
+  begin
+    v_problem := public.class_classification_problem(
+      p_data ->> 'system_id', array(select jsonb_array_elements_text(p_data -> 'grade_ids')),
+      p_data ->> 'track_scope', array(select jsonb_array_elements_text(coalesce(p_data -> 'track_ids', '[]'::jsonb))),
+      p_data ->> 'subject_id', p_data ->> 'academic_year_id');
+  exception when others then
+    return jsonb_build_object('reason', 'invalid_form');
+  end;
+  if v_problem is not null then return jsonb_build_object('reason', v_problem); end if;
+  if (select count(*) from public.class_proposals x
+       where x.teacher_id = p_teacher_id and x.status = 'pending') >= 20 then
+    return jsonb_build_object('reason', 'too_many_pending');
+  end if;
+  insert into public.class_proposals (teacher_id, center_id, branch_id, offering_id, data, proposed_by)
+  values (p_teacher_id, v_center, p_branch_id, p_offering_id, p_data, auth.uid())
+  returning id into v_id;
+  perform public.audit(v_center, 'propose', 'class_proposal', v_id::text, jsonb_build_object('teacher_id', p_teacher_id));
+  return jsonb_build_object('outcome', 'proposed', 'proposal_id', v_id);
+end;
+$$;
+
+-- The teacher's own lists: how a class is really delivered (an in-person private
+-- group has no branch and is not "online"), whether it is independent, and whether
+-- students can book it now.
+create function public.with_teacher_class_facts(p_rows jsonb)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(
+           r.x || jsonb_build_object(
+             'mode', case coalesce(d.delivery_mode, case when o.branch_id is null then 'online' else 'in_person' end)
+                       when 'online' then 'online' when 'hybrid' then 'hybrid' else 'in_person' end,
+             'independent', coalesce(d.hosting <> 'center', false),
+             'booking_state', case
+                when not coalesce(s.bookings_enabled, false) then 'closed'
+                when public.class_booking_block_reasons(o.id) = array['class_paused'] then 'paused'
+                when cardinality(public.class_booking_block_reasons(o.id)) = 0 then 'open'
+                else 'closed' end)
+           order by r.n), '[]'::jsonb)
+    from jsonb_array_elements(p_rows) with ordinality r(x, n)
+    left join public.offerings o on o.id = r.x ->> 'offering_id'
+    left join public.class_details d on d.offering_id = o.id
+    left join public.group_booking_settings s on s.offering_id = o.id
+$$;
+revoke all on function public.with_teacher_class_facts(jsonb) from public, anon, authenticated;
+
+alter function public.teacher_classes(text) rename to teacher_classes_base;
+revoke all on function public.teacher_classes_base(text) from public, anon, authenticated;
+create function public.teacher_classes(p_teacher_id text)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v jsonb := public.teacher_classes_base(p_teacher_id);
+begin
+  if v ->> 'outcome' is distinct from 'classes' then return v; end if;
+  return jsonb_set(v, '{classes}', public.with_teacher_class_facts(v -> 'classes'));
+end;
+$$;
+
+alter function public.teacher_schedule(text, date, date) rename to teacher_schedule_base;
+revoke all on function public.teacher_schedule_base(text, date, date) from public, anon, authenticated;
+create function public.teacher_schedule(p_teacher_id text, p_from date, p_to date)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v jsonb := public.teacher_schedule_base(p_teacher_id, p_from, p_to);
+begin
+  if v ->> 'outcome' is distinct from 'schedule' then return v; end if;
+  return jsonb_set(v, '{lectures}', public.with_teacher_class_facts(v -> 'lectures'));
+end;
+$$;
+revoke all on function public.teacher_classes(text), public.teacher_schedule(text, date, date) from public, anon;
+grant execute on function public.teacher_classes(text), public.teacher_schedule(text, date, date) to authenticated;
+
 commit;

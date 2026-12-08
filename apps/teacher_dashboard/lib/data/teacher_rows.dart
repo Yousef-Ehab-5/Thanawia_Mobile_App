@@ -64,6 +64,9 @@ TeacherClass classFromJson(Json j) => TeacherClass(
   pricePiasters: (j['price_piasters'] as num?)?.toInt(),
   priceUnit: j['price_unit'] as String?,
   bookingsEnabled: j['bookings_enabled'] as bool? ?? false,
+  independent: j['independent'] as bool? ?? false,
+  hybrid: j['mode'] == 'hybrid',
+  bookingState: j['booking_state'] as String?,
   classification: classificationText(j['classification'] as Json?),
   grades: [for (final g in j['grades'] as List<dynamic>? ?? const []) '$g'],
   times: _list(
@@ -205,7 +208,7 @@ TeacherReport reportFromJson(Json j) {
     byCenter: _list(
       j['by_center'],
       (c) => CenterCount(
-        c['center_name'] as String? ?? 'Online',
+        c['center_name'] as String? ?? 'Independent classes',
         _int(c['enrollments']),
         _int(c['unique_students']),
       ),

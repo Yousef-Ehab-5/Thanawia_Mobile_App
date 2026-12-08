@@ -187,7 +187,12 @@ class _ClassFormDialogState extends State<ClassFormDialog> {
       setState(() => _error = 'Enter a price in EGP.');
       return;
     }
-    if (capacity == null) {
+    // A class that never had a capacity can be changed without inventing one.
+    final keepsNoCapacity =
+        widget.changing &&
+        widget.initial['capacity'] == null &&
+        _capacity.text.trim().isEmpty;
+    if (capacity == null && !keepsNoCapacity) {
       setState(() => _error = 'Enter the capacity.');
       return;
     }
@@ -196,7 +201,7 @@ class _ClassFormDialogState extends State<ClassFormDialog> {
     final data = <String, Object?>{
       'hosting': widget.proposal ? 'center' : _hosting,
       'delivery_mode': _delivery,
-      'title': _title.text.trim(),
+      'title': optional(_title),
       'description': optional(_description),
       'subject_id': _subject,
       'system_id': _system,
