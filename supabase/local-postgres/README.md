@@ -18,6 +18,8 @@ Everything here refuses any host other than this computer.
    `D:\Thanawia_tools\pg17` (it contains `bin\postgres.exe`, `initdb.exe`, `pg_ctl.exe`).
 2. `initdb.exe -D data -U postgres -A trust -E UTF8`, then start it on port 54399:
    `pg_ctl.exe -D data -o "-p 54399" start`.
+   If Windows refuses the port ("could not bind ... Permission denied"), start on another one and set
+   `THANAWIA_PG_PORT` (and the port in `postgrest.conf`'s `db-uri`) to match.
 3. `pip install "psycopg[binary]"`.
 
 ## Commands

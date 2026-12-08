@@ -560,10 +560,13 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 | T10 | Teacher Dashboard in real mode with a real teacher account | **Pending** |
 | T11 | Apply migration 39 (registration follows the booking gate, finding 85), then verify on hosted | **Done (7 Dec 2026):** applied by the owner with the CLI; verified on hosted, 26 of 26 REST checks |
 | T12 | Complete builds on this computer (Smart App Control blocked `impellerc.exe`, later `gen_snapshot.exe`) | **Done (7 Dec 2026):** files verified against Google's originals; three web builds, release APK, bundle and debug APK built; no setting changed; the block can recur |
-| T13 | Apply migrations 40 (Arabic names of academic items, track rule) and 41 (real-catalog statistics): `npx supabase@latest db push --remote --dry-run` must list only those two, then without `--dry-run` | **Pending (owner)** |
+| T13 | Apply migrations 40 (Arabic names of academic items, track rule) and 41 (real-catalog statistics): `npx supabase@latest db push --remote --dry-run` must list only those two, then without `--dry-run` | **Done:** applied by the owner; verified by Claude on 8 Dec 2026 (history recorded, 11 functions identical to the files) |
 | T14 | After T13: Admin Dashboard → Catalog (Arabic name, track options) and Overview/Students counts with your session | **Pending (owner)** |
 | T15 | Upload a wide cover photo for the real center and put its logo in the logo field | **Pending (owner)** |
 | T16 | Release APK on a physical Android phone | **Pending** |
+| T17 | Apply migration 42 (subject icons): the dry run must list only `20261208000042_subject_icons.sql` (`docs/refinement/ui-refinement-01-2026-12-08.md`) | **Pending (owner)** |
+| T18 | Admin Dashboard → Catalog → Track subjects: link the new subjects to their tracks; choose icons (after T17) | **Pending (owner)** |
+| T19 | Your manual test of the Geography dialogs, the location picker and the subject bar | **Pending (owner)** |
 
 ## E. Production-only items (tracked here, not blocking development)
 
