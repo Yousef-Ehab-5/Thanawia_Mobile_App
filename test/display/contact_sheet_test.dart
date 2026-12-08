@@ -245,8 +245,9 @@ void main() {
             l10n: testL10n,
             requested: location.location,
           );
-          expect(data.actions.contact, ActionState.disabled, reason: '$id');
-          expect(data.actions.contactSheet, isNull, reason: '$id');
+          final actions = data.venues.first.actions;
+          expect(actions.contact, ActionState.disabled, reason: '$id');
+          expect(actions.contactSheet, isNull, reason: '$id');
         }
       }
       final center = unwrap(await repository.centerProfile(DemoIds.horizon));

@@ -37,6 +37,7 @@ import 'package:thanawia/data/demo/prototype_demo_data.dart';
 import 'package:thanawia/data/history/lifecycle_history.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/data/launch/url_launcher_external_launcher.dart';
+import 'package:thanawia/data/listings/class_booking_states.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/listings/supabase_listings_repository.dart';
 import 'package:thanawia/data/live/student_change_feed.dart';
@@ -362,6 +363,24 @@ List<Override> _backendOverrides(CatalogMode mode) {
       (ref) => _createListingsRepository(ref.watch(clockProvider), mode),
     ),
     booksEnabledProvider.overrideWithValue(false),
+    // Whether each listed class takes bookings is the server's answer.
+    classBookingStatesProvider.overrideWith((ref) {
+      final rest = _studentRest(mode);
+      return (teacherId) async {
+        if (rest == null) return const {};
+        try {
+          return classBookingStatesFrom(
+            await rest.rpc<Object?>(
+              'class_booking_states',
+              params: {'p_teacher_id': teacherId.value},
+            ),
+          );
+        } on Object {
+          // Not known (offline, or the database update is not applied).
+          return const {};
+        }
+      };
+    }),
     ..._bookingOverrides(mode),
   ];
 }

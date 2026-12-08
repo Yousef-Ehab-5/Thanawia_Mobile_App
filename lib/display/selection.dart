@@ -4,9 +4,9 @@ import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/display/display_formatters.dart';
 
-// Which teaching location or branch a profile opens on, and the options its
-// selector offers (S07 §4.5, S08 §4.4). Pure functions over read models, so the
-// rules are tested without a screen.
+// Which teaching location comes first on a teacher profile, and which branch a
+// center profile opens on with its selector's options (S07 §4.5, S08 §4.4).
+// Pure functions over read models, so the rules are tested without a screen.
 
 /// Reads the `location` query of a teacher-profile link: a branch ID,
 /// [RoutePaths.onlineLocation], or `null` when absent.
@@ -37,16 +37,13 @@ String locationIdOf(TeachingLocation location) => switch (location) {
   OnlineLocation() => RoutePaths.onlineLocation,
 };
 
-/// The location a teacher profile opens on (S07 §4.5):
+/// The location a teacher profile lists first (S07 §4.5):
 /// 1. the one passed in by the screen that opened it;
 /// 2. otherwise the first branch inside the student's area;
 /// 3. otherwise the first location.
 ///
-/// A location that was **asked for** but is not listed (a removed or unknown
-/// branch, or Online when the teacher has no online classes) is **never**
-/// replaced by another one, the same rule as the center profile (C-5):
-/// [RequestedLocationUnavailable] makes the screen say so and show nothing
-/// from another location until the student chooses.
+/// A location that was **asked for** but is not listed is
+/// [RequestedLocationUnavailable]: the profile then keeps its own order.
 LocationSelection pickLocation(
   List<TeachingLocationDetails> locations, {
   TeachingLocation? requested,
@@ -67,21 +64,19 @@ LocationSelection pickLocation(
   return SelectedLocation(locations.first);
 }
 
-/// What the teacher profile opens on (S07 §4.5).
+/// Which location a teacher profile lists first (S07 §4.5).
 sealed class LocationSelection {
   const LocationSelection();
 }
 
-/// A location is selected: show its details.
+/// This location comes first.
 final class SelectedLocation extends LocationSelection {
   const SelectedLocation(this.details);
 
   final TeachingLocationDetails details;
 }
 
-/// The location asked for is not listed (any more). **No location is selected
-/// and none is chosen automatically**: the screen shows the notice and nothing
-/// location-specific until the student picks one.
+/// The location asked for is not listed (any more).
 final class RequestedLocationUnavailable extends LocationSelection {
   const RequestedLocationUnavailable();
 }
@@ -141,56 +136,6 @@ BranchSelection pickBranch(
   }
   return SelectedBranch(profile.branches.first);
 }
-
-/// One row of the location sheet (S07 §4.8).
-final class LocationOption {
-  const LocationOption({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    required this.isOnline,
-  });
-
-  /// See [locationIdOf].
-  final String id;
-
-  /// The center's or private group's name, or "Online".
-  final String title;
-
-  /// The branch name, the group's area, or "Classes held online".
-  final String subtitle;
-  final bool isOnline;
-}
-
-/// The location sheet's rows, in the profile's order.
-List<LocationOption> locationOptions(
-  TeacherProfile profile,
-  DisplayFormatters formatters,
-) => [
-  for (final location in profile.locations)
-    switch ((location.location, location.branch)) {
-      (_, final BranchInfo branch) => LocationOption(
-        id: branch.branch.id.value,
-        title: branch.center.name,
-        subtitle: formatters.branchLabel(branch),
-        isOnline: false,
-      ),
-      (final PrivateGroupLocation group, _) => LocationOption(
-        id: locationIdOf(group),
-        title: group.name,
-        subtitle: location.area == null
-            ? formatters.privateGroupLabel
-            : formatters.areaLabel(location.area!),
-        isOnline: false,
-      ),
-      _ => LocationOption(
-        id: RoutePaths.onlineLocation,
-        title: formatters.onlineLabel,
-        subtitle: formatters.onlineSubtitle,
-        isOnline: true,
-      ),
-    },
-];
 
 /// One row of the branch sheet (S08 §4.4).
 final class BranchOption {

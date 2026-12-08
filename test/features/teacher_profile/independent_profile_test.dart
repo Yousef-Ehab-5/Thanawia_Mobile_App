@@ -86,7 +86,7 @@ void main() {
   testWidgets('class tabs show one kind of class at a time', (tester) async {
     await _open(tester, independentRows());
     for (final label in [
-      'All classes',
+      'All',
       'Educational centers',
       'Private groups',
       'Online',

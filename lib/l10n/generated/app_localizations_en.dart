@@ -294,23 +294,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get locationLabel => 'Location';
-
-  @override
-  String locationA11y(String center, String branch) {
-    return 'Location: $center, $branch. Double-tap to change.';
-  }
-
-  @override
-  String get locationOnlineA11y => 'Location: Online. Double-tap to change.';
-
-  @override
-  String get chooseLocationTitle => 'Choose a location';
-
-  @override
-  String get closeLocationOptions => 'Close location options';
-
-  @override
   String get branchLabel => 'Branch';
 
   @override
@@ -841,14 +824,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutTitle => 'About';
 
   @override
-  String get locationsTitle => 'Teaching locations';
-
-  @override
-  String locationsTitleCount(int count) {
-    return 'Teaching locations ($count)';
-  }
-
-  @override
   String get inPersonClasses => 'In-person classes';
 
   @override
@@ -857,11 +832,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String openCenterA11y(String center, String branch) {
     return 'Open $center, $branch';
-  }
-
-  @override
-  String locationChangedA11y(String location) {
-    return 'Showing schedule and price for $location';
   }
 
   @override
@@ -933,14 +903,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToExplore => 'Back to Explore';
-
-  @override
-  String get locationUnavailableNotice =>
-      'This location is no longer available. Please choose another location.';
-
-  @override
-  String get locationNoneSelectedA11y =>
-      'Location: none selected. Double-tap to choose a location.';
 
   @override
   String centerPhotoA11y(String center) {
@@ -1349,7 +1311,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get classesTitle => 'Classes';
 
   @override
-  String get classTabAll => 'All classes';
+  String get classBookingOpen => 'Booking open';
+
+  @override
+  String get classBookingFull => 'Fully booked';
+
+  @override
+  String get classBookingPaused => 'Booking paused';
+
+  @override
+  String get classBookingClosed => 'Booking closed';
+
+  @override
+  String classPlaceLine(String place) {
+    return 'Where: $place';
+  }
+
+  @override
+  String get noClassesOfKind => 'No classes of this kind.';
+
+  @override
+  String get requestedLocationGone =>
+      'That location is no longer listed. These are the current classes.';
+
+  @override
+  String get classTabAll => 'All';
 
   @override
   String get classTabCenters => 'Educational centers';

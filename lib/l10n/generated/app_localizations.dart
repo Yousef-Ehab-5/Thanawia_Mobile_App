@@ -495,36 +495,6 @@ abstract class AppLocalizations {
   /// **'Last verified {date}'**
   String lastVerified(String date);
 
-  /// Label of the teaching-location selector on the teacher profile.
-  ///
-  /// In en, this message translates to:
-  /// **'Location'**
-  String get locationLabel;
-
-  /// Spoken label of the location selector for a branch.
-  ///
-  /// In en, this message translates to:
-  /// **'Location: {center}, {branch}. Double-tap to change.'**
-  String locationA11y(String center, String branch);
-
-  /// Spoken label of the location selector when Online is selected.
-  ///
-  /// In en, this message translates to:
-  /// **'Location: Online. Double-tap to change.'**
-  String get locationOnlineA11y;
-
-  /// Title of the location sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a location'**
-  String get chooseLocationTitle;
-
-  /// Label of the close button of the location sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Close location options'**
-  String get closeLocationOptions;
-
   /// Label of the branch selector on the center profile.
   ///
   /// In en, this message translates to:
@@ -1395,18 +1365,6 @@ abstract class AppLocalizations {
   /// **'About'**
   String get aboutTitle;
 
-  /// Heading of the locations section on the teacher profile.
-  ///
-  /// In en, this message translates to:
-  /// **'Teaching locations'**
-  String get locationsTitle;
-
-  /// Heading of the locations section when the teacher has 2 or more locations.
-  ///
-  /// In en, this message translates to:
-  /// **'Teaching locations ({count})'**
-  String locationsTitleCount(int count);
-
   /// Line on the location card of a branch.
   ///
   /// In en, this message translates to:
@@ -1424,12 +1382,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {center}, {branch}'**
   String openCenterA11y(String center, String branch);
-
-  /// Announced when the teaching location changes.
-  ///
-  /// In en, this message translates to:
-  /// **'Showing schedule and price for {location}'**
-  String locationChangedA11y(String location);
 
   /// Subheading of one class group when a location has several.
   ///
@@ -1544,18 +1496,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to Explore'**
   String get backToExplore;
-
-  /// Notice on the teacher profile when the location that was asked for is not listed any more.
-  ///
-  /// In en, this message translates to:
-  /// **'This location is no longer available. Please choose another location.'**
-  String get locationUnavailableNotice;
-
-  /// Spoken label of the location selector when no location is selected.
-  ///
-  /// In en, this message translates to:
-  /// **'Location: none selected. Double-tap to choose a location.'**
-  String get locationNoneSelectedA11y;
 
   /// Screen-reader label of the center cover photo.
   ///
@@ -2223,10 +2163,52 @@ abstract class AppLocalizations {
   /// **'Classes'**
   String get classesTitle;
 
+  /// Class card: requests are accepted
+  ///
+  /// In en, this message translates to:
+  /// **'Booking open'**
+  String get classBookingOpen;
+
+  /// Class card: no seat is left
+  ///
+  /// In en, this message translates to:
+  /// **'Fully booked'**
+  String get classBookingFull;
+
+  /// Class card: booking is paused
+  ///
+  /// In en, this message translates to:
+  /// **'Booking paused'**
+  String get classBookingPaused;
+
+  /// Class card: no requests accepted
+  ///
+  /// In en, this message translates to:
+  /// **'Booking closed'**
+  String get classBookingClosed;
+
+  /// Class card: where it is taught
+  ///
+  /// In en, this message translates to:
+  /// **'Where: {place}'**
+  String classPlaceLine(String place);
+
+  /// A filter with no class
+  ///
+  /// In en, this message translates to:
+  /// **'No classes of this kind.'**
+  String get noClassesOfKind;
+
+  /// The linked location is not listed any more
+  ///
+  /// In en, this message translates to:
+  /// **'That location is no longer listed. These are the current classes.'**
+  String get requestedLocationGone;
+
   /// Tab.
   ///
   /// In en, this message translates to:
-  /// **'All classes'**
+  /// **'All'**
   String get classTabAll;
 
   /// Tab.

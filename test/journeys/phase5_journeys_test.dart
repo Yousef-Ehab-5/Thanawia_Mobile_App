@@ -166,14 +166,19 @@ void main() {
           _uri(container),
           contains('location=${DemoIds.horizonShoubra.value}'),
         );
-        expect(find.text('Shoubra branch'), findsOneWidget);
-        expect(find.text('Sunday · 6:00–8:00 PM'), findsOneWidget);
-        expect(find.text('Tuesday · 5:00–7:00 PM'), findsOneWidget);
-        expect(_price('EGP 200'), findsOneWidget);
-        expect(
+        final shoubra = find.byKey(ValueKey(DemoIds.horizonShoubra.value));
+        for (final matching in [
+          find.text('Shoubra branch'),
+          find.text('Sunday · 6:00–8:00 PM'),
+          find.text('Tuesday · 5:00–7:00 PM'),
+          _price('EGP 200'),
           find.text('Schedule and price last verified 10 Nov 2026'),
-          findsOneWidget,
-        );
+        ]) {
+          expect(
+            find.descendant(of: shoubra, matching: matching),
+            findsOneWidget,
+          );
+        }
         expect(tester.takeException(), isNull);
       });
 
@@ -215,8 +220,16 @@ void main() {
           _uri(container),
           contains('location=${DemoIds.horizonAinShams.value}'),
         );
-        expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
-        expect(_price('EGP 250'), findsOneWidget);
+        final ainShams = find.byKey(ValueKey(DemoIds.horizonAinShams.value));
+        for (final matching in [
+          find.text('Saturday · 2:00–4:00 PM'),
+          _price('EGP 250'),
+        ]) {
+          expect(
+            find.descendant(of: ainShams, matching: matching),
+            findsOneWidget,
+          );
+        }
 
         await tester.tap(find.byTooltip('Back'));
         await tester.pumpAndSettle();

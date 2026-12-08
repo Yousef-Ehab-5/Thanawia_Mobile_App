@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:thanawia/data/listings/class_booking_states.dart';
 import 'package:thanawia/data/models/teacher_link.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_radii.dart';
@@ -10,7 +11,6 @@ import 'package:thanawia/design_system/widgets/app_photo.dart';
 import 'package:thanawia/design_system/widgets/app_price.dart';
 import 'package:thanawia/design_system/widgets/app_price_unavailable.dart';
 import 'package:thanawia/design_system/widgets/app_rows.dart';
-import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/teacher_profile_data.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
@@ -21,7 +21,8 @@ import 'package:thanawia/l10n/generated/app_localizations.dart';
 class ProfileContent extends StatelessWidget {
   const ProfileContent({
     required this.data,
-    required this.onChooseLocation,
+    required this.onContact,
+    required this.onDirections,
     required this.onOpenCenter,
     required this.onSelectTab,
     required this.onOpenLink,
@@ -33,17 +34,16 @@ class ProfileContent extends StatelessWidget {
   final ValueChanged<ClassTab> onSelectTab;
   final ValueChanged<ProfileLink> onOpenLink;
 
-  /// Opens the location sheet.
-  final VoidCallback onChooseLocation;
+  /// A venue's own actions, used when several venues are listed.
+  final ValueChanged<ProfileActions> onContact;
+  final ValueChanged<ProfileActions> onDirections;
 
-  /// Opens the center profile on the selected branch.
+  /// Opens the center profile on a venue's branch.
   final ValueChanged<String> onOpenCenter;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final selected = data.selected;
-    final unavailable = data.unavailable;
     final about = data.about;
     final platform = data.platform;
     final hasAbout =
@@ -101,6 +101,14 @@ class ProfileContent extends StatelessWidget {
             const SizedBox(height: AppSpacing.sectionGap),
             _PlatformCard(link: platform, onTap: () => onOpenLink(platform)),
           ],
+          if (data.locationNotice != null) ...[
+            const SizedBox(height: AppSpacing.sectionGap),
+            AppStateView(
+              compact: true,
+              icon: Icons.location_off_outlined,
+              title: data.locationNotice!,
+            ),
+          ],
           if (data.tabs.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sectionGap),
             _Heading(l10n.classesTitle),
@@ -119,66 +127,155 @@ class ProfileContent extends StatelessWidget {
               ],
             ),
           ],
-          if (selected != null) ...[
-            const SizedBox(height: AppSpacing.sectionGap),
-            _Heading(
-              data.hasSeveralLocations
-                  ? l10n.locationsTitleCount(data.locations.length)
-                  : l10n.locationsTitle,
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            if (data.hasSeveralLocations) ...[
-              AppSelectorField(
-                label: l10n.locationLabel,
-                value: selected.selectorValue,
-                semanticLabel: selected.selectorSemanticLabel,
-                onTap: onChooseLocation,
-              ),
-              const SizedBox(height: AppSpacing.s12),
-            ],
-            _LocationCard(card: selected.card, onOpenCenter: onOpenCenter),
-            const SizedBox(height: AppSpacing.sectionGap),
-            _Heading(l10n.scheduleTitle),
-            const SizedBox(height: AppSpacing.s12),
-            for (var i = 0; i < selected.offerings.length; i++) ...[
-              if (i > 0) const SizedBox(height: 20),
-              _OfferingView(block: selected.offerings[i]),
-            ],
-            if (selected.lastVerifiedLabel != null) ...[
-              const SizedBox(height: AppSpacing.s12),
-              AppVerifiedLine(label: selected.lastVerifiedLabel!),
-            ],
-          ] else if (unavailable != null) ...[
-            // The location that was asked for is gone: say so, show nothing
-            // from another location, and let the student choose (never chosen
-            // for them).
-            const SizedBox(height: AppSpacing.sectionGap),
-            _Heading(
-              data.hasSeveralLocations
-                  ? l10n.locationsTitleCount(data.locations.length)
-                  : l10n.locationsTitle,
-            ),
-            const SizedBox(height: AppSpacing.s12),
-            AppSelectorField(
-              label: l10n.locationLabel,
-              value: unavailable.placeholder,
-              semanticLabel: unavailable.selectorSemanticLabel,
-              isPlaceholder: true,
-              onTap: onChooseLocation,
-            ),
+          if (data.noClassesMessage != null) ...[
             const SizedBox(height: AppSpacing.s12),
             AppStateView(
               compact: true,
-              icon: Icons.location_off_outlined,
-              title: unavailable.notice,
-              actionLabel: unavailable.placeholder,
-              onAction: onChooseLocation,
+              icon: Icons.filter_alt_off_outlined,
+              title: data.noClassesMessage!,
             ),
           ],
+          for (final venue in data.venues)
+            _Venue(
+              key: ValueKey(venue.locationId),
+              venue: venue,
+              showActions: data.actionsPerVenue,
+              onOpenCenter: onOpenCenter,
+              onContact: onContact,
+              onDirections: onDirections,
+            ),
         ],
       ),
     );
   }
+}
+
+/// One place and the classes taught there; nothing here is another venue's.
+class _Venue extends StatelessWidget {
+  const _Venue({
+    required this.venue,
+    required this.showActions,
+    required this.onOpenCenter,
+    required this.onContact,
+    required this.onDirections,
+    super.key,
+  });
+
+  final VenueData venue;
+  final bool showActions;
+  final ValueChanged<String> onOpenCenter;
+  final ValueChanged<ProfileActions> onContact;
+  final ValueChanged<ProfileActions> onDirections;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.sectionGap),
+        _LocationCard(card: venue.card, onOpenCenter: onOpenCenter),
+        for (final block in venue.classes) ...[
+          const SizedBox(height: AppSpacing.s12),
+          Card(
+            margin: EdgeInsets.zero,
+            // Each line stays its own screen-reader stop (S07 §9).
+            semanticContainer: false,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.s16),
+              child: _OfferingView(block: block),
+            ),
+          ),
+        ],
+        if (venue.lastVerifiedLabel != null) ...[
+          const SizedBox(height: AppSpacing.s12),
+          AppVerifiedLine(label: venue.lastVerifiedLabel!),
+        ],
+        if (showActions) ...[
+          const SizedBox(height: AppSpacing.s12),
+          _VenueActions(
+            actions: venue.actions,
+            onContact: () => onContact(venue.actions),
+            onDirections: () => onDirections(venue.actions),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// The same actions the sticky bar offers, beside the venue they belong to.
+class _VenueActions extends StatelessWidget {
+  const _VenueActions({
+    required this.actions,
+    required this.onContact,
+    required this.onDirections,
+  });
+
+  final ProfileActions actions;
+  final VoidCallback onContact;
+  final VoidCallback onDirections;
+
+  Widget _button(
+    IconData icon,
+    String label,
+    String? semanticLabel,
+    VoidCallback? onPressed,
+  ) => Semantics(
+    button: true,
+    enabled: onPressed != null,
+    label: semanticLabel,
+    excludeSemantics: semanticLabel != null,
+    onTap: semanticLabel == null ? null : onPressed,
+    child: OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 20),
+      label: Text(label),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (actions.note != null) ...[
+        Text(
+          actions.note!,
+          style: context.appText.bodyMedium.copyWith(
+            color: context.appColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s8),
+      ],
+      Wrap(
+        spacing: AppSpacing.s8,
+        runSpacing: AppSpacing.s8,
+        children: [
+          if (actions.contact != ActionState.hidden)
+            _button(
+              Icons.chat_bubble_outline,
+              actions.contactLabel!,
+              actions.contactSemanticLabel,
+              actions.contact == ActionState.enabled &&
+                      actions.contactSheet != null
+                  ? onContact
+                  : null,
+            ),
+          if (actions.directions != ActionState.hidden)
+            _button(
+              Icons.navigation_outlined,
+              actions.directionsLabel!,
+              actions.directionsSemanticLabel,
+              actions.directions == ActionState.enabled &&
+                      actions.directionsDestination != null
+                  ? onDirections
+                  : null,
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 class _Heading extends StatelessWidget {
@@ -260,6 +357,8 @@ class _PlatformCard extends StatelessWidget {
     final colors = context.appColors;
     return Card(
       margin: EdgeInsets.zero,
+      // Each line stays its own screen-reader stop (S07 §9).
+      semanticContainer: false,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.s16),
         child: Column(
@@ -430,8 +529,8 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// The location card (S07 §4.5): the selected location only. A branch opens the
-/// center profile on that branch.
+/// A venue's card (S07 §4.5). A branch opens the center profile on that
+/// branch.
 class _LocationCard extends StatelessWidget {
   const _LocationCard({required this.card, required this.onOpenCenter});
 
@@ -463,8 +562,8 @@ class _LocationCard extends StatelessWidget {
   }
 }
 
-/// One offering at the location: its heading (when there are several), its
-/// schedule rows and its own price (S07 §4.6, §4.7, T-4, T-5).
+/// One class: its booking state, heading (when the venue has several), place,
+/// classification, schedule rows and own price (S07 §4.6, §4.7, T-4, T-5).
 class _OfferingView extends StatelessWidget {
   const _OfferingView({required this.block});
 
@@ -478,6 +577,21 @@ class _OfferingView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (block.bookingLabel != null) ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppStatusBadge(
+              label: block.bookingLabel!,
+              tone: switch (block.booking) {
+                ClassBookingState.open => AppBadgeTone.success,
+                ClassBookingState.full ||
+                ClassBookingState.paused => AppBadgeTone.warning,
+                _ => AppBadgeTone.neutral,
+              },
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+        ],
         if (block.title != null) ...[
           Text(block.title!, style: context.appText.titleLarge),
           const SizedBox(height: AppSpacing.s4),
@@ -488,8 +602,15 @@ class _OfferingView extends StatelessWidget {
         ],
         if (block.facts != null) ...[
           Text(block.facts!, style: context.appText.bodyMedium),
-          const SizedBox(height: AppSpacing.s8),
+          const SizedBox(height: AppSpacing.s4),
         ],
+        Text(
+          l10n.classPlaceLine(block.place),
+          style: context.appText.bodyMedium.copyWith(
+            color: context.appColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s8),
         for (final line in [block.description, block.platformLine])
           if (line != null) ...[
             Text(line, style: context.appText.bodyMedium),

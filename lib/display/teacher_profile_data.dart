@@ -1,6 +1,7 @@
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
+import 'package:thanawia/data/listings/class_booking_states.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/study_fit.dart';
 import 'package:thanawia/data/models/class_details.dart';
@@ -16,11 +17,10 @@ import 'package:thanawia/l10n/generated/app_localizations.dart';
 // Everything the teacher profile shows (S07), already formatted. The View
 // renders these values and decides nothing.
 //
-// FR-1: choosing a different teaching location updates the schedule, price,
-// address, teaching mode, verification date and actions together. That is why
-// all of them live in [SelectedLocationData], which is built by **one**
-// function from **one** location ([buildSelectedLocation]). Nothing in it can
-// belong to another location.
+// Every listed class is shown, grouped by where it is taught. FR-1 still
+// holds: a venue's address, schedules, prices, verification date and actions
+// live in one [VenueData], built by **one** function from **one** location
+// ([buildVenue]). Nothing in it can belong to another venue.
 
 /// Which of the teacher's classes the profile is showing.
 enum ClassTab { all, centers, privateGroups, online }
@@ -85,20 +85,11 @@ TeacherProfile classesFor(TeacherProfile profile, ClassTab tab) {
   );
 }
 
-/// The tabs worth showing: none while every class is of one kind.
+/// The filters, whenever there is a class to filter.
 List<ClassTabData> _tabs(TeacherProfile profile, AppLocalizations l10n) {
-  final kinds = [
-    for (final tab in [
-      ClassTab.centers,
-      ClassTab.privateGroups,
-      ClassTab.online,
-    ])
-      if (classesFor(profile, tab).locations.isNotEmpty) tab,
-  ];
-  if (kinds.length < 2) return const [];
+  if (profile.locations.isEmpty) return const [];
   return [
-    ClassTabData(ClassTab.all, l10n.classTabAll),
-    for (final tab in kinds)
+    for (final tab in ClassTab.values)
       ClassTabData(tab, switch (tab) {
         ClassTab.all => l10n.classTabAll,
         ClassTab.centers => l10n.classTabCenters,
@@ -167,7 +158,7 @@ final class LocationCardRow with ValueEquality {
   List<Object?> get props => [kind, text];
 }
 
-/// The location card (S07 §4.5): the selected location only.
+/// The card that heads a venue's classes (S07 §4.5).
 final class LocationCardData with ValueEquality {
   const LocationCardData({
     required this.isOnline,
@@ -226,11 +217,15 @@ final class ClassDescriber {
   }
 }
 
-/// One offering at the selected location (S07 §4.6, §4.7, T-5).
+/// One class card (S07 §4.6, §4.7, T-5): everything on it is this class's own.
 final class OfferingBlock with ValueEquality {
   const OfferingBlock({
+    required this.id,
+    required this.place,
     required this.slots,
     required this.hasSchedule,
+    this.booking,
+    this.bookingLabel,
     this.heading,
     this.price,
     this.classification,
@@ -241,6 +236,18 @@ final class OfferingBlock with ValueEquality {
     this.description,
     this.platformLine,
   });
+
+  final OfferingId id;
+
+  /// "Shoubra branch · Horizon Learning Center", "Online" or the group.
+  final String place;
+
+  /// The server's booking state; null when it is not known, and then nothing
+  /// about booking is shown.
+  final ClassBookingState? booking;
+
+  /// "Booking open", "Fully booked", …
+  final String? bookingLabel;
 
   /// The class's own title, when it has one.
   final String? title;
@@ -263,8 +270,8 @@ final class OfferingBlock with ValueEquality {
   /// Whether [fitNote] says the class matches.
   final bool fits;
 
-  /// "Revision group · Secondary 3"; `null` when the location has only one
-  /// offering.
+  /// "Revision group · Secondary 3"; `null` when the venue has only one
+  /// class.
   final String? heading;
 
   /// "Sunday · 6:00–8:00 PM", Saturday first. Empty when there is no current
@@ -282,6 +289,10 @@ final class OfferingBlock with ValueEquality {
 
   @override
   List<Object?> get props => [
+    id,
+    place,
+    booking,
+    bookingLabel,
     heading,
     slots,
     hasSchedule,
@@ -302,7 +313,7 @@ enum ActionState { hidden, enabled, disabled }
 /// Who "Contact" reaches (S07 §4.9, T-6).
 enum ContactTarget { teacher, center, none }
 
-/// The sticky bar's contents for the selected location.
+/// Contact and directions for one venue.
 final class ProfileActions with ValueEquality {
   const ProfileActions({
     required this.contactTarget,
@@ -372,74 +383,34 @@ final class ProfileActions with ValueEquality {
   ];
 }
 
-/// Everything that changes together with the teaching location (FR-1).
-final class SelectedLocationData with ValueEquality {
-  const SelectedLocationData({
+/// One place the teacher teaches at, with its own classes and actions (FR-1).
+final class VenueData with ValueEquality {
+  const VenueData({
     required this.locationId,
-    required this.selectorValue,
-    required this.selectorSemanticLabel,
     required this.card,
-    required this.offerings,
+    required this.classes,
     required this.actions,
-    required this.announcement,
     this.lastVerifiedLabel,
   });
 
-  /// The branch ID, or [RoutePaths.onlineLocation].
+  /// See [locationIdOf].
   final String locationId;
-
-  /// "Shoubra branch · Horizon Learning Center" or "Online".
-  final String selectorValue;
-
-  /// "Location: Horizon Learning Center, Shoubra branch. Double-tap to
-  /// change."
-  final String selectorSemanticLabel;
   final LocationCardData card;
-  final List<OfferingBlock> offerings;
+  final List<OfferingBlock> classes;
 
   /// "Schedule and price last verified 10 Nov 2026" or "Last verified …";
-  /// `null` when the location has no current schedule (T-4).
+  /// `null` when the venue has no current schedule (T-4).
   final String? lastVerifiedLabel;
   final ProfileActions actions;
-
-  /// "Showing schedule and price for {location}", announced on a change.
-  final String announcement;
 
   @override
   List<Object?> get props => [
     locationId,
-    selectorValue,
-    selectorSemanticLabel,
     card,
-    offerings,
+    classes,
     lastVerifiedLabel,
     actions,
-    announcement,
   ];
-}
-
-/// What replaces the location-specific part of the profile when the location
-/// that was asked for is not listed (any more): a notice, and a selector that
-/// asks the student to choose. Nothing from another location is shown, and
-/// there is no action bar, until the student picks one.
-final class LocationUnavailable with ValueEquality {
-  const LocationUnavailable({
-    required this.notice,
-    required this.placeholder,
-    required this.selectorSemanticLabel,
-  });
-
-  /// "This location is no longer available. Please choose another location."
-  final String notice;
-
-  /// "Choose a location": the selector's text and the notice's action.
-  final String placeholder;
-
-  /// "Location: none selected. Double-tap to choose a location."
-  final String selectorSemanticLabel;
-
-  @override
-  List<Object?> get props => [notice, placeholder, selectorSemanticLabel];
 }
 
 /// The teacher profile, display-ready.
@@ -450,13 +421,13 @@ final class TeacherProfileData with ValueEquality {
     required this.name,
     required this.subjectLabel,
     required this.photoA11y,
-    required this.locations,
+    required this.venues,
     required this.actions,
     this.gradesLabel,
     this.about,
     this.photoUrl,
-    this.selected,
-    this.unavailable,
+    this.locationNotice,
+    this.noClassesMessage,
     this.verifiedLabel,
     this.modeLabels = const [],
     this.subjectsLabel,
@@ -485,7 +456,7 @@ final class TeacherProfileData with ValueEquality {
   /// The teacher's learning platform, if one is approved.
   final ProfileLink? platform;
 
-  /// Empty while every class is of one kind.
+  /// The filters above the classes; empty only when there is no class.
   final List<ClassTabData> tabs;
   final ClassTab tab;
 
@@ -504,49 +475,22 @@ final class TeacherProfileData with ValueEquality {
   final String? photoUrl;
   final String photoA11y;
 
-  /// The location sheet's rows; the selector shows when there are 2 or more.
-  final List<LocationOption> locations;
+  /// The venues with a class of the chosen kind. The one asked for (or in the
+  /// student's area) comes first.
+  final List<VenueData> venues;
 
-  /// `null` when the teacher has no listed location, or when the location
-  /// that was asked for is not listed ([unavailable]).
-  final SelectedLocationData? selected;
+  /// Said when the location a link asked for is not listed any more.
+  final String? locationNotice;
 
-  /// Set instead of [selected] when the location that was asked for is not
-  /// listed: the notice and the "Choose a location" selector (never another
-  /// location chosen for the student).
-  final LocationUnavailable? unavailable;
+  /// Said when the chosen filter has no class.
+  final String? noClassesMessage;
 
-  /// The sticky bar for the selected location (or the "not available" note
-  /// when there is none).
+  /// The sticky bar. It belongs to the only venue shown; with several, each
+  /// venue carries its own actions and there is no bar.
   final ProfileActions actions;
 
-  bool get hasSeveralLocations => locations.length > 1;
-
-  /// The same profile on another location: only [selected] and the actions
-  /// change (FR-1); the teacher-level values stay.
-  TeacherProfileData withSelected(SelectedLocationData selected) =>
-      TeacherProfileData(
-        teacherId: teacherId,
-        isDemo: isDemo,
-        name: name,
-        subjectLabel: subjectLabel,
-        gradesLabel: gradesLabel,
-        about: about,
-        photoUrl: photoUrl,
-        photoA11y: photoA11y,
-        locations: locations,
-        selected: selected,
-        actions: selected.actions,
-        verifiedLabel: verifiedLabel,
-        modeLabels: modeLabels,
-        subjectsLabel: subjectsLabel,
-        experience: experience,
-        qualifications: qualifications,
-        links: links,
-        platform: platform,
-        tabs: tabs,
-        tab: tab,
-      );
+  /// Whether each venue shows its own contact and directions.
+  bool get actionsPerVenue => venues.length > 1;
 
   @override
   List<Object?> get props => [
@@ -567,16 +511,15 @@ final class TeacherProfileData with ValueEquality {
     platform,
     tabs,
     tab,
-    [for (final l in locations) (l.id, l.title, l.subtitle, l.isOnline)],
-    selected,
-    unavailable,
+    venues,
+    locationNotice,
+    noClassesMessage,
     actions,
   ];
 }
 
-/// Builds the profile, opening on the location S07 §4.5 chooses: the one
-/// [requested] by the screen that opened it, else the first branch in
-/// [areaId], else the first location.
+/// Builds the profile. Every venue is listed; the one [requested] by the screen
+/// that opened it comes first, else the first one in [areaId].
 TeacherProfileData buildTeacherProfile(
   TeacherProfile profile, {
   required DisplayFormatters formatters,
@@ -585,32 +528,35 @@ TeacherProfileData buildTeacherProfile(
   AreaId? areaId,
   ClassDescriber? classes,
   ClassTab tab = ClassTab.all,
+  Map<OfferingId, ClassBookingState> bookingStates = const {},
 }) {
   final shown = classesFor(profile, tab);
-  final options = locationOptions(shown, formatters);
   final selection = pickLocation(
     shown.locations,
     requested: requested,
     areaId: areaId,
   );
+  final first = selection is SelectedLocation ? selection.details : null;
+  final venues = [
+    for (final details in [
+      ?first,
+      for (final other in shown.locations)
+        if (!identical(other, first)) other,
+    ])
+      buildVenue(
+        profile,
+        details,
+        formatters,
+        l10n,
+        classes: classes,
+        bookingStates: bookingStates,
+      ),
+  ];
+  // Gone altogether, not merely hidden by the filter.
+  final requestedGone =
+      requested != null &&
+      !profile.locations.any((l) => l.location == requested);
   final teacher = profile.teacher;
-  final selected = switch (selection) {
-    SelectedLocation(:final details) => buildSelectedLocation(
-      profile,
-      details,
-      formatters,
-      l10n,
-      classes: classes,
-    ),
-    _ => null,
-  };
-  final unavailable = selection is RequestedLocationUnavailable
-      ? LocationUnavailable(
-          notice: l10n.locationUnavailableNotice,
-          placeholder: l10n.chooseLocationTitle,
-          selectorSemanticLabel: l10n.locationNoneSelectedA11y,
-        )
-      : null;
   return TeacherProfileData(
     teacherId: teacher.id,
     isDemo: teacher.isDemo,
@@ -640,55 +586,34 @@ TeacherProfileData buildTeacherProfile(
     ].firstOrNull,
     tabs: _tabs(profile, l10n),
     tab: tab,
-    locations: options,
-    selected: selected,
-    unavailable: unavailable,
-    // No bar while the student has to choose a location; with no location at
-    // all, only the "not available yet" note.
-    actions: selected?.actions ?? _barlessOrNoLocation(unavailable, l10n),
+    venues: venues,
+    locationNotice: requestedGone && profile.locations.isNotEmpty
+        ? l10n.requestedLocationGone
+        : null,
+    noClassesMessage: venues.isEmpty && profile.locations.isNotEmpty
+        ? l10n.noClassesOfKind
+        : null,
+    actions: venues.length == 1
+        ? venues.single.actions
+        : _noBar(profile.locations.isEmpty, l10n),
   );
 }
 
-/// The location with [locationId] (see [locationIdOf]),
-/// built the same way as the first one, or `null` if the teacher has no such
-/// location.
-SelectedLocationData? selectLocationData(
-  TeacherProfile profile,
-  String locationId,
-  DisplayFormatters formatters,
-  AppLocalizations l10n, {
-  ClassDescriber? classes,
-}) {
-  for (final details in profile.locations) {
-    if (locationIdOf(details.location) == locationId) {
-      return buildSelectedLocation(
-        profile,
-        details,
-        formatters,
-        l10n,
-        classes: classes,
-      );
-    }
-  }
-  return null;
-}
-
-/// Builds everything that depends on [details], the selected location
-/// (S07 §5). Nothing from another location is used.
-SelectedLocationData buildSelectedLocation(
+/// Builds everything about one venue (S07 §5). Nothing from another is used.
+VenueData buildVenue(
   TeacherProfile profile,
   TeachingLocationDetails details,
   DisplayFormatters formatters,
   AppLocalizations l10n, {
   ClassDescriber? classes,
+  Map<OfferingId, ClassBookingState> bookingStates = const {},
 }) {
   final branch = details.branch;
   final offerings = details.offerings;
 
-  // --- the card and the selector -------------------------------------------
+  // --- the card -------------------------------------------------------------
   final LocationCardData card;
-  final String selectorValue;
-  final String selectorLabel;
+  final String placeName;
   final modes = {for (final o in offerings) ...o.modes};
   final both = modes.length > 1;
   final onlineOnly = !modes.contains(TeachingMode.inPerson);
@@ -705,8 +630,7 @@ SelectedLocationData buildSelectedLocation(
     final area = details.area == null
         ? l10n.privateGroup
         : formatters.areaLabel(details.area!);
-    selectorValue = '${place.name} · $area';
-    selectorLabel = l10n.locationA11y(place.name, area);
+    placeName = '${place.name} · $area';
     card = LocationCardData(
       isOnline: false,
       title: place.name,
@@ -721,8 +645,7 @@ SelectedLocationData buildSelectedLocation(
       ],
     );
   } else if (branch == null) {
-    selectorValue = formatters.onlineLabel;
-    selectorLabel = l10n.locationOnlineA11y;
+    placeName = formatters.onlineLabel;
     card = LocationCardData(
       isOnline: true,
       title: formatters.onlineLabel,
@@ -731,8 +654,7 @@ SelectedLocationData buildSelectedLocation(
   } else {
     final center = branch.center.name;
     final branchName = formatters.branchLabel(branch);
-    selectorValue = '$branchName · $center';
-    selectorLabel = l10n.locationA11y(center, branchName);
+    placeName = '$branchName · $center';
     final address = branch.branch.address;
     card = LocationCardData(
       isOnline: false,
@@ -750,11 +672,21 @@ SelectedLocationData buildSelectedLocation(
     );
   }
 
-  // --- schedule and price, one block per offering (T-5) --------------------
+  // --- one card per class (T-5) ----------------------------------------------
   final several = offerings.length > 1;
   final blocks = [
     for (final offering in offerings)
       OfferingBlock(
+        id: offering.id,
+        place: placeName,
+        booking: bookingStates[offering.id],
+        bookingLabel: switch (bookingStates[offering.id]) {
+          ClassBookingState.open => l10n.classBookingOpen,
+          ClassBookingState.full => l10n.classBookingFull,
+          ClassBookingState.paused => l10n.classBookingPaused,
+          ClassBookingState.closed => l10n.classBookingClosed,
+          null => null,
+        },
         heading: several ? _heading(offering, formatters, l10n) : null,
         hasSchedule: offering.hasCurrentSchedule,
         slots: [
@@ -794,15 +726,12 @@ SelectedLocationData buildSelectedLocation(
         : formatters.lastVerified(verifiedOn);
   }
 
-  return SelectedLocationData(
+  return VenueData(
     locationId: locationIdOf(details.location),
-    selectorValue: selectorValue,
-    selectorSemanticLabel: selectorLabel,
     card: card,
-    offerings: blocks,
+    classes: blocks,
     lastVerifiedLabel: lastVerified,
     actions: _actions(profile, details, l10n),
-    announcement: l10n.locationChangedA11y(selectorValue),
   );
 }
 
@@ -848,7 +777,7 @@ String? _heading(
   return group ?? grades;
 }
 
-/// The sticky bar for one location (S07 §4.9, T-6).
+/// Contact and directions for one location (S07 §4.9, T-6).
 ProfileActions _actions(
   TeacherProfile profile,
   TeachingLocationDetails details,
@@ -944,12 +873,10 @@ ProfileActions _actions(
   );
 }
 
-ProfileActions _barlessOrNoLocation(
-  LocationUnavailable? unavailable,
-  AppLocalizations l10n,
-) => ProfileActions(
+/// No sticky bar; with no location at all, only the "not available yet" note.
+ProfileActions _noBar(bool nowhere, AppLocalizations l10n) => ProfileActions(
   contactTarget: ContactTarget.none,
   contact: ActionState.hidden,
   directions: ActionState.hidden,
-  note: unavailable == null ? l10n.contactUnavailable : null,
+  note: nowhere ? l10n.contactUnavailable : null,
 );

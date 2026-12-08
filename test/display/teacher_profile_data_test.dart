@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
+import 'package:thanawia/data/listings/class_booking_states.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
@@ -37,22 +38,22 @@ TeacherProfileData _build(
   areaId: areaId,
 );
 
-SelectedLocationData _select(TeacherProfile profile, String id) =>
-    selectLocationData(profile, id, _formatters, _l10n)!;
+/// One venue of the whole profile.
+VenueData _venue(TeacherProfile profile, String id) =>
+    _build(profile).venues.singleWhere((v) => v.locationId == id);
 
 const _shoubraId = 'demo-branch-horizon-shoubra';
 const _ainShamsId = 'demo-branch-horizon-ain-shams';
 const _online = RoutePaths.onlineLocation;
 
-/// Every string a selected location shows.
-List<String> _strings(SelectedLocationData s) => [
-  s.selectorValue,
-  s.selectorSemanticLabel,
-  s.card.title,
-  ?s.card.openCenterA11y,
-  ?s.card.centerRoute,
-  for (final row in s.card.rows) row.text,
-  for (final block in s.offerings) ...[
+/// Every string a venue shows.
+List<String> _strings(VenueData v) => [
+  v.card.title,
+  ?v.card.openCenterA11y,
+  ?v.card.centerRoute,
+  for (final row in v.card.rows) row.text,
+  for (final block in v.classes) ...[
+    block.place,
     ?block.heading,
     ...block.slots,
     if (block.price != null) ...[
@@ -62,130 +63,77 @@ List<String> _strings(SelectedLocationData s) => [
       block.price!.bannerSemanticLabel,
     ],
   ],
-  ?s.lastVerifiedLabel,
-  s.announcement,
+  ?v.lastVerifiedLabel,
+];
+
+List<String> _ids(TeacherProfileData data) => [
+  for (final venue in data.venues) venue.locationId,
 ];
 
 void main() {
-  group('which location opens first (S07 §4.5)', () {
+  group('every venue is listed; which one comes first (S07 §4.5)', () {
     test('the one the screen asked for', () async {
-      final profile = await _demoProfile(DemoIds.ahmed);
       final data = _build(
-        profile,
+        await _demoProfile(DemoIds.ahmed),
         requested: const OnlineLocation(),
         areaId: DemoIds.shoubra,
       );
-      expect(data.selected!.locationId, _online);
+      expect(_ids(data), [_online, _shoubraId, _ainShamsId]);
+      expect(data.locationNotice, isNull);
     });
 
     test('otherwise the first branch in the student\'s area', () async {
-      final profile = await _demoProfile(DemoIds.ahmed);
-      final data = _build(profile, areaId: DemoIds.ainShams);
-      expect(data.selected!.locationId, _ainShamsId);
-    });
-
-    test('otherwise the first location', () async {
-      final profile = await _demoProfile(DemoIds.ahmed);
-      expect(_build(profile).selected!.locationId, _shoubraId);
-      expect(
-        _build(profile, areaId: DemoIds.shoubraElKheima).selected!.locationId,
-        _shoubraId,
-      );
-    });
-
-    test(
-      'a requested location the teacher does not have is not replaced',
-      () async {
-        final profile = await _demoProfile(DemoIds.mariam);
-        final data = _build(
-          profile,
-          requested: const OnlineLocation(),
-          areaId: DemoIds.shoubra,
-        );
-        expect(data.selected, isNull, reason: 'Shoubra is not chosen for them');
-        expect(data.unavailable, isNotNull);
-        expect(
-          data.unavailable!.notice,
-          'This location is no longer available. Please choose another location.',
-        );
-        expect(data.unavailable!.placeholder, 'Choose a location');
-        expect(
-          data.unavailable!.selectorSemanticLabel,
-          'Location: none selected. Double-tap to choose a location.',
-        );
-      },
-    );
-  });
-
-  group('a requested location that is gone (owner review, like C-5)', () {
-    test(
-      'nothing location-specific is built, and there is no action bar',
-      () async {
-        final profile = await _demoProfile(DemoIds.ahmed);
-        final data = _build(
-          profile,
-          requested: const BranchLocation(BranchId('removed-branch')),
-          areaId: DemoIds.ainShams,
-        );
-        expect(data.selected, isNull);
-        expect(data.unavailable, isNotNull);
-        expect(data.actions.contact, ActionState.hidden);
-        expect(data.actions.directions, ActionState.hidden);
-        expect(data.actions.note, isNull);
-        expect(
-          data.actions.isEmpty,
-          isTrue,
-          reason: 'no bar until they choose',
-        );
-      },
-    );
-
-    test(
-      'the teacher-level information and the choices are still there',
-      () async {
-        final profile = await _demoProfile(DemoIds.ahmed);
-        final data = _build(
-          profile,
-          requested: const BranchLocation(BranchId('removed-branch')),
-        );
-        expect(data.name, 'Ahmed Hossam');
-        expect(data.about, isNotNull);
-        expect(data.locations, hasLength(3));
-        expect(data.hasSeveralLocations, isTrue);
-      },
-    );
-
-    test('choosing one afterwards builds the whole location', () async {
-      final profile = await _demoProfile(DemoIds.ahmed);
       final data = _build(
-        profile,
-        requested: const BranchLocation(BranchId('removed-branch')),
+        await _demoProfile(DemoIds.ahmed),
+        areaId: DemoIds.ainShams,
       );
-      final chosen = data.withSelected(_select(profile, _ainShamsId));
-      expect(chosen.unavailable, isNull);
-      expect(chosen.selected!.locationId, _ainShamsId);
-      expect(chosen.actions, chosen.selected!.actions);
+      expect(_ids(data), [_ainShamsId, _shoubraId, _online]);
+    });
+
+    test('otherwise the profile\'s order', () async {
+      final profile = await _demoProfile(DemoIds.ahmed);
+      expect(_ids(_build(profile)), [_shoubraId, _ainShamsId, _online]);
+      expect(_ids(_build(profile, areaId: DemoIds.shoubraElKheima)), [
+        _shoubraId,
+        _ainShamsId,
+        _online,
+      ]);
     });
 
     test(
-      'with no request, the fallbacks still apply and nothing is unavailable',
+      'a requested location that is gone is said, and all are shown',
       () async {
-        final profile = await _demoProfile(DemoIds.ahmed);
-        final data = _build(profile, areaId: DemoIds.ainShams);
-        expect(data.unavailable, isNull);
-        expect(data.selected!.locationId, _ainShamsId);
+        final data = _build(
+          await _demoProfile(DemoIds.ahmed),
+          requested: const BranchLocation(BranchId('removed-branch')),
+        );
+        expect(
+          data.locationNotice,
+          'That location is no longer listed. These are the current classes.',
+        );
+        expect(data.venues, hasLength(3));
       },
     );
 
-    test('a teacher with no location at all is not "unavailable"', () {
+    test('a teacher with no location at all says nothing about one', () {
       final profile = TeacherProfile(
         teacher: teacherFixture(),
         mainSubject: fixtureSubject,
         locations: const [],
       );
       final data = _build(profile, requested: const OnlineLocation());
-      expect(data.unavailable, isNull);
+      expect(data.locationNotice, isNull);
+      expect(data.tabs, isEmpty);
       expect(data.actions.note, contains("aren't available yet"));
+    });
+
+    test('several venues carry their own actions and have no bar', () async {
+      final data = _build(await _demoProfile(DemoIds.ahmed));
+      expect(data.actionsPerVenue, isTrue);
+      expect(data.actions.isEmpty, isTrue);
+      final one = _build(await _demoProfile(DemoIds.mariam));
+      expect(one.actionsPerVenue, isFalse);
+      expect(one.actions, one.venues.single.actions);
     });
   });
 
@@ -219,32 +167,52 @@ void main() {
       expect(_build(profile).about, isNull);
     });
 
-    test('the location selector is for 2 or more locations', () async {
+    test('the four filters are offered', () async {
+      final data = _build(await _demoProfile(DemoIds.mariam));
       expect(
-        _build(await _demoProfile(DemoIds.omar)).hasSeveralLocations,
-        isTrue,
+        [for (final tab in data.tabs) tab.label],
+        ['All', 'Educational centers', 'Private groups', 'Online'],
       );
-      expect(
-        _build(await _demoProfile(DemoIds.mariam)).hasSeveralLocations,
-        isFalse,
-      );
-      expect(_build(await _demoProfile(DemoIds.ahmed)).locations, hasLength(3));
+      expect(data.tab, ClassTab.all);
     });
+
+    test('a filter with no class says so and shows nothing', () async {
+      final data = buildTeacherProfile(
+        await _demoProfile(DemoIds.mariam),
+        formatters: _formatters,
+        l10n: _l10n,
+        tab: ClassTab.privateGroups,
+      );
+      expect(data.venues, isEmpty);
+      expect(data.noClassesMessage, 'No classes of this kind.');
+      expect(data.actions.isEmpty, isTrue);
+    });
+
+    test(
+      'each class shows the booking state the server gave, or none',
+      () async {
+        final profile = await _demoProfile(DemoIds.mariam);
+        final ids = [for (final o in profile.locations.single.offerings) o.id];
+        final data = buildTeacherProfile(
+          profile,
+          formatters: _formatters,
+          l10n: _l10n,
+          bookingStates: {ids.first: ClassBookingState.full},
+        );
+        final classes = data.venues.single.classes;
+        expect(classes.first.bookingLabel, 'Fully booked');
+        expect(classes.last.bookingLabel, isNull);
+      },
+    );
   });
 
-  group('choosing a location updates everything together (FR-1, S07 §5)', () {
+  group('each venue holds only its own data (FR-1, S07 §5)', () {
     test('Omar at the Shoubra branch', () async {
-      final s = _select(await _demoProfile(DemoIds.omar), _shoubraId);
-      expect(s.selectorValue, 'Shoubra branch · Horizon Learning Center');
+      final v = _venue(await _demoProfile(DemoIds.omar), _shoubraId);
+      expect(v.card.title, 'Horizon Learning Center');
+      expect(v.card.isOnline, isFalse);
       expect(
-        s.selectorSemanticLabel,
-        'Location: Horizon Learning Center, Shoubra branch. '
-        'Double-tap to change.',
-      );
-      expect(s.card.title, 'Horizon Learning Center');
-      expect(s.card.isOnline, isFalse);
-      expect(
-        [for (final r in s.card.rows) (r.kind, r.text)],
+        [for (final r in v.card.rows) (r.kind, r.text)],
         [
           (LocationRowKind.branch, 'Shoubra branch'),
           (LocationRowKind.address, 'Demo address · Shoubra, Cairo'),
@@ -252,121 +220,95 @@ void main() {
         ],
       );
       expect(
-        s.card.centerRoute,
+        v.card.centerRoute,
         '/centers/demo-center-horizon?branch=$_shoubraId',
       );
       expect(
-        s.card.openCenterA11y,
+        v.card.openCenterA11y,
         'Open Horizon Learning Center, Shoubra branch',
       );
-      expect(s.offerings, hasLength(1));
-      expect(s.offerings.single.heading, isNull);
-      expect(s.offerings.single.slots, [
-        'Sunday · 6:00–8:00 PM',
-        'Tuesday · 5:00–7:00 PM',
-      ]);
-      expect(s.offerings.single.price?.amount, 'EGP 200');
-      expect(s.offerings.single.price?.unit, '/ session');
+      final block = v.classes.single;
+      expect(block.place, 'Shoubra branch · Horizon Learning Center');
+      expect(block.heading, isNull);
+      expect(block.slots, ['Sunday · 6:00–8:00 PM', 'Tuesday · 5:00–7:00 PM']);
+      expect(block.price?.amount, 'EGP 200');
+      expect(block.price?.unit, '/ session');
       expect(
-        s.offerings.single.price?.bannerSemanticLabel,
+        block.price?.bannerSemanticLabel,
         'Price: 200 Egyptian pounds per session',
       );
       expect(
-        s.lastVerifiedLabel,
+        v.lastVerifiedLabel,
         'Schedule and price last verified 10 Nov 2026',
-      );
-      expect(
-        s.announcement,
-        'Showing schedule and price for Shoubra branch · '
-        'Horizon Learning Center',
       );
     });
 
     test(
       'Omar online: its own schedule, price, no address or center',
       () async {
-        final s = _select(await _demoProfile(DemoIds.omar), _online);
-        expect(s.selectorValue, 'Online');
+        final v = _venue(await _demoProfile(DemoIds.omar), _online);
+        expect(v.card.title, 'Online');
+        expect(v.card.isOnline, isTrue);
         expect(
-          s.selectorSemanticLabel,
-          'Location: Online. Double-tap to change.',
-        );
-        expect(s.card.title, 'Online');
-        expect(s.card.isOnline, isTrue);
-        expect(
-          [for (final r in s.card.rows) (r.kind, r.text)],
+          [for (final r in v.card.rows) (r.kind, r.text)],
           [(LocationRowKind.online, 'Online classes')],
         );
-        expect(s.card.centerRoute, isNull);
-        expect(s.card.openCenterA11y, isNull);
-        expect(s.offerings.single.slots, ['Thursday · 7:00–9:00 PM']);
-        expect(s.actions.directions, ActionState.hidden);
-        expect(s.announcement, 'Showing schedule and price for Online');
+        expect(v.card.centerRoute, isNull);
+        expect(v.card.openCenterA11y, isNull);
+        expect(v.classes.single.place, 'Online');
+        expect(v.classes.single.slots, ['Thursday · 7:00–9:00 PM']);
+        expect(v.actions.directions, ActionState.hidden);
       },
     );
 
     test(
       'Mariam: two groups at one branch, each with its own price (T-5)',
       () async {
-        final s = _select(await _demoProfile(DemoIds.mariam), _shoubraId);
-        expect(s.offerings, hasLength(2));
-        expect(s.offerings[0].heading, 'Regular group · Secondary 1–3');
-        expect(s.offerings[0].slots, ['Monday · 5:00–7:00 PM']);
-        expect(s.offerings[0].price?.amount, 'EGP 200');
-        expect(s.offerings[1].heading, 'Revision group · Secondary 3');
-        expect(s.offerings[1].slots, ['Wednesday · 6:00–8:00 PM']);
-        expect(s.offerings[1].price?.amount, 'EGP 250');
+        final v = _venue(await _demoProfile(DemoIds.mariam), _shoubraId);
+        expect(v.classes, hasLength(2));
+        expect(v.classes[0].heading, 'Regular group · Secondary 1–3');
+        expect(v.classes[0].slots, ['Monday · 5:00–7:00 PM']);
+        expect(v.classes[0].price?.amount, 'EGP 200');
+        expect(v.classes[1].heading, 'Revision group · Secondary 3');
+        expect(v.classes[1].slots, ['Wednesday · 6:00–8:00 PM']);
+        expect(v.classes[1].price?.amount, 'EGP 250');
         expect(
-          s.lastVerifiedLabel,
+          v.lastVerifiedLabel,
           'Schedule and price last verified 8 Nov 2026',
         );
       },
     );
 
-    test('Ahmed: three locations, three different sets of data', () async {
+    test('Ahmed: three venues, three different sets of data', () async {
       final profile = await _demoProfile(DemoIds.ahmed);
-      final shoubra = _select(profile, _shoubraId);
-      final ainShams = _select(profile, _ainShamsId);
-      final online = _select(profile, _online);
+      final shoubra = _venue(profile, _shoubraId);
+      final ainShams = _venue(profile, _ainShamsId);
+      final online = _venue(profile, _online);
 
       expect(shoubra.card.rows[0].text, 'Shoubra branch');
-      expect(shoubra.offerings.single.slots, ['Tuesday · 4:00–6:00 PM']);
-      expect(shoubra.offerings.single.price?.amount, 'EGP 250');
+      expect(shoubra.classes.single.slots, ['Tuesday · 4:00–6:00 PM']);
+      expect(shoubra.classes.single.price?.amount, 'EGP 250');
 
       expect(ainShams.card.rows[0].text, 'Ain Shams branch');
       expect(ainShams.card.rows[1].text, 'Demo address · Ain Shams, Cairo');
-      expect(ainShams.offerings.single.slots, ['Saturday · 2:00–4:00 PM']);
+      expect(ainShams.classes.single.slots, ['Saturday · 2:00–4:00 PM']);
       expect(ainShams.card.centerRoute, contains(_ainShamsId));
 
-      expect(online.offerings.single.slots, ['Saturday · 8:00–9:30 PM']);
-      expect(online.offerings.single.price?.amount, 'EGP 900');
-      expect(online.offerings.single.price?.unit, '/ month');
+      expect(online.classes.single.slots, ['Saturday · 8:00–9:30 PM']);
+      expect(online.classes.single.price?.amount, 'EGP 900');
+      expect(online.classes.single.price?.unit, '/ month');
       expect(
-        online.offerings.single.price?.bannerSemanticLabel,
+        online.classes.single.price?.bannerSemanticLabel,
         'Price: 900 Egyptian pounds per month',
       );
     });
 
-    test('nothing a location shows belongs to another location', () async {
+    test('nothing a venue shows belongs to another venue', () async {
       for (final teacher in [DemoIds.omar, DemoIds.mariam, DemoIds.ahmed]) {
-        final profile = await _demoProfile(teacher);
-        final byLocation = {
-          for (final option in _build(profile).locations)
-            option.id: _strings(_select(profile, option.id)),
-        };
-        for (final MapEntry(key: id, value: mine) in byLocation.entries) {
-          final others = {
-            for (final MapEntry(key: other, value: strings)
-                in byLocation.entries)
-              if (other != id) ...strings,
-          };
-          // The strings only this location has: they must not appear on the
-          // other locations, and the other locations' must not appear here.
-          final shared = mine.toSet().intersection(others);
-          for (final string in shared) {
-            // Shared text can only be generic (center name, price unit, a
-            // slot that two locations really have), never a branch name,
-            // address or the location's own selector value.
+        final data = _build(await _demoProfile(teacher));
+        for (final venue in data.venues) {
+          if (venue.locationId == _ainShamsId) continue;
+          for (final string in _strings(venue)) {
             expect(
               string,
               isNot(
@@ -375,49 +317,15 @@ void main() {
                   contains('Ain Shams, Cairo'),
                 ),
               ),
-              reason: '$teacher $id shows data of another location',
+              reason:
+                  '$teacher ${venue.locationId} shows another venue\'s data',
             );
           }
         }
-        // Every location builds its own selector value and announcement.
-        final selectors = {
-          for (final id in byLocation.keys) _select(profile, id).selectorValue,
-        };
-        expect(selectors, hasLength(byLocation.length));
+        // Every class names its own venue.
+        final places = {for (final v in data.venues) v.classes.first.place};
+        expect(places, hasLength(data.venues.length));
       }
-    });
-
-    test('the only thing selecting changes is the location\'s data', () async {
-      final profile = await _demoProfile(DemoIds.ahmed);
-      final first = _build(profile);
-      final moved = first.withSelected(_select(profile, _online));
-      expect(moved.name, first.name);
-      expect(moved.about, first.about);
-      expect(moved.gradesLabel, first.gradesLabel);
-      expect(moved.locations, first.locations);
-      expect(moved.selected!.locationId, _online);
-      expect(moved.actions, moved.selected!.actions);
-      expect(moved, isNot(first));
-    });
-
-    test('an unknown location builds nothing', () async {
-      final profile = await _demoProfile(DemoIds.omar);
-      expect(
-        selectLocationData(profile, 'nowhere', _formatters, _l10n),
-        isNull,
-      );
-    });
-
-    test('the sheet lists every location in the profile\'s order', () async {
-      final data = _build(await _demoProfile(DemoIds.ahmed));
-      expect(
-        [for (final o in data.locations) (o.title, o.subtitle)],
-        [
-          ('Horizon Learning Center', 'Shoubra branch'),
-          ('Horizon Learning Center', 'Ain Shams branch'),
-          ('Online', 'Classes held online'),
-        ],
-      );
     });
   });
 
@@ -425,9 +333,9 @@ void main() {
     test('every demo teacher at every location', () async {
       for (final teacher in [DemoIds.omar, DemoIds.mariam, DemoIds.ahmed]) {
         final profile = await _demoProfile(teacher);
-        for (final option in _build(profile).locations) {
-          final a = _select(profile, option.id).actions;
-          final where = '$teacher at ${option.id}';
+        for (final venue in _build(profile).venues) {
+          final a = venue.actions;
+          final where = '$teacher at ${venue.locationId}';
           expect(a.contactTarget, ContactTarget.teacher, reason: where);
           expect(a.contact, ActionState.disabled, reason: where);
           expect(a.contactLabel, 'Contact teacher', reason: where);
@@ -437,7 +345,7 @@ void main() {
             reason: where,
           );
           expect(a.directions, isNot(ActionState.enabled), reason: where);
-          if (option.isOnline) {
+          if (venue.card.isOnline) {
             expect(a.directions, ActionState.hidden, reason: where);
             expect(a.note, 'Demo listing: contact is disabled.', reason: where);
           } else {
@@ -496,13 +404,13 @@ void main() {
             ),
           ],
         );
-        final s = _build(profile).selected!;
-        final block = s.offerings.single;
+        final v = _build(profile).venues.single;
+        final block = v.classes.single;
         expect(block.hasSchedule, isFalse);
         expect(block.slots, isEmpty);
         expect(block.price, isNull, reason: 'the stored price is not shown');
         expect(block.priceUnavailable, isFalse);
-        expect(s.lastVerifiedLabel, isNull);
+        expect(v.lastVerifiedLabel, isNull);
       },
     );
 
@@ -510,12 +418,12 @@ void main() {
       'a schedule with no verified price: "Price not available" and the generic line',
       () {
         final profile = realProfile(offerings: [offeringFixture(id: 'o')]);
-        final s = _build(profile).selected!;
-        final block = s.offerings.single;
+        final v = _build(profile).venues.single;
+        final block = v.classes.single;
         expect(block.hasSchedule, isTrue);
         expect(block.price, isNull);
         expect(block.priceUnavailable, isTrue);
-        expect(s.lastVerifiedLabel, 'Last verified 10 Nov 2026');
+        expect(v.lastVerifiedLabel, 'Last verified 10 Nov 2026');
       },
     );
 
@@ -524,7 +432,7 @@ void main() {
         offerings: [offeringFixture(id: 'o', price: priceFixture(300))],
       );
       expect(
-        _build(profile).selected!.lastVerifiedLabel,
+        _build(profile).venues.single.lastVerifiedLabel,
         'Schedule and price last verified 10 Nov 2026',
       );
     });
@@ -541,9 +449,9 @@ void main() {
           ),
         ],
       );
-      final s = _build(profile).selected!;
+      final v = _build(profile).venues.single;
       expect(
-        s.lastVerifiedLabel,
+        v.lastVerifiedLabel,
         'Schedule and price last verified 2 Nov 2026',
       );
     });
@@ -565,10 +473,10 @@ void main() {
             ),
           ],
         );
-        final s = _build(profile).selected!;
-        expect(s.offerings[1].hasSchedule, isFalse);
+        final v = _build(profile).venues.single;
+        expect(v.classes[1].hasSchedule, isFalse);
         expect(
-          s.lastVerifiedLabel,
+          v.lastVerifiedLabel,
           'Schedule and price last verified 10 Nov 2026',
           reason: 'only the offering with a schedule counts',
         );
@@ -589,7 +497,7 @@ void main() {
           ],
         );
         final headings = [
-          for (final b in _build(profile).selected!.offerings) b.heading,
+          for (final b in _build(profile).venues.single.classes) b.heading,
         ];
         expect(headings, ['Secondary 3', 'Secondary 3']);
       },
@@ -600,12 +508,12 @@ void main() {
         offerings: [offeringFixture(id: 'o', price: priceFixture(200))],
         branch: branchFixture(address: null),
       );
-      final s = _build(profile).selected!;
+      final v = _build(profile).venues.single;
       expect(
-        [for (final r in s.card.rows) r.kind],
+        [for (final r in v.card.rows) r.kind],
         [LocationRowKind.branch, LocationRowKind.inPerson],
       );
-      expect(s.actions.directions, ActionState.hidden);
+      expect(v.actions.directions, ActionState.hidden);
     });
   });
 
@@ -706,8 +614,7 @@ void main() {
         locations: const [],
       );
       final data = _build(profile);
-      expect(data.selected, isNull);
-      expect(data.locations, isEmpty);
+      expect(data.venues, isEmpty);
       expect(data.actions.note, contains("aren't available yet"));
       expect(data.actions.contact, ActionState.hidden);
     });

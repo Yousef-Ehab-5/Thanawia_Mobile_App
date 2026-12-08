@@ -96,6 +96,11 @@ Finder _price(String value) => find.byWidgetPredicate(
       widget.data!.replaceAll(' ', ' ') == value,
 );
 
+/// One venue of a teacher profile: a branch ID or `online`.
+Finder _venue(String id) => find.byKey(ValueKey(id));
+Finder _inVenue(String id, Finder matching) =>
+    find.descendant(of: _venue(id), matching: matching);
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder.first);
   await tester.pumpAndSettle();
@@ -131,7 +136,7 @@ Future<void> _openLink(
 }
 
 /// Nothing about a specific branch or location is on screen.
-void _expectNoBranchData({required bool teacher}) {
+void _expectNoBranchData() {
   expect(find.textContaining('PM'), findsNothing);
   expect(find.textContaining('EGP'), findsNothing);
   expect(find.textContaining('Demo address'), findsNothing);
@@ -139,12 +144,8 @@ void _expectNoBranchData({required bool teacher}) {
   expect(_bar, findsNothing, reason: 'no actions before a choice');
   expect(find.text('Shoubra branch'), findsNothing);
   expect(find.text('Ain Shams branch'), findsNothing);
-  if (teacher) {
-    expect(find.text('Schedule'), findsNothing);
-  } else {
-    expect(_teacherRows, findsNothing);
-    expect(_slotTiles, findsNothing);
-  }
+  expect(_teacherRows, findsNothing);
+  expect(_slotTiles, findsNothing);
 }
 
 void main() {
@@ -168,15 +169,17 @@ void main() {
             _uri(container),
             contains('location=${DemoIds.horizonShoubra.value}'),
           );
-          expect(find.text('Shoubra branch'), findsOneWidget);
-          expect(find.text('Demo address · Shoubra, Cairo'), findsOneWidget);
-          expect(find.text('Sunday · 6:00–8:00 PM'), findsOneWidget);
-          expect(find.text('Tuesday · 5:00–7:00 PM'), findsOneWidget);
-          expect(_price('EGP 200'), findsOneWidget);
-          expect(
-            find.text('Schedule and price last verified 10 Nov 2026'),
-            findsOneWidget,
-          );
+          final shoubra = DemoIds.horizonShoubra.value;
+          for (final text in [
+            'Shoubra branch',
+            'Demo address · Shoubra, Cairo',
+            'Sunday · 6:00–8:00 PM',
+            'Tuesday · 5:00–7:00 PM',
+            'Schedule and price last verified 10 Nov 2026',
+          ]) {
+            expect(_inVenue(shoubra, find.text(text)), findsOneWidget);
+          }
+          expect(_inVenue(shoubra, _price('EGP 200')), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );
@@ -197,34 +200,51 @@ void main() {
         expect(_teacherCards, findsOneWidget);
         expect(find.text('Ahmed Hossam'), findsOneWidget);
 
-        // The card opens the branch it was listed on.
+        // The card opens the branch it was listed on, listed first.
         await _tap(tester, find.text('Ahmed Hossam'));
         expect(find.byType(TeacherProfileScreen), findsOneWidget);
+        final ainShams = DemoIds.horizonAinShams.value;
+        final shoubra = DemoIds.horizonShoubra.value;
+        expect(_uri(container), contains('location=$ainShams'));
         expect(
-          _uri(container),
-          contains('location=${DemoIds.horizonAinShams.value}'),
+          tester.getTopLeft(_venue(ainShams)).dy,
+          lessThan(tester.getTopLeft(_venue(shoubra)).dy),
         );
-        expect(find.text('Ain Shams branch'), findsOneWidget);
-        expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
-        expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
-        expect(_price('EGP 250'), findsOneWidget);
-        expect(find.text('Tuesday · 4:00–6:00 PM'), findsNothing);
-        expect(find.text('Demo address · Shoubra, Cairo'), findsNothing);
 
-        // Another location replaces everything together.
-        await _chooseFromSheet(tester, 'Shoubra branch');
-        expect(find.text('Demo address · Shoubra, Cairo'), findsOneWidget);
-        expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
-        expect(_price('EGP 250'), findsOneWidget);
-        expect(find.text('Saturday · 2:00–4:00 PM'), findsNothing);
-        expect(find.text('Demo address · Ain Shams, Cairo'), findsNothing);
+        // Every venue is listed, and each keeps only its own data.
+        for (final (id, own, other) in [
+          (ainShams, 'Saturday · 2:00–4:00 PM', 'Tuesday · 4:00–6:00 PM'),
+          (shoubra, 'Tuesday · 4:00–6:00 PM', 'Saturday · 2:00–4:00 PM'),
+        ]) {
+          expect(_inVenue(id, find.text(own)), findsOneWidget);
+          expect(_inVenue(id, find.text(other)), findsNothing);
+          expect(_inVenue(id, _price('EGP 250')), findsOneWidget);
+        }
+        expect(
+          _inVenue(ainShams, find.text('Demo address · Ain Shams, Cairo')),
+          findsOneWidget,
+        );
+        expect(
+          _inVenue(shoubra, find.text('Demo address · Shoubra, Cairo')),
+          findsOneWidget,
+        );
+        expect(
+          _inVenue('online', find.text('Saturday · 8:00–9:30 PM')),
+          findsOneWidget,
+        );
+        expect(_inVenue('online', _price('EGP 900')), findsOneWidget);
+        expect(_inVenue('online', _price('/ month')), findsOneWidget);
+        expect(
+          _inVenue('online', find.textContaining('Demo address')),
+          findsNothing,
+        );
 
-        await _chooseFromSheet(tester, 'Classes held online');
-        expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
-        expect(_price('EGP 900'), findsOneWidget);
-        expect(_price('/ month'), findsOneWidget);
+        // The Online filter leaves nothing from a branch on screen.
+        await _tap(tester, find.widgetWithText(ChoiceChip, 'Online'));
+        expect(_venue(ainShams), findsNothing);
+        expect(_venue(shoubra), findsNothing);
         expect(find.textContaining('Demo address'), findsNothing);
-        expect(find.text('Tuesday · 4:00–6:00 PM'), findsNothing);
+        expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
 
         // Back to Explore: the filter is still applied.
         await _goBack(tester);
@@ -275,10 +295,15 @@ void main() {
           _uri(container),
           contains('location=${DemoIds.horizonAinShams.value}'),
         );
-        expect(find.text('Ain Shams branch'), findsOneWidget);
-        expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
-        expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
-        expect(_price('EGP 250'), findsOneWidget);
+        final ainShams = DemoIds.horizonAinShams.value;
+        for (final text in [
+          'Ain Shams branch',
+          'Demo address · Ain Shams, Cairo',
+          'Saturday · 2:00–4:00 PM',
+        ]) {
+          expect(_inVenue(ainShams, find.text(text)), findsOneWidget);
+        }
+        expect(_inVenue(ainShams, _price('EGP 250')), findsOneWidget);
 
         // Back to the center: still the same branch.
         await _goBack(tester);
@@ -347,26 +372,35 @@ void main() {
             location: DemoIds.horizonAinShams.value,
           ),
         );
-        expect(find.textContaining('no longer available'), findsOneWidget);
-        expect(find.text('Choose a location'), findsWidgets);
-        _expectNoBranchData(teacher: true);
-        // The teacher-level information is still shown.
+        expect(
+          find.textContaining('That location is no longer listed'),
+          findsOneWidget,
+        );
+        // He is not shown at that branch: only where he really teaches.
+        expect(_venue(DemoIds.horizonAinShams.value), findsNothing);
+        expect(find.text('Demo address · Ain Shams, Cairo'), findsNothing);
+        expect(_venue(DemoIds.horizonShoubra.value), findsOneWidget);
         expect(find.text('Omar Nabil'), findsOneWidget);
         await _goBack(tester);
 
-        // An unknown location.
+        // An unknown location: the notice, then the current classes.
         await _openLink(
           tester,
           container,
           RoutePaths.teacher(DemoIds.ahmed.value, location: 'removed-branch'),
         );
-        expect(find.textContaining('no longer available'), findsOneWidget);
-        _expectNoBranchData(teacher: true);
-        // Choosing is the only way forward, and it shows that location only.
-        await _chooseFromSheet(tester, 'Ain Shams branch');
-        expect(find.textContaining('no longer available'), findsNothing);
-        expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
-        expect(find.text('Tuesday · 4:00–6:00 PM'), findsNothing);
+        expect(
+          find.textContaining('That location is no longer listed'),
+          findsOneWidget,
+        );
+        expect(_venue('removed-branch'), findsNothing);
+        expect(
+          _inVenue(
+            DemoIds.horizonAinShams.value,
+            find.text('Saturday · 2:00–4:00 PM'),
+          ),
+          findsOneWidget,
+        );
         await _goBack(tester);
 
         // An unknown branch on a center, then a choice.
@@ -378,7 +412,7 @@ void main() {
         expect(find.byType(CenterProfileScreen), findsOneWidget);
         expect(find.textContaining('no longer available'), findsOneWidget);
         expect(find.text('Horizon Learning Center'), findsOneWidget);
-        _expectNoBranchData(teacher: false);
+        _expectNoBranchData();
         await _chooseFromSheet(tester, 'Ain Shams branch');
         expect(find.textContaining('no longer available'), findsNothing);
         expect(find.text('Demo address · Ain Shams, Cairo'), findsOneWidget);
@@ -488,16 +522,20 @@ void main() {
       ]) {
         await _openLink(tester, container, path);
         expect(find.text('Demo'), findsWidgets, reason: path);
-        expect(_bar, findsOneWidget, reason: path);
-        for (final button in tester.widgetList<ButtonStyleButton>(
-          find.descendant(
-            of: _bar,
-            matching: find.bySubtype<ButtonStyleButton>(),
-          ),
-        )) {
+        // One venue has the sticky bar; several have actions beside each.
+        final buttons = tester.widgetList<ButtonStyleButton>(
+          _bar.evaluate().isNotEmpty
+              ? find.descendant(
+                  of: _bar,
+                  matching: find.bySubtype<ButtonStyleButton>(),
+                )
+              : find.bySubtype<OutlinedButton>(),
+        );
+        expect(buttons, isNotEmpty, reason: path);
+        for (final button in buttons) {
           expect(button.onPressed, isNull, reason: '$path: action is disabled');
         }
-        expect(find.textContaining('Demo listing'), findsOneWidget);
+        expect(find.textContaining('Demo listing'), findsWidgets);
         await _goBack(tester);
       }
     });

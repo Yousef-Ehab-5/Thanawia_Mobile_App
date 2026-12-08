@@ -422,7 +422,8 @@ void main() {
             ),
           );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Horizon Learning Center'));
+      // The named branch is listed first.
+      await tester.tap(find.text('Horizon Learning Center').first);
       await tester.pumpAndSettle();
       expect(find.byType(CenterProfileScreen), findsOneWidget);
       expect(find.text('Ain Shams branch'), findsOneWidget);

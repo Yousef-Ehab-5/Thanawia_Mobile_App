@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/clock.dart';
-import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_data_set.dart';
 import 'package:thanawia/data/demo/demo_listings_repository.dart';
@@ -223,17 +222,6 @@ void main() {
   });
 
   group('selector options', () {
-    test('location sheet rows: branches by center, then Online', () async {
-      final ahmed = await _teacher(DemoIds.ahmed);
-      final options = locationOptions(ahmed, testFormatters);
-      expect(options.map((o) => '${o.title} | ${o.subtitle} | ${o.id}'), [
-        'Horizon Learning Center | Shoubra branch | demo-branch-horizon-shoubra',
-        'Horizon Learning Center | Ain Shams branch | demo-branch-horizon-ain-shams',
-        'Online | Classes held online | ${RoutePaths.onlineLocation}',
-      ]);
-      expect(options.map((o) => o.isOnline), [false, false, true]);
-    });
-
     test('branch sheet rows: name and area', () async {
       final options = branchOptions(await _center(), testFormatters);
       expect(options.map((o) => '${o.name} | ${o.areaLabel}'), [

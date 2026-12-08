@@ -6,12 +6,15 @@ import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/demo/approved_demo_data.dart';
 import 'package:thanawia/data/demo/demo_profile_repository.dart';
+import 'package:thanawia/data/listings/class_booking_states.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/data/models/offering.dart';
 import 'package:thanawia/data/profile/profile_repository.dart';
+import 'package:thanawia/display/teacher_profile_data.dart';
 import 'package:thanawia/features/teacher_profile/presentation/teacher_profile_notifier.dart';
 
 import '../../helpers/app_harness.dart';
+import '../../helpers/results.dart';
 import '../../helpers/study_fixtures.dart';
 
 // The teacher profile's ViewModel (S07 §7, §10): loading, opening on the right
@@ -25,12 +28,18 @@ const _shoubra = StudentPreferences(
 ProviderContainer _container({
   ConfigurableListings? listings,
   StudentPreferences? preferences = _shoubra,
+  ReadClassBookingStates? states,
 }) {
   final container = ProviderContainer(
-    overrides: demoOverrides(
-      listings: listings ?? ConfigurableListings(demoListings()),
-      profile: DemoProfileRepository(initial: preferences ?? studentFixture()),
-    ),
+    overrides: [
+      ...demoOverrides(
+        listings: listings ?? ConfigurableListings(demoListings()),
+        profile: DemoProfileRepository(
+          initial: preferences ?? studentFixture(),
+        ),
+      ),
+      if (states != null) classBookingStatesProvider.overrideWithValue(states),
+    ],
   );
   addTearDown(container.dispose);
   return container;
@@ -70,7 +79,7 @@ void main() {
       final state = await _loaded(c, _omar);
       final data = (state as ProfileLoaded).data;
       expect(data.name, 'Omar Nabil');
-      expect(data.selected, isNotNull);
+      expect(data.venues, isNotEmpty);
     });
 
     test('an unknown teacher is "no longer listed"', () async {
@@ -102,22 +111,30 @@ void main() {
     });
   });
 
-  group('which location opens (S07 §4.5, §6)', () {
+  group('which venue comes first (S07 §4.5, §6)', () {
+    Future<List<String>> order(
+      ProviderContainer c,
+      TeacherProfileRequest request,
+    ) async => [
+      for (final v
+          in ((await _loaded(c, request)) as ProfileLoaded).data.venues)
+        v.locationId,
+    ];
+
     test('the location in the link', () async {
-      final c = _container();
       const request = TeacherProfileRequest(
         DemoIds.ahmed,
         BranchLocation(DemoIds.horizonAinShams),
       );
-      final data = ((await _loaded(c, request)) as ProfileLoaded).data;
-      expect(data.selected!.locationId, DemoIds.horizonAinShams.value);
+      final ids = await order(_container(), request);
+      expect(ids.first, DemoIds.horizonAinShams.value);
+      expect(ids, hasLength(3));
     });
 
     test('Online from the link', () async {
-      final c = _container();
       const request = TeacherProfileRequest(DemoIds.ahmed, OnlineLocation());
-      final data = ((await _loaded(c, request)) as ProfileLoaded).data;
-      expect(data.selected!.locationId, RoutePaths.onlineLocation);
+      final ids = await order(_container(), request);
+      expect(ids.first, RoutePaths.onlineLocation);
     });
 
     test('with no link, the first branch in the student\'s area', () async {
@@ -127,158 +144,86 @@ void main() {
           gradeId: DemoIds.secondary3,
         ),
       );
-      final data = ((await _loaded(c, _ahmed)) as ProfileLoaded).data;
-      expect(data.selected!.locationId, DemoIds.horizonAinShams.value);
+      expect((await order(c, _ahmed)).first, DemoIds.horizonAinShams.value);
     });
 
-    test('with no link and no area, the first location', () async {
+    test('with no link and no area, the profile\'s order', () async {
       final c = _container(preferences: const StudentPreferences());
-      final data = ((await _loaded(c, _ahmed)) as ProfileLoaded).data;
-      expect(data.selected!.locationId, DemoIds.horizonShoubra.value);
+      expect((await order(c, _ahmed)).first, DemoIds.horizonShoubra.value);
     });
-  });
 
-  group('a requested location that is gone', () {
-    const gone = TeacherProfileRequest(
-      DemoIds.ahmed,
-      BranchLocation(BranchId('removed-branch')),
-    );
-
-    test('is shown as unavailable, never replaced by another', () async {
+    test('a linked location that is gone is said; all are shown', () async {
+      const gone = TeacherProfileRequest(
+        DemoIds.ahmed,
+        BranchLocation(BranchId('removed-branch')),
+      );
       final c = _container();
       final data = ((await _loaded(c, gone)) as ProfileLoaded).data;
-      expect(data.selected, isNull);
-      expect(data.unavailable, isNotNull);
-      expect(data.actions.isEmpty, isTrue);
-      expect(data.name, 'Ahmed Hossam');
-      expect(data.locations, hasLength(3));
-    });
-
-    test('Online asked for but not taught is unavailable too', () async {
-      final c = _container();
-      const request = TeacherProfileRequest(DemoIds.mariam, OnlineLocation());
-      final data = ((await _loaded(c, request)) as ProfileLoaded).data;
-      expect(data.selected, isNull);
-      expect(data.unavailable, isNotNull);
-    });
-
-    test('the student can then choose a real location', () async {
-      final c = _container();
-      await _loaded(c, gone);
-      final selected = _notifier(
-        c,
-        gone,
-      ).selectLocation(RoutePaths.onlineLocation);
-      expect(selected, isNotNull);
-      final data = (_state(c, gone) as ProfileLoaded).data;
-      expect(data.unavailable, isNull);
-      expect(data.selected!.locationId, RoutePaths.onlineLocation);
-    });
-
-    test('refreshing asks for it again and still does not fall back', () async {
-      final repository = ConfigurableListings(demoListings());
-      final c = _container(listings: repository);
-      await _loaded(c, gone);
+      expect(data.locationNotice, isNotNull);
+      expect(data.venues, hasLength(3));
       expect(await _notifier(c, gone).refresh(), isTrue);
-      final data = (_state(c, gone) as ProfileLoaded).data;
-      expect(data.selected, isNull);
-      expect(data.unavailable, isNotNull);
-      expect(repository.profileRequests, 2);
-    });
-
-    test('after the student chose, refreshing keeps that choice', () async {
-      final c = _container();
-      await _loaded(c, gone);
-      _notifier(c, gone).selectLocation(DemoIds.horizonAinShams.value);
-      expect(await _notifier(c, gone).refresh(), isTrue);
-      final data = (_state(c, gone) as ProfileLoaded).data;
-      expect(data.selected!.locationId, DemoIds.horizonAinShams.value);
-      expect(data.unavailable, isNull);
+      expect((_state(c, gone) as ProfileLoaded).data.locationNotice, isNotNull);
     });
   });
 
-  group('choosing a location (FR-1, S07 §4.8)', () {
-    test(
-      'rebuilds the card, schedule, price, line and actions together',
-      () async {
-        final c = _container();
-        final before = ((await _loaded(c, _ahmed)) as ProfileLoaded).data;
-        expect(before.selected!.locationId, DemoIds.horizonShoubra.value);
-
-        final announced = _notifier(
-          c,
-          _ahmed,
-        ).selectLocation(RoutePaths.onlineLocation);
-        final after = (_state(c, _ahmed) as ProfileLoaded).data;
-        expect(announced, same(after.selected));
-        expect(after.selected!.locationId, RoutePaths.onlineLocation);
-        expect(after.selected!.card.isOnline, isTrue);
-        expect(after.selected!.offerings.single.price?.unit, '/ month');
-        expect(after.actions, after.selected!.actions);
-        expect(after.actions.directions.name, 'hidden');
-        // Teacher-level values do not change.
-        expect(after.name, before.name);
-        expect(after.about, before.about);
-        expect(after.locations, before.locations);
-      },
-    );
-
-    test('every location of a teacher can be chosen in turn', () async {
-      final c = _container();
-      final data = ((await _loaded(c, _ahmed)) as ProfileLoaded).data;
-      for (final option in data.locations.reversed) {
-        _notifier(c, _ahmed).selectLocation(option.id);
-        final shown = (_state(c, _ahmed) as ProfileLoaded).data.selected!;
-        expect(shown.locationId, option.id);
-        expect(shown.card.isOnline, option.isOnline);
-      }
-    });
-
-    test('choosing the one already shown changes nothing', () async {
-      final c = _container();
-      await _loaded(c, _ahmed);
-      final before = _state(c, _ahmed);
-      expect(
-        _notifier(c, _ahmed).selectLocation(DemoIds.horizonShoubra.value),
-        isNull,
-      );
-      expect(_state(c, _ahmed), before);
-    });
-
-    test('an unknown location changes nothing', () async {
-      final c = _container();
-      await _loaded(c, _ahmed);
-      final before = _state(c, _ahmed);
-      expect(_notifier(c, _ahmed).selectLocation('nowhere'), isNull);
-      expect(_state(c, _ahmed), before);
-    });
-
-    test('choosing before the profile has loaded does nothing', () {
-      final c = _container();
-      c.listen(teacherProfileProvider(_ahmed), (_, _) {});
-      expect(
-        _notifier(c, _ahmed).selectLocation(RoutePaths.onlineLocation),
-        isNull,
-      );
-    });
-
-    test('choosing needs no new request', () async {
+  group('filtering the classes', () {
+    test('rebuilds from those classes only, without a new request', () async {
       final repository = ConfigurableListings(demoListings());
       final c = _container(listings: repository);
       await _loaded(c, _ahmed);
-      _notifier(c, _ahmed).selectLocation(RoutePaths.onlineLocation);
+      _notifier(c, _ahmed).selectTab(ClassTab.online);
+      final data = (_state(c, _ahmed) as ProfileLoaded).data;
+      expect(data.tab, ClassTab.online);
+      expect(data.venues.single.locationId, RoutePaths.onlineLocation);
+      expect(data.venues.single.classes.single.price?.unit, '/ month');
+      expect(data.actions, data.venues.single.actions);
       expect(repository.profileRequests, 1);
+    });
+
+    test('before the profile has loaded does nothing', () {
+      final c = _container();
+      c.listen(teacherProfileProvider(_ahmed), (_, _) {});
+      _notifier(c, _ahmed).selectTab(ClassTab.online);
+      expect(_state(c, _ahmed), const ProfileLoading());
+    });
+  });
+
+  group('booking states come from the server', () {
+    test('are shown per class, read again on refresh', () async {
+      var state = ClassBookingState.open;
+      final listings = demoListings();
+      final profile = unwrap(await listings.teacherProfile(DemoIds.omar));
+      final first = profile.locations.first.offerings.first.id;
+      final c = _container(states: (_) async => {first: state});
+      List<String?> labels() => [
+        for (final v in (_state(c, _omar) as ProfileLoaded).data.venues)
+          for (final b in v.classes) b.bookingLabel,
+      ];
+      await _loaded(c, _omar);
+      expect(labels(), contains('Booking open'));
+      expect(labels(), contains(null));
+      state = ClassBookingState.paused;
+      await _notifier(c, _omar).refresh();
+      expect(labels(), contains('Booking paused'));
+    });
+
+    test('a failed read hides them and keeps the profile', () async {
+      final c = _container(states: (_) async => throw StateError('offline'));
+      final data = ((await _loaded(c, _omar)) as ProfileLoaded).data;
+      expect([
+        for (final v in data.venues)
+          for (final b in v.classes) b.bookingLabel,
+      ], everyElement(isNull));
     });
   });
 
   group('refreshing (S07 §6)', () {
-    test('keeps the location the student is looking at', () async {
+    test('keeps the filter the student chose', () async {
       final c = _container();
       await _loaded(c, _ahmed);
-      _notifier(c, _ahmed).selectLocation(RoutePaths.onlineLocation);
+      _notifier(c, _ahmed).selectTab(ClassTab.online);
       expect(await _notifier(c, _ahmed).refresh(), isTrue);
-      final data = (_state(c, _ahmed) as ProfileLoaded).data;
-      expect(data.selected!.locationId, RoutePaths.onlineLocation);
+      expect((_state(c, _ahmed) as ProfileLoaded).data.tab, ClassTab.online);
     });
 
     test('a failed refresh keeps the profile and says so', () async {

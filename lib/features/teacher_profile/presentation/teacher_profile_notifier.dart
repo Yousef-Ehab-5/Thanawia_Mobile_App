@@ -5,6 +5,7 @@ import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/catalog/study_catalog.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/listings/class_booking_states.dart';
 import 'package:thanawia/data/listings/listing_read_models.dart';
 import 'package:thanawia/data/listings/listings_repository.dart';
 import 'package:thanawia/data/models/ids.dart';
@@ -14,7 +15,6 @@ import 'package:thanawia/display/contact_sheet.dart';
 import 'package:thanawia/display/directions.dart';
 import 'package:thanawia/display/display_providers.dart';
 import 'package:thanawia/display/launch_outcome.dart';
-import 'package:thanawia/display/selection.dart';
 import 'package:thanawia/display/teacher_profile_data.dart';
 
 /// What the screen that opened the profile asked for (S07 §6): the teacher, and
@@ -88,10 +88,9 @@ final class ProfileLoaded extends TeacherProfileState {
 }
 
 /// The teacher profile's ViewModel (ADR-001, S07 §10): loads the profile from
-/// `ListingsRepository.teacherProfile`, opens it on the right location, and
-/// rebuilds everything that depends on the location in one step when the
-/// student chooses another (FR-1). It never formats anything itself: the
-/// display builder in `display/` does.
+/// `ListingsRepository.teacherProfile` and the server's class booking states,
+/// and rebuilds the venues when the student filters the classes. It never
+/// formats anything itself: the display builder in `display/` does.
 final teacherProfileProvider = NotifierProvider.autoDispose
     .family<TeacherProfileNotifier, TeacherProfileState, TeacherProfileRequest>(
       TeacherProfileNotifier.new,
@@ -102,9 +101,10 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
 
   final TeacherProfileRequest request;
 
-  /// The repository's profile, kept so that a location change can rebuild
-  /// from it without asking again.
+  /// The repository's profile, kept so that a filter change can rebuild from
+  /// it without asking again.
   TeacherProfile? _profile;
+  Map<OfferingId, ClassBookingState> _bookingStates = const {};
   int _generation = 0;
 
   /// The classes the student is looking at.
@@ -134,17 +134,26 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
 
   TeacherProfileData _build(
     TeacherProfile profile,
-    StudentPreferences preferences, {
-    TeachingLocation? requested,
-  }) => buildTeacherProfile(
+    StudentPreferences preferences,
+  ) => buildTeacherProfile(
     profile,
     formatters: ref.read(displayFormattersProvider),
     l10n: ref.read(appLocalizationsProvider),
-    requested: requested,
+    requested: request.location,
     areaId: preferences.areaId,
     classes: _classes(preferences),
     tab: _tab,
+    bookingStates: _bookingStates,
   );
+
+  /// Unknown when it cannot be read: the profile does not depend on it.
+  Future<Map<OfferingId, ClassBookingState>> _states() async {
+    try {
+      return await ref.read(classBookingStatesProvider)(request.teacherId);
+    } on Object {
+      return const {};
+    }
+  }
 
   /// Names classifications and compares them with the student's studies.
   ClassDescriber _classes(StudentPreferences preferences) => ClassDescriber(
@@ -160,14 +169,14 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
         .read(listingsRepositoryProvider)
         .teacherProfile(request.teacherId);
     final preferences = await _preferences();
+    final states = result is Ok ? await _states() : _bookingStates;
     if (!_current(generation)) return;
     _lastPreferences = preferences;
+    _bookingStates = states;
     switch (result) {
       case Ok(:final value):
         _profile = value;
-        state = ProfileLoaded(
-          _build(value, preferences, requested: request.location),
-        );
+        state = ProfileLoaded(_build(value, preferences));
       case Err(failure: NotFoundFailure()):
         state = const ProfileNotListed();
       case Err(:final failure):
@@ -175,46 +184,13 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     }
   }
 
-  /// Chooses another teaching location (S07 §4.8). The card, schedule, prices,
-  /// verification line and actions are all rebuilt from that one location.
-  /// Returns what is now shown, so the View can announce it.
-  SelectedLocationData? selectLocation(String locationId) {
-    final current = state;
-    final profile = _profile;
-    if (current is! ProfileLoaded || profile == null) return null;
-    if (current.data.selected?.locationId == locationId) return null;
-    final selected = selectLocationData(
-      classesFor(profile, _tab),
-      locationId,
-      ref.read(displayFormattersProvider),
-      ref.read(appLocalizationsProvider),
-      classes: _classes(_lastPreferences),
-    );
-    if (selected == null) return null;
-    state = ProfileLoaded(current.data.withSelected(selected));
-    return selected;
-  }
-
-  /// Shows another kind of class: the places, schedule, prices and actions are
-  /// rebuilt from those classes only. The place being looked at is kept when
-  /// it has classes of that kind.
+  /// Shows another kind of class: the venues, schedules, prices and actions
+  /// are rebuilt from those classes only.
   void selectTab(ClassTab tab) {
-    final current = state;
     final profile = _profile;
-    if (current is! ProfileLoaded || profile == null || tab == _tab) return;
+    if (state is! ProfileLoaded || profile == null || tab == _tab) return;
     _tab = tab;
-    final shown = current.data.selected?.locationId;
-    final keep = classesFor(
-      profile,
-      tab,
-    ).locations.any((l) => locationIdOf(l.location) == shown);
-    state = ProfileLoaded(
-      _build(
-        profile,
-        _lastPreferences,
-        requested: keep ? parseLocationQuery(shown) : null,
-      ),
-    );
+    state = ProfileLoaded(_build(profile, _lastPreferences));
   }
 
   /// Opens an approved external link that the page offers; anything else is
@@ -237,25 +213,39 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     }
   }
 
+  /// The actions on the page: the sticky bar's, and each venue's own.
+  List<ProfileActions> _offered(TeacherProfileData data) => [
+    data.actions,
+    if (data.actionsPerVenue)
+      for (final venue in data.venues) venue.actions,
+  ];
+
   /// Hands the channel the student chose in the contact sheet to the phone's
   /// own application (S07 §4.9, addendum §2). Returns what happened so the View
   /// can show the failure message; it never throws.
   ///
-  /// Nothing is attempted (and [LaunchOutcome.ignored] is returned) when
-  /// the Contact action is not enabled, when [option] is not one of the shown
-  /// verified channels, or while another launch is still starting: a demo
-  /// listing can never reach the launcher, whatever calls this.
+  /// Nothing is attempted (and [LaunchOutcome.ignored] is returned) when no
+  /// enabled Contact action on the page shows [option], or while another launch
+  /// is still starting: a demo listing can never reach the launcher, whatever
+  /// calls this.
   Future<LaunchOutcome> openContact(ContactOptionData option) async {
     final current = state;
     if (_launching || current is! ProfileLoaded) {
       return LaunchOutcome.ignored;
     }
-    final actions = current.data.actions;
+    final actions = _offered(current.data)
+        .where(
+          (a) =>
+              a.contact == ActionState.enabled &&
+              (a.contactSheet?.options.contains(option) ?? false),
+        )
+        .firstOrNull;
+    if (actions == null) return LaunchOutcome.ignored;
     _launching = true;
     try {
       return await launchContactOption(
         launcher: ref.read(externalLauncherProvider),
-        enabled: actions.contact == ActionState.enabled,
+        enabled: true,
         sheet: actions.contactSheet,
         option: option,
       );
@@ -264,27 +254,32 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
     }
   }
 
-  /// Asks the phone's maps application for directions to [destination], the
+  /// Asks the phone's maps application for directions to [destination], a
   /// branch's verified address the screen offered (S07 §4.9, addendum §3).
   /// Returns what happened so the View can show the failure message; it never
   /// throws.
   ///
-  /// Nothing is attempted (and [LaunchOutcome.ignored] is returned) when the
-  /// Directions action is not enabled, when [destination] is not the offered
-  /// one, or while another launch is still starting: a demo listing has no
-  /// destination, so it can never reach the launcher.
+  /// Nothing is attempted (and [LaunchOutcome.ignored] is returned) when no
+  /// enabled Directions action on the page offers [destination], or while
+  /// another launch is still starting: a demo listing has no destination, so it
+  /// can never reach the launcher.
   Future<LaunchOutcome> openDirections(String destination) async {
     final current = state;
     if (_launching || current is! ProfileLoaded) {
       return LaunchOutcome.ignored;
     }
-    final actions = current.data.actions;
+    final offered = _offered(current.data).any(
+      (a) =>
+          a.directions == ActionState.enabled &&
+          a.directionsDestination == destination,
+    );
+    if (!offered) return LaunchOutcome.ignored;
     _launching = true;
     try {
       return await launchDirections(
         launcher: ref.read(externalLauncherProvider),
-        enabled: actions.directions == ActionState.enabled,
-        offered: actions.directionsDestination,
+        enabled: true,
+        offered: destination,
         destination: destination,
       );
     } finally {
@@ -299,26 +294,22 @@ class TeacherProfileNotifier extends Notifier<TeacherProfileState> {
   }
 
   /// Pull to refresh (S07 §6). The page stays as it is while the profile is
-  /// asked for again, on the location the student is looking at. Returns
-  /// `false` if it failed, so the View can say "Couldn't refresh. Showing
-  /// earlier results."
+  /// asked for again, with the same filter. Returns `false` if it failed, so
+  /// the View can say "Couldn't refresh. Showing earlier results."
   Future<bool> refresh() async {
     final generation = _generation;
-    final current = state;
-    // The location being looked at. If none is selected because the one asked
-    // for is not listed, ask for it again: never fall back to another one.
-    final shown = current is ProfileLoaded && current.data.selected != null
-        ? parseLocationQuery(current.data.selected!.locationId)
-        : request.location;
     final result = await ref
         .read(listingsRepositoryProvider)
         .teacherProfile(request.teacherId);
     final preferences = await _preferences();
+    final states = result is Ok ? await _states() : _bookingStates;
     if (!_current(generation)) return true;
+    _lastPreferences = preferences;
+    _bookingStates = states;
     switch (result) {
       case Ok(:final value):
         _profile = value;
-        state = ProfileLoaded(_build(value, preferences, requested: shown));
+        state = ProfileLoaded(_build(value, preferences));
         return true;
       case Err(failure: NotFoundFailure()):
         state = const ProfileNotListed();

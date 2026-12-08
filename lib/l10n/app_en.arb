@@ -485,36 +485,6 @@
       }
     }
   },
-  "locationLabel": "Location",
-  "@locationLabel": {
-    "description": "Label of the teaching-location selector on the teacher profile."
-  },
-  "locationA11y": "Location: {center}, {branch}. Double-tap to change.",
-  "@locationA11y": {
-    "description": "Spoken label of the location selector for a branch.",
-    "placeholders": {
-      "center": {
-        "type": "String",
-        "example": "Horizon Learning Center"
-      },
-      "branch": {
-        "type": "String",
-        "example": "Shoubra branch"
-      }
-    }
-  },
-  "locationOnlineA11y": "Location: Online. Double-tap to change.",
-  "@locationOnlineA11y": {
-    "description": "Spoken label of the location selector when Online is selected."
-  },
-  "chooseLocationTitle": "Choose a location",
-  "@chooseLocationTitle": {
-    "description": "Title of the location sheet."
-  },
-  "closeLocationOptions": "Close location options",
-  "@closeLocationOptions": {
-    "description": "Label of the close button of the location sheet."
-  },
   "branchLabel": "Branch",
   "@branchLabel": {
     "description": "Label of the branch selector on the center profile."
@@ -1193,20 +1163,6 @@
   "@aboutTitle": {
     "description": "Heading of the teacher description on the teacher profile."
   },
-  "locationsTitle": "Teaching locations",
-  "@locationsTitle": {
-    "description": "Heading of the locations section on the teacher profile."
-  },
-  "locationsTitleCount": "Teaching locations ({count})",
-  "@locationsTitleCount": {
-    "description": "Heading of the locations section when the teacher has 2 or more locations.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "2"
-      }
-    }
-  },
   "inPersonClasses": "In-person classes",
   "@inPersonClasses": {
     "description": "Line on the location card of a branch."
@@ -1224,16 +1180,6 @@
         "example": "Horizon Learning Center"
       },
       "branch": {
-        "type": "String",
-        "example": "Shoubra branch"
-      }
-    }
-  },
-  "locationChangedA11y": "Showing schedule and price for {location}",
-  "@locationChangedA11y": {
-    "description": "Announced when the teaching location changes.",
-    "placeholders": {
-      "location": {
         "type": "String",
         "example": "Shoubra branch"
       }
@@ -1336,14 +1282,6 @@
   "backToExplore": "Back to Explore",
   "@backToExplore": {
     "description": "Action of the teacher-not-listed state."
-  },
-  "locationUnavailableNotice": "This location is no longer available. Please choose another location.",
-  "@locationUnavailableNotice": {
-    "description": "Notice on the teacher profile when the location that was asked for is not listed any more."
-  },
-  "locationNoneSelectedA11y": "Location: none selected. Double-tap to choose a location.",
-  "@locationNoneSelectedA11y": {
-    "description": "Spoken label of the location selector when no location is selected."
   },
   "centerPhotoA11y": "Photo of {center}",
   "@centerPhotoA11y": {
@@ -1969,7 +1907,21 @@
   "@classesTitle": {
     "description": "Profile section."
   },
-  "classTabAll": "All classes",
+  "classBookingOpen": "Booking open",
+  "@classBookingOpen": {"description": "Class card: requests are accepted"},
+  "classBookingFull": "Fully booked",
+  "@classBookingFull": {"description": "Class card: no seat is left"},
+  "classBookingPaused": "Booking paused",
+  "@classBookingPaused": {"description": "Class card: booking is paused"},
+  "classBookingClosed": "Booking closed",
+  "@classBookingClosed": {"description": "Class card: no requests accepted"},
+  "classPlaceLine": "Where: {place}",
+  "@classPlaceLine": {"description": "Class card: where it is taught", "placeholders": {"place": {"type": "String"}}},
+  "noClassesOfKind": "No classes of this kind.",
+  "@noClassesOfKind": {"description": "A filter with no class"},
+  "requestedLocationGone": "That location is no longer listed. These are the current classes.",
+  "@requestedLocationGone": {"description": "The linked location is not listed any more"},
+  "classTabAll": "All",
   "@classTabAll": {
     "description": "Tab."
   },

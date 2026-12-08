@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,7 +12,6 @@ import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar.dart';
 import 'package:thanawia/design_system/widgets/app_action_bar_placement.dart';
 import 'package:thanawia/design_system/widgets/app_action_sheet.dart';
-import 'package:thanawia/design_system/widgets/app_choice_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
@@ -28,9 +26,9 @@ import 'package:thanawia/l10n/generated/app_localizations.dart';
 /// and how current that is. It opens above the tab bar.
 ///
 /// This View renders [TeacherProfileState] and forwards taps to
-/// [TeacherProfileNotifier] (ADR-001). Choosing another teaching location
-/// rebuilds the card, schedule, prices, verification line and actions together
-/// in the ViewModel (FR-1); the View never mixes locations.
+/// [TeacherProfileNotifier] (ADR-001). Every class is listed under the venue it
+/// is taught at, with that venue's own details and actions (FR-1); the View
+/// never mixes venues.
 ///
 /// **Action bar placement (T-3):** the Contact / Directions bar is sticky at the
 /// bottom. If it would take more than 35% of the screen height (200% text on a
@@ -81,42 +79,6 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
         .read(teacherProfileProvider(_request).notifier)
         .refresh();
     if (!ok) showAppSnackBar(messenger, message, above: _anchor);
-  }
-
-  Future<void> _chooseLocation(TeacherProfileData data) async {
-    final l10n = AppLocalizations.of(context);
-    final chosen = await showAppChoiceSheet<String>(
-      context: context,
-      title: l10n.chooseLocationTitle,
-      closeLabel: l10n.closeLocationOptions,
-      // At large text the sheet opens full height, below the status bar.
-      fillHeightAtLargeText: true,
-      selected: data.selected?.locationId,
-      options: [
-        for (final option in data.locations)
-          AppChoiceOption(
-            value: option.id,
-            label: option.title,
-            subtitle: option.subtitle,
-            icon: option.isOnline
-                ? Icons.laptop_outlined
-                : Icons.account_balance_outlined,
-          ),
-      ],
-    );
-    if (chosen == null || !mounted) return;
-    final selected = ref
-        .read(teacherProfileProvider(_request).notifier)
-        .selectLocation(chosen);
-    if (selected != null) {
-      unawaited(
-        SemanticsService.sendAnnouncement(
-          View.of(context),
-          selected.announcement,
-          Directionality.of(context),
-        ),
-      );
-    }
   }
 
   /// Opens the contact sheet, then hands the chosen channel to the phone's own
@@ -280,7 +242,10 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
                   children: [
                     ProfileContent(
                       data: data,
-                      onChooseLocation: () => unawaited(_chooseLocation(data)),
+                      onContact: (actions) =>
+                          unawaited(_openContact(actions.contactSheet!)),
+                      onDirections: (actions) =>
+                          unawaited(_openDirections(actions)),
                       onOpenCenter: (route) => unawaited(context.push(route)),
                       onSelectTab: ref
                           .read(teacherProfileProvider(_request).notifier)
@@ -300,7 +265,7 @@ class _TeacherProfileScreenState extends ConsumerState<TeacherProfileScreen> {
     );
   }
 
-  /// The bar for the selected location, or `null` when it has nothing to show.
+  /// The bar for the only venue shown, or `null` when it has nothing to show.
   ///
   /// The actions that open an application. **Contact** (Call, WhatsApp) is
   /// enabled for a real listing that has a verified channel, and opens the

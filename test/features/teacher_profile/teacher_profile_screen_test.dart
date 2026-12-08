@@ -22,7 +22,6 @@ import 'package:thanawia/design_system/widgets/app_action_sheet.dart';
 import 'package:thanawia/design_system/widgets/app_bottom_navigation.dart';
 import 'package:thanawia/design_system/widgets/app_detail_bar.dart';
 import 'package:thanawia/design_system/widgets/app_loading.dart';
-import 'package:thanawia/design_system/widgets/app_selector.dart';
 import 'package:thanawia/features/center_profile/presentation/center_profile_screen.dart';
 import 'package:thanawia/features/explore/presentation/explore_screen.dart';
 import 'package:thanawia/features/home/presentation/home_screen.dart';
@@ -35,9 +34,9 @@ import '../../helpers/fake_external_launcher.dart';
 import '../../helpers/profile_fixtures.dart';
 import '../../helpers/screen_size.dart';
 
-// The teacher profile against the approved spec S07: content, location
-// switching (FR-1), demo safety, every state, navigation, the action bar's
-// placement (T-3) and layout at the approved sizes.
+// The teacher profile against spec S07, with every class listed by venue
+// (owner, 8 Dec 2026): content, filters, venue separation (FR-1), demo safety,
+// every state, navigation, the action bar's placement (T-3) and layout.
 
 const _shoubra = StudentPreferences(
   areaId: DemoIds.shoubra,
@@ -103,7 +102,6 @@ Future<(ProviderContainer, ConfigurableListings)> openProfile(
 String _uri(ProviderContainer container) =>
     container.read(appRouterProvider).state.uri.toString();
 
-Finder get _selector => find.byType(AppSelectorField);
 Finder get _bar => find.byType(AppActionBar);
 Finder get _contact => find.widgetWithText(FilledButton, 'Contact teacher');
 Finder get _directions => find.widgetWithText(OutlinedButton, 'Directions');
@@ -128,85 +126,71 @@ bool _barIsSticky(WidgetTester tester) =>
         .evaluate()
         .isEmpty;
 
-Future<void> _openSelector(WidgetTester tester) async {
-  await tester.ensureVisible(_selector);
+/// Chooses one of the filters above the classes.
+Future<void> _filter(WidgetTester tester, String label) async {
+  final chip = find.widgetWithText(ChoiceChip, label);
+  await tester.ensureVisible(chip);
   await tester.pumpAndSettle();
-  await tester.tap(_selector);
+  await tester.tap(chip);
   await tester.pumpAndSettle();
 }
 
-Future<void> _choose(WidgetTester tester, String optionLabel) async {
-  await tester.tap(find.text(optionLabel).last);
-  await tester.pumpAndSettle();
-}
+/// The profile's classes in view order are inside the venue card above them.
+double _top(WidgetTester tester, Finder finder) => tester.getRect(finder).top;
 
 Future<void> _scrollToEnd(WidgetTester tester) async {
   await tester.fling(find.byType(ListView).first, const Offset(0, -6000), 8000);
   await tester.pumpAndSettle();
 }
 
-/// Collects what is announced to screen readers.
-List<String> _captureAnnouncements(WidgetTester tester) {
-  final messages = <String>[];
-  tester.binding.defaultBinaryMessenger.setMockDecodedMessageHandler<dynamic>(
-    SystemChannels.accessibility,
-    (message) async {
-      if (message is Map && message['type'] == 'announce') {
-        final data = message['data'];
-        if (data is Map) messages.add(data['message'] as String);
-      }
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger
-        .setMockDecodedMessageHandler<dynamic>(
-          SystemChannels.accessibility,
-          null,
-        ),
-  );
-  return messages;
-}
-
 void main() {
   setUpAll(loadBrandFonts);
 
   group('content (S07 §3, §4)', () {
-    testWidgets(
-      'Omar: photo, name, subtitle, about, location, schedule, price',
-      (tester) async {
-        await openProfile(tester);
-        expect(find.byType(TeacherProfileScreen), findsOneWidget);
-        expect(find.text('Omar Nabil'), findsOneWidget);
-        expect(find.text('Demo'), findsOneWidget);
-        expect(
-          find.textContaining('Physics • Secondary 2 & 3'),
-          findsOneWidget,
-        );
-        expect(find.text('About'), findsOneWidget);
-        expect(find.textContaining('A physics teacher'), findsOneWidget);
-        expect(find.text('Teaching locations (2)'), findsOneWidget);
-        expect(find.text('Location'), findsOneWidget);
-        expect(
-          find.text('Shoubra branch · Horizon Learning Center'),
-          findsOneWidget,
-        );
-        expect(find.text('Horizon Learning Center'), findsOneWidget);
-        expect(find.text('Shoubra branch'), findsOneWidget);
-        expect(find.text('Demo address · Shoubra, Cairo'), findsOneWidget);
-        expect(find.text('In-person classes'), findsOneWidget);
-        expect(find.text('Schedule'), findsOneWidget);
-        expect(find.text('Sunday · 6:00–8:00 PM'), findsOneWidget);
-        expect(find.text('Tuesday · 5:00–7:00 PM'), findsOneWidget);
-        expect(_text('EGP 200'), findsOneWidget);
-        expect(_text('/ session'), findsOneWidget);
-        expect(
-          find.text('Schedule and price last verified 10 Nov 2026'),
-          findsOneWidget,
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('Omar: the teacher, the filters and every class by venue', (
+      tester,
+    ) async {
+      await openProfile(tester, height: 2600);
+      expect(find.byType(TeacherProfileScreen), findsOneWidget);
+      expect(find.text('Omar Nabil'), findsOneWidget);
+      expect(find.text('Demo'), findsOneWidget);
+      expect(find.textContaining('Physics • Secondary 2 & 3'), findsOneWidget);
+      expect(find.text('About'), findsOneWidget);
+      expect(find.textContaining('A physics teacher'), findsOneWidget);
+      expect(find.text('Classes'), findsOneWidget);
+      for (final label in [
+        'All',
+        'Educational centers',
+        'Private groups',
+        'Online',
+      ]) {
+        expect(find.widgetWithText(ChoiceChip, label), findsOneWidget);
+      }
+      expect(find.text('Horizon Learning Center'), findsOneWidget);
+      expect(find.text('Shoubra branch'), findsOneWidget);
+      expect(find.text('Demo address · Shoubra, Cairo'), findsOneWidget);
+      expect(find.text('In-person classes'), findsOneWidget);
+      expect(
+        find.text('Where: Shoubra branch · Horizon Learning Center'),
+        findsOneWidget,
+      );
+      expect(find.text('Sunday · 6:00–8:00 PM'), findsOneWidget);
+      expect(find.text('Tuesday · 5:00–7:00 PM'), findsOneWidget);
+      // One price per class: the center class and the online class.
+      expect(_text('EGP 200'), findsNWidgets(2));
+      expect(_text('/ session'), findsNWidgets(2));
+      expect(
+        find.text('Schedule and price last verified 10 Nov 2026'),
+        findsWidgets,
+      );
+      // The online class is listed too, without choosing anything.
+      expect(find.text('Online classes'), findsOneWidget);
+      expect(find.text('Where: Online'), findsOneWidget);
+      expect(find.text('Thursday · 7:00–9:00 PM'), findsOneWidget);
+      // No booking state is invented for demo data.
+      expect(find.textContaining('Booking'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'it opens above the tab bar: no bottom navigation, no title, no bookmark',
@@ -222,13 +206,11 @@ void main() {
       },
     );
 
-    testWidgets('a teacher with one location: no selector and no count', (
+    testWidgets('a teacher with one venue has the action bar for it', (
       tester,
     ) async {
       await openProfile(tester, teacher: DemoIds.mariam);
-      expect(find.text('Teaching locations'), findsOneWidget);
-      expect(find.textContaining('Teaching locations ('), findsNothing);
-      expect(_selector, findsNothing);
+      expect(_bar, findsOneWidget);
       expect(find.textContaining('Physics'), findsNothing);
       expect(find.textContaining('English • Secondary 1–3'), findsOneWidget);
     });
@@ -275,7 +257,8 @@ void main() {
     });
 
     testWidgets('the Online card has no center link', (tester) async {
-      final (container, _) = await openProfile(tester, location: 'online');
+      final (container, _) = await openProfile(tester, height: 1400);
+      await _filter(tester, 'Online');
       await tester.tap(find.text('Online classes'));
       await tester.pumpAndSettle();
       expect(_uri(container), startsWith('/teachers/'));
@@ -286,7 +269,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await openProfile(tester, height: 1400);
+      await openProfile(tester, height: 2600);
       expect(
         tester
             .getSemantics(find.text('Omar Nabil'))
@@ -295,7 +278,7 @@ void main() {
             .isHeader,
         isTrue,
       );
-      for (final heading in ['About', 'Teaching locations (2)', 'Schedule']) {
+      for (final heading in ['About', 'Classes']) {
         expect(
           tester
               .getSemantics(find.text(heading))
@@ -309,14 +292,7 @@ void main() {
       expect(find.bySemanticsLabel('Photo of Omar Nabil'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Price: 200 Egyptian pounds per session'),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel(
-          'Location: Horizon Learning Center, Shoubra branch. '
-          'Double-tap to change.',
-        ),
-        findsOneWidget,
+        findsNWidgets(2),
       );
       expect(
         find.bySemanticsLabel('Open Horizon Learning Center, Shoubra branch'),
@@ -331,11 +307,11 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await openProfile(tester, height: 1400);
+      await openProfile(tester, teacher: DemoIds.mariam, height: 2600);
       for (final text in [
-        'Sunday · 6:00–8:00 PM',
-        'Tuesday · 5:00–7:00 PM',
-        'Schedule and price last verified 10 Nov 2026',
+        'Monday · 5:00–7:00 PM',
+        'Wednesday · 6:00–8:00 PM',
+        'Schedule and price last verified 8 Nov 2026',
       ]) {
         expect(tester.getSemantics(find.text(text)).label, text, reason: text);
       }
@@ -391,145 +367,58 @@ void main() {
     });
   });
 
-  group('choosing a location (S07 §4.8, FR-1)', () {
-    testWidgets('the sheet lists the locations with the current one checked', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await openProfile(tester, teacher: DemoIds.ahmed);
-      await _openSelector(tester);
-      expect(find.text('Choose a location'), findsOneWidget);
-      expect(find.text('Shoubra branch'), findsWidgets);
-      expect(find.text('Ain Shams branch'), findsOneWidget);
-      expect(find.text('Classes held online'), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
-      expect(
-        tester
-            .getSemantics(find.bySemanticsLabel(RegExp('Shoubra branch')).last)
-            .flagsCollection
-            .isChecked,
-        CheckedState.isTrue,
-      );
-      handle.dispose();
-    });
-
-    testWidgets('choosing Online updates the whole screen, and announces it', (
-      tester,
-    ) async {
-      final announcements = _captureAnnouncements(tester);
-      await openProfile(tester, teacher: DemoIds.ahmed);
-      expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
-      expect(_text('EGP 250'), findsOneWidget);
-      expect(
-        find.text('Demo listing: contact and directions are disabled.'),
-        findsOneWidget,
-      );
-      expect(_directions, findsOneWidget);
-
-      await _openSelector(tester);
-      await _choose(tester, 'Classes held online');
-
-      expect(find.text('Choose a location'), findsNothing);
-      expect(find.text('Online'), findsWidgets);
-      expect(find.text('Online classes'), findsOneWidget);
-      expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
-      expect(_text('EGP 900'), findsOneWidget);
-      expect(_text('/ month'), findsOneWidget);
-      // Nothing from the Shoubra branch is left behind.
-      expect(find.text('Tuesday · 4:00–6:00 PM'), findsNothing);
-      expect(find.text('Shoubra branch'), findsNothing);
-      expect(find.text('Demo address · Shoubra, Cairo'), findsNothing);
-      expect(_text('EGP 250'), findsNothing);
-      expect(find.text('In-person classes'), findsNothing);
-      expect(_directions, findsNothing);
-      expect(find.text('Demo listing: contact is disabled.'), findsOneWidget);
-      expect(
-        find.text('Demo listing: contact and directions are disabled.'),
-        findsNothing,
-      );
-      expect(announcements, ['Showing schedule and price for Online']);
-    });
-
-    testWidgets('every location of a teacher shows only its own data', (
-      tester,
-    ) async {
-      await openProfile(tester, teacher: DemoIds.ahmed, height: 1000);
-      final expectations =
-          <String, (String branchRow, String slot, String price)>{
-            'Ain Shams branch': (
-              'Demo address · Ain Shams, Cairo',
-              'Saturday · 2:00–4:00 PM',
-              'EGP 250',
-            ),
-            'Classes held online': (
-              'Online classes',
-              'Saturday · 8:00–9:30 PM',
-              'EGP 900',
-            ),
-            'Shoubra branch': (
-              'Demo address · Shoubra, Cairo',
-              'Tuesday · 4:00–6:00 PM',
-              'EGP 250',
-            ),
-          };
-      final allSlots = {
-        'Saturday · 2:00–4:00 PM',
-        'Saturday · 8:00–9:30 PM',
-        'Tuesday · 4:00–6:00 PM',
-      };
-      for (final MapEntry(key: option, value: (row, slot, price))
-          in expectations.entries) {
-        await _openSelector(tester);
-        // The option's subtitle names the location.
-        await _choose(tester, option);
-        expect(find.text(row), findsOneWidget, reason: option);
-        expect(find.text(slot), findsOneWidget, reason: option);
-        expect(_text(price), findsOneWidget, reason: option);
-        for (final other in allSlots.difference({slot})) {
-          expect(
-            find.text(other),
-            findsNothing,
-            reason: '$option shows $other',
-          );
-        }
+  group('filters and venues (FR-1)', () {
+    testWidgets('each venue keeps its own schedule and price', (tester) async {
+      await openProfile(tester, teacher: DemoIds.ahmed, height: 3200);
+      // In order: Shoubra, Ain Shams, Online; each class sits under its venue
+      // and above the next one.
+      final order = [
+        find.text('Demo address · Shoubra, Cairo'),
+        find.text('Tuesday · 4:00–6:00 PM'),
+        find.text('Demo address · Ain Shams, Cairo'),
+        find.text('Saturday · 2:00–4:00 PM'),
+        find.text('Online classes'),
+        find.text('Saturday · 8:00–9:30 PM'),
+        _text('EGP 900'),
+      ];
+      for (var i = 1; i < order.length; i++) {
+        expect(
+          _top(tester, order[i]),
+          greaterThan(_top(tester, order[i - 1])),
+          reason: '$i',
+        );
       }
     });
 
-    testWidgets('closing the sheet keeps the current location', (tester) async {
-      final announcements = _captureAnnouncements(tester);
-      await openProfile(tester, teacher: DemoIds.ahmed);
-      await _openSelector(tester);
-      await tester.tap(find.byTooltip('Close location options'));
-      await tester.pumpAndSettle();
-      expect(find.text('Choose a location'), findsNothing);
-      expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
-      expect(announcements, isEmpty);
-    });
-
-    testWidgets('the scrim and Android back keep it too', (tester) async {
-      await openProfile(tester, teacher: DemoIds.ahmed);
-      await _openSelector(tester);
-      await tester.tapAt(const Offset(200, 40));
-      await tester.pumpAndSettle();
-      expect(find.text('Choose a location'), findsNothing);
-      await _openSelector(tester);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Choose a location'), findsNothing);
-      expect(find.byType(TeacherProfileScreen), findsOneWidget);
-      expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
-    });
-
-    testWidgets('choosing the location already shown changes nothing', (
+    testWidgets('a filter shows only that kind, then all again', (
       tester,
     ) async {
-      final announcements = _captureAnnouncements(tester);
-      await openProfile(tester, teacher: DemoIds.ahmed);
-      await _openSelector(tester);
-      await tester.tap(find.text('Shoubra branch').last);
-      await tester.pumpAndSettle();
-      expect(announcements, isEmpty);
+      await openProfile(tester, teacher: DemoIds.ahmed, height: 3200);
+      await _filter(tester, 'Online');
+      expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
+      expect(_text('EGP 900'), findsOneWidget);
+      expect(find.text('Tuesday · 4:00–6:00 PM'), findsNothing);
+      expect(find.text('Shoubra branch'), findsNothing);
+      expect(_text('EGP 250'), findsNothing);
+      expect(find.text('In-person classes'), findsNothing);
+      expect(_bar, findsOneWidget, reason: 'one venue is shown');
+      expect(_directions, findsNothing);
+
+      await _filter(tester, 'Educational centers');
+      expect(find.text('Saturday · 8:00–9:30 PM'), findsNothing);
       expect(find.text('Tuesday · 4:00–6:00 PM'), findsOneWidget);
+      expect(find.text('Saturday · 2:00–4:00 PM'), findsOneWidget);
+
+      await _filter(tester, 'All');
+      expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
+    });
+
+    testWidgets('a kind the teacher does not teach says so', (tester) async {
+      await openProfile(tester, teacher: DemoIds.ahmed, height: 1600);
+      await _filter(tester, 'Private groups');
+      expect(find.text('No classes of this kind.'), findsOneWidget);
+      expect(find.textContaining('EGP'), findsNothing);
+      expect(_bar, findsNothing);
     });
   });
 
@@ -537,7 +426,7 @@ void main() {
     testWidgets('both buttons are visible but disabled, with the note', (
       tester,
     ) async {
-      await openProfile(tester);
+      await openProfile(tester, teacher: DemoIds.mariam);
       expect(_contact, findsOneWidget);
       expect(_directions, findsOneWidget);
       expect(tester.widget<FilledButton>(_contact).onPressed, isNull);
@@ -548,8 +437,22 @@ void main() {
       );
     });
 
+    testWidgets('with several venues, every venue\'s buttons are disabled', (
+      tester,
+    ) async {
+      await openProfile(tester, teacher: DemoIds.ahmed, height: 3200);
+      final buttons = tester.widgetList<OutlinedButton>(
+        find.byWidgetPredicate((w) => w is OutlinedButton),
+      );
+      expect(buttons, hasLength(5), reason: 'two branches and Online');
+      for (final button in buttons) {
+        expect(button.onPressed, isNull);
+      }
+      expect(_bar, findsNothing);
+    });
+
     testWidgets('tapping them does nothing', (tester) async {
-      final (container, _) = await openProfile(tester);
+      final (container, _) = await openProfile(tester, teacher: DemoIds.mariam);
       final before = _uri(container);
       await tester.tap(_contact, warnIfMissed: false);
       await tester.tap(_directions, warnIfMissed: false);
@@ -562,7 +465,7 @@ void main() {
 
     testWidgets('the spoken labels say dimmed, and why', (tester) async {
       final handle = tester.ensureSemantics();
-      await openProfile(tester);
+      await openProfile(tester, teacher: DemoIds.mariam);
       expect(
         find.bySemanticsLabel(
           'Contact teacher, dimmed. Demo listing: contact is disabled.',
@@ -579,7 +482,8 @@ void main() {
     });
 
     testWidgets('Online has no Directions button', (tester) async {
-      await openProfile(tester, location: 'online');
+      await openProfile(tester, height: 1400);
+      await _filter(tester, 'Online');
       expect(_contact, findsOneWidget);
       expect(_directions, findsNothing);
       expect(find.text('Demo listing: contact is disabled.'), findsOneWidget);
@@ -856,13 +760,10 @@ void main() {
       expect(find.text('Omar Nabil'), findsOneWidget);
     });
 
-    testWidgets('pull to refresh keeps the location being viewed', (
-      tester,
-    ) async {
+    testWidgets('pull to refresh keeps the chosen filter', (tester) async {
       final repository = ConfigurableListings(demoListings());
       await openProfile(tester, teacher: DemoIds.ahmed, listings: repository);
-      await _openSelector(tester);
-      await _choose(tester, 'Classes held online');
+      await _filter(tester, 'Online');
       final before = repository.profileRequests;
       tester
           .state<ScrollableState>(find.byType(Scrollable).first)
@@ -879,6 +780,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.profileRequests, before + 1);
       expect(find.text('Online classes'), findsOneWidget);
+      expect(find.text('Shoubra branch'), findsNothing);
     });
   });
 
@@ -901,123 +803,27 @@ void main() {
       );
     }
 
-    testWidgets('the notice and a "Choose a location" selector, not another '
-        'location', (tester) async {
-      await openGone(tester);
+    testWidgets('it is said, and the current classes are all listed', (
+      tester,
+    ) async {
+      await openGone(tester, height: 3200);
       expect(
         find.text(
-          'This location is no longer available. Please choose another '
-          'location.',
+          'That location is no longer listed. These are the current classes.',
         ),
         findsOneWidget,
       );
-      expect(_selector, findsOneWidget);
-      expect(find.text('Choose a location'), findsWidgets);
-      expect(find.text('Teaching locations (3)'), findsOneWidget);
-      // Nothing from any location is shown.
-      expect(find.text('Schedule'), findsNothing);
-      expect(find.textContaining('PM'), findsNothing);
-      expect(find.textContaining('EGP'), findsNothing);
-      expect(find.text('Shoubra branch'), findsNothing);
-      expect(find.text('Ain Shams branch'), findsNothing);
-      expect(find.text('In-person classes'), findsNothing);
-      expect(find.textContaining('verified'), findsNothing);
-      // The teacher-level information is still there.
-      expect(find.text('Ahmed Hossam'), findsOneWidget);
-      expect(find.text('About'), findsOneWidget);
-    });
-
-    testWidgets('there is no action bar until a location is chosen', (
-      tester,
-    ) async {
-      await openGone(tester);
-      expect(_bar, findsNothing);
-      expect(find.text('Contact teacher'), findsNothing);
-      expect(find.text('Directions'), findsNothing);
-      expect(find.textContaining('Demo listing'), findsNothing);
-    });
-
-    testWidgets('the selector is announced as "none selected"', (tester) async {
-      final handle = tester.ensureSemantics();
-      await openGone(tester);
-      expect(
-        find.bySemanticsLabel(
-          'Location: none selected. Double-tap to choose a location.',
-        ),
-        findsOneWidget,
-      );
-      handle.dispose();
-    });
-
-    testWidgets('choosing from the selector shows that location only', (
-      tester,
-    ) async {
-      final announcements = _captureAnnouncements(tester);
-      await openGone(tester);
-      await _openSelector(tester);
-      expect(find.byIcon(Icons.check), findsNothing, reason: 'none is checked');
-      await _choose(tester, 'Classes held online');
-      expect(find.textContaining('no longer available'), findsNothing);
+      expect(find.text('Shoubra branch'), findsOneWidget);
+      expect(find.text('Ain Shams branch'), findsOneWidget);
       expect(find.text('Online classes'), findsOneWidget);
-      expect(find.text('Saturday · 8:00–9:30 PM'), findsOneWidget);
-      expect(_text('EGP 900'), findsOneWidget);
-      expect(_contact, findsOneWidget);
-      expect(announcements, ['Showing schedule and price for Online']);
+      expect(find.text('Ahmed Hossam'), findsOneWidget);
     });
-
-    testWidgets("the notice's own button opens the same sheet", (tester) async {
-      await openGone(tester);
-      await tester.ensureVisible(
-        find.widgetWithText(FilledButton, 'Choose a location'),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Choose a location'));
-      await tester.pumpAndSettle();
-      expect(find.text('Classes held online'), findsOneWidget);
-    });
-
-    testWidgets(
-      'a teacher with one location still lets the student choose it',
-      (tester) async {
-        await openGone(tester, teacher: DemoIds.mariam, location: 'online');
-        expect(find.text('Teaching locations'), findsOneWidget);
-        expect(_selector, findsOneWidget);
-        expect(find.text('Schedule'), findsNothing);
-        await _openSelector(tester);
-        await _choose(tester, 'Shoubra branch');
-        expect(find.text('Regular group · Secondary 1–3'), findsOneWidget);
-      },
-    );
 
     testWidgets('an unknown location in the address is the same', (
       tester,
     ) async {
-      await openGone(tester, location: 'not-a-real-id');
-      expect(find.text('Schedule'), findsNothing);
-      expect(find.textContaining('no longer available'), findsOneWidget);
-    });
-
-    testWidgets('pull to refresh does not pick another location', (
-      tester,
-    ) async {
-      final repository = ConfigurableListings(demoListings());
-      await openProfile(
-        tester,
-        teacher: DemoIds.ahmed,
-        location: 'removed-branch',
-        listings: repository,
-      );
-      await tester.fling(
-        find.byType(ListView).first,
-        const Offset(0, 400),
-        1000,
-      );
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-      expect(repository.profileRequests, 2);
-      expect(find.text('Schedule'), findsNothing);
-      expect(find.textContaining('no longer available'), findsOneWidget);
+      await openGone(tester, location: 'not-a-real-id', height: 1600);
+      expect(find.textContaining('no longer listed'), findsOneWidget);
     });
 
     for (final width in [393.0, 360.0, 320.0]) {
@@ -1146,7 +952,7 @@ void main() {
     testWidgets('and the demo listings, as before: everything disabled', (
       tester,
     ) async {
-      final (container, _) = await openProfile(tester);
+      final (container, _) = await openProfile(tester, teacher: DemoIds.mariam);
       final buttons = barButtons(tester);
       expect(buttons, isNotEmpty);
       for (final button in buttons) {
@@ -1310,36 +1116,33 @@ void main() {
       expect(_contact, findsOneWidget);
     });
 
-    testWidgets('choosing another location changes the destination (FR-1)', (
+    testWidgets('each venue\'s Directions goes to its own address (FR-1)', (
       tester,
     ) async {
-      final (container, _) = await openReal(
-        tester,
-        twoBranches(),
-        location: 'n',
-      );
-      await tester.tap(_directions);
-      await tester.pumpAndSettle();
-      await _openSelector(tester);
-      await _choose(tester, 'South branch');
-      await tester.pump(const Duration(seconds: 5));
-      await tester.tap(_directions);
-      await tester.pumpAndSettle();
+      final (container, _) = await openReal(tester, twoBranches());
+      expect(_bar, findsNothing);
+      expect(_directions, findsNWidgets(2));
+      for (final button in [_directions.first, _directions.last]) {
+        await tester.ensureVisible(button);
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+      }
       expect(launcherOf(container).calls, [
         (FakeLaunch.directions, '1 North Road'),
         (FakeLaunch.directions, '2 South Road'),
       ]);
     });
 
-    testWidgets('an unavailable requested location has no bar and nothing to '
-        'launch (C-5)', (tester) async {
+    testWidgets('a linked location that is gone: the bar is for the one '
+        'listed venue', (tester) async {
       final (container, _) = await openReal(
         tester,
-        twoBranches(),
-        location: 'gone',
+        verifiedBranch(),
+        location: 'removed-branch',
       );
-      expect(_bar, findsNothing);
-      expect(_directions, findsNothing);
+      expect(find.textContaining('no longer listed'), findsOneWidget);
+      expect(_bar, findsOneWidget);
       expect(launcherOf(container).calls, isEmpty);
     });
   });
@@ -1600,19 +1403,6 @@ void main() {
         handle.dispose();
       });
     }
-
-    testWidgets('choosing another location keeps working with a contact '
-        'sheet in the profile', (tester) async {
-      final (container, _) = await openProfile(tester, teacher: DemoIds.ahmed);
-      // The demo teacher: disabled, and still switchable.
-      await _openSelector(tester);
-      await _choose(tester, 'Classes held online');
-      expect(find.text('Online classes'), findsOneWidget);
-      await tester.tap(_contact, warnIfMissed: false);
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
-      expect(launcherOf(container).calls, isEmpty);
-    });
   });
 
   group('the fixed header and scrolling content (owner review)', () {
@@ -1769,20 +1559,26 @@ void main() {
     testWidgets('sticky at the bottom at 393 dp and normal text', (
       tester,
     ) async {
-      await openProfile(tester);
+      await openProfile(tester, teacher: DemoIds.mariam);
       expect(_barIsSticky(tester), isTrue);
       expect(tester.getRect(_bar).bottom, 800);
     });
 
     testWidgets('sticky at 393 dp and 130% text', (tester) async {
-      await openProfile(tester, textScale: 1.3);
+      await openProfile(tester, teacher: DemoIds.mariam, textScale: 1.3);
       expect(_barIsSticky(tester), isTrue);
     });
 
     testWidgets('moves to the end of the content at 200% text on 320 dp', (
       tester,
     ) async {
-      await openProfile(tester, width: 320, height: 640, textScale: 2);
+      await openProfile(
+        tester,
+        teacher: DemoIds.mariam,
+        width: 320,
+        height: 640,
+        textScale: 2,
+      );
       expect(_barIsSticky(tester), isFalse);
       await _scrollToEnd(tester);
       expect(_bar, findsOneWidget);
@@ -1804,7 +1600,13 @@ void main() {
         (320.0, 1.3),
         (320.0, 2.0),
       ]) {
-        await openProfile(tester, width: width, height: 800, textScale: scale);
+        await openProfile(
+          tester,
+          teacher: DemoIds.mariam,
+          width: width,
+          height: 800,
+          textScale: scale,
+        );
         if (_barIsSticky(tester)) {
           expect(
             tester.getRect(_bar).height,
@@ -1823,10 +1625,11 @@ void main() {
       for (final scale in [1.0, 1.3, 2.0]) {
         final size = '${width.round()} dp, ${(scale * 100).round()}% text';
 
-        testWidgets('Omar: no overflow, and the content ends above the bar at '
-            '$size', (tester) async {
+        testWidgets('one venue: no overflow, and the content ends above the '
+            'bar at $size', (tester) async {
           await openProfile(
             tester,
+            teacher: DemoIds.mariam,
             width: width,
             height: 640,
             textScale: scale,
@@ -1835,7 +1638,7 @@ void main() {
           await _scrollToEnd(tester);
           expect(tester.takeException(), isNull);
           final verified = tester.getRect(
-            find.text('Schedule and price last verified 10 Nov 2026'),
+            find.text('Schedule and price last verified 8 Nov 2026'),
           );
           expect(
             verified.bottom,
@@ -1856,8 +1659,13 @@ void main() {
           );
           await _scrollToEnd(tester);
           expect(tester.takeException(), isNull);
-          await _openSelector(tester);
-          await _choose(tester, 'Classes held online');
+          await tester.fling(
+            find.byType(ListView).first,
+            const Offset(0, 9000),
+            9000,
+          );
+          await tester.pumpAndSettle();
+          await _filter(tester, 'Online');
           await _scrollToEnd(tester);
           expect(tester.takeException(), isNull);
         });
@@ -1875,30 +1683,6 @@ void main() {
           await _scrollToEnd(tester);
           expect(tester.takeException(), isNull);
           expect(_text('EGP 250'), findsOneWidget);
-        });
-
-        testWidgets('the location sheet fits at $size', (tester) async {
-          await openProfile(
-            tester,
-            teacher: DemoIds.ahmed,
-            width: width,
-            height: 640,
-            textScale: scale,
-          );
-          await _openSelector(tester);
-          expect(tester.takeException(), isNull);
-          expect(find.text('Choose a location'), findsOneWidget);
-          expect(
-            tester.getRect(find.text('Choose a location')).bottom,
-            lessThan(640),
-          );
-          if (scale >= 1.3) {
-            expect(
-              tester.getRect(find.text('Choose a location')).top,
-              lessThan(120),
-              reason: 'full height at large text',
-            );
-          }
         });
 
         testWidgets('tap targets, labels and contrast at $size', (
@@ -1943,35 +1727,6 @@ void main() {
         });
       }
     }
-
-    testWidgets('the location selector value wraps below the label when it '
-        'does not fit (T-2)', (tester) async {
-      await openProfile(
-        tester,
-        teacher: DemoIds.ahmed,
-        width: 320,
-        textScale: 2,
-      );
-      final label = tester.getRect(find.text('Location'));
-      final value = tester.getRect(
-        find.text('Shoubra branch · Horizon Learning Center'),
-      );
-      expect(value.top, greaterThanOrEqualTo(label.bottom));
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets(
-      'the selector shows label and value side by side when there is room',
-      (tester) async {
-        await openProfile(tester, teacher: DemoIds.ahmed, width: 393);
-        final label = tester.getRect(find.text('Location'));
-        final value = tester.getRect(
-          find.text('Shoubra branch · Horizon Learning Center'),
-        );
-        expect((value.center.dy - label.center.dy).abs(), lessThan(30));
-        expect(value.left, greaterThan(label.right));
-      },
-    );
 
     testWidgets('the name and Demo chip wrap rather than truncate', (
       tester,
