@@ -587,3 +587,7 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 - Checked in a real browser against a local stand-in for Supabase Auth: request, recovery link, new password, old password refused, new password accepted. **Not checked:** a real recovery email from the hosted project.
 - Open: a used or expired reset link shows the sign-in page without saying why.
 - A reset link works only in the same browser and at the same address (port included) that asked for it.
+
+## U. Teacher independence (8 Dec 2026; local only)
+
+Pending: migrations 43 to 48 (your approval), then hosted checks and the six manual acceptance steps in `docs/refinement/teacher-independence.md`. None are claimed as passed.
