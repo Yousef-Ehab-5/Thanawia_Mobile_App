@@ -71,7 +71,7 @@ class _ClassTile extends StatelessWidget {
       pills: [
         StatusPill(listingLabel(c.status), tone: listingTone(c.status)),
         StatusPill(
-          c.bookingsEnabled ? 'Taking requests' : 'Requests closed',
+          c.bookingsEnabled ? 'Organizer: requests on' : 'Organizer: requests off',
           tone: c.bookingsEnabled ? PillTone.info : PillTone.neutral,
         ),
         if (c.isDemo) const StatusPill('Demo'),
