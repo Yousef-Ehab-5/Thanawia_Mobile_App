@@ -593,3 +593,15 @@ Evidence is in `docs/production/transition-audit.md`. **Pending items from Q are
 Done locally (fixtures, not hosted): the real-application run, the upgrade test and the security review.
 
 Pending, in order: (1) approve `docs/refinement/migration-readiness-43-49.md`; (2) install the new builds; (3) back up, apply 43 to 49 and run the two checks; (4) hosted verification and the six manual steps in `docs/refinement/teacher-independence.md`; (5) archive Reda Elfarouk; (6) decide the center-editing rule. Opening a real class needs a separate approval (`docs/refinement/first-real-class-checklist.md`). None of the hosted steps are claimed as passed.
+
+## V. Hosted integration of 43 to 49 (8 Dec 2026)
+
+Approved by the owner. Nothing below is claimed as passed.
+
+- [ ] V1 Install the new builds (all four applications).
+- [ ] V2 `toolackupackup_hosted_database.ps1` ends with BACKUP VERIFIED.
+- [ ] V3 `db push --remote --dry-run` lists exactly 43 to 49; push; `migration list --remote`.
+- [ ] V4 `supabase/checks/hosted_public_api_check.py`: 30 of 30.
+- [ ] V5 Read-only comparisons (counts, after check, schema fingerprint) by Claude.
+- [ ] V6 `docs/refinement/manual-actions-after-43-49.md`, sections 1 to 7.
+- [ ] V7 Decide on the proposed migrations 50 and 51 (readiness report, section 10).

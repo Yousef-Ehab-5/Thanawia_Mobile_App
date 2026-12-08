@@ -30,7 +30,7 @@
 
 * No QR ticket or attendance for independent or online classes. The app may still offer "My ticket" for such a lecture; it then says there is no ticket.
 * No payment processing; payment instructions are text from the teacher.
-* A center's **own** editing of its classes and periods is not protected against existing bookings (decision needed, see the security review).
+* A center's **own** editing of its classes and periods is not protected against existing bookings until the proposed migration 50 is approved and applied (owner's rule: block).
 * Student app builds made before this change cannot read the catalog after migration 43.
 * A browser reload loses unsaved form input; people searches are not kept in the address.
 * Seen in the local run and not fixed: a center booking request shows "Student" without a name when the class needs no annual registration; the booking choice of a private group is read with a doubled full stop by screen readers; the private venue card uses a building icon; "1 bookings" in an admin text. The booking review and booking detail pages show a brief spinner when they refresh.
@@ -72,3 +72,21 @@ Android emulator and the three dashboards in headless Chrome, against a local Po
 * SQL tests: all passed. Concurrency tests: passed. Upgrade test 42 to 49: passed.
 * Development builds: APK, app bundle and the three web dashboards; the demo-content scan was clean.
 * Hosted: nothing was run.
+
+## Test counts: why 2133 became 2103 (checked test by test)
+
+Compared the test names of the two revisions: **74 removed, 44 added, net 30 fewer**.
+
+| File | Removed | Added |
+|---|---|---|
+| `teacher_profile_screen_test.dart` | 39 | 19 |
+| `teacher_profile_data_test.dart` | 18 | 14 |
+| `teacher_profile_notifier_test.dart` | 16 | 10 |
+| booking selection | 1 | 1 |
+
+The removed tests belonged to the one-location selector and its sheet on the teacher profile, which the venue list you asked for replaced (including 18 layout checks of that sheet and selector). Layout with several venues is still checked at all nine screen sizes. One behaviour had lost its test: each venue's Contact button reaching its own number. It is restored, so the app now has **2104 passed, 63 skipped**.
+
+## Server tests (isolated)
+
+`python supabase/local-postgres/run_server_tests.py` gives each group its own new database and API: catalog 5 passed, booking and isolation 38 passed, in either order.
+
