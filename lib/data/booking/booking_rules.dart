@@ -59,6 +59,10 @@ enum BookingRefusal {
   /// A session of this period overlaps in time with a session of another class
   /// the student already holds (a different teacher, the same hours).
   timeConflict,
+
+  /// The price or the lectures changed after the student reviewed them. Nothing
+  /// was booked: the student reviews the updated package and asks again.
+  termsChanged,
 }
 
 /// The result of requesting a booking.
@@ -409,6 +413,8 @@ Booking newBooking({
   requestedAt: now,
   holdEndsAt: holdEnd(requestedAt: now, holdHours: holdHours, period: period),
   idempotencyKey: idempotencyKey,
+  agreedPrice: period.price,
+  agreedSessionCount: period.sessionCount,
   isDemo: isDemo,
 );
 

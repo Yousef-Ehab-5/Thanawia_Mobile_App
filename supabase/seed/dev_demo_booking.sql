@@ -41,8 +41,14 @@ with months as (
          o.id, 'month', to_char(m.first_day, 'FMMonth YYYY'),
          m.first_day, (m.first_day + interval '1 month - 1 day')::date,
          current_date - 1,
-         -- A month of weekly sessions at the group's per-session price (demo only).
-         coalesce(o.price_piasters, 0) * 4,
+         -- The group's per-session price times the lectures this month really has
+         -- (never "four": a month can have four or five of the same weekday).
+         coalesce(o.price_piasters, 0) * (
+           select count(*) from public.schedule_slots w
+             join generate_series(m.first_day, (m.first_day + interval '1 month - 1 day')::date,
+                                  interval '1 day') g
+               on lower(to_char(g, 'FMDay')) = w.day
+            where w.offering_id = o.id),
          10, current_date, true
     from public.offerings o cross join months m
    where o.is_demo and o.branch_id is not null and o.status = 'published'

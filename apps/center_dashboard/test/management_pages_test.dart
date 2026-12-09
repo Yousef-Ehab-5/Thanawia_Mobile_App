@@ -20,6 +20,7 @@ import 'package:thanawia_center_dashboard/features/shell/dashboard_shell.dart';
 import 'package:thanawia_dashboard_kit/account_activation.dart';
 import 'package:thanawia_dashboard_kit/class_catalog.dart';
 import 'package:thanawia_dashboard_kit/lifecycle_history.dart';
+import 'package:thanawia_dashboard_kit/server_calls.dart';
 
 // NO SERVER: the Classes and groups page over an in-memory fake of the center
 // functions. The fake applies the same refusals the server does for the cases
@@ -262,50 +263,6 @@ final class _FakeManagement implements CenterManagementRepository {
   }
 
   @override
-  Future<ManageResult> savePeriod({
-    required String classId,
-    String? periodId,
-    required String label,
-    required String kind,
-    required DateTime startsOn,
-    required DateTime endsOn,
-    required DateTime opensOn,
-    required int pricePiasters,
-    required int quota,
-    required bool bookingsOpen,
-  }) async {
-    calls.add('period:$quota');
-    final taken = used[periodId] ?? 0;
-    if (quota < taken) {
-      return ManageResult(
-        false,
-        manageMessage({'reason': 'quota_below_used', 'used': taken}),
-      );
-    }
-    _replace(classId, (c) {
-      final periods = [
-        for (final p in c.periods)
-          p.id == periodId
-              ? PeriodRow(
-                  id: p.id,
-                  label: label,
-                  kind: kind,
-                  startsOn: p.startsOn,
-                  endsOn: p.endsOn,
-                  opensOn: opensOn,
-                  pricePiasters: pricePiasters,
-                  quota: quota,
-                  bookingsOpen: bookingsOpen,
-                  sessions: p.sessions,
-                )
-              : p,
-      ];
-      return _copy(c, periods: periods);
-    });
-    return const ManageResult(true, 'Saved.');
-  }
-
-  @override
   Future<ManageResult> rescheduleSession({
     required String periodId,
     required DateTime oldDate,
@@ -458,6 +415,7 @@ Future<void> _start(
   WidgetTester tester,
   _FakeManagement fake, {
   DashboardSection section = DashboardSection.classes,
+  ServerCall? server,
 }) async {
   tester.view.physicalSize = const Size(1400, 1600);
   tester.view.devicePixelRatio = 1;
@@ -472,6 +430,7 @@ Future<void> _start(
       staffRepositoryProvider.overrideWithValue(DemoStaffRepository(world)),
       centerManagementRepositoryProvider.overrideWithValue(fake),
       consoleRefreshIntervalProvider.overrideWithValue(null),
+      if (server != null) serverCallProvider.overrideWithValue(server),
     ],
   );
   addTearDown(container.dispose);
@@ -617,33 +576,136 @@ void main() {
     expect(find.text('Bookings closed'), findsOneWidget);
   });
 
-  testWidgets('the quota cannot go below the seats already taken', (
-    tester,
-  ) async {
+  testWidgets('a package shows how its price was made and warns when a fixed '
+      'price is not the class rate times the lectures', (tester) async {
     final fake = _FakeManagement([
       _class(
         status: 'published',
         times: const [WeeklyTime('sunday', '18:00', '20:00')],
         periods: [_period],
       ),
-    ])..used['period-1'] = 4;
+    ]);
     await _start(tester, fake);
+    await tester.tap(find.textContaining('December'));
+    await tester.pumpAndSettle();
+
+    // EGP 800 fixed for two lectures at the class rate of EGP 200: EGP 400.
+    expect(
+      find.textContaining('Fixed price: EGP 800 for 2 lectures'),
+      findsOneWidget,
+    );
+    expect(find.text('Monthly package', skipOffstage: false), findsNothing);
+    expect(
+      find.textContaining('The class rate for 2 lectures is EGP 400'),
+      findsOneWidget,
+    );
+    expect(find.text('Edit package and seats'), findsOneWidget);
+  });
+
+  testWidgets('the seats of a package cannot go below the seats already '
+      'taken at one lecture', (tester) async {
+    final saves = <Map<String, Object?>>[];
+    Future<Object?> server(String function, Map<String, Object?> params) async {
+      switch (function) {
+        case 'class_packages':
+          return {
+            'outcome': 'packages',
+            'capacity': 10,
+            'capacity_floor': 4,
+            'capacity_fixed_by_class': false,
+            'class_rate_piasters': 20000,
+            'weekly_times': 1,
+            'academic_years': <Object?>[],
+            'packages': [
+              {
+                'id': 'period-1',
+                'kind': 'month',
+                'label': 'December',
+                'starts_on': '2026-12-06',
+                'ends_on': '2026-12-13',
+                'opens_on': '2026-11-20',
+                'closes_on': null,
+                'pricing_model': 'fixed',
+                'session_price_piasters': null,
+                'price_piasters': 80000,
+                'session_count': 2,
+                'quota': 10,
+                'used': 4,
+                'seats_free': 6,
+                'bookings_open': true,
+                'availability': 'available',
+                'problems': <Object?>[],
+                'price_locked': true,
+                'dates_locked': true,
+                'class_rate_total_piasters': 40000,
+                'academic_year_id': null,
+                'sessions': [
+                  {'date': '2026-12-06', 'start': '18:00', 'end': '20:00'},
+                  {'date': '2026-12-13', 'start': '18:00', 'end': '20:00'},
+                ],
+              },
+            ],
+          };
+        case 'package_preview':
+          return {
+            'outcome': 'preview',
+            'kind': 'month',
+            'pricing_model': 'fixed',
+            'packages': 1,
+            'session_count': 2,
+            'session_price_piasters': null,
+            'total_piasters': 80000,
+            'list_price_piasters': null,
+            'discount_piasters': 0,
+            'class_rate_total_piasters': 40000,
+            'lectures': [
+              {'date': '2026-12-06', 'start': '18:00', 'end': '20:00'},
+              {'date': '2026-12-13', 'start': '18:00', 'end': '20:00'},
+            ],
+          };
+        case 'center_save_package':
+          saves.add(params);
+          return {'reason': 'capacity_below_used', 'used': 4};
+        default:
+          // Everything else this page asks for is not part of this test.
+          throw const ServerRefusal('update_needed');
+      }
+    }
+
+    final fake = _FakeManagement([
+      _class(
+        status: 'published',
+        times: const [WeeklyTime('sunday', '18:00', '20:00')],
+        periods: [_period],
+      ),
+    ]);
+    await _start(tester, fake, server: server);
 
     await tester.tap(find.textContaining('December'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit period and seats'));
+    await tester.tap(find.text('Edit package and seats'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Seats for Thanawia'),
-      '3',
-    );
-    await tester.tap(find.text('Save period'));
-    await tester.pumpAndSettle();
+    // A package students hold seats in keeps its dates and its price.
     expect(
-      find.text('The quota cannot be lower than the seats already taken (4).'),
+      find.textContaining('The price is fixed: a student holds a seat'),
       findsOneWidget,
     );
-    expect(fake.classes.single.periods.single.quota, 10);
+    expect(find.textContaining('The dates are fixed'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Seats at each lecture'),
+      '3',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save package'));
+    await tester.pumpAndSettle();
+
+    expect(saves.single['p_seat_capacity'], 3);
+    expect(saves.single['p_period_id'], 'period-1');
+    expect(
+      find.textContaining('Seats cannot be fewer than the most already taken'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Open bookings is not offered until the center can take them', (

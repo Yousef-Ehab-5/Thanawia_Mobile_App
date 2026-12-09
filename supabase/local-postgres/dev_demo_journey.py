@@ -49,6 +49,7 @@ def main():
     if not ok:
         sys.exit("setup failed")
     print("\nBuild the app with:")
+    print("  --dart-define=CATALOG_MODE=fixtures")
     print("  --dart-define=CATALOG_REST_URL=http://10.0.2.2:3000")
     print("  --dart-define=BOOKING_SOURCE=server")
     print("  --dart-define=DEV_SIGNED_IN_DEMO=true")

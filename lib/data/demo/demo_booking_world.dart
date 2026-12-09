@@ -664,6 +664,13 @@ final class DemoBookingWorld {
       now: _now,
     );
     if (refusal != null) return BookingRefused(refusal);
+    // The price and lectures the student reviewed must still be the real ones.
+    if ((request.expectedPrice != null &&
+            request.expectedPrice != period.price) ||
+        (request.expectedSessions != null &&
+            request.expectedSessions != period.sessionCount)) {
+      return const BookingRefused(BookingRefusal.termsChanged);
+    }
     // Two classes of different teachers at the same hours cannot both be
     // attended: refused. (Back-to-back classes are allowed; the screens warn.)
     final clashes = findConflicts(

@@ -7,6 +7,7 @@ import 'package:thanawia/core/route_paths.dart';
 import 'package:thanawia/data/booking/booking_rules.dart' show RegistrationGate;
 import 'package:thanawia/data/booking/conflict_rules.dart';
 import 'package:thanawia/data/infrastructure_providers.dart';
+import 'package:thanawia/data/models/booking.dart';
 import 'package:thanawia/data/models/ids.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
@@ -17,6 +18,7 @@ import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/display/booking_notices.dart';
+import 'package:thanawia/display/package_format.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/booking/presentation/booking_notifiers.dart';
 import 'package:thanawia/features/booking/presentation/booking_widgets.dart';
@@ -169,20 +171,35 @@ class BookingReviewScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.s8),
               Text(scopeTitle(p), style: context.appText.labelLarge),
               const SizedBox(height: 4),
+              AppKeyValue('Booking type', packageTypeName(p.kind)),
               AppKeyValue('Sessions', sessionsLabel(p)),
               AppKeyValue('Days and times', fmtSlotLines(s.slots)),
               AppKeyValue('Grade', s.gradeNames),
-              AppKeyValue('Price', priceLabel(p)),
+              for (final line in priceBreakdown(p))
+                AppKeyValue(line.label, line.value),
               if (state.info.registrationPolicy?.fee != null)
-                const AppKeyValue('Fees', 'Paid at the center, not in the app'),
-              AppKeyValue('Seats', fmtSeats(state.offer.availability)),
+                const AppKeyValue(
+                  'Registration fee',
+                  'Paid at the center, not in the app',
+                ),
+              AppKeyValue(
+                'Payment',
+                'Paid directly to ${s.centerId == null ? 'the teacher' : 'the center'}. '
+                    'Nothing is charged in the app.',
+              ),
+              AppKeyValue('Seats', _seatsText(p, state.offer.availability)),
               AppKeyValue(
                 'Cancel in the app until',
                 fmtInstant(state.offer.cancelDeadline),
               ),
               AppKeyValue(
                 'Your place is held for',
-                '${state.offer.holdHours} hours after you request',
+                '${state.offer.holdHours} hours after you request '
+                    '(never beyond ${fmtInstant(p.effectiveJoinDeadline)})',
+              ),
+              AppKeyValue(
+                'Confirmation',
+                'Pending until ${s.decider} confirms it. It is not yours until then.',
               ),
               Theme(
                 data: Theme.of(
@@ -250,6 +267,12 @@ class BookingReviewScreen extends ConsumerWidget {
       ],
     );
   }
+
+  /// A package's seats are those of its fullest lecture.
+  String _seatsText(BookingPeriod p, SeatAvailability a) =>
+      a is SeatsAvailable && p.sessionCount > 1
+      ? '${fmtSeats(a)} (every lecture of this package has at least that many)'
+      : fmtSeats(a);
 
   /// The clash messages: an overlap blocks the booking, back-to-back warns.
   List<Widget> _conflictBanners(BookingReviewReady state) {

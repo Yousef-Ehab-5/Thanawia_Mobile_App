@@ -393,6 +393,8 @@ final class SupabaseBookingRepository implements BookingRepository {
         final answer = await _records.call('request_booking', {
           'p_period_id': request.periodId.value,
           'p_idempotency_key': request.idempotencyKey,
+          'p_expected_price': request.expectedPrice?.piasters,
+          'p_expected_sessions': request.expectedSessions,
         });
         if (answer['outcome'] == 'requested') {
           final id = answer['booking_id']! as String;

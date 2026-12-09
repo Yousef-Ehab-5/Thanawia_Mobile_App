@@ -165,6 +165,32 @@ begin
 end;
 $$;
 
+-- A booking package (migration 55) of the given type, with weekly lectures starting
+-- p_offset days from the server's today: calculated (price = session price x the
+-- lectures, set by the server's trigger) or fixed (p_price).
+create function test_support.add_package(
+  p_id text, p_offering text, p_kind text, p_offset integer, p_lectures integer,
+  p_model text, p_session_price integer, p_price integer)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  today date := public.cairo_today(public.app_now());
+begin
+  insert into public.booking_periods (id, offering_id, kind, label, starts_on, ends_on, opens_on,
+                                      price_piasters, quota, quota_confirmed_on, is_demo,
+                                      pricing_model, session_price_piasters)
+  values (p_id, p_offering, p_kind, 'Package ' || p_id, today + p_offset,
+          today + p_offset + 7 * (p_lectures - 1), today - 1, coalesce(p_price, 0), 8, today, true,
+          p_model, p_session_price);
+  insert into public.period_sessions (period_id, session_date, start_time, end_time)
+  select p_id, (today + p_offset + 7 * g)::date, '18:00', '19:30'
+    from generate_series(0, p_lectures - 1) g;
+end;
+$$;
+
 create function test_support.take_seats(p_period text, p_count integer)
 returns void
 language plpgsql
@@ -231,4 +257,5 @@ grant execute on function test_support.pre_request() to anon, authenticated, ser
 grant execute on function test_support.advance(bigint), test_support.reset_clock(),
   test_support.new_contract_scenario(), test_support.take_seats(text, integer),
   test_support.set_quota_confirmed(text, integer), test_support.set_window_open(text, boolean),
-  test_support.expire_holds_in(text) to service_role;
+  test_support.expire_holds_in(text),
+  test_support.add_package(text, text, text, integer, integer, text, integer, integer) to service_role;

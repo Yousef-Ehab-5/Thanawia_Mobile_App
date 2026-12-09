@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:thanawia/core/money.dart';
 import 'package:thanawia/core/result.dart';
 import 'package:thanawia/core/value_equality.dart';
 import 'package:thanawia/data/booking/booking_rules.dart';
@@ -41,17 +42,31 @@ final class BookingRequest with ValueEquality {
     required this.groupId,
     required this.periodId,
     required this.idempotencyKey,
+    this.expectedPrice,
+    this.expectedSessions,
   });
 
   final OfferingId groupId;
   final PeriodId periodId;
+
+  /// The total and the number of lectures the student reviewed. The server
+  /// checks them again when it takes the request: if the package changed in
+  /// between, nothing is booked and the student reviews the new terms.
+  final Money? expectedPrice;
+  final int? expectedSessions;
 
   /// Makes a retry after a lost response safe: the same key never creates a
   /// second booking.
   final String idempotencyKey;
 
   @override
-  List<Object?> get props => [groupId, periodId, idempotencyKey];
+  List<Object?> get props => [
+    groupId,
+    periodId,
+    idempotencyKey,
+    expectedPrice,
+    expectedSessions,
+  ];
 }
 
 /// Everything R2 and R4 need about one group at one instant.

@@ -11,6 +11,9 @@ import 'package:thanawia/data/booking/booking_server_codes.dart';
 // Both migrations; a function recreated by the later one is read from there.
 final _migrations = [
   File(
+    'supabase/migrations/20261209000055_booking_packages.sql',
+  ).readAsStringSync(),
+  File(
     'supabase/migrations/20261126000007_registration_workflow.sql',
   ).readAsStringSync(),
   File(

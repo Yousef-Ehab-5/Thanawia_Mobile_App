@@ -2,12 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/data/infrastructure_providers.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
 import 'package:thanawia/design_system/widgets/app_badges.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia_dashboard_kit/field_dialog.dart';
 import 'package:thanawia_dashboard_kit/independence_words.dart';
+import 'package:thanawia_dashboard_kit/package_data.dart';
+import 'package:thanawia_dashboard_kit/package_editor.dart';
 import 'package:thanawia_dashboard_kit/server_calls.dart';
 import 'package:thanawia_teacher_dashboard/features/classes/class_form.dart';
 import 'package:thanawia_teacher_dashboard/features/sync/teacher_state.dart';
@@ -393,14 +397,14 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
                     if (ok && mounted) setState(() => _enabled = on);
                   },
                 ),
-                _Periods(
+                _Packages(
                   offeringId: widget.offeringId,
-                  onEdit: (period) => unawaited(_editPeriod(period)),
+                  onEdit: (id) => unawaited(_editPackage(id)),
                 ),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.date_range_outlined),
-                  label: const Text('Add a booking period'),
-                  onPressed: () => unawaited(_editPeriod(null)),
+                  label: const Text('Add a booking package'),
+                  onPressed: () => unawaited(_editPackage(null)),
                 ),
               ],
             );
@@ -416,129 +420,65 @@ class _BookingDialogState extends ConsumerState<_BookingDialog> {
     ],
   );
 
-  /// Adds a period, or changes [period]. A price someone agreed to and dates
-  /// someone booked are not offered for editing (the server refuses them too).
-  Future<void> _editPeriod(Map<String, Object?>? period) async {
-    final priceLocked = period?['price_locked'] == true;
-    final datesLocked = period?['dates_locked'] == true;
-    String? held(String key) => period == null ? null : '${period[key]}';
-    const rules =
-        'Dates as YYYY-MM-DD. Lectures follow the weekly times. Seats cannot '
-        'exceed the class capacity.';
-    final v = await askForm(
+  /// Adds a booking package (single sessions, a month, a term or a year), or
+  /// changes the package [id]. The server counts the lectures and works out the
+  /// price; a price someone agreed to and dates someone booked are locked.
+  Future<void> _editPackage(String? id) async {
+    final cairo = ref.read(clockProvider).today();
+    final saved = await showPackageEditor(
       context,
-      title: period == null ? 'Add a booking period' : 'Edit the period',
-      message: [
-        rules,
-        if (datesLocked)
-          'The dates cannot change: the period has bookings or lecture history.',
-        if (priceLocked)
-          'The price cannot change: a student holds a seat or has paid.',
-      ].join('\n'),
-      fields: [
-        FormFieldSpec(
-          'label',
-          'Name, for example First term',
-          initial: held('label'),
-        ),
-        if (!datesLocked) ...[
-          FormFieldSpec('starts', 'Starts on', initial: held('starts_on')),
-          FormFieldSpec('ends', 'Ends on', initial: held('ends_on')),
-        ],
-        FormFieldSpec(
-          'opens',
-          'Requests accepted from',
-          initial: held('opens_on'),
-        ),
-        if (!priceLocked)
-          FormFieldSpec(
-            'price',
-            'Price (EGP)',
-            initial: period == null
-                ? null
-                : '${(period['price_piasters']! as num) / 100}',
-          ),
-        FormFieldSpec('quota', 'Seats', initial: held('quota')),
-        if (period != null)
-          FormFieldSpec(
-            'open',
-            'New requests',
-            initial: period['bookings_open'] == true ? 'yes' : 'no',
-            choices: const {'yes': 'Accepted', 'no': 'Stopped'},
-          ),
-      ],
+      call: ref.read(serverCallProvider),
+      offeringId: widget.offeringId,
+      independent: true,
+      today: DateTime(cairo.year, cairo.month, cairo.day),
+      existingId: id,
     );
-    if (v == null || !mounted) return;
-    String? date(String key, String stored) {
-      final typed = v[key]?.trim();
-      if (typed == null) return held(stored);
-      return DateTime.tryParse(typed) == null ? null : typed;
-    }
-
-    final typedPrice = double.tryParse(v['price']?.trim() ?? '');
-    await _run(
-      context,
-      ref,
-      'teacher_save_period',
-      {
-        'p_offering_id': widget.offeringId,
-        'p_period_id': period?['id'],
-        'p_label': v['label'],
-        'p_starts_on': date('starts', 'starts_on'),
-        'p_ends_on': date('ends', 'ends_on'),
-        'p_opens_on': date('opens', 'opens_on'),
-        'p_price_piasters': priceLocked
-            ? (period!['price_piasters']! as num).toInt()
-            : typedPrice == null
-            ? null
-            : (typedPrice * 100).round(),
-        'p_quota': int.tryParse(v['quota']!.trim()),
-        'p_bookings_open': v['open'] != 'no',
-      },
-      period == null ? 'Period added.' : 'Period saved.',
+    if (!saved || !mounted) return;
+    ref.invalidate(serverDataProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(id == null ? 'Package added.' : 'Package saved.')),
     );
-    if (mounted) {
-      ref.invalidate(
-        serverDataProvider(
-          ServerQuery('teacher_class_periods', {
-            'p_offering_id': widget.offeringId,
-          }),
-        ),
-      );
-    }
   }
 }
 
-/// The class's booking periods with the seats already given.
-class _Periods extends ConsumerWidget {
-  const _Periods({required this.offeringId, required this.onEdit});
+/// The class's booking packages: what each includes, how its price was made,
+/// and the seats taken.
+class _Packages extends ConsumerWidget {
+  const _Packages({required this.offeringId, required this.onEdit});
 
   final String offeringId;
-  final ValueChanged<Map<String, Object?>> onEdit;
+  final ValueChanged<String> onEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref
         .watch(
           serverDataProvider(
-            ServerQuery('teacher_class_periods', {'p_offering_id': offeringId}),
+            ServerQuery('class_packages', {'p_offering_id': offeringId}),
           ),
         )
         .value;
+    if (data == null) return const SizedBox.shrink();
+    final setup = PackageSetup.fromJson(data);
     return Column(
       children: [
-        for (final p in rowsOf(data?['periods']))
+        for (final p in setup.packages)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text('${p['label']} · ${p['starts_on']} to ${p['ends_on']}'),
-            subtitle: Text(
-              'EGP ${((p['price_piasters']! as num) / 100).toStringAsFixed(2)}'
-              ' · ${p['used']} of ${p['quota']} seats taken'
-              '${p['bookings_open'] == true ? '' : ' · new requests stopped'}',
+            title: Text(
+              p.kind == PackageKind.lecture
+                  ? p.title
+                  : '${p.title} · ${packageDate(p.startsOn)} to ${packageDate(p.endsOn)}',
             ),
+            subtitle: Text(
+              '${p.pricingLine} · ${p.used} of ${p.quota} seats taken'
+              '${p.bookingsOpen ? '' : ' · new requests stopped'}'
+              '${p.rateNotice == null ? '' : '\n${p.rateNotice}'}',
+            ),
+            isThreeLine: p.rateNotice != null,
             trailing: TextButton(
-              onPressed: () => onEdit(p),
-              child: const Text('Edit period'),
+              onPressed: () => onEdit(p.id),
+              child: const Text('Edit package'),
             ),
           ),
       ],

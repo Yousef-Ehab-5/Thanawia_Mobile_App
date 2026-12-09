@@ -37,6 +37,7 @@ final class StudentRecords {
 
   static const String _periodColumns =
       'id,offering_id,kind,label,starts_on,ends_on,opens_on,price_piasters,'
+      'pricing_model,session_price_piasters,'
       'quota,quota_confirmed_on,join_deadline,bookings_open,is_demo,'
       'period_sessions(session_date,start_time,end_time)';
 
@@ -501,6 +502,12 @@ BookingPeriod periodFromRow(Map<String, dynamic> row) => BookingPeriod(
       ),
   ],
   price: Money.piasters(row['price_piasters'] as int),
+  pricingModel: row['pricing_model'] == 'calculated'
+      ? PricingModel.calculated
+      : PricingModel.fixed,
+  sessionPrice: row['session_price_piasters'] == null
+      ? null
+      : Money.piasters(row['session_price_piasters'] as int),
   quota: row['quota'] as int,
   quotaConfirmedOn: row['quota_confirmed_on'] == null
       ? null
@@ -519,6 +526,10 @@ Booking bookingFromRow(Map<String, dynamic> row, OfferingId groupId) => Booking(
   requestedAt: _instant(row['requested_at']),
   holdEndsAt: _instant(row['hold_ends_at']),
   idempotencyKey: row['idempotency_key'] as String,
+  agreedPrice: row['agreed_price_piasters'] == null
+      ? null
+      : Money.piasters(row['agreed_price_piasters'] as int),
+  agreedSessionCount: row['agreed_session_count'] as int?,
   decidedAt: _instantOrNull(row['decided_at']),
   reason: row['reason'] as String?,
   endedBy: switch (row['ended_by']) {

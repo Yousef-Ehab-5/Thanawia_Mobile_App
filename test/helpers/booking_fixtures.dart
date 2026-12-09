@@ -52,6 +52,9 @@ BookingPeriod periodFixture({
   DateTime? joinDeadline,
   Iterable<PeriodSession>? sessions,
   String? label,
+  Money? price,
+  PricingModel pricingModel = PricingModel.fixed,
+  Money? sessionPrice,
 }) {
   final start = startsOn ?? CalendarDate(2026, 12, 1);
   final end = endsOn ?? start.lastOfMonth;
@@ -66,7 +69,9 @@ BookingPeriod periodFixture({
     sessions:
         sessions ??
         generateSessions(slots: fixtureSlots, startsOn: start, endsOn: end),
-    price: Money.pounds(800),
+    price: price ?? Money.pounds(800),
+    pricingModel: pricingModel,
+    sessionPrice: sessionPrice,
     quota: quota,
     quotaConfirmedOn: unconfirmed ? null : (quotaConfirmedOn ?? fixtureToday),
     joinDeadline: joinDeadline,

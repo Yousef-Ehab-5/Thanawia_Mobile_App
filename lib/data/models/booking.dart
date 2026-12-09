@@ -8,9 +8,16 @@ import 'package:thanawia/data/models/registration.dart';
 // Booking a place in a group (R2, R4, plan §4.2, §5, §5A). A seat belongs to
 // one booking period; every availability, duplicate and overlap check uses it.
 
-/// What a booking period is (plan §5A.1). Single lecture is disabled by default
-/// (RB-7): a center enables it per group and gives it a separate drop-in quota.
-enum PeriodKind { month, course, lecture }
+/// What a booking period is (plan §5A.1; migration 55): a single lecture, a
+/// month, a full academic term or a full academic year. [course] is the older
+/// name of a fixed course and is shown like a term. A package is always an
+/// explicit list of lectures: nothing is assumed from its name.
+enum PeriodKind { month, course, lecture, term, year }
+
+/// How a package's price was set. [calculated]: the session price times the
+/// lectures it actually includes, worked out by the server. [fixed]: a total the
+/// organizer chose, never inferred from the lectures.
+enum PricingModel { calculated, fixed }
 
 /// One session of a booking period, in Cairo time.
 final class PeriodSession
@@ -56,6 +63,8 @@ final class BookingPeriod with ValueEquality {
     required Iterable<PeriodSession> sessions,
     required this.price,
     required this.quota,
+    this.pricingModel = PricingModel.fixed,
+    this.sessionPrice,
     this.quotaConfirmedOn,
     this.joinDeadline,
     this.bookingsOpen = true,
@@ -94,9 +103,15 @@ final class BookingPeriod with ValueEquality {
   /// Every session the booking includes, sorted (plan §5A.2).
   final List<PeriodSession> sessions;
 
-  /// The price of the whole period: "/ month" for [PeriodKind.month], "/ course"
-  /// for [PeriodKind.course], "/ lecture" for [PeriodKind.lecture].
+  /// The price of the whole package, as the server holds it.
   final Money price;
+
+  /// How [price] was set (see [PricingModel]).
+  final PricingModel pricingModel;
+
+  /// The price of one lecture the package was built on; `null` when the
+  /// organizer set only a total.
+  final Money? sessionPrice;
 
   /// The seats the center allocates to Thanawia for this period (RB-20). The
   /// center's other enrollments are outside it and never counted.
@@ -113,6 +128,22 @@ final class BookingPeriod with ValueEquality {
   /// Staff can close a period for new bookings.
   final bool bookingsOpen;
   final bool isDemo;
+
+  /// How many lectures the package includes.
+  int get sessionCount => sessions.length;
+
+  /// What the lectures would cost one by one, when a session price is known.
+  Money? get listPrice => sessionPrice == null
+      ? null
+      : Money.piasters(sessionPrice!.piasters * sessionCount);
+
+  /// How much cheaper the package is than its lectures one by one (zero when
+  /// it is not).
+  Money get discount {
+    final list = listPrice;
+    if (list == null || list <= price) return Money.piasters(0);
+    return Money.piasters(list.piasters - price.piasters);
+  }
 
   PeriodSession get firstSession => sessions.first;
   PeriodSession get lastSession => sessions.last;
@@ -143,6 +174,8 @@ final class BookingPeriod with ValueEquality {
     opensOn: opensOn,
     sessions: sessions ?? this.sessions,
     price: price,
+    pricingModel: pricingModel,
+    sessionPrice: sessionPrice,
     quota: quota ?? this.quota,
     quotaConfirmedOn: clearQuotaConfirmation
         ? null
@@ -163,6 +196,8 @@ final class BookingPeriod with ValueEquality {
     opensOn,
     sessions,
     price,
+    pricingModel,
+    sessionPrice,
     quota,
     quotaConfirmedOn,
     joinDeadline,
@@ -233,6 +268,8 @@ final class Booking with ValueEquality {
     required this.holdEndsAt,
     required this.idempotencyKey,
     Iterable<PeriodSession>? sessions,
+    this.agreedPrice,
+    this.agreedSessionCount,
     this.decidedAt,
     this.reason,
     this.endedBy,
@@ -255,6 +292,12 @@ final class Booking with ValueEquality {
   /// The sessions fixed when the center confirmed (plan §5A.2); `null` until
   /// then (the period's own list is shown).
   final List<PeriodSession>? sessions;
+
+  /// The price and number of lectures written down when the request was made.
+  /// They never change afterwards, whatever the package or the class's rate
+  /// becomes (migration 55). `null` only for a record made before they existed.
+  final Money? agreedPrice;
+  final int? agreedSessionCount;
   final DateTime? decidedAt;
 
   /// The center's reason when it rejected or canceled, or why it was canceled.
@@ -285,6 +328,8 @@ final class Booking with ValueEquality {
     holdEndsAt: holdEndsAt,
     idempotencyKey: idempotencyKey,
     sessions: sessions ?? this.sessions,
+    agreedPrice: agreedPrice,
+    agreedSessionCount: agreedSessionCount,
     decidedAt: decidedAt ?? this.decidedAt,
     reason: reason ?? this.reason,
     endedBy: endedBy ?? this.endedBy,
@@ -303,6 +348,8 @@ final class Booking with ValueEquality {
     holdEndsAt,
     idempotencyKey,
     sessions,
+    agreedPrice,
+    agreedSessionCount,
     decidedAt,
     reason,
     endedBy,

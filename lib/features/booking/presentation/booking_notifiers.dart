@@ -436,6 +436,8 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
             groupId: target.groupId,
             periodId: target.periodId,
             idempotencyKey: _key,
+            expectedPrice: s.offer.period.price,
+            expectedSessions: s.offer.period.sessionCount,
           ),
         );
     if (!ref.mounted) return;
@@ -452,7 +454,9 @@ class BookingReviewNotifier extends Notifier<BookingReviewState> {
             state = s.copyWith(submitting: false, requested: booking);
             ref.read(dataRevisionProvider.notifier).changed();
           case BookingRefused(:final reason):
-            state = s.copyWith(submitting: false, message: refusalText(reason));
+            // Kept across the reload below, so the student reads why.
+            _message = refusalText(reason);
+            state = s.copyWith(submitting: false, message: _message);
             ref.read(dataRevisionProvider.notifier).changed();
         }
     }
@@ -481,6 +485,10 @@ String refusalText(BookingRefusal r) => switch (r) {
   BookingRefusal.availabilityNotConfirmed =>
     'Seat availability isn\'t confirmed. Ask the center.',
   BookingRefusal.notEnabled => 'Booking isn\'t available for this class yet.',
+  BookingRefusal.termsChanged =>
+    'The price or the lectures of this package changed while you were '
+        'reviewing it. Nothing was booked. Check the updated details below, '
+        'then request again.',
   BookingRefusal.groupNotFound ||
   BookingRefusal.periodNotFound => 'This class is no longer listed.',
 };

@@ -17,18 +17,15 @@ import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/display/booking_notices.dart';
+import 'package:thanawia/display/package_format.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/booking/presentation/booking_notifiers.dart';
 
-/// "Monthly package: December 2026" / "Full course: Winter course".
-String scopeTitle(BookingPeriod p) => switch (p.kind) {
-  PeriodKind.month => 'Monthly package: ${p.label}',
-  PeriodKind.course => 'Full course: ${p.label}',
-  PeriodKind.lecture => 'One lecture: ${p.label}',
-};
+/// "Monthly package: December 2026" / "Single session: Mon 14 Dec".
+String scopeTitle(BookingPeriod p) => packageTitle(p);
 
-/// "EGP 700 / month".
-String priceLabel(BookingPeriod p) => '${p.price} / ${fmtUnit(p.kind)}';
+/// "EGP 450 for 3 sessions": never "per month", because the lectures decide it.
+String priceLabel(BookingPeriod p) => packagePriceLabel(p);
 
 /// "8 sessions: Sun 6 Dec to Tue 29 Dec".
 String sessionsLabel(BookingPeriod p) =>
@@ -187,8 +184,18 @@ class _GroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = option.summary;
-    final first = option.info.offers.isEmpty ? null : option.info.offers.first;
-    final price = first == null ? null : priceLabel(first.period);
+    final open = [
+      for (final o in option.info.offers)
+        if (o.canRequest) o,
+    ];
+    final cheapest = open.isEmpty
+        ? null
+        : open.reduce((a, b) => a.period.price <= b.period.price ? a : b);
+    final price = cheapest == null
+        ? null
+        : 'From ${packagePriceLabel(cheapest.period)}';
+    final types = {for (final o in open) o.period.kind}.toList()
+      ..sort((a, b) => packageTypeOrder(a).compareTo(packageTypeOrder(b)));
     final label =
         '${s.whereLabel}. ${s.gradeNames}. ${fmtSlots(s.slots)}. '
         '${price ?? ""}${option.bookable ? "" : ". Booking isn't available yet"}';
@@ -210,6 +217,13 @@ class _GroupCard extends StatelessWidget {
               color: context.appColors.textSecondary,
             ),
           ),
+          if (types.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'You can book: ${types.map((k) => packageTypeHeading(k).toLowerCase()).join(', ')}',
+              style: context.appText.bodyMedium,
+            ),
+          ],
           if (price != null) ...[
             const SizedBox(height: 4),
             Text(price, style: context.appText.price),
@@ -241,51 +255,104 @@ class _Periods extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final offers = option.info.offers;
+    final offers = [...option.info.offers]
+      ..sort((a, b) {
+        final byType = packageTypeOrder(
+          a.period.kind,
+        ).compareTo(packageTypeOrder(b.period.kind));
+        return byType != 0
+            ? byType
+            : a.period.startsOn.compareTo(b.period.startsOn);
+      });
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Choose a period', style: context.appText.titleMedium),
+        Text('Choose what to book', style: context.appText.titleMedium),
         const SizedBox(height: AppSpacing.s8),
         if (offers.isEmpty)
           const AppMessageBanner(
-            message: 'No periods are open for this group.',
+            message: 'Nothing is open for booking in this group yet.',
           ),
-        for (final o in offers) ...[
-          AppSelectCard(
-            selected: o.period.id == periodId,
-            enabled: o.canRequest,
-            onTap: () => onSelect(o.period.id),
-            semanticLabel:
-                '${o.period.label}, ${fmtSessions(o.period.sessions.length)}, '
-                '${o.studentBookingId != null ? "you have booked this" : fmtSeats(o.availability)}',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${o.period.label} · ${fmtSessions(o.period.sessions.length)}',
-                  style: context.appText.labelLarge,
+        for (var i = 0; i < offers.length; i++) ...[
+          if (i == 0 || offers[i].period.kind != offers[i - 1].period.kind) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.s4),
+              child: Text(
+                packageTypeHeading(offers[i].period.kind),
+                style: context.appText.labelLarge.copyWith(
+                  color: context.appColors.textSecondary,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  o.studentBookingId != null
-                      ? 'You have a booking for this period'
-                      : fmtSeats(o.availability),
-                  style: context.appText.bodyMedium,
-                ),
-                if (o.canRequest)
-                  Text(
-                    'Book until ${fmtInstant(o.period.effectiveJoinDeadline)}',
-                    style: context.appText.caption.copyWith(
-                      color: context.appColors.textSecondary,
-                    ),
-                  ),
-              ],
+              ),
             ),
+            const SizedBox(height: AppSpacing.s8),
+          ],
+          _PackageCard(
+            offer: offers[i],
+            selected: offers[i].period.id == periodId,
+            onSelect: onSelect,
           ),
           const SizedBox(height: AppSpacing.s8),
         ],
       ],
+    );
+  }
+}
+
+/// One package a student can choose: its type, the lectures it includes, its
+/// total, and the seats left (the fullest lecture decides).
+class _PackageCard extends StatelessWidget {
+  const _PackageCard({
+    required this.offer,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final PeriodOffer offer;
+  final bool selected;
+  final ValueChanged<PeriodId> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = offer;
+    final p = o.period;
+    final saving = p.discount.piasters > 0 ? ' · you save ${p.discount}' : '';
+    final headline = p.kind == PeriodKind.lecture
+        ? '${fmtDate(p.firstSession.date)} · '
+              '${fmtRange(p.firstSession.start, p.firstSession.end)}'
+        : '${p.label} · ${fmtSessions(p.sessionCount)}';
+    final seatsText = o.studentBookingId != null
+        ? 'You have a booking for this'
+        : fmtSeats(o.availability);
+    return AppSelectCard(
+      selected: selected,
+      enabled: o.canRequest,
+      onTap: () => onSelect(p.id),
+      semanticLabel:
+          '${packageTypeName(p.kind)}, $headline, ${packagePriceLabel(p)}$saving, '
+          '$seatsText',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(headline, style: context.appText.labelLarge),
+          const SizedBox(height: 2),
+          if (p.kind != PeriodKind.lecture)
+            Text(
+              '${fmtDate(p.firstSession.date)} to ${fmtDate(p.lastSession.date)}',
+              style: context.appText.bodyMedium.copyWith(
+                color: context.appColors.textSecondary,
+              ),
+            ),
+          Text('${packagePriceLabel(p)}$saving', style: context.appText.price),
+          Text(seatsText, style: context.appText.bodyMedium),
+          if (o.canRequest)
+            Text(
+              'Book until ${fmtInstant(p.effectiveJoinDeadline)}',
+              style: context.appText.caption.copyWith(
+                color: context.appColors.textSecondary,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -321,7 +388,7 @@ class _Summary extends StatelessWidget {
             '${fmtSlots(option.summary.slots)} · ${option.summary.whereLabel}',
             style: context.appText.bodyMedium,
           ),
-          Text(priceLabel(p), style: context.appText.price),
+          Text(packagePriceLabel(p), style: context.appText.price),
           if (need != null) ...[
             const SizedBox(height: AppSpacing.s8),
             Text(need, style: context.appText.bodyMedium),

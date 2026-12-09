@@ -89,11 +89,22 @@ final class PeriodRow with ValueEquality {
     required this.quota,
     required this.bookingsOpen,
     required this.sessions,
+    this.pricingModel = 'fixed',
+    this.sessionPricePiasters,
   });
 
   final String id;
   final String label;
+
+  /// `lecture`, `month`, `term`, `year` (or the older `course`).
   final String kind;
+
+  /// `calculated` (session price x the lectures included) or `fixed` (a total
+  /// the organizer chose).
+  final String pricingModel;
+
+  /// The price of one session the package was built on, when there is one.
+  final int? sessionPricePiasters;
   final DateTime startsOn;
   final DateTime endsOn;
   final DateTime opensOn;
@@ -105,7 +116,16 @@ final class PeriodRow with ValueEquality {
   final List<(DateTime, String, String)> sessions;
 
   @override
-  List<Object?> get props => [id, label, quota, bookingsOpen, sessions.length];
+  List<Object?> get props => [
+    id,
+    label,
+    kind,
+    pricingModel,
+    pricePiasters,
+    quota,
+    bookingsOpen,
+    sessions.length,
+  ];
 }
 
 final class ManagedClass with ValueEquality {
@@ -575,18 +595,6 @@ abstract interface class CenterManagementRepository {
     required int holdHours,
     required int cancelNoticeHours,
   });
-  Future<ManageResult> savePeriod({
-    required String classId,
-    String? periodId,
-    required String label,
-    required String kind,
-    required DateTime startsOn,
-    required DateTime endsOn,
-    required DateTime opensOn,
-    required int pricePiasters,
-    required int quota,
-    required bool bookingsOpen,
-  });
   Future<ManageResult> rescheduleSession({
     required String periodId,
     required DateTime oldDate,
@@ -730,7 +738,7 @@ final class SupabaseCenterManagementRepository
               'schedule_slots(day,start_time,end_time),'
               'group_booking_settings(bookings_enabled,requires_registration),'
               'booking_periods(id,label,kind,starts_on,ends_on,opens_on,'
-              'price_piasters,quota,bookings_open,'
+              'price_piasters,pricing_model,session_price_piasters,quota,bookings_open,'
               'period_sessions(session_date,start_time,end_time))',
             )
             .eq('branches.center_id', centerId)
@@ -931,6 +939,8 @@ final class SupabaseCenterManagementRepository
     endsOn: DateTime.parse(p['ends_on'] as String),
     opensOn: DateTime.parse(p['opens_on'] as String),
     pricePiasters: p['price_piasters'] as int,
+    pricingModel: p['pricing_model'] as String? ?? 'fixed',
+    sessionPricePiasters: p['session_price_piasters'] as int?,
     quota: p['quota'] as int,
     bookingsOpen: p['bookings_open'] as bool,
     sessions:
@@ -1025,31 +1035,6 @@ final class SupabaseCenterManagementRepository
     'p_hold_hours': holdHours,
     'p_cancel_notice_hours': cancelNoticeHours,
   });
-
-  @override
-  Future<ManageResult> savePeriod({
-    required String classId,
-    String? periodId,
-    required String label,
-    required String kind,
-    required DateTime startsOn,
-    required DateTime endsOn,
-    required DateTime opensOn,
-    required int pricePiasters,
-    required int quota,
-    required bool bookingsOpen,
-  }) => _call('center_save_period', {
-    'p_offering_id': classId,
-    'p_period_id': periodId,
-    'p_kind': kind,
-    'p_label': label,
-    'p_starts_on': _date(startsOn),
-    'p_ends_on': _date(endsOn),
-    'p_opens_on': _date(opensOn),
-    'p_price_piasters': pricePiasters,
-    'p_quota': quota,
-    'p_bookings_open': bookingsOpen,
-  }, idKey: 'period_id');
 
   @override
   Future<ManageResult> rescheduleSession({

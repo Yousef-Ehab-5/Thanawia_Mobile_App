@@ -22,6 +22,7 @@ BookingRefusal? bookingRefusalFromCode(String code) => switch (code) {
   'ended' => BookingRefusal.periodEnded,
   'closed_by_center' => BookingRefusal.closedByCenter,
   'no_seats' => BookingRefusal.noSeats,
+  'terms_changed' => BookingRefusal.termsChanged,
   'period_not_found' || 'not_found' => BookingRefusal.periodNotFound,
   _ => null,
 };

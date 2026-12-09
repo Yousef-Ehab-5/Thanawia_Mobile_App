@@ -105,13 +105,6 @@ String fmtSeats(SeatAvailability a) => switch (a) {
   BookingNotEnabled() => 'Booking is not available for this class yet',
 };
 
-/// "per month" / "per course" / "per lecture".
-String fmtUnit(PeriodKind kind) => switch (kind) {
-  PeriodKind.month => 'month',
-  PeriodKind.course => 'course',
-  PeriodKind.lecture => 'lecture',
-};
-
 String registrationStatusLabel(Registration r) => switch (r.status) {
   RegistrationStatus.pending =>
     r.correctionRequested ? 'Correction requested' : 'Pending review',

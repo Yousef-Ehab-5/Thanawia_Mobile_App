@@ -61,6 +61,8 @@ API.
 ```
 python supabase/local-postgres/concurrency_test.py            # 12 students race for 3 seats, retry storms, double registration
 python supabase/local-postgres/concurrency_test.py --no-lock  # control: same race without the period lock; must overbook
+python supabase/local-postgres/booking_packages_concurrency.py            # overlapping packages share one seat count per lecture
+python supabase/local-postgres/booking_packages_concurrency.py --no-lock  # control; run `run_sql.py reset` afterwards
 ```
 
 Each simulated student is its own database connection, started at the same instant.
@@ -84,7 +86,7 @@ PostgREST (the database REST layer Supabase uses) can serve this database to the
    allows plain http for this):
 
    ```
-   flutter build apk --debug --dart-define=CATALOG_REST_URL=http://10.0.2.2:3000 --dart-define=DEV_SIGNED_IN_DEMO=true
+   flutter build apk --debug --dart-define=CATALOG_MODE=fixtures --dart-define=CATALOG_REST_URL=http://10.0.2.2:3000 --dart-define=DEV_SIGNED_IN_DEMO=true
    ```
 
    `10.0.2.2` is the host computer as seen from the Android emulator.
@@ -128,7 +130,7 @@ rebuilds the database, loads both synthetic seeds, creates the development stude
 only the local API accepts:
 
 ```
-flutter build apk --debug --dart-define=CATALOG_REST_URL=http://10.0.2.2:3000 --dart-define=BOOKING_SOURCE=server --dart-define=DEV_SIGNED_IN_DEMO=true --dart-define=DEV_REST_TOKEN=<printed token>
+flutter build apk --debug --dart-define=CATALOG_MODE=fixtures --dart-define=CATALOG_REST_URL=http://10.0.2.2:3000 --dart-define=BOOKING_SOURCE=server --dart-define=DEV_SIGNED_IN_DEMO=true --dart-define=DEV_REST_TOKEN=<printed token>
 ```
 
 Then: a demo teacher → Book a class → a group and period → Review booking → register →

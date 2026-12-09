@@ -20,6 +20,8 @@ import 'package:thanawia_center_dashboard/features/classes/teacher_proposals_pan
 import 'package:thanawia_center_dashboard/features/console/center_view.dart';
 import 'package:thanawia_center_dashboard/features/setup/setup_notifier.dart';
 import 'package:thanawia_dashboard_kit/centered_panel.dart';
+import 'package:thanawia_dashboard_kit/package_data.dart';
+import 'package:thanawia_dashboard_kit/package_editor.dart';
 import 'package:thanawia_dashboard_kit/page_body.dart';
 import 'package:thanawia_dashboard_kit/server_calls.dart';
 
@@ -389,31 +391,21 @@ class _ClassCard extends ConsumerWidget {
                   ),
                 ),
               AppSecondaryButton(
-                label: 'New period',
+                label: 'New booking package',
                 onPressed: () => unawaited(() async {
-                  final form = await showPeriodDialog(
+                  final saved = await showPackageEditor(
                     context,
-                    today: DateTime(today.year, today.month, today.day),
-                    suggestedPricePiasters: c.pricePiasters == null
-                        ? null
-                        : (c.priceUnit == 'per_session'
-                              ? c.pricePiasters! * 4
-                              : c.pricePiasters),
+                    call: ref.read(serverCallProvider),
+                    offeringId: c.id,
+                    independent: false,
+                    today: today,
                   );
-                  if (form == null) return;
-                  await change(
-                    (repo) => repo.savePeriod(
-                      classId: c.id,
-                      label: form.label,
-                      kind: form.kind,
-                      startsOn: form.startsOn,
-                      endsOn: form.endsOn,
-                      opensOn: form.opensOn,
-                      pricePiasters: form.pricePiasters,
-                      quota: form.quota,
-                      bookingsOpen: form.open,
-                    ),
-                    'Period saved with its lectures.',
+                  if (!saved || !context.mounted) return;
+                  ref.invalidate(centerSetupProvider(centerId));
+                  showDecisionMessage(
+                    context,
+                    ok: true,
+                    message: 'Package saved with its lectures.',
                   );
                 }()),
               ),
@@ -438,7 +430,7 @@ class _ClassCard extends ConsumerWidget {
   }
 }
 
-class _PeriodTile extends StatelessWidget {
+class _PeriodTile extends ConsumerWidget {
   const _PeriodTile({
     required this.centerId,
     required this.item,
@@ -460,7 +452,7 @@ class _PeriodTile extends StatelessWidget {
   change;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = period;
     final seats = [
       for (final row in view.periods)
@@ -470,40 +462,53 @@ class _PeriodTile extends StatelessWidget {
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
       title: Text(
-        '${p.label} · ${formatDate(p.startsOn)} to ${formatDate(p.endsOn)}',
+        p.kind == 'lecture'
+            ? 'Single session · ${p.sessions.isEmpty ? formatDate(p.startsOn) : '${formatDate(p.sessions.first.$1)} · ${p.sessions.first.$2}–${p.sessions.first.$3}'}'
+            : '${p.label} · ${PackageKind.of(p.kind).label} · '
+                  '${formatDate(p.startsOn)} to ${formatDate(p.endsOn)}',
       ),
       subtitle: Text(
-        '${p.sessions.length} lectures · quota ${p.quota}'
+        '${describePricing(model: PricingModel.of(p.pricingModel), sessionPricePiasters: p.sessionPricePiasters, totalPiasters: p.pricePiasters, sessionCount: p.sessions.length)}'
+        ' · ${p.sessions.length} ${p.sessions.length == 1 ? 'lecture' : 'lectures'}'
         '${seats.isEmpty ? '' : ' · ${seats.first}'}'
         '${p.bookingsOpen ? '' : ' · not taking bookings'}',
       ),
       children: [
+        // A fixed total that is not the class rate times the lectures is shown,
+        // never silently accepted (the "EGP 600 for three lectures" fault).
+        if (rateDifferenceNotice(
+              model: PricingModel.of(p.pricingModel),
+              totalPiasters: p.pricePiasters,
+              classRateTotalPiasters:
+                  item.priceUnit == 'per_session' && item.pricePiasters != null
+                  ? item.pricePiasters! * p.sessions.length
+                  : null,
+              sessionCount: p.sessions.length,
+            )
+            case final notice?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s8),
+            child: AppMessageBanner(
+              message: notice,
+              tone: AppBannerTone.warning,
+            ),
+          ),
         Align(
           alignment: Alignment.centerLeft,
           child: AppSecondaryButton(
-            label: 'Edit period and seats',
+            label: 'Edit package and seats',
             onPressed: () => unawaited(() async {
-              final form = await showPeriodDialog(
+              final saved = await showPackageEditor(
                 context,
+                call: ref.read(serverCallProvider),
+                offeringId: item.id,
+                independent: false,
                 today: day,
-                existing: p,
+                existingId: p.id,
               );
-              if (form == null) return;
-              await change(
-                (repo) => repo.savePeriod(
-                  classId: item.id,
-                  periodId: p.id,
-                  label: form.label,
-                  kind: form.kind,
-                  startsOn: p.startsOn,
-                  endsOn: p.endsOn,
-                  opensOn: form.opensOn,
-                  pricePiasters: form.pricePiasters,
-                  quota: form.quota,
-                  bookingsOpen: form.open,
-                ),
-                'Period saved.',
-              );
+              if (!saved || !context.mounted) return;
+              ref.invalidate(centerSetupProvider(centerId));
+              showDecisionMessage(context, ok: true, message: 'Package saved.');
             }()),
           ),
         ),

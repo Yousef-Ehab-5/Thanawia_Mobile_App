@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:thanawia/core/calendar_math.dart';
 import 'package:thanawia/core/clock.dart';
+import 'package:thanawia/core/money.dart';
 import 'package:thanawia/core/schedule_time.dart';
 import 'package:thanawia/data/booking/booking_repository.dart';
 import 'package:thanawia/data/booking/booking_rules.dart';
@@ -205,6 +206,40 @@ void main() {
         world.group(DemoIds.omarShoubra)!.offers[1].availability,
         const SeatsAvailable(8),
       );
+    });
+
+    test('a request made on stale terms books nothing; current terms book', () {
+      final world = _world();
+      final period = world.periodIds(DemoIds.omarShoubra)[1];
+      final real = world.periodById(period)!;
+      final registration =
+          (world.submit(_submission()) as RegistrationAccepted).registration;
+      world.confirmRegistration(registration.id);
+      BookingOutcome ask(String key, {Money? price, int? sessions}) =>
+          world.requestBooking(
+            BookingRequest(
+              groupId: DemoIds.omarShoubra,
+              periodId: period,
+              idempotencyKey: key,
+              expectedPrice: price,
+              expectedSessions: sessions,
+            ),
+          );
+
+      expect(
+        ask('stale-price', price: Money.piasters(real.price.piasters - 100)),
+        const BookingRefused(BookingRefusal.termsChanged),
+      );
+      expect(
+        ask('stale-count', sessions: real.sessionCount + 1),
+        const BookingRefused(BookingRefusal.termsChanged),
+      );
+      expect(world.bookings(), isEmpty);
+      final ok = ask('current', price: real.price, sessions: real.sessionCount);
+      expect(ok, isA<BookingRequested>());
+      final booking = (ok as BookingRequested).booking;
+      expect(booking.agreedPrice, real.price);
+      expect(booking.agreedSessionCount, real.sessionCount);
     });
 
     test(

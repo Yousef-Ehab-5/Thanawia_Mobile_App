@@ -20,6 +20,7 @@ import 'package:thanawia/design_system/widgets/app_page.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/design_system/widgets/app_surfaces.dart';
 import 'package:thanawia/design_system/widgets/app_timeline.dart';
+import 'package:thanawia/display/package_format.dart';
 import 'package:thanawia/display/proto_format.dart';
 import 'package:thanawia/features/booking/presentation/booking_notifiers.dart';
 import 'package:thanawia/features/booking/presentation/booking_widgets.dart';
@@ -158,7 +159,14 @@ class BookingDetailScreen extends ConsumerWidget {
               // Kept here: a class that leaves the listings has no profile page.
               if (s?.address case final address? when !s!.isOnline)
                 AppKeyValue('Address', address),
-              AppKeyValue('Price', priceLabel(p)),
+              AppKeyValue('Booking type', packageTypeName(p.kind)),
+              if (b.agreedPrice case final agreed?)
+                AppKeyValue(
+                  'Agreed price',
+                  '$agreed for ${fmtSessions(b.agreedSessionCount ?? d.sessions.length)}',
+                )
+              else
+                AppKeyValue('Price', priceLabel(p)),
               AppKeyValue('Requested', fmtInstant(b.requestedAt)),
               if (cancelable)
                 AppKeyValue(

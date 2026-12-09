@@ -44,6 +44,7 @@ GROUPS = {
         "rows": [],
         "tests": [
             "test/supabase_integration/local_registration_booking_contract_test.dart",
+            "test/supabase_integration/local_booking_packages_test.dart",
             "test/supabase_integration/local_student_isolation_test.dart",
         ],
     },

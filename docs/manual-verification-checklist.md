@@ -619,3 +619,16 @@ Commands: `docs/refinement/migration-readiness-52-54.md`. Nothing below is claim
 - [ ] W6 Student app: the teacher with links shows the Facebook and WhatsApp logos; the learning platform card has its icon.
 - [ ] W7 Teacher Dashboard: add or change a link, choosing the platform; approve it in the Admin Dashboard.
 - [ ] W8 Only if you decide to: `docs/refinement/first-real-class-checklist.md`.
+
+## X. Migration 55: booking packages and accurate pricing (9 Dec 2026)
+
+Commands and acceptance steps: `docs/refinement/migration-readiness-55.md`. Apply **52 to 55 together**. Nothing below is claimed as passed.
+
+- [ ] X1 Backup ends with BACKUP VERIFIED; `db push --remote --dry-run` lists exactly 52, 53, 54 and 55.
+- [ ] X2 Push; `verify_hosted_upgrade.ps1` ends with UPGRADE VERIFIED (migration 55 expected).
+- [ ] X3 Schema compared with the files, read only (Claude).
+- [ ] X4 Center Dashboard: **Edit package and seats** on the December period of Physics, Tamer El-Qady, Sec 3 G1 (no bookings): Calculated, EGP 150 gives EGP 450 for three lectures. Only if you want it; nothing changes it automatically.
+- [ ] X5 Center and Teacher Dashboards: new packages of each type with a live preview; term and year refuse missing or out-of-year dates.
+- [ ] X6 Student app against a local or disposable setup: package list, price breakdown, shared seats between a single session and a month, `terms_changed` after a price edit.
+- [ ] X7 QR tickets: one per included lecture, none for lectures outside the booking.
+
