@@ -515,7 +515,7 @@ final class SupabaseGroupDirectoryRepository
           'id,status,group_label,branch_id,is_demo,teacher_id,teachers(id,name),'
           'subjects(name),offering_grades(grade_id,grades(name,level)),'
           'schedule_slots(day,start_time,end_time,valid_from,valid_until),'
-          'branches(id,name,center_id,centers(name),areas(name))',
+          'branches(id,name,address,center_id,centers(name),areas(name))',
         )
         .order('id', ascending: true);
     final details = await _classDetails();
@@ -575,6 +575,7 @@ final class SupabaseGroupDirectoryRepository
           (branch?['centers'] as Map<String, dynamic>?)?['name'] as String?,
       branchId: branch == null ? null : BranchId(branch['id'] as String),
       branchName: branch?['name'] as String?,
+      address: branch?['address'] as String?,
       areaName:
           ((branch ?? details)?['areas'] as Map<String, dynamic>?)?['name']
               as String?,

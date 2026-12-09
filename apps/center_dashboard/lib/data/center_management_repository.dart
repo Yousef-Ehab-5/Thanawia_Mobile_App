@@ -493,7 +493,8 @@ String manageMessage(Map<String, dynamic> answer) {
     'dates_committed' ||
     'price_committed' ||
     'terms_committed' ||
-    'cancel_terms_committed' => independenceMessage(reason),
+    'cancel_terms_committed' ||
+    'center_suspended' => independenceMessage(reason),
     'reason_required' => 'Write a reason the students will see.',
     'session_past' => 'Past lectures cannot be changed.',
     'last_lecture' =>

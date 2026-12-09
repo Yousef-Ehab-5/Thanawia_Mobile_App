@@ -79,6 +79,12 @@ String independenceMessage(String reason) => switch (reason) {
         'or map position) cannot change.',
   'teacher_committed' =>
     'Students hold seats with this teacher, so the teacher cannot change.',
+  'content_committed' =>
+    'Students have asked for this class, so what Thanawia reviewed cannot '
+        'change (only the number of seats). Create a new class for other '
+        'details.',
+  'center_suspended' =>
+    'Thanawia has suspended this center, so its listing cannot change.',
   'payment_terms_committed' =>
     'Students hold seats here, so the payment instructions cannot change.',
   'terms_committed' =>

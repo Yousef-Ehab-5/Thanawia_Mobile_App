@@ -423,6 +423,7 @@ final class BookingDetails with ValueEquality {
     required this.cancelDeadline,
     this.registrationStatus,
     this.awaitingRegistration = false,
+    this.underReview = false,
   });
 
   final Booking booking;
@@ -440,6 +441,10 @@ final class BookingDetails with ValueEquality {
   /// A pending booking waiting for the registration's approval.
   final bool awaitingRegistration;
 
+  /// A waiting request on hold while Thanawia reviews the class, its teacher or
+  /// its center; [Booking.holdEndsAt] says until when it is kept.
+  final bool underReview;
+
   /// The sessions the booking includes: fixed at confirmation, else the
   /// period's list.
   List<PeriodSession> get sessions => booking.sessions ?? period.sessions;
@@ -452,6 +457,7 @@ final class BookingDetails with ValueEquality {
     cancelDeadline,
     registrationStatus,
     awaitingRegistration,
+    underReview,
   ];
 }
 

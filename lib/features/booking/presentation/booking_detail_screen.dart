@@ -95,6 +95,12 @@ class BookingDetailScreen extends ConsumerWidget {
     final s = state.summary;
     final decider = s?.decider ?? 'the center';
     final (text, tone) = switch (d.view) {
+      BookingView.awaiting when d.underReview => (
+        'On hold: Thanawia is reviewing this class. Your request is kept until '
+            '${fmtInstant(b.holdEndsAt)} and expires then if it has not been '
+            'confirmed. You can cancel it at any time.',
+        AppBannerTone.warning,
+      ),
       BookingView.awaiting => (
         d.awaitingRegistration
             ? 'Waiting for your registration to be approved, then $decider '
@@ -133,8 +139,8 @@ class BookingDetailScreen extends ConsumerWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: AppStatusBadge(
-            label: bookingViewLabel(d.view),
-            tone: bookingTone(d.view),
+            label: d.underReview ? 'Under review' : bookingViewLabel(d.view),
+            tone: d.underReview ? AppBadgeTone.warning : bookingTone(d.view),
           ),
         ),
         const SizedBox(height: AppSpacing.s12),
@@ -149,6 +155,9 @@ class BookingDetailScreen extends ConsumerWidget {
               AppKeyValue('Sessions', sessionsLabel(p)),
               if (s != null)
                 AppKeyValue('Days and times', fmtSlotLines(s.slots)),
+              // Kept here: a class that leaves the listings has no profile page.
+              if (s?.address case final address? when !s!.isOnline)
+                AppKeyValue('Address', address),
               AppKeyValue('Price', priceLabel(p)),
               AppKeyValue('Requested', fmtInstant(b.requestedAt)),
               if (cancelable)
@@ -277,6 +286,11 @@ class _AccessCard extends StatelessWidget {
             AppKeyValue('Address', access.venueAddress!),
           if (access.onlinePlatform != null)
             AppKeyValue('Online on', access.onlinePlatform!),
+          if (access.linkWithheld)
+            Text(
+              'The joining link is not shown while this class is under review.',
+              style: context.appText.bodyMedium,
+            ),
           if (access.paymentInstructions != null) ...[
             AppKeyValue('Payment', access.paymentInstructions!),
             Text(

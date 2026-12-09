@@ -387,7 +387,10 @@ begin
       p.price_piasters, p.quota), 'dates_committed', 'dates of a booked period');
   perform ic_test.expect(public.teacher_save_period(v_online, p.id, p.label, p.starts_on, p.ends_on, p.opens_on,
       p.price_piasters, 0), 'quota_below_used', 'fewer seats than given');
+  -- Migration 50: nothing unreviewed reaches a student, so a booked class keeps its words.
   perform ic_test.expect(public.teacher_save_period(v_online, p.id, 'Renamed term', p.starts_on, p.ends_on,
+      p.opens_on, p.price_piasters, p.quota, false), 'content_committed', 'renaming a booked period');
+  perform ic_test.expect(public.teacher_save_period(v_online, p.id, p.label, p.starts_on, p.ends_on,
       p.opens_on, p.price_piasters, p.quota, false), 'saved', 'safe period edit');
   j := ic_test.expect(public.teacher_class_periods(v_online), 'periods', 'periods');
   if not (j -> 'periods' -> 0 ->> 'price_locked')::boolean or not (j -> 'periods' -> 0 ->> 'dates_locked')::boolean then

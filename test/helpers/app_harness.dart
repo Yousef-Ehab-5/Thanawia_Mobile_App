@@ -62,6 +62,7 @@ List<Override> demoOverrides({
   bool prototypeSections = false,
   AuthRepository? accounts,
   bool subjectScope = false,
+  BookingRepository Function(DemoBookingWorld world)? bookings,
 }) {
   final theClock = clock ?? FixedClock(DateTime.utc(2026, 11, 17, 12));
   // The labelled local simulation of registration, booking and Schedule (Phase B):
@@ -97,7 +98,9 @@ List<Override> demoOverrides({
     registrationRepositoryProvider.overrideWithValue(
       DemoRegistrationRepository(world),
     ),
-    bookingRepositoryProvider.overrideWithValue(DemoBookingRepository(world)),
+    bookingRepositoryProvider.overrideWithValue(
+      bookings?.call(world) ?? DemoBookingRepository(world),
+    ),
     scheduleRepositoryProvider.overrideWithValue(
       schedule ?? DemoScheduleRepository(world),
     ),

@@ -75,6 +75,7 @@ select check_name, ok from (
            select 1 from pg_proc p, (values ('anon'), ('authenticated')) r(role)
             where p.pronamespace = 'public'::regnamespace
               and (p.proname like '%\_unguarded' or p.proname in ('lock_class_for_edit', 'class_has_commitments',
+                   'center_listing_frozen', 'class_ever_booked', 'teacher_save_class_unchecked',
                    'remember_promised_start', 'hold_waiting_requests', 'hold_requests_during_class_review',
                    'hold_requests_during_suspension'))
               and has_function_privilege(r.role, p.oid, 'execute'))
@@ -84,11 +85,12 @@ select check_name, ok from (
            select 1 from pg_proc p
             where p.pronamespace = 'public'::regnamespace and p.prosecdef
               and (p.proname like 'center\_%' or p.proname like 'teacher\_%' or p.proname like 'admin\_%'
-                   or p.proname like 'my\_booked\_%')
+                   or p.proname like 'my\_booked\_%'
+                   or p.proname in ('my_class_access', 'my_requests_under_review'))
               and has_function_privilege('anon', p.oid, 'execute'))
   union all
   select 12, 'booking protection in place',
-         (select count(*) = 11 from pg_proc p
+         (select count(*) = 14 from pg_proc p
            where p.pronamespace = 'public'::regnamespace and p.proname like '%\_unguarded')
          and (select count(*) = 4 from pg_trigger
                where tgname in ('bookings_remember_promised_start', 'class_details_hold_requests',

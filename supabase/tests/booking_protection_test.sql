@@ -285,12 +285,26 @@ begin
   perform bp_test.expect(public.cancel_booking(v_booking), 'deadline_passed', 'no promised start');
   reset role;
 
-  update public.bookings set promised_first_start = public.cairo_instant(first.session_date, first.start_time)
-   where id = v_booking;
   insert into public.attendance_records (booking_id, period_id, session_date, start_time, status, method,
     recorded_role, is_demo)
   values (v_booking, v_period, current_date, '23:58', 'present', 'manual', 'center_owner', true);
+  -- From before the upgrade, with attendance recorded: still the earlier answer.
   set local role authenticated;
+  perform bp_test.expect(public.cancel_booking(v_booking), 'deadline_passed', 'no promised start, attended');
+  perform bp_test.as_user('owner');
+  perform bp_test.expect(public.center_reschedule_session(v_period, current_date, '23:58',
+    current_date + 20, '18:00', '20:00', 'Later'), 'moved', 'moved later');
+  perform bp_test.as_user('s2');
+  perform bp_test.expect(public.cancel_booking(v_booking), 'canceled', 'before the upgrade, only the schedule counts');
+  perform bp_test.as_user('owner');
+  perform bp_test.expect(public.center_reschedule_session(v_period, current_date + 20, '18:00',
+    current_date, '23:58', '23:59', 'Back'), 'moved', 'moved again');
+  reset role;
+
+  update public.bookings set status = 'confirmed', ended_by = null,
+    promised_first_start = public.cairo_instant(first.session_date, first.start_time) where id = v_booking;
+  set local role authenticated;
+  perform bp_test.as_user('s2');
   perform bp_test.expect(public.cancel_booking(v_booking), 'period_started', 'someone who attended');
   perform bp_test.as_user('owner');
   perform bp_test.expect(public.center_reschedule_session(v_period, current_date, '23:58',
@@ -331,7 +345,8 @@ begin
 end;
 $$;
 
--- 8. A waiting request is held while Thanawia reviews or suspends; an expired one stays expired.
+-- 8. A waiting request is held while Thanawia reviews or suspends; an expired one
+-- stays expired, and a suspended center cannot change its listing.
 do $$
 declare
   v_class text := current_setting('bp.class');
@@ -358,13 +373,158 @@ begin
     if (select hold_ends_at from public.bookings where idempotency_key = 'bp-key-expired') > now() then
       raise exception 'an expired request came back (%)', cause;
     end if;
+    -- Its student is told, and nobody else; the expired one is not "on hold".
+    set local role authenticated;
+    perform bp_test.as_user('s2');
+    if (select count(*) from public.my_requests_under_review()) <> 1 then
+      raise exception 'the student is not told the request is on hold (%)', cause;
+    end if;
+    perform bp_test.as_user('s1');
+    if (select count(*) from public.my_requests_under_review()) <> 0 then
+      raise exception 'an expired or foreign request reads as on hold (%)', cause;
+    end if;
+    -- A suspended center cannot change what booked students read.
+    if cause = 'center' then
+      perform bp_test.as_user('owner');
+      perform bp_test.expect(public.center_save_profile('bp-c', 'New words', null), 'center_suspended', 'profile');
+      perform bp_test.expect(public.center_save_details('bp-c', null, null, null, null), 'center_suspended', 'details');
+      perform bp_test.expect(public.center_save_branch('bp-c', 'bp-b1', 'New name', 'shoubra', '1 Test Street',
+        null, 'published'), 'center_suspended', 'branch');
+      perform bp_test.expect(public.center_save_branch('bp-c', null, 'Third', 'shoubra', '3 Street', null,
+        'published'), 'center_suspended', 'a new branch');
+      perform bp_test.expect(public.center_save_branch_location('bp-b1', 30.05, 31.23), 'center_suspended', 'position');
+      perform bp_test.expect(bp_test.save_class('{"label":"New words"}'), 'center_suspended', 'class');
+      perform bp_test.expect(public.center_save_offering('bp-c', v_class, 'bp-t', 'bp-b1', 'physics', 'New words',
+        20000, 'per_session', array['secondary-3']), 'center_suspended', 'older class save');
+      perform bp_test.expect(public.center_set_slots(v_class, '[]'), 'center_suspended', 'times');
+      perform bp_test.expect(bp_test.details('{"title":"New words"}'), 'center_suspended', 'class details');
+      perform bp_test.expect(public.center_save_period(v_class, current_setting('bp.period'), 'month', 'New words',
+        current_date + 14, current_date + 41, current_date, 80000, 5, true), 'center_suspended', 'period');
+      -- A lecture can still be moved, in Thanawia's words.
+      perform bp_test.expect(public.center_reschedule_session(current_setting('bp.period'), s.session_date,
+        s.start_time, s.session_date, '08:00', '09:00', 'Written by the center'), 'moved', 'a move while suspended')
+        from public.period_sessions s where s.period_id = current_setting('bp.period');
+      perform bp_test.as_user('other');
+      perform bp_test.expect(public.center_save_profile('bp-c', 'x', null), 'not_found', 'another center');
+      reset role;
+      if exists (select 1 from public.session_changes where reason = 'Written by the center')
+         or not exists (select 1 from public.session_changes
+                         where reason = 'Changed while the center is under review') then
+        raise exception 'a suspended center wrote to students';
+      end if;
+    end if;
+    reset role;
     update public.teachers set suspended_at = null where id = 'bp-t';
     update public.centers set suspended_at = null where id = 'bp-c';
   end loop;
 end;
 $$;
 
--- 9. A booked student keeps reading what was booked after it leaves the listings; nobody else does.
+-- 9. A requested independent class keeps its reviewed content; its joining link
+-- is given only while the class is approved.
+do $$
+declare
+  v_class text;
+  v_period text;
+  v_booking uuid;
+  teacher uuid := gen_random_uuid();
+  form jsonb;
+  j jsonb;
+  got jsonb;
+  change record;
+begin
+  insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data)
+  values (teacher, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+          'bp-teacher@example.test', now(), '{"full_name":"BP Teacher Account"}');
+  perform set_config('bp.teacher', teacher::text, true);
+  insert into public.role_grants (account_id, role, teacher_id) values (teacher, 'teacher', 'bp-t2');
+  form := jsonb_build_object('hosting', 'online', 'delivery_mode', 'online', 'title', 'Physics online',
+    'description', 'As reviewed', 'subject_id', 'physics', 'system_id', 'thanaweya-amma', 'track_scope', 'listed',
+    'track_ids', jsonb_build_array('ta-science'), 'grade_ids', jsonb_build_array('secondary-3'),
+    'academic_year_id', current_setting('bp.year'), 'price_piasters', 20000, 'price_unit', 'per_course',
+    'capacity', 10, 'starts_on', current_date + 5, 'ends_on', current_date + 60, 'online_platform', 'Zoom',
+    'join_url', 'https://example.com/room', 'payment_instructions', 'Cash at the start',
+    'slots', jsonb_build_array(jsonb_build_object('day', 'monday', 'start', '10:00', 'end', '11:00')));
+  set local role authenticated;
+  perform bp_test.as_user('teacher');
+  j := bp_test.expect(public.teacher_save_class('bp-t2', null, form), 'saved', 'independent: create');
+  v_class := j ->> 'offering_id';
+  j := bp_test.expect(public.teacher_save_period(v_class, null, 'Term', current_date + 10, current_date + 60,
+         current_date, 80000, 5), 'saved', 'independent: period');
+  v_period := j ->> 'period_id';
+  -- Free to change while nobody has asked for it.
+  perform bp_test.expect(public.teacher_save_class('bp-t2', v_class, form || '{"title":"Physics, online"}'),
+                         'saved', 'independent: unrequested edit');
+  form := form || '{"title":"Physics, online"}';
+  reset role;
+  update public.class_details set review_status = 'approved' where offering_id = v_class;
+  update public.offerings set status = 'published' where id = v_class;
+  insert into public.bookings (student_id, period_id, requested_at, hold_ends_at, status, decided_at,
+    idempotency_key, is_demo)
+  values (current_setting('bp.s2')::uuid, v_period, now(), now() + interval '2 days', 'confirmed', now(),
+          'bp-key-online', true) returning id into v_booking;
+
+  set local role authenticated;
+  perform bp_test.as_user('teacher');
+  for change in select * from (values ('{"title":"New words"}'), ('{"description":"New words"}'),
+      ('{"join_url":"https://example.com/other"}'), ('{"price_piasters":30000}'),
+      ('{"grade_ids":["secondary-3","secondary-2"]}'), ('{"ends_on":"2027-06-30"}')) v(patch) loop
+    j := public.teacher_save_class('bp-t2', v_class, form || change.patch::jsonb);
+    if j ->> 'outcome' is not null then raise exception 'a booked independent class changed: %', change.patch; end if;
+  end loop;
+  perform bp_test.expect(public.teacher_save_class('bp-t2', v_class, form || '{"title":"New words"}'),
+                         'content_committed', 'independent: title');
+  perform bp_test.expect(public.teacher_save_class('bp-t2', v_class, form || '{"capacity":12}'),
+                         'saved', 'independent: more seats');
+  perform bp_test.expect(public.teacher_save_period(v_class, v_period, 'New words', current_date + 10,
+    current_date + 60, current_date, 80000, 5), 'content_committed', 'independent: period name');
+  perform bp_test.as_user('s2');
+  got := public.my_class_access(v_booking);
+  if got ->> 'join_url' is distinct from 'https://example.com/room' or (got ->> 'link_withheld')::boolean then
+    raise exception 'the approved link is not given: %', got;
+  end if;
+  reset role;
+  if (select title from public.class_details where offering_id = v_class) <> 'Physics, online'
+     or (select review_status from public.class_details where offering_id = v_class) <> 'approved' then
+    raise exception 'a refused edit left a trace';
+  end if;
+
+  -- Taken down by an administrator, or the teacher suspended: no link.
+  update public.offerings set status = 'draft' where id = v_class;
+  update public.class_details set review_status = 'changes_requested' where offering_id = v_class;
+  set local role authenticated;
+  perform bp_test.as_user('s2');
+  got := public.my_class_access(v_booking);
+  if got ->> 'join_url' is not null or not (got ->> 'link_withheld')::boolean
+     or got ->> 'payment_instructions' is distinct from 'Cash at the start' then
+    raise exception 'an unapproved link was given, or the terms were lost: %', got;
+  end if;
+  perform bp_test.as_user('teacher');
+  perform bp_test.expect(public.teacher_save_period(v_class, null, 'New words', current_date + 20,
+    current_date + 60, current_date, 80000, 5), 'not_approved', 'independent: new period while unapproved');
+  perform bp_test.expect(public.teacher_save_class('bp-t2', v_class, form || '{"join_url":"https://example.com/x"}'),
+                         'content_committed', 'independent: link while unapproved');
+  reset role;
+  update public.class_details set review_status = 'approved' where offering_id = v_class;
+  update public.teachers set suspended_at = now() where id = 'bp-t2';
+  set local role authenticated;
+  perform bp_test.as_user('s2');
+  got := public.my_class_access(v_booking);
+  if got ->> 'join_url' is not null then raise exception 'a suspended teacher''s link was given'; end if;
+  reset role;
+  update public.teachers set suspended_at = null where id = 'bp-t2';
+
+  -- Whatever became of the request, its student can still read the class: it stays locked.
+  update public.bookings set status = 'canceled', ended_by = 'student' where id = v_booking;
+  set local role authenticated;
+  perform bp_test.as_user('teacher');
+  perform bp_test.expect(public.teacher_save_class('bp-t2', v_class, form || '{"title":"New words"}'),
+                         'content_committed', 'independent: after cancellation');
+  reset role;
+end;
+$$;
+
+-- 9b. A booked student keeps reading what was booked after it leaves the listings; nobody else does.
 do $$
 declare
   who text;
@@ -412,18 +572,19 @@ begin
             join pg_namespace n on n.oid = p.pronamespace and n.nspname = 'public'
            where p.proname like '%\_unguarded' or p.proname in ('lock_class_for_edit', 'class_has_commitments',
              'remember_promised_start', 'hold_waiting_requests', 'hold_requests_during_class_review',
-             'hold_requests_during_suspension') loop
+             'hold_requests_during_suspension', 'center_listing_frozen', 'class_ever_booked') loop
     if has_function_privilege('anon', f.name, 'execute') or has_function_privilege('authenticated', f.name, 'execute') then
       raise exception 'callable by clients: %', f.name;
     end if;
   end loop;
-  if (select count(*) from pg_proc where proname like '%\_unguarded') <> 11 then
-    raise exception 'expected eleven guarded functions';
+  if (select count(*) from pg_proc where proname like '%\_unguarded') <> 14 then
+    raise exception 'expected fourteen guarded functions';
   end if;
   if has_function_privilege('anon', 'public.my_booked_offering_ids()', 'execute')
      or has_function_privilege('anon', 'public.my_booked_teacher_ids()', 'execute')
      or has_function_privilege('anon', 'public.my_booked_branch_ids()', 'execute')
-     or has_function_privilege('anon', 'public.my_booked_center_ids()', 'execute') then
+     or has_function_privilege('anon', 'public.my_booked_center_ids()', 'execute')
+     or has_function_privilege('anon', 'public.my_requests_under_review()', 'execute') then
     raise exception 'a visitor may ask for booked records';
   end if;
   set local role anon;

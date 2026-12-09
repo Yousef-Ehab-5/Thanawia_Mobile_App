@@ -4,25 +4,27 @@
 
 **Do any of the nine open real bookings or annual registration? No.** The switch stays off, no class and no center is authorized.
 
-## 1. What the final review changed in migration 50
+## 1. Migration 50 and your final conditions
 
-Please read these: they are **new since the version you saw**. All follow your rules; each has a local test.
-
-| Found | Fixed in 50 |
+| Your condition | What 50 and the apps do |
 |---|---|
-| A student with a booking lost the class, its periods and lectures as soon as it was unlisted or sent to review, and the app could not load their bookings | Booked students keep reading what they booked (nothing private) |
-| A waiting request ran out while Thanawia was reviewing or had suspended, because it could not be confirmed | It is held until joining closes; the student can still cancel; an expired one is not revived |
-| Moving the first lecture earlier shortened the time to cancel | The lecture time promised when the seat was requested still counts; someone who has attended asks the center |
-| Every lecture of a period could be cancelled, which the apps cannot display | The only lecture left can be moved, not cancelled (**all** periods) |
+| Students keep their bookings, agreed prices, schedules and the teacher and center information they need | Booked students keep reading the class, its periods and lectures when it is unlisted, in review or suspended (nothing private). The booking page shows the branch address |
+| No newly edited, unapproved content or unapproved joining links | Content versioning does not exist, so editing is restricted instead: an **independent class that has ever been requested is locked** (details, times and link; the number of seats may change). A **suspended center cannot change its listing** (classes, times, periods, branches, profile). The joining link is **not given** while the class is not approved or the teacher is suspended or archived |
+| Original cancellation rules for bookings made before the upgrade | They behave exactly as before. The new protection (promised first lecture, attendance) applies only to bookings made after |
+| Waiting requests protected during moderation, with a clear status and expiry | The request is held until joining closes (unchanged if that has already passed), then expires. The student sees **Under review** with that time and can still cancel. An expired request is not revived |
+| The last lecture cannot be cancelled by ordinary editing | Unchanged: it can be moved, not cancelled |
 
-Two choices to check:
+Each line has a local database test, except the Schedule label and the address line in the app (see section 3).
 
-* A booked student now still sees an unlisted class, including a title or description edited but not yet re-approved, and the name of a suspended teacher or center.
-* Bookings made **before** the upgrade have no promised time; they keep the earlier rule.
+**Known limitations (accepted or for you to decide):**
 
-Not built (say if you want them): single-lecture reschedule or cancel for **independent** classes; holding back an edited join link until re-approval (confirmed students see a new link at once).
-
-Already met by 43 to 50 and checked: lecture moves need a reason, are recorded and signalled to booked students (in the app only); independent classes need approval again after material edits; price, weekly times and payment instructions are locked while booked.
+* Independent classes have no single-lecture reschedule or cancel (accepted for now).
+* A requested independent class cannot be corrected at all: a broken joining link cannot be replaced, and content taken down by an administrator cannot be repaired. The teacher creates a new class. New periods may still be added to an approved one; period names are not reviewed.
+* Center classes have no approval step, so the freeze applies only while the **center** is suspended, not when a class is only unlisted or its teacher is suspended.
+* A suspended center could still replace a photo **file** with a hand-made request: storage rules were deliberately not changed.
+* Contact details of a hidden teacher or center are not shown to booked students (the address is).
+* A lecture moved by a suspended center is recorded with a neutral reason; the center's own wording is not kept.
+* The server refuses to confirm real requests under review; demo classes have no such check.
 
 ## 2. The nine files
 
@@ -37,7 +39,7 @@ All in `supabase/migrations/`. `db push` applies them in number order, each in i
 | 47 | `20261208000047_class_booking_authorization.sql` | `5986725adead743f` |
 | 48 | `20261208000048_registration_authorization.sql` | `2598787623b7e656` |
 | 49 | `20261208000049_class_changes_and_booking_states.sql` | `b34a588aa474003f` |
-| 50 | [20261209000050_booking_protection.sql](../../supabase/migrations/20261209000050_booking_protection.sql) | `828a656992226e82` |
+| 50 | [20261209000050_booking_protection.sql](../../supabase/migrations/20261209000050_booking_protection.sql) | `b5e3b88bb98d57a3` |
 | 51 | [20261209000051_public_moderation_columns.sql](../../supabase/migrations/20261209000051_public_moderation_columns.sql) | `d9436a4c98684a99` |
 
 | # | Purpose |
@@ -58,9 +60,9 @@ All in `supabase/migrations/`. `db push` applies them in number order, each in i
 * **No migration writes to accounts or files:** none of 43 to 51 changes anything in `auth` or `storage`, the cron jobs or the live-update publication (searched the SQL; the rehearsal confirms accounts and storage).
 * **SQL tests:** all pass, also with Supabase-style default grants, where a missing revoke would show.
 * **Two-connection races** (booking against edit, hold expiry, scans, receipts): pass. **Server tests:** catalog and booking groups pass.
-* **Applications:** student app 2104 passed (63 skipped: need a local server); Center 64; Teacher 34; Admin 69 (2 skipped); shared kit 21; analyze clean.
+* **Applications:** student app 2106 passed (63 skipped: need a local server); Center 64; Teacher 34; Admin 69 (2 skipped); shared kit 21; analyze clean.
 
-Limits: invented data on local PostgreSQL 17, not a copy of your data. The applications have not run against an upgraded hosted project.
+Limits: invented data on local PostgreSQL 17, not a copy of your data. The applications have not run against an upgraded hosted project. No automated app test covers the Schedule's "Under review" label, the address line or the withheld-link note (the booking page's status and the link answer are covered).
 
 ## 4. Hosted state before (read only, 9 December)
 

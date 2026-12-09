@@ -12,6 +12,7 @@ final class ClassAccess {
     this.onlinePlatform,
     this.joinLink,
     this.paymentInstructions,
+    this.linkWithheld = false,
   });
 
   final String? venueAddress;
@@ -21,7 +22,12 @@ final class ClassAccess {
   final TeacherLink? joinLink;
   final String? paymentInstructions;
 
+  /// There is a joining link, and it is not given while the class or its
+  /// teacher is under review (migration 50).
+  final bool linkWithheld;
+
   bool get isEmpty =>
+      !linkWithheld &&
       venueAddress == null &&
       onlinePlatform == null &&
       joinLink == null &&
@@ -43,6 +49,7 @@ final class ClassAccess {
           ? null
           : TeacherLink.tryParse(TeacherLinkKind.other, url),
       paymentInstructions: text('payment_instructions'),
+      linkWithheld: answer['link_withheld'] == true,
     );
     return access.isEmpty ? null : access;
   }

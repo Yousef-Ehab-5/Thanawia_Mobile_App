@@ -222,17 +222,33 @@ final class StudentRecords {
     ];
   }
 
+  /// The waiting requests on hold while Thanawia reviews (migration 50).
+  Future<Set<String>> requestsUnderReview() async {
+    try {
+      final ids = await rest.rpc<List<dynamic>>('my_requests_under_review');
+      return {for (final id in ids) '$id'};
+    } on PostgrestException catch (e) {
+      // A database without migration 50 holds none.
+      if (e.code == 'PGRST202') return const {};
+      rethrow;
+    }
+  }
+
   Future<List<BookingDetails>> myBookingDetails() async {
     final rows = await myBookingRows();
     final centers = {for (final r in rows) ?r.centerId};
     final policies = await this.policies(centers);
     final registrations = await myRegistrations();
     final now = clock.now();
+    final onHold = rows.any((r) => r.booking.status == BookingStatus.pending)
+        ? await requestsUnderReview()
+        : const <String>{};
     return [
       for (final r in rows)
         bookingDetails(
           r.booking,
           r.period,
+          underReview: onHold.contains(r.booking.id.value),
           centerId: r.centerId,
           promisedFirstStart: r.promisedFirstStart,
           policies: policies,
@@ -250,6 +266,7 @@ final class StudentRecords {
     required List<Registration> registrations,
     required DateTime now,
     DateTime? promisedFirstStart,
+    bool underReview = false,
   }) {
     final policy = _policyFor(policies, centerId, period.startsOn);
     final registration = centerId == null
@@ -266,6 +283,7 @@ final class StudentRecords {
         promisedFirstStart: promisedFirstStart,
       ),
       registrationStatus: registration?.status,
+      underReview: underReview && view == BookingView.awaiting,
       awaitingRegistration:
           view == BookingView.awaiting &&
           registration != null &&

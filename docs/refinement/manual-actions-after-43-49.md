@@ -56,7 +56,7 @@ As in section 2 with **Class type: Private group** and a **Private group name**.
 
 ## 4. An online class
 
-As in section 2 with **Class type: Independent online class**; delivery is **Online**. Name the platform. The join link is private: only confirmed students see it.
+As in section 2 with **Class type: Independent online class**; delivery is **Online**. Name the platform. The join link is private: only confirmed students see it. **Check it before submitting:** once any student has requested an independent class (sections 2 to 4), its details, times and link can no longer be changed.
 
 ## 5. Approve a teacher's center-class proposal
 

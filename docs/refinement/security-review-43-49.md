@@ -57,5 +57,5 @@ Limits you should know:
 
 ## Center staff editing their own class (migration 50, approved)
 
-The owner's rule (8 December): **block** price and schedule changes that affect existing bookings. Migration 50 does this and was approved on 9 December; until it is applied, a center's direct editing can still change booked facts. No real class can be booked today. The final review's additions are in section 1 of the [upgrade guide](migration-readiness-43-51.md).
+The owner's rule (8 December): **block** price and schedule changes that affect existing bookings. Migration 50 does this and was approved on 9 December; until it is applied, a center's direct editing can still change booked facts. No real class can be booked today. The final conditions and the remaining limitations are in section 1 of the [upgrade guide](migration-readiness-43-51.md).
 

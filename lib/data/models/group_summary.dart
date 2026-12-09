@@ -20,6 +20,7 @@ final class GroupSummary with ValueEquality {
     this.branchId,
     this.branchName,
     this.areaName,
+    this.address,
     this.privateGroupName,
     this.isDemo = true,
   });
@@ -39,6 +40,9 @@ final class GroupSummary with ValueEquality {
   final BranchId? branchId;
   final String? branchName;
   final String? areaName;
+
+  /// The branch's street address.
+  final String? address;
 
   /// A teacher's own group; such a class has no center.
   final String? privateGroupName;
@@ -76,6 +80,7 @@ final class GroupSummary with ValueEquality {
     branchId,
     branchName,
     areaName,
+    address,
     privateGroupName,
     isDemo,
   ];

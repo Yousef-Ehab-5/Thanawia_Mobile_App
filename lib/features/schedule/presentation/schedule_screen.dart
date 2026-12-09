@@ -556,6 +556,8 @@ class _BookingTile extends StatelessWidget {
     final where = g?.whereLabel ?? '';
     final view = details.view;
     final line2 = switch (view) {
+      BookingView.awaiting when details.underReview =>
+        'Class under review · kept until ${fmtInstant(b.holdEndsAt)}',
       BookingView.awaiting =>
         details.awaitingRegistration
             ? 'Waiting for your registration to be approved'
@@ -566,13 +568,15 @@ class _BookingTile extends StatelessWidget {
     return _Tile(
       onTap: () => context.push(RoutePaths.booking(b.id.value)),
       semanticLabel:
-          '$title, ${details.period.label}, ${bookingViewLabel(view)}',
+          '$title, ${details.period.label}, '
+          '${details.underReview ? 'Under review' : bookingViewLabel(view)}',
       title: title,
       line1: '${details.period.label} · $where',
       line2: line2,
       badge: AppStatusBadge(
-        label: bookingViewLabel(view),
+        label: details.underReview ? 'Under review' : bookingViewLabel(view),
         tone: switch (view) {
+          _ when details.underReview => AppBadgeTone.warning,
           BookingView.confirmed => AppBadgeTone.success,
           BookingView.awaiting => AppBadgeTone.info,
           BookingView.rejected => AppBadgeTone.error,
