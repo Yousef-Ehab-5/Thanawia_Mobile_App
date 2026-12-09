@@ -1895,6 +1895,10 @@
   "@linkWhatsApp": {
     "description": "Link kind."
   },
+  "linkTelegram": "Telegram",
+  "@linkTelegram": {
+    "description": "Link kind."
+  },
   "linkOther": "Link",
   "@linkOther": {
     "description": "Link kind."

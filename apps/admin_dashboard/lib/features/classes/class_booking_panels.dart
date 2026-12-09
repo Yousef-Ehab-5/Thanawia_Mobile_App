@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
+import 'package:thanawia_admin_dashboard/features/classes/class_booking_checklist.dart';
+import 'package:thanawia_admin_dashboard/features/sync/admin_sections.dart';
 import 'package:thanawia_admin_dashboard/features/sync/admin_state.dart';
 import 'package:thanawia_admin_dashboard/ui/admin_widgets.dart';
 import 'package:thanawia_admin_dashboard/ui/server_actions.dart';
@@ -115,7 +117,7 @@ Future<void> showClassBookingDialog(
   builder: (_) => ClassBookingDialog(offeringId: offeringId, title: title),
 );
 
-/// Booking management of one class: every condition, why it is blocked, the
+/// Booking management of one class: every condition with where to fix it, the
 /// activation decision of a platform owner and its history.
 class ClassBookingDialog extends ConsumerWidget {
   const ClassBookingDialog({
@@ -159,6 +161,11 @@ class ClassBookingDialog extends ConsumerWidget {
     ];
     final eligibility = codes('eligibility_reasons');
     final blocks = codes('block_reasons');
+    final checks = bookingChecklist(d);
+    final missing = checks.where((c) => !c.done).length;
+    // Every condition, not only the class's gates: a class with no period or
+    // whose organizer takes no requests accepts nothing either.
+    final ready = blocks.isEmpty && missing == 0;
     final agreement = (d['agreement'] as Map?)?.cast<String, Object?>();
     final periods = rowsOf(d['periods']);
     final history = rowsOf(d['history']);
@@ -188,8 +195,6 @@ class ClassBookingDialog extends ConsumerWidget {
                 '${until == null ? '' : ' until $until'}'
             .trim(),
       ],
-      'Platform-wide switch: ${d['platform_open'] == true ? 'on' : 'off'}',
-      'Organizer takes requests: ${d['organizer_enabled'] == true ? 'yes' : 'no'}',
       'Confirmed bookings: ${d['confirmed_bookings']}',
     ];
 
@@ -214,14 +219,34 @@ class ClassBookingDialog extends ConsumerWidget {
               },
             ),
             StatusPill(
-              blocks.isEmpty ? 'Taking requests' : 'Not taking requests',
-              tone: blocks.isEmpty ? PillTone.info : PillTone.warn,
+              ready ? 'Students can request' : 'Students cannot request yet',
+              tone: ready ? PillTone.info : PillTone.warn,
             ),
             if (isDemo) const StatusPill('Demo'),
           ],
         ),
         const SizedBox(height: AppSpacing.s12),
         Text(facts.join('\n'), style: text),
+        const SizedBox(height: AppSpacing.s12),
+        Text(
+          missing == 0
+              ? 'What this class needs: everything is done'
+              : 'What this class needs: $missing to do',
+          style: heading,
+        ),
+        for (final check in checks) _CheckRow(check),
+        if (eligibility.contains('real_bookings_not_open') && isOwner)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () {
+                final sections = ref.read(adminSectionProvider.notifier);
+                Navigator.of(context).pop();
+                sections.open(AdminSection.bookingSettings);
+              },
+              child: const Text('Go to Booking settings'),
+            ),
+          ),
         const SizedBox(height: AppSpacing.s12),
         Text('Periods and seats', style: heading),
         if (periods.isEmpty)
@@ -235,12 +260,6 @@ class ClassBookingDialog extends ConsumerWidget {
               style: text,
             ),
         const SizedBox(height: AppSpacing.s12),
-        if (blocks.isNotEmpty) ...[
-          Text('Why no request is accepted', style: heading),
-          for (final b in blocks)
-            Text('• ${bookingBlockLabel(b)}', style: text),
-          const SizedBox(height: AppSpacing.s12),
-        ],
         if (!isOwner)
           Text('Only a platform owner can change booking.', style: text)
         else
@@ -330,6 +349,42 @@ class ClassBookingDialog extends ConsumerWidget {
         'p_reason': reason,
       },
       done: 'Booking updated for this class.',
+    ),
+  );
+}
+
+/// One condition: done or not is said in words too, never by colour alone.
+class _CheckRow extends StatelessWidget {
+  const _CheckRow(this.check);
+
+  final BookingCheck check;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: AppSpacing.s8),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          check.done ? Icons.check_circle_outline : Icons.error_outline,
+          size: 20,
+          color: check.done
+              ? context.appColors.success
+              : context.appColors.warning,
+          semanticLabel: check.done ? 'Done' : 'To do',
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(check.title, style: context.appText.labelLarge),
+              if (check.fix case final fix?)
+                Text(fix, style: context.appText.bodyMedium),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }

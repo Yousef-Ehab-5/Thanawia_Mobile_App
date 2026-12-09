@@ -40,12 +40,16 @@ final class ClassTabData with ValueEquality {
 final class ProfileLink with ValueEquality {
   const ProfileLink({
     required this.kind,
+    required this.brand,
     required this.label,
     required this.url,
     required this.semanticLabel,
   });
 
   final TeacherLinkKind kind;
+
+  /// Which logo the View draws.
+  final LinkBrand brand;
   final String label;
   final Uri url;
   final String semanticLabel;
@@ -54,7 +58,7 @@ final class ProfileLink with ValueEquality {
   String get host => url.host;
 
   @override
-  List<Object?> get props => [kind, label, url, semanticLabel];
+  List<Object?> get props => [kind, brand, label, url, semanticLabel];
 }
 
 /// [profile] with only the classes of [tab]; a place left with none is gone.
@@ -134,10 +138,12 @@ ProfileLink _link(TeacherLink link, AppLocalizations l10n) {
     TeacherLinkKind.youtube => l10n.linkYouTube,
     TeacherLinkKind.tiktok => l10n.linkTikTok,
     TeacherLinkKind.whatsapp => l10n.linkWhatsApp,
+    TeacherLinkKind.telegram => l10n.linkTelegram,
     TeacherLinkKind.other => link.label ?? l10n.linkOther,
   };
   return ProfileLink(
     kind: link.kind,
+    brand: link.brand,
     label: label,
     url: link.url,
     semanticLabel: l10n.externalLinkA11y(label, link.host),

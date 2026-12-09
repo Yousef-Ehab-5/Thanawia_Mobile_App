@@ -1,6 +1,6 @@
 """Asks the hosted API, as an anonymous visitor, what it may and may not read.
 
-    python supabase/checks/hosted_public_api_check.py            # after migrations 43 to 51
+    python supabase/checks/hosted_public_api_check.py            # after the latest migrations (to 54)
 
 Read only: every request asks for zero rows (or only a count), so no record is
 transferred or printed. Uses the publishable key from env/supabase.json, which
@@ -34,7 +34,8 @@ HIDDEN_BY_51 = {
     "teacher_center_affiliations": ["created_at", "decided_at"],
 }
 PRIVATE_TABLES = ["class_private", "class_proposals", "teacher_agreements", "class_booking_authorizations",
-                  "class_booking_events", "center_registration_authorizations", "review_authorship"]
+                  "class_booking_events", "center_registration_authorizations", "review_authorship",
+                  "platform_booking_events"]
 # What the student app asks for.
 PUBLIC = {
     "centers": "id,name,name_ar,description,cover_path,logo_path,status,is_demo",
@@ -43,7 +44,7 @@ PUBLIC = {
                  "offering_grades(grade_id),schedule_slots(day,start_time,end_time)",
     "class_details": "offering_id,hosting,delivery_mode,title,area_id,online_platform",
     "teacher_profile_details": "teacher_id,experience,qualifications,delivery_modes",
-    "teacher_links": "id,teacher_id,kind,label,url",
+    "teacher_links": "id,teacher_id,kind,label,url,platform",
     "subjects": "id,name,name_ar,icon_key,active",
     "education_systems": "id,name,name_ar,active",
     "grades": "id,name,name_ar,level,active",

@@ -293,7 +293,8 @@ class TeacherLinksSection extends ConsumerWidget {
     return ListRow(
       title:
           '${teacherLinkKind(link['kind']! as String)}'
-          '${link['label'] == null ? '' : ' · ${link['label']}'}',
+          '${link['label'] == null ? '' : ' · ${link['label']}'}'
+          '${link['platform'] == null ? '' : ' (${learningPlatforms[link['platform']] ?? link['platform']})'}',
       pills: [
         StatusPill(
           switch (status) {
@@ -347,8 +348,15 @@ class TeacherLinksSection extends ConsumerWidget {
             'youtube': 'YouTube',
             'tiktok': 'TikTok',
             'whatsapp': 'Professional WhatsApp',
+            'telegram': 'Telegram',
             'other': 'Other link',
           },
+        ),
+        const FormFieldSpec(
+          'platform',
+          'Platform (learning platform only)',
+          initial: '',
+          choices: learningPlatforms,
         ),
         const FormFieldSpec(
           'label',
@@ -363,6 +371,12 @@ class TeacherLinksSection extends ConsumerWidget {
       'p_kind': values['kind'],
       'p_label': values['label'],
       'p_url': values['url'],
+      // A choice made here replaces whatever was stored.
+      ...platformParam(
+        kind: values['kind']!,
+        chosen: values['platform'],
+        stored: null,
+      ),
     }, 'Link saved.');
   }
 

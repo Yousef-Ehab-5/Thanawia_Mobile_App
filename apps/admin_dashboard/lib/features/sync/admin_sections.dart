@@ -14,6 +14,11 @@ enum AdminSection {
   classes('Classes', Icons.groups_outlined, Icons.groups),
   registrations('Registrations', Icons.assignment_outlined, Icons.assignment),
   bookings('Bookings', Icons.event_seat_outlined, Icons.event_seat),
+  bookingSettings(
+    'Booking settings',
+    Icons.toggle_on_outlined,
+    Icons.toggle_on,
+  ),
   attendance('Attendance', Icons.how_to_reg_outlined, Icons.how_to_reg),
   approvals('Approvals', Icons.fact_check_outlined, Icons.fact_check),
   catalog('Catalog', Icons.category_outlined, Icons.category),

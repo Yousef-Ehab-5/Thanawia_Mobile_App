@@ -606,3 +606,16 @@ Approved by the owner. Commands: `docs/refinement/migration-readiness-43-51.md`,
 - [ ] V6 Schema compared with the files, read only (Claude).
 - [ ] V7 Student app and three dashboards load; teacher and center accounts see only their own records.
 - [ ] V8 `docs/refinement/manual-actions-after-43-49.md`, sections 1 to 7.
+
+## W. Migrations 52 to 54: missed conditions, booking settings, link icons (9 Dec 2026)
+
+Commands: `docs/refinement/migration-readiness-52-54.md`. Nothing below is claimed as passed.
+
+- [ ] W1 `tool/backup/backup_hosted_database.ps1` ends with BACKUP VERIFIED.
+- [ ] W2 `db push --remote --dry-run` lists exactly 52, 53 and 54.
+- [ ] W3 Push; `tool/backup/verify_hosted_upgrade.ps1` ends with UPGRADE VERIFIED.
+- [ ] W4 Schema compared with the files, read only (Claude).
+- [ ] W5 Admin Dashboard with your session: Booking settings shows **Switched off**; a class's Booking dialog lists what is missing.
+- [ ] W6 Student app: the teacher with links shows the Facebook and WhatsApp logos; the learning platform card has its icon.
+- [ ] W7 Teacher Dashboard: add or change a link, choosing the platform; approve it in the Admin Dashboard.
+- [ ] W8 Only if you decide to: `docs/refinement/first-real-class-checklist.md`.

@@ -1302,6 +1302,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkWhatsApp => 'Professional WhatsApp';
 
   @override
+  String get linkTelegram => 'Telegram';
+
+  @override
   String get linkOther => 'Link';
 
   @override

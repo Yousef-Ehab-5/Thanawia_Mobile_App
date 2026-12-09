@@ -310,6 +310,7 @@ Map<String, List<TeacherLink>> _linksByTeacher(List<CatalogRow> rows) {
       kind,
       _text(r, 'url'),
       label: _textOrNull(r, 'label'),
+      platform: _textOrNull(r, 'platform'),
     );
     if (link == null) continue;
     result.putIfAbsent(_text(r, 'teacher_id'), () => []).add(link);

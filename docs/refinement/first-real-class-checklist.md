@@ -2,7 +2,7 @@
 
 **Do not run this yet.** It needs your separate approval after hosted verification. The project rules also still apply: real bookings stay off until fulfilment (D1) and a written agreement exist, and the development project is not approved for real students.
 
-Requires migrations 43 to 51. **A platform owner** (with two-step verification) does the administrator steps.
+Requires migrations 43 to 54. **A platform owner** (with two-step verification) does the administrator steps.
 
 ## The class you choose
 
@@ -41,13 +41,7 @@ Class: ______________  Teacher: ______________  Center (or "independent"): _____
 
 ## 5. The platform switch (global)
 
-- [ ] Your explicit decision. Supabase SQL editor only; no screen sets it:
-
-```sql
-update public.platform_flags
-   set real_bookings_enabled = true, changed_at = now(), note = '<why>'
- where id;
-```
+- [ ] Your explicit decision: Admin Dashboard → **Booking settings** → **Switch real bookings on**, a reason of 10 characters or more, then type `OPEN REAL BOOKINGS`. Platform owner with two-step verification only; every change is kept in its history.
 
 The switch alone opens nothing: every real class and center stays closed until opened one by one. The organizer's own "take requests" switch cannot be turned on while the switch is off, so it comes after.
 
@@ -57,7 +51,7 @@ The switch alone opens nothing: every real class and center stays closed until o
 
 ## 7. Open the class
 
-- [ ] Admin → Classes → the class → **Booking**. The dialog must list nothing blocking.
+- [ ] Admin → Classes → the class → **Booking**. Under **What this class needs**, only this last step may still be open.
 - [ ] **Open booking**, with a reason.
 
 ## 8. Check, with a student account you control
@@ -69,4 +63,4 @@ The switch alone opens nothing: every real class and center stays closed until o
 ## Stop
 
 * One class: Admin → Classes → Booking → **Pause** or **Close**. Confirmed bookings stay.
-* Everything: set `real_bookings_enabled = false`.
+* Everything: Admin Dashboard → **Booking settings** → **Switch real bookings off**.

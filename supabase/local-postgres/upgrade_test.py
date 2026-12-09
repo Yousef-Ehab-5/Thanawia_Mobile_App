@@ -2,7 +2,7 @@
 
     python supabase/local-postgres/upgrade_test.py
 
-Builds `thanawia_upgrade` at migration 42 (the hosted schema), adds
+Builds `thanawia_upgrade` at migration 51 (the hosted schema), adds
 representative records, applies the later migrations one by one and checks that
 no existing row changed and that nothing real was opened. Local only (run_sql.py
 refuses any other host).
@@ -17,7 +17,7 @@ os.environ["THANAWIA_PG_DB"] = "thanawia_upgrade"
 import run_sql  # noqa: E402  (the database name must be set first)
 
 ROOT = run_sql.ROOT
-LAST_HOSTED = 42
+LAST_HOSTED = 51
 STUDENT = "00000000-0000-4000-8000-0000000000a1"
 OPERATOR = "00000000-0000-4000-8000-0000000000a2"
 ADMIN = "00000000-0000-4000-8000-0000000000a3"
@@ -152,6 +152,10 @@ def add_records(conn):
                  (STUDENT,))
     conn.execute("insert into storage.objects (bucket_id, name, owner, metadata)"
                  " values ('teacher-photos', 'rc-real-t/photo.jpg', %s, '{\"size\": 10}')", (ADMIN,))
+    conn.execute("insert into public.teacher_links (teacher_id, kind, label, url, status)"
+                 " values ('rc-real-t', 'lms', 'Up platform', 'https://learn.upgrade-school.org', 'approved')")
+    # The hosted project's bookings were made before migration 50 existed.
+    conn.execute("update public.bookings set promised_first_start = null")
 
 
 def columns(conn):
@@ -223,7 +227,7 @@ def main():
     seats_before = availability(conn)
     outside_before = outside(conn)
     # The same queries the owner runs on hosted, before and after.
-    counts_before = checks_file(conn, "migrations_43_51_counts.sql")
+    counts_before = checks_file(conn, "upgrade_counts.sql")
     seen_before = student_view(conn)
     must(all(outside_before[t] for t in OUTSIDE) and all(seen_before))
     print(f"  existing rows: {sum(map(len, before.values()))} in "
@@ -256,9 +260,9 @@ def main():
     seen_after = student_view(conn)
     print(f"  the booked student reads (bookings, periods, lectures, attendance, registrations): {seen_after}")
 
-    counts_after = checks_file(conn, "migrations_43_51_counts.sql")
+    counts_after = checks_file(conn, "upgrade_counts.sql")
     different = [k for k, v in counts_before.items() if counts_after[k] != v]
-    after_check = checks_file(conn, "migrations_43_51_after_check.sql")
+    after_check = checks_file(conn, "upgrade_after_check.sql")
     # No history table here; the invented records include a demo period only.
     not_true = [k for k, v in after_check.items() if v is not True and "history" not in k]
     print(f"  hosted check files: {len(counts_before)} fingerprints, differing: {different or 'none'};"

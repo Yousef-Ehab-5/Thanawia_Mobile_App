@@ -1,4 +1,4 @@
--- Read only. Run BEFORE and AFTER applying migrations 43 to 51 and compare:
+-- Read only. Run BEFORE and AFTER applying new migrations and compare:
 -- every row must be the same. The one exception is "may change" rows, which the
 -- hold-expiry job (every 5 minutes) or somebody using the apps can change.
 -- Only counts and fingerprints come out, never the data.
@@ -49,6 +49,8 @@ select item, value from (
       order by id), '')) from public.bookings
   union all select 'ids: attendance', md5(coalesce(string_agg(concat_ws('|', id, booking_id, session_date, start_time, status), ','
       order by id), '')) from public.attendance_records
+  union all select 'ids: teacher links', md5(coalesce(string_agg(concat_ws('|', id, teacher_id, kind, label, url, status), ','
+      order by id), '')) from public.teacher_links
   union all select 'ids: cash receipts', md5(coalesce(string_agg(concat_ws('|', id, booking_id, amount_piasters, status), ','
       order by id), '')) from public.payment_records
   union all select 'ids: role grants', md5(coalesce(string_agg(concat_ws('|', id, account_id, role, coalesce(center_id, ''),

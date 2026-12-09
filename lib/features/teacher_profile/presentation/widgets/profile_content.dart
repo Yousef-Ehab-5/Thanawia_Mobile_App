@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:thanawia/data/listings/class_booking_states.dart';
-import 'package:thanawia/data/models/teacher_link.dart';
 import 'package:thanawia/design_system/theme/theme_context.dart';
 import 'package:thanawia/design_system/tokens/app_radii.dart';
 import 'package:thanawia/design_system/tokens/app_spacing.dart';
@@ -13,6 +12,7 @@ import 'package:thanawia/design_system/widgets/app_price_unavailable.dart';
 import 'package:thanawia/design_system/widgets/app_rows.dart';
 import 'package:thanawia/design_system/widgets/app_state_view.dart';
 import 'package:thanawia/display/teacher_profile_data.dart';
+import 'package:thanawia/features/teacher_profile/presentation/widgets/link_brand_icon.dart';
 import 'package:thanawia/l10n/generated/app_localizations.dart';
 
 /// The profile's content between the detail bar and the action bar (S07 §3,
@@ -311,16 +311,6 @@ class _Fact extends StatelessWidget {
   );
 }
 
-IconData _linkIcon(TeacherLinkKind kind) => switch (kind) {
-  TeacherLinkKind.lms => Icons.school_outlined,
-  TeacherLinkKind.website => Icons.language,
-  TeacherLinkKind.whatsapp => Icons.chat_outlined,
-  TeacherLinkKind.youtube ||
-  TeacherLinkKind.tiktok => Icons.play_circle_outline,
-  TeacherLinkKind.facebook || TeacherLinkKind.instagram => Icons.people_outline,
-  TeacherLinkKind.other => Icons.link,
-};
-
 /// An external link: what it is, where it goes, and that it leaves the app.
 class _LinkRow extends StatelessWidget {
   const _LinkRow({required this.link, required this.onTap});
@@ -336,7 +326,7 @@ class _LinkRow extends StatelessWidget {
     onTap: onTap,
     child: ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: Icon(_linkIcon(link.kind)),
+      leading: LinkBrandIcon(link.brand),
       title: Text(link.label),
       subtitle: Text(link.host),
       trailing: const Icon(Icons.open_in_new, size: 20),
@@ -366,7 +356,15 @@ class _PlatformCard extends StatelessWidget {
           children: [
             _Heading(l10n.learningPlatformTitle),
             const SizedBox(height: AppSpacing.s8),
-            Text(link.label, style: context.appText.labelLarge),
+            Row(
+              children: [
+                LinkBrandIcon(link.brand),
+                const SizedBox(width: AppSpacing.s8),
+                Expanded(
+                  child: Text(link.label, style: context.appText.labelLarge),
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpacing.s4),
             Text(
               l10n.learningPlatformBody,

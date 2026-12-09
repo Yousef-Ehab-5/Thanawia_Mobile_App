@@ -2148,6 +2148,12 @@ abstract class AppLocalizations {
   /// Link kind.
   ///
   /// In en, this message translates to:
+  /// **'Telegram'**
+  String get linkTelegram;
+
+  /// Link kind.
+  ///
+  /// In en, this message translates to:
   /// **'Link'**
   String get linkOther;
 

@@ -98,7 +98,7 @@ final class SupabaseCatalogSource implements CatalogSource {
         'teacher_id,experience,qualifications,delivery_modes',
         order: 'teacher_id',
       ),
-      _optional('teacher_links', 'id,teacher_id,kind,label,url,status'),
+      _teacherLinks(),
       _optional(
         'teacher_subjects',
         'teacher_id,subject_id',
@@ -135,6 +135,17 @@ final class SupabaseCatalogSource implements CatalogSource {
     } on PostgrestException catch (error) {
       if (error.code == 'PGRST205' || error.code == '42P01') return const [];
       rethrow;
+    }
+  }
+
+  /// Before migration 54 there is no platform column to ask for.
+  Future<List<CatalogRow>> _teacherLinks() async {
+    const columns = 'id,teacher_id,kind,label,url,status';
+    try {
+      return await _optional('teacher_links', '$columns,platform');
+    } on PostgrestException catch (error) {
+      if (error.code != '42703') rethrow;
+      return _optional('teacher_links', columns);
     }
   }
 

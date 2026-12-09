@@ -115,3 +115,11 @@ Checks: pure Dart, **no native code, permission, manifest or Info.plist change**
 Checks (2 Dec 2026): pure Dart `CustomPainter` rendering, so it has **no native code, no permission and no manifest or Info.plist change**; Android and iOS both work. `pub add --dry-run` then the real add resolved against Flutter 3.44.6 / Dart 3.12.2 (two dependencies added, none changed). **Maintenance note:** 4.1.0 is the latest 4.x and releases are infrequent; the code is small and the QR payload is plain text, so the package can be replaced by `qr` plus a small painter without touching any other layer. Not paid, no account.
 
 The Center Dashboard reads QR codes in the browser with **jsQR 1.4.0** (Apache-2.0, vendored at `apps/center_dashboard/web/vendor/jsQR.js` with its license; nothing is fetched at run time). It is not a Dart dependency.
+
+## Brand icons for teacher links (9 Dec 2026)
+
+| Package | Version | Why | Source |
+|---|---|---|---|
+| `simple_icons` | 16.23.0 (pinned) | The logos of Facebook, WhatsApp, Instagram, YouTube, TikTok, Telegram, Google Classroom, Moodle and Zoom on the teacher profile | pub.dev, publisher `teavelopment.com`; repository `jlnrrg/simple_icons`; license CC0 1.0 (read in the package) |
+
+Checks (9 Dec 2026): an icon font and constants only, so **no native code, permission or manifest change**; Android, iOS and web. Added one package and changed no other (Flutter 3.44.6 / Dart 3.12.2); published 7 June 2026; pub.dev 150 of 160 points. Release builds keep only the glyphs used (icon tree shaking). **Limits:** the library has **no Microsoft Teams logo** (a plain meeting icon is shown) and no Edmodo (the service closed in 2022). The logos are trademarks of their owners: they are used unaltered, in one colour, only to label a link to that service.

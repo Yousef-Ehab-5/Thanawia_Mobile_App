@@ -1,9 +1,9 @@
-# Read-only checks of a Thanawia database AFTER migrations 43 to 51.
+# Read-only checks of a Thanawia database AFTER applying new migrations.
 #
 #   powershell -ExecutionPolicy Bypass -File tool\backup\verify_hosted_upgrade.ps1
 #
 # 1. compares the fingerprints with the ones the backup saved before;
-# 2. runs supabase\checks\migrations_43_51_after_check.sql;
+# 2. runs supabase\checks\upgrade_after_check.sql;
 # 3. asks the public API what a visitor may read (hosted only).
 # It asks for the database password, never saves it, and changes nothing.
 param(
@@ -42,10 +42,10 @@ try {
         $env:PGSSLMODE = 'require'
     }
     $env:PGCLIENTENCODING = 'UTF8'
-    $now = & "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -f 'supabase\checks\migrations_43_51_counts.sql'
+    $now = & "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -f 'supabase\checks\upgrade_counts.sql'
     if ($LASTEXITCODE -ne 0) { Stop-Check 'could not read the fingerprints (password or address?).' }
-    $checks = & "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -f 'supabase\checks\migrations_43_51_after_check.sql'
-    if ($LASTEXITCODE -ne 0) { Stop-Check 'the after-check did not run: are all nine migrations applied?' }
+    $checks = & "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -f 'supabase\checks\upgrade_after_check.sql'
+    if ($LASTEXITCODE -ne 0) { Stop-Check 'the after-check did not run: are all the migrations applied?' }
 }
 finally {
     Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue

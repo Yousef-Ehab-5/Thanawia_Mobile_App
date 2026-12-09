@@ -84,10 +84,14 @@ void main() {
       answer: (_) => _booking(eligibility: ['real_bookings_not_open']),
     );
     expect(_enabled(tester, 'Open booking'), isFalse);
+    expect(find.text('Platform-wide booking switch on'), findsOneWidget);
     expect(
-      find.text('• The platform-wide booking switch is off'),
+      find.text('Admin Dashboard › Booking settings (platform owner only).'),
       findsOneWidget,
     );
+    expect(find.textContaining('No booking period yet'), findsWidgets);
+    expect(find.text('Students cannot request yet'), findsOneWidget);
+    expect(find.text('Go to Booking settings'), findsOneWidget);
   });
 
   testWidgets('opening needs a reason and changes only this class', (

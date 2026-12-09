@@ -9,6 +9,9 @@ String independenceMessage(String reason) => switch (reason) {
   'mfa_required' =>
     'Two-step verification is needed. Sign out and sign in again.',
   'owner_only' => 'Only a platform owner can do this.',
+  'confirmation_required' =>
+    'Type OPEN REAL BOOKINGS exactly to switch real bookings on.',
+  'no_change' => 'It is already set that way.',
   'reason_required' => 'Write a reason.',
   'not_yourself' => 'You cannot do this to your own account.',
   'already_archived' => 'This profile is already archived.',
@@ -18,6 +21,10 @@ String independenceMessage(String reason) => switch (reason) {
   'name_mismatch' => 'The name typed does not match.',
   'invalid_details' => 'Check the details: a value is too long or not allowed.',
   'invalid_kind' => 'Choose one of the listed link types.',
+  'invalid_platform' => 'Choose one of the listed platforms.',
+  'platform_mismatch' =>
+    'That address is not on the website of the platform you chose. Check the '
+        'address, or choose your own platform or Other.',
   'label_required' => 'Give the link a short name (up to 60 characters).',
   'invalid_link' =>
     'This address is not accepted. Use an https address on the platform\'s own '
@@ -149,6 +156,7 @@ String teacherLinkKind(String kind) => switch (kind) {
   'youtube' => 'YouTube',
   'tiktok' => 'TikTok',
   'whatsapp' => 'Professional WhatsApp',
+  'telegram' => 'Telegram',
   _ => 'Other link',
 };
 
@@ -160,8 +168,31 @@ const teacherLinkKinds = [
   'youtube',
   'tiktok',
   'whatsapp',
+  'telegram',
   'other',
 ];
+
+/// The platforms a learning-platform link can be (migration 54). The empty
+/// value leaves it to the student app to recognise the address.
+const learningPlatforms = <String, String>{
+  '': 'Recognise from the address',
+  'google_classroom': 'Google Classroom',
+  'moodle': 'Moodle',
+  'microsoft_teams': 'Microsoft Teams',
+  'zoom': 'Zoom',
+  'own_platform': "Teacher's own platform",
+  'other': 'Other',
+};
+
+/// The platform to send with a link, if any. Nothing is sent when none was
+/// chosen and none was stored, so the call stays the one every server knows.
+Map<String, Object?> platformParam({
+  required String kind,
+  required String? chosen,
+  required Object? stored,
+}) => kind == 'lms' && ((chosen ?? '').isNotEmpty || stored != null)
+    ? {'p_platform': chosen ?? ''}
+    : const {};
 
 String deliveryModeLabel(String? mode) => switch (mode) {
   'online' => 'Online',

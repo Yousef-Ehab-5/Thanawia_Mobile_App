@@ -12,10 +12,10 @@
 #   * every table of the public schema (all Thanawia records and the ticket
 #     signing key), as a restorable dump;
 #   * a copy of the photo files in Storage (both buckets are public);
-#   * the fingerprints of supabase\checks\migrations_43_51_counts.sql, which
+#   * the fingerprints of supabase\checks\upgrade_counts.sql, which
 #     verify_hosted_upgrade.ps1 compares after the migrations.
-# What is not: sign-in accounts and passwords (the auth schema). Migrations 43 to
-# 51 change neither accounts nor files; the fingerprints prove it afterwards.
+# What is not: sign-in accounts and passwords (the auth schema). The migrations
+# change neither accounts nor files; the fingerprints prove it afterwards.
 #
 # Needs: the PostgreSQL 18 client tools, and the local test PostgreSQL running on
 # port 54399 (supabase\local-postgres\README.md). The connection address comes
@@ -73,7 +73,7 @@ try {
     $after = & "$PgBin\psql.exe" -X -At -d $SourceUrl -c $countSql
     if ($LASTEXITCODE -ne 0) { Stop-Backup 'could not read the source database again.' }
     if (($before -join "`n") -ne ($after -join "`n")) { Stop-Backup 'rows changed while backing up; close the apps and run it again.' }
-    $baseline = & "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -f 'supabase\checks\migrations_43_51_counts.sql'
+    $baseline = & "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -f 'supabase\checks\upgrade_counts.sql'
     if ($LASTEXITCODE -ne 0) { Stop-Backup 'could not read the fingerprints.' }
     $files = @(& "$PgBin\psql.exe" -X -At -d $SourceUrl -v ON_ERROR_STOP=1 -c "select bucket_id, name, coalesce(metadata ->> 'size', '') from storage.objects where bucket_id in (select id from storage.buckets where public) order by 1, 2")
     if ($LASTEXITCODE -ne 0) { Stop-Backup 'could not list the stored files.' }

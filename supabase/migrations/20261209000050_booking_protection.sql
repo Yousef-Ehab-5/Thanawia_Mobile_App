@@ -11,18 +11,13 @@
 -- cancelled (center_reschedule_session: a reason, a record, a signal to the
 -- booked students), except the only lecture left in a period.
 --
--- It also keeps bookings whole when a class is hidden or under review, and
--- keeps unreviewed content away from students. Thanawia does not keep versions
--- of approved content, so (temporarily) the content is locked instead: an
--- independent class that has ever been requested keeps its reviewed facts, and
--- a suspended center cannot change its listing.
+-- It also keeps bookings whole when a class is hidden or under review (the last
+-- three sections).
 --
 -- Each guarded function takes the row locks that request_booking takes before it
 -- looks, so a request and an edit made at the same moment are decided one after
 -- the other. The earlier function is kept under a new name, closed to clients,
 -- and called when the change is allowed or the caller is not entitled to it.
-
-begin;
 
 -- ------------------------------------------------------------------ helpers
 
@@ -129,18 +124,6 @@ begin
 end;
 $$;
 
--- While Thanawia has a center suspended, its listing stays as it was: booked
--- students keep reading it, and nothing unreviewed may appear there.
-create function public.center_listing_frozen(p_center_id text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (select 1 from public.centers c where c.id = p_center_id and c.suspended_at is not null)
-$$;
-
 -- ------------------------------------------------- center: the class itself
 
 alter function public.center_save_offering(text, text, text, text, text, text, integer, text, text[], boolean)
@@ -167,9 +150,6 @@ as $$
 declare
   v_problem text;
 begin
-  if auth.uid() is not null and public.is_center_member(p_center_id) and public.center_listing_frozen(p_center_id) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
   if p_offering_id is not null and auth.uid() is not null and public.is_center_member(p_center_id)
      and public.offering_center(p_offering_id) = p_center_id then
     perform public.lock_class_for_edit(p_offering_id);
@@ -213,9 +193,6 @@ as $$
 declare
   v_problem text;
 begin
-  if auth.uid() is not null and public.is_center_member(p_center_id) and public.center_listing_frozen(p_center_id) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
   if p_offering_id is not null and auth.uid() is not null and public.is_center_member(p_center_id)
      and public.offering_center(p_offering_id) = p_center_id then
     perform public.lock_class_for_edit(p_offering_id);
@@ -244,10 +221,6 @@ as $$
 declare
   v_center text := public.offering_center(p_offering_id);
 begin
-  if auth.uid() is not null and public.is_center_member(public.offering_center(p_offering_id))
-     and public.center_listing_frozen(public.offering_center(p_offering_id)) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
   if auth.uid() is not null and v_center is not null and public.is_center_member(v_center) then
     perform public.lock_class_for_edit(p_offering_id);
     -- Emptying the weekly times is a change too.
@@ -275,10 +248,6 @@ declare
   v_delivery text := coalesce(p_data ->> 'delivery_mode', 'in_person');
   v_problem text;
 begin
-  if auth.uid() is not null and public.is_center_member(public.offering_center(p_offering_id))
-     and public.center_listing_frozen(public.offering_center(p_offering_id)) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
   if auth.uid() is not null and v_center is not null and public.is_center_member(v_center) then
     perform public.lock_class_for_edit(p_offering_id);
     -- The values as they would be saved (a missing key empties the column).
@@ -320,10 +289,6 @@ declare
   v_center text := public.offering_center(p_offering_id);
   e public.booking_periods%rowtype;
 begin
-  if auth.uid() is not null and public.is_center_member(public.offering_center(p_offering_id))
-     and public.center_listing_frozen(public.offering_center(p_offering_id)) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
   if p_period_id is not null and auth.uid() is not null and v_center is not null
      and public.is_center_member(v_center) then
     -- The lock request_booking takes.
@@ -399,9 +364,6 @@ declare
   v_class text;
   v_committed boolean := false;
 begin
-  if auth.uid() is not null and public.is_center_owner(p_center_id) and public.center_listing_frozen(p_center_id) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
   if p_branch_id is not null and auth.uid() is not null and public.is_center_owner(p_center_id) then
     select * into b from public.branches x where x.id = p_branch_id and x.center_id = p_center_id;
     if b.id is not null then
@@ -442,10 +404,6 @@ declare
   b public.branches%rowtype;
   v_class text;
 begin
-  if auth.uid() is not null and exists (select 1 from public.branches x where x.id = p_branch_id
-     and public.is_center_owner(x.center_id) and public.center_listing_frozen(x.center_id)) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
   select * into b from public.branches x where x.id = p_branch_id;
   if auth.uid() is not null and b.id is not null and public.is_center_owner(b.center_id)
      and b.latitude is not null
@@ -580,10 +538,6 @@ declare
   v_center text;
 begin
   select public.offering_center(p.offering_id) into v_center from public.booking_periods p where p.id = p_period_id;
-  -- Students still need to hear of a moved lecture; the wording is Thanawia's.
-  if public.center_listing_frozen(v_center) and btrim(coalesce(p_reason, '')) <> '' then
-    p_reason := 'Changed while the center is under review';
-  end if;
   if p_new_date is null and auth.uid() is not null and v_center is not null and public.is_center_member(v_center)
      and btrim(coalesce(p_reason, '')) <> '' then
     perform 1 from public.booking_periods p where p.id = p_period_id for update;
@@ -621,8 +575,8 @@ $$;
 create trigger bookings_remember_promised_start before insert on public.bookings
   for each row execute function public.remember_promised_start();
 
--- Migration 7's function with the promised start and, for the bookings that
--- have one, attendance: someone who has been to a lecture asks the center.
+-- Migration 7's function with the promised start, and with attendance: someone
+-- who has been to a lecture asks the center.
 create or replace function public.cancel_booking(p_booking_id uuid)
 returns jsonb
 language plpgsql
@@ -666,11 +620,9 @@ begin
     select coalesce(rp.cancel_notice_hours, 24) into notice from public.registration_policies rp
      where rp.center_id = center and rp.academic_year_id = year_id;
     first_start := greatest(first_start, b.promised_first_start);
-    -- A booking made before this migration keeps exactly its earlier rule.
     if at_time >= first_start
-       or (b.promised_first_start is not null and exists (
-             select 1 from public.attendance_records a
-              where a.booking_id = b.id and a.status in ('present', 'late'))) then
+       or exists (select 1 from public.attendance_records a
+                   where a.booking_id = b.id and a.status in ('present', 'late')) then
       return jsonb_build_object('outcome', 'contact_center', 'reason', 'period_started');
     end if;
     if at_time > first_start - make_interval(hours => coalesce(notice, 24)) then
@@ -805,186 +757,6 @@ create policy "students read the branches they booked" on public.branches
 create policy "students read the centers they booked" on public.centers
   for select to authenticated using (id in (select public.my_booked_center_ids()));
 
--- The student is told that a waiting request is on hold; hold_ends_at says until
--- when.
-create function public.my_requests_under_review()
-returns setof uuid
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select b.id from public.bookings b
-    join public.booking_periods p on p.id = b.period_id
-    join public.offerings o on o.id = p.offering_id
-    join public.teachers t on t.id = o.teacher_id
-    left join public.branches br on br.id = o.branch_id
-    left join public.centers c on c.id = br.center_id
-    left join public.class_details d on d.offering_id = o.id
-   where b.student_id = auth.uid() and public.is_active_account()
-     and b.status = 'pending' and public.app_now() < b.hold_ends_at
-     and (t.suspended_at is not null or c.suspended_at is not null
-          or coalesce(d.hosting <> 'center' and d.review_status <> 'approved', false))
-$$;
-
--- -------------------------------------- the joining link, only while approved
-
--- Migration 46's answer; the link is withheld while the class is not approved or
--- its teacher is suspended or archived. The other terms are locked while booked.
-create or replace function public.my_class_access(p_booking_id uuid)
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v jsonb;
-begin
-  select jsonb_build_object('outcome', 'access', 'hosting', d.hosting, 'delivery_mode', d.delivery_mode,
-           'venue_address', x.venue_address, 'online_platform', d.online_platform,
-           'join_url', case when not w.withheld then x.join_url end,
-           'link_withheld', w.withheld and x.join_url is not null,
-           'payment_instructions', x.payment_instructions)
-    into v
-    from public.bookings b
-    join public.booking_periods p on p.id = b.period_id
-    join public.offerings o on o.id = p.offering_id
-    join public.teachers t on t.id = o.teacher_id
-    join public.class_details d on d.offering_id = p.offering_id
-    left join public.class_private x on x.offering_id = p.offering_id
-    cross join lateral (select d.review_status not in ('approved', 'not_required')
-        or t.suspended_at is not null or t.archived_at is not null as withheld) w
-   where b.id = p_booking_id and b.student_id = auth.uid() and b.status = 'confirmed'
-     and not public.is_suspended(auth.uid());
-  return coalesce(v, jsonb_build_object('reason', 'not_found'));
-end;
-$$;
-
--- ------------------------------------- a requested independent class is locked
-
-create function public.class_ever_booked(p_offering_id text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (select 1 from public.bookings b
-                   join public.booking_periods p on p.id = b.period_id
-                  where p.offering_id = p_offering_id)
-$$;
-
--- Migration 49's save, and: once students have asked for the class (whatever
--- became of the request, they can still read it) nothing that review covers may
--- change. The number of seats may.
-create or replace function public.teacher_save_class(p_teacher_id text, p_offering_id text, p_data jsonb)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-declare
-  v_problem text;
-  v_before jsonb;
-  v_result jsonb;
-  v_locked boolean := false;
-begin
-  -- Anyone else falls through to the checks of the save itself.
-  if p_offering_id is not null and auth.uid() is not null and public.is_teacher_account(p_teacher_id)
-     and public.owns_independent_class(p_offering_id) = p_teacher_id then
-    perform public.lock_class_for_edit(p_offering_id);
-    v_problem := public.class_change_problem(p_offering_id, p_data);
-    if v_problem is not null then return jsonb_build_object('reason', v_problem); end if;
-    v_locked := public.class_ever_booked(p_offering_id);
-  end if;
-  if not v_locked then
-    return public.teacher_save_class_unchecked(p_teacher_id, p_offering_id, p_data);
-  end if;
-  v_before := public.class_material(p_offering_id);
-  begin
-    v_result := public.teacher_save_class_unchecked(p_teacher_id, p_offering_id, p_data);
-    if public.class_material(p_offering_id) is distinct from v_before then
-      -- Undoes the whole save.
-      raise exception 'content_committed';
-    end if;
-  exception when raise_exception then
-    return jsonb_build_object('reason', sqlerrm);
-  end;
-  return v_result;
-end;
-$$;
-
-alter function public.teacher_save_period(text, text, text, date, date, date, integer, integer, boolean)
-  rename to teacher_save_period_unguarded;
-
-create function public.teacher_save_period(
-  p_offering_id text, p_period_id text, p_label text, p_starts_on date, p_ends_on date, p_opens_on date,
-  p_price_piasters integer, p_quota integer, p_bookings_open boolean default true)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-begin
-  if auth.uid() is not null and public.owns_independent_class(p_offering_id) is not null then
-    perform public.lock_class_for_edit(p_offering_id);
-    if public.class_ever_booked(p_offering_id) then
-      if not exists (select 1 from public.class_details d
-                      where d.offering_id = p_offering_id and d.review_status = 'approved') then
-        return jsonb_build_object('reason', 'not_approved');
-      end if;
-      if exists (select 1 from public.booking_periods p
-                  where p.id = p_period_id and p.offering_id = p_offering_id
-                    and p.label is distinct from btrim(coalesce(p_label, ''))) then
-        return jsonb_build_object('reason', 'content_committed');
-      end if;
-    end if;
-  end if;
-  return public.teacher_save_period_unguarded(p_offering_id, p_period_id, p_label, p_starts_on, p_ends_on,
-    p_opens_on, p_price_piasters, p_quota, p_bookings_open);
-end;
-$$;
-
--- ----------------------------------------- a suspended center's own listing
-
-alter function public.center_save_profile(text, text, text) rename to center_save_profile_unguarded;
-
-create function public.center_save_profile(p_center_id text, p_description text, p_cover_path text)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-begin
-  if auth.uid() is not null and public.is_center_owner(p_center_id) and public.center_listing_frozen(p_center_id) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
-  return public.center_save_profile_unguarded(p_center_id, p_description, p_cover_path);
-end;
-$$;
-
-alter function public.center_save_details(text, text, text, text, text) rename to center_save_details_unguarded;
-
-create function public.center_save_details(p_center_id text, p_name_ar text, p_business_email text,
-                                           p_website text, p_logo_path text)
-returns jsonb
-language plpgsql
-volatile
-security definer
-set search_path = ''
-as $$
-begin
-  if auth.uid() is not null and public.is_center_owner(p_center_id) and public.center_listing_frozen(p_center_id) then
-    return jsonb_build_object('reason', 'center_suspended');
-  end if;
-  return public.center_save_details_unguarded(p_center_id, p_name_ar, p_business_email, p_website, p_logo_path);
-end;
-$$;
-
 -- ------------------------------------------------------------------- grants
 
 revoke all on function
@@ -1052,27 +824,3 @@ grant execute on function
   public.center_set_registration_policy(text, text, boolean, date, date, integer, integer, integer, integer),
   public.admin_classify_offering(text, text, text, text[], text, text)
   to authenticated;
-
-revoke all on function
-  public.center_listing_frozen(text),
-  public.class_ever_booked(text),
-  public.teacher_save_period_unguarded(text, text, text, date, date, date, integer, integer, boolean),
-  public.center_save_profile_unguarded(text, text, text),
-  public.center_save_details_unguarded(text, text, text, text, text)
-  from public, anon, authenticated;
-
-revoke all on function
-  public.teacher_save_period(text, text, text, date, date, date, integer, integer, boolean),
-  public.center_save_profile(text, text, text),
-  public.center_save_details(text, text, text, text, text),
-  public.my_requests_under_review()
-  from public, anon;
-
-grant execute on function
-  public.teacher_save_period(text, text, text, date, date, date, integer, integer, boolean),
-  public.center_save_profile(text, text, text),
-  public.center_save_details(text, text, text, text, text),
-  public.my_requests_under_review()
-  to authenticated;
-
-commit;

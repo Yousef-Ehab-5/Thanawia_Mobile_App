@@ -17,6 +17,7 @@ dependencies:
   intl: 0.20.2
   qr_flutter: ^4.1.0
   shared_preferences: 2.5.6
+  simple_icons: 16.23.0
   supabase_flutter: 2.18.3
   # Brand Identity V1.0: logos, color tokens and fonts, shared with the
   # dashboards.

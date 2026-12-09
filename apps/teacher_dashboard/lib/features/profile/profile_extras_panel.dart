@@ -105,7 +105,9 @@ class ProfileExtrasPanel extends ConsumerWidget {
       _ => 'Waiting for review',
     };
     final note = link['review_note'] == null ? '' : ': ${link['review_note']}';
-    return '${link['url']}\n$state$note';
+    final platform = learningPlatforms[link['platform']];
+    final on = platform == null ? '' : ' · $platform';
+    return '${link['url']}\n$state$on$note';
   }
 
   Future<void> _save(
@@ -183,6 +185,13 @@ class ProfileExtrasPanel extends ConsumerWidget {
       title: teacherLinkKind(kind),
       message: 'Leave the address empty to remove the link.',
       fields: [
+        if (kind == 'lms')
+          FormFieldSpec(
+            'platform',
+            'Platform',
+            initial: current?['platform'] as String? ?? '',
+            choices: learningPlatforms,
+          ),
         if (named)
           FormFieldSpec(
             'label',
@@ -204,6 +213,11 @@ class ProfileExtrasPanel extends ConsumerWidget {
       'p_kind': kind,
       'p_label': v['label'],
       'p_url': v['url'],
+      ...platformParam(
+        kind: kind,
+        chosen: v['platform'],
+        stored: current?['platform'],
+      ),
     });
   }
 }

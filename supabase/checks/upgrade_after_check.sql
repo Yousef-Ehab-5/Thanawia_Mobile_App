@@ -1,10 +1,11 @@
--- Read only. Run AFTER applying migrations 43 to 51. Every row must say true.
+-- Read only. Run AFTER applying the latest migrations (to 54), before booking
+-- settings are changed. Every row must say true.
 -- (Row 1 is empty on a local database, which has no migration history table.)
 select check_name, ok from (
-  select 0 as n, 'migration history holds 1 to 51' as check_name,
+  select 0 as n, 'migration history holds 1 to 54' as check_name,
          case when to_regclass('supabase_migrations.schema_migrations') is null then null else
            (xpath('/row/ok/text()', query_to_xml(
-             'select count(*) = 51 and max(version) = ''20261209000051'' as ok from supabase_migrations.schema_migrations',
+             'select count(*) = 54 and max(version) = ''20261209000054'' as ok from supabase_migrations.schema_migrations',
              false, true, '')))[1]::text::boolean
          end as ok
   union all
@@ -41,7 +42,8 @@ select check_name, ok from (
            select 1
              from unnest(array['class_private', 'class_proposals', 'teacher_agreements',
                                'class_booking_authorizations', 'class_booking_events',
-                               'center_registration_authorizations', 'review_authorship']) t(name),
+                               'center_registration_authorizations', 'review_authorship',
+                               'platform_booking_events']) t(name),
                   (values ('anon'), ('authenticated')) r(role)
             where has_table_privilege(r.role, 'public.' || t.name, 'select, insert, update, delete'))
   union all
@@ -77,7 +79,9 @@ select check_name, ok from (
               and (p.proname like '%\_unguarded' or p.proname in ('lock_class_for_edit', 'class_has_commitments',
                    'center_listing_frozen', 'class_ever_booked', 'teacher_save_class_unchecked',
                    'remember_promised_start', 'hold_waiting_requests', 'hold_requests_during_class_review',
-                   'hold_requests_during_suspension'))
+                   'hold_requests_during_suspension', 'period_own_problems', 'class_booking_json',
+                   'class_booking_json_basic', 'write_teacher_link', 'link_platform_fits',
+                   'normalize_teacher_link', 'normalize_teacher_link_basic'))
               and has_function_privilege(r.role, p.oid, 'execute'))
   union all
   select 11, 'center, teacher and administrator functions closed to visitors',
@@ -107,4 +111,10 @@ select check_name, ok from (
   select 14, 'every booking period has a lecture',
          not exists (select 1 from public.booking_periods p
                       where not exists (select 1 from public.period_sessions s where s.period_id = p.id))
+  union all
+  select 15, 'booking settings and link platforms in place',
+         to_regprocedure('public.admin_set_real_bookings(boolean, text, text)') is not null
+         and to_regprocedure('public.admin_booking_settings()') is not null
+         and to_regprocedure('public.teacher_save_link(text, text, text, text, text)') is not null
+         and has_column_privilege('anon', 'public.teacher_links', 'platform', 'select')
 ) t order by n;

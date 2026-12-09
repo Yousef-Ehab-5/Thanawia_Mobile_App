@@ -1,5 +1,7 @@
 # Final upgrade: migrations 43 to 51 (9 Dec 2026)
 
+> **Superseded.** 43 to 51 were applied on 9 December. Migration 50 reached hosted in its **earlier** form (SHA-256 `828a656992226e82`), without the final conditions of section 1; those are now migration 52. Use [migration-readiness-52-54.md](migration-readiness-52-54.md).
+
 **Approved by the owner** (8 December: 43 to 49; 9 December: 50 and 51, subject to the final SQL and security review). **Nothing is applied yet.** The hosted development project is still at migration 42. You run the backup and apply them.
 
 **Do any of the nine open real bookings or annual registration? No.** The switch stays off, no class and no center is authorized.
@@ -39,7 +41,7 @@ All in `supabase/migrations/`. `db push` applies them in number order, each in i
 | 47 | `20261208000047_class_booking_authorization.sql` | `5986725adead743f` |
 | 48 | `20261208000048_registration_authorization.sql` | `2598787623b7e656` |
 | 49 | `20261208000049_class_changes_and_booking_states.sql` | `b34a588aa474003f` |
-| 50 | [20261209000050_booking_protection.sql](../../supabase/migrations/20261209000050_booking_protection.sql) | `b5e3b88bb98d57a3` |
+| 50 | [20261209000050_booking_protection.sql](../../supabase/migrations/20261209000050_booking_protection.sql) | `828a656992226e82` |
 | 51 | [20261209000051_public_moderation_columns.sql](../../supabase/migrations/20261209000051_public_moderation_columns.sql) | `d9436a4c98684a99` |
 
 | # | Purpose |
