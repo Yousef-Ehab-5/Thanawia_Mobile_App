@@ -1,11 +1,11 @@
--- Read only. Run AFTER applying the latest migrations (to 54), before booking
+-- Read only. Run AFTER applying the latest migrations (to 55), before booking
 -- settings are changed. Every row must say true.
 -- (Row 1 is empty on a local database, which has no migration history table.)
 select check_name, ok from (
-  select 0 as n, 'migration history holds 1 to 54' as check_name,
+  select 0 as n, 'migration history holds 1 to 55' as check_name,
          case when to_regclass('supabase_migrations.schema_migrations') is null then null else
            (xpath('/row/ok/text()', query_to_xml(
-             'select count(*) = 54 and max(version) = ''20261209000054'' as ok from supabase_migrations.schema_migrations',
+             'select count(*) = 55 and max(version) = ''20261209000055'' as ok from supabase_migrations.schema_migrations',
              false, true, '')))[1]::text::boolean
          end as ok
   union all
@@ -43,7 +43,7 @@ select check_name, ok from (
              from unnest(array['class_private', 'class_proposals', 'teacher_agreements',
                                'class_booking_authorizations', 'class_booking_events',
                                'center_registration_authorizations', 'review_authorship',
-                               'platform_booking_events']) t(name),
+                               'platform_booking_events', 'class_capacity']) t(name),
                   (values ('anon'), ('authenticated')) r(role)
             where has_table_privilege(r.role, 'public.' || t.name, 'select, insert, update, delete'))
   union all
@@ -81,7 +81,12 @@ select check_name, ok from (
                    'remember_promised_start', 'hold_waiting_requests', 'hold_requests_during_class_review',
                    'hold_requests_during_suspension', 'period_own_problems', 'class_booking_json',
                    'class_booking_json_basic', 'write_teacher_link', 'link_platform_fits',
-                   'normalize_teacher_link', 'normalize_teacher_link_basic'))
+                   'normalize_teacher_link', 'normalize_teacher_link_basic',
+                   -- Migration 55: the shared lecture count and the package engine.
+                   'lecture_capacity', 'lecture_seats_taken', 'class_lecture_load', 'period_seats_free',
+                   'package_facts', 'package_lectures', 'package_check', 'save_package_core',
+                   'set_calculated_price', 'agree_booking_terms', 'keep_agreed_terms',
+                   'sync_class_capacity', 'follow_class_capacity'))
               and has_function_privilege(r.role, p.oid, 'execute'))
   union all
   select 11, 'center, teacher and administrator functions closed to visitors',
@@ -117,4 +122,26 @@ select check_name, ok from (
          and to_regprocedure('public.admin_booking_settings()') is not null
          and to_regprocedure('public.teacher_save_link(text, text, text, text, text)') is not null
          and has_column_privilege('anon', 'public.teacher_links', 'platform', 'select')
+  union all
+  select 16, 'booking packages in place, signed-in only',
+         to_regprocedure('public.request_booking(text, text, integer, integer)') is not null
+         and to_regprocedure('public.request_booking(text, text)') is null
+         and to_regprocedure('public.booking_quote(text)') is not null
+         and to_regprocedure('public.package_preview(text, text, date, date, date, date, text, integer, integer, text)') is not null
+         and to_regprocedure('public.class_packages(text)') is not null
+         and not exists (
+           select 1 from pg_proc p
+            where p.pronamespace = 'public'::regnamespace
+              and p.proname in ('request_booking', 'booking_quote', 'package_preview', 'center_save_package',
+                                'teacher_save_package', 'class_packages')
+              and (has_function_privilege('anon', p.oid, 'execute')
+                   or not has_function_privilege('authenticated', p.oid, 'execute')))
+  union all
+  select 17, 'every booking keeps its agreed terms and every class has a capacity',
+         not exists (select 1 from public.bookings b
+                      where b.agreed_price_piasters is null or b.agreed_session_count is null
+                         or b.agreed_kind is null or b.agreed_pricing_model is null)
+         and not exists (select 1 from public.booking_periods p
+                          where not exists (select 1 from public.class_capacity c where c.offering_id = p.offering_id))
+         and (select c.relrowsecurity from pg_class c where c.oid = 'public.class_capacity'::regclass)
 ) t order by n;

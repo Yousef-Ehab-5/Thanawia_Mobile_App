@@ -1,6 +1,6 @@
 """Asks the hosted API, as an anonymous visitor, what it may and may not read.
 
-    python supabase/checks/hosted_public_api_check.py            # after the latest migrations (to 54)
+    python supabase/checks/hosted_public_api_check.py            # after the latest migrations (to 55)
 
 Read only: every request asks for zero rows (or only a count), so no record is
 transferred or printed. Uses the publishable key from env/supabase.json, which
@@ -35,7 +35,7 @@ HIDDEN_BY_51 = {
 }
 PRIVATE_TABLES = ["class_private", "class_proposals", "teacher_agreements", "class_booking_authorizations",
                   "class_booking_events", "center_registration_authorizations", "review_authorship",
-                  "platform_booking_events"]
+                  "platform_booking_events", "class_capacity"]
 # What the student app asks for.
 PUBLIC = {
     "centers": "id,name,name_ar,description,cover_path,logo_path,status,is_demo",
@@ -50,6 +50,8 @@ PUBLIC = {
     "grades": "id,name,name_ar,level,active",
     "academic_tracks": "id,name,name_ar,system_id,active",
     "areas": "id,name,name_ar,governorate_id,active",
+    # Migration 55: how a package is priced.
+    "booking_periods": "id,offering_id,kind,price_piasters,pricing_model,session_price_piasters,academic_year_id",
 }
 
 

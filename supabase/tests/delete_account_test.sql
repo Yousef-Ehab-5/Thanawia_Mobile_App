@@ -132,6 +132,7 @@ begin
              'audit_log.actor',
              -- Tickets, attendance and cash receipts (migrations 31 and 32): the
              -- record stays when the staff member's account is deleted.
+             'class_capacity.updated_by',
              'attendance_records.recorded_by',
              'attendance_events.actor_id',
              'ticket_scans.actor_id',

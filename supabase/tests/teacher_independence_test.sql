@@ -405,11 +405,13 @@ begin
   perform ic_test.as_user('teacher');
   j := ic_test.expect(public.teacher_save_period(v_online, null, 'Next', current_date + 10, current_date + 40,
       current_date, 20000, 1), 'saved', 'second period');
-  perform ic_test.expect(public.teacher_save_period(v_online, j ->> 'period_id', 'Next', current_date + 40,
-      current_date + 60, current_date, 30000, 1), 'saved', 'moving an unbooked period');
+  -- Moved after the booked term: lectures are shared by every package of a class, so a
+  -- package that overlaps a full lecture has no seats either.
+  perform ic_test.expect(public.teacher_save_period(v_online, j ->> 'period_id', 'Next', current_date + 61,
+      current_date + 80, current_date, 30000, 1), 'saved', 'moving an unbooked period');
   reset role;
   if exists (select 1 from public.period_sessions s where s.period_id = j ->> 'period_id'
-               and s.session_date < current_date + 40) then
+               and s.session_date < current_date + 61) then
     raise exception 'old lectures stayed after moving the period';
   end if;
   if (select count(*) from public.period_sessions s where s.period_id = j ->> 'period_id') = 0 then
@@ -472,8 +474,10 @@ begin
   insert into public.period_sessions (period_id, session_date, start_time, end_time)
   values (v_period, current_date + 12, '15:00', '16:00');
   set local session_replication_role = replica;
-  insert into public.bookings (student_id, period_id, status, hold_ends_at, idempotency_key)
-  values (current_setting('ic.s2')::uuid, v_period, 'confirmed', now() + interval '1 day', 'ic-center-seat');
+  insert into public.bookings (student_id, period_id, status, hold_ends_at, idempotency_key,
+                               agreed_price_piasters, agreed_session_count, agreed_kind, agreed_pricing_model)
+  values (current_setting('ic.s2')::uuid, v_period, 'confirmed', now() + interval '1 day', 'ic-center-seat',
+          30000, 1, 'month', 'fixed');
   set local session_replication_role = origin;
 
   set local role authenticated;

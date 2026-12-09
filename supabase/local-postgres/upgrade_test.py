@@ -292,6 +292,22 @@ def main():
             one("select count(*) = 0 from public.booking_periods p,"
                 " lateral public.period_availability(p.id) a"
                 " where not p.is_demo and a.code = 'available'"),
+        # Migration 55: nothing existing is repriced, and every booking keeps what was agreed.
+        "existing periods stay fixed-price (nothing recalculated)":
+            one("select count(*) = 0 from public.booking_periods where pricing_model <> 'fixed'"),
+        "existing bookings keep the price agreed with their period":
+            one("select count(*) > 0 and bool_and(b.agreed_price_piasters = p.price_piasters"
+                " and b.agreed_kind = p.kind and b.agreed_pricing_model = 'fixed'"
+                " and b.agreed_session_count = (select count(*) from public.period_sessions s"
+                " where s.period_id = p.id)) from public.bookings b join public.booking_periods p"
+                " on p.id = b.period_id"),
+        "every class with a package has a capacity of its largest quota":
+            one("select count(*) = 0 from public.offerings o where exists (select 1 from"
+                " public.booking_periods p where p.offering_id = o.id) and public.lecture_capacity(o.id) <"
+                " (select max(p.quota) from public.booking_periods p where p.offering_id = o.id)"),
+        "the capacity table is closed to visitors and students":
+            one("select not has_table_privilege('anon', 'public.class_capacity', 'select')"
+                " and not has_table_privilege('authenticated', 'public.class_capacity', 'select')"),
     }
     for label, ok in checks.items():
         print(f"  {'ok  ' if ok else 'FAIL'} {label}")
