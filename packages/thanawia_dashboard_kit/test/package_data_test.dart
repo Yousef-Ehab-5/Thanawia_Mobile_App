@@ -45,7 +45,7 @@ void main() {
             totalPiasters: 40000,
             sessionCount: 3,
           ),
-          'Fixed price: EGP 400 for 3 lectures (EGP 50 less than EGP 150 each)',
+          'Fixed price: EGP 400 for 3 lectures (EGP 50 less than 3 × EGP 150)',
         );
         expect(
           describePricing(

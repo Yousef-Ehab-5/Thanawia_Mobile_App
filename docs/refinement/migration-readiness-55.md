@@ -127,6 +127,20 @@ Use a local or disposable setup first; do not create real bookings on hosted.
 6. Teacher Dashboard, an independent class: create a monthly package; confirm it appears with the same preview.
 7. Annual registration: its page and the center's opening switch are unchanged.
 
-## 7. Screenshots
+## 7. Run on the real applications (local database only) and screenshots
 
-Stored outside the repository in `D:\Thanawia_review\2026-12-09\` (list in section 8 of the final report).
+Student app (debug build, fixtures configuration) against the local PostgreSQL through PostgREST, with the real Supabase repositories, on the Android emulator. Center Dashboard (web, profile build) against the local gateway and an isolated fixture center. Nothing hosted was contacted.
+
+| Step | Result |
+|---|---|
+| Teacher, group, **Choose what to book** | Single session, Monthly package, Full term and Full year are listed with sessions, dates, total, saving (fixed year package) and seats |
+| Review of a 26-lecture term | Booking type, 26 sessions with dates, days and times, session price EGP 200, included sessions, **total EGP 200 x 26 = EGP 5200**, payment direct to the center, seats, cancellation deadline, hold period, "pending until the center confirms", list of all sessions, registration |
+| Request | Server stored `agreed_kind = term`, `calculated`, 520000 piasters, 26 sessions; the booking stays pending |
+| Center decision, then Schedule | Confirmed by the center operator function; the Schedule tab lists the term's Mondays; `my_tickets` returns four tickets for January (one per included lecture) |
+| Center Dashboard | **New booking package** with Single session / Monthly / Full term / Full year, calculated or fixed pricing, live preview ("EGP 200 x 5 lectures = EGP 1000"), seats, availability; fixed pricing shows the total and the saving |
+
+Two small defects seen in this run were fixed afterwards (tests rerun: kit 34, Center 65, Teacher 34, analyze clean): the **Monthly package** segment label wrapped and was clipped (now **Monthly**), and the fixed-price note read "EGP 200 less than EGP 200 each" (now "EGP 200 less than 5 x EGP 200"). The dashboard screenshots below show the earlier wording.
+
+Not captured: the Teacher Dashboard package panel (same editor, covered by widget tests) and the Admin Dashboard (unchanged).
+
+Screenshots, outside the repository in `D:\Thanawia_review6-12-09\`: `03-packages`, `05-package-chooser` (booking types, year package saving), `06-review-a` and `07-review-b` (price breakdown and terms), `08-requested`, `09-schedule`, `11-center-classes`, `12-center-new-package` (calculated preview), `13-center-fixed-package` (fixed preview).

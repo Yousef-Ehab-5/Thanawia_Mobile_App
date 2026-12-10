@@ -397,7 +397,10 @@ class _PackageEditorState extends State<_PackageEditor> {
         SegmentedButton<PackageKind>(
           segments: [
             for (final k in PackageKind.values)
-              ButtonSegment(value: k, label: Text(k.label)),
+              ButtonSegment(
+                value: k,
+                label: Text(k.label.replaceAll(' package', '')),
+              ),
           ],
           selected: {_kind},
           showSelectedIcon: false,

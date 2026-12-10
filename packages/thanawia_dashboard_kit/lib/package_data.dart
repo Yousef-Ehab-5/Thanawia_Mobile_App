@@ -357,7 +357,7 @@ final class PackagePreview {
 String _lecturesText(int n) => n == 1 ? '1 lecture' : '$n lectures';
 
 /// "Calculated: EGP 150 × 3 lectures = EGP 450" /
-/// "Fixed price: EGP 400 for 3 lectures (EGP 50 less than EGP 150 each)".
+/// "Fixed price: EGP 400 for 3 lectures (EGP 50 less than 3 × EGP 150)".
 String describePricing({
   required PricingModel model,
   required int? sessionPricePiasters,
@@ -372,7 +372,7 @@ String describePricing({
       ? null
       : sessionPricePiasters * sessionCount;
   final saving = list != null && list > totalPiasters
-      ? ' (${egp(list - totalPiasters)} less than ${egp(sessionPricePiasters!)} each)'
+      ? ' (${egp(list - totalPiasters)} less than $sessionCount × ${egp(sessionPricePiasters!)})'
       : '';
   return 'Fixed price: ${egp(totalPiasters)} for ${_lecturesText(sessionCount)}'
       '$saving';
