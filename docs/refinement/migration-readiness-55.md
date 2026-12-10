@@ -143,4 +143,4 @@ Two small defects seen in this run were fixed afterwards (tests rerun: kit 34, C
 
 Not captured: the Teacher Dashboard package panel (same editor, covered by widget tests) and the Admin Dashboard (unchanged).
 
-Screenshots, outside the repository in `D:\Thanawia_review6-12-09\`: `03-packages`, `05-package-chooser` (booking types, year package saving), `06-review-a` and `07-review-b` (price breakdown and terms), `08-requested`, `09-schedule`, `11-center-classes`, `12-center-new-package` (calculated preview), `13-center-fixed-package` (fixed preview).
+Screenshots, outside the repository in `D:/Thanawia_review/2026-12-09/`: `03-packages`, `05-package-chooser` (booking types, year package saving), `06-review-a` and `07-review-b` (price breakdown and terms), `08-requested`, `09-schedule`, `11-center-classes`, `12-center-new-package` (calculated preview), `13-center-fixed-package` (fixed preview).
