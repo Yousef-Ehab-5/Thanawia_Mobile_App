@@ -1,0 +1,416 @@
+<!doctype html><html><head><meta charset="utf-8"><title>database_erd</title><style>
+@font-face{font-family:Lexend;font-weight:400;src:url('../fonts/Lexend-Regular.ttf')}
+@font-face{font-family:Lexend;font-weight:500;src:url('../fonts/Lexend-Medium.ttf')}
+@font-face{font-family:Lexend;font-weight:600;src:url('../fonts/Lexend-SemiBold.ttf')}
+@font-face{font-family:'Readex Pro';font-weight:400;src:url('../fonts/ReadexPro-Regular.ttf')}
+@font-face{font-family:'Readex Pro';font-weight:600;src:url('../fonts/ReadexPro-SemiBold.ttf')}
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+svg{display:block}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" font-family="Lexend, 'Segoe UI', Arial, sans-serif"><defs><linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070F26"/><stop offset="1" stop-color="#0C1B44"/></linearGradient><radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2453E8" stop-opacity="0.28"/><stop offset="1" stop-color="#2453E8" stop-opacity="0"/></radialGradient><radialGradient id="glowN" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#00B3A4" stop-opacity="0.16"/><stop offset="1" stop-color="#00B3A4" stop-opacity="0"/></radialGradient></defs>
+<rect x="0" y="0" width="1600" height="960" fill="url(#bgG)"/>
+<circle cx="1312" cy="115.2" r="595.2" fill="url(#glowR)"/>
+<circle cx="128" cy="940.8" r="480" fill="url(#glowN)"/>
+<g transform="translate(56 38) scale(0.6) translate(-9.5 -22.69)"><path d="M9.5 58.81V59.81C9.5 70.58 18.23 79.31 29 79.31H71C81.77 79.31 90.5 70.58 90.5 59.81V34.81L77.5 47.81V59.81C77.5 63.4 74.59 66.31 71 66.31H29C25.41 66.31 22.5 63.4 22.5 59.81V58.81H9.5Z" fill="#FFFFFF"/><path d="M35.75 36.31 45.25 45.81 35.75 55.31 26.25 45.81 35.75 36.31Z" fill="#7B93FF"/><path d="M59.25 36.31 68.75 45.81 59.25 55.31 49.75 45.81 59.25 36.31Z" fill="#7B93FF"/><path d="M47.5 22.69 57 32.19 47.5 41.69 38 32.19 47.5 22.69Z" fill="#00B3A4"/></g>
+<text x="118" y="48" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#4FD1C5" letter-spacing="1.6"><tspan x="118" dy="0">ENGINEERING · DATA MODEL</tspan></text>
+<text x="118" y="82" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="28" font-weight="600" fill="#FFFFFF"><tspan x="118" dy="0">Presentation ERD: from a student to a seat</tspan></text>
+<text x="118" y="107" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="400" fill="#AEB6CC"><tspan x="118" dy="0">15 of the 59 public tables. Reference data is reduced to the keys the booking engine uses.</tspan></text>
+<line x1="56" y1="916" x2="1544" y2="916" stroke="#2A3C70" stroke-width="1"/>
+<text x="56" y="938" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#8590AB"><tspan x="56" dy="0">Evidence: hosted development schema (information_schema and pg_constraint, read-only, 9 Dec 2026) compared with supabase/migrations 1–54. Full detail: database_erd_detailed.png.</tspan></text>
+<g transform="translate(1449.19 924) scale(0.02) translate(0 0)"><path d="M204 768H354V203H516V768H658V450Q658 429 666.5 411Q675 393 689.5 379Q704 365 724.5 357.5Q745 350 769 350Q799 349 819.5 360Q840 371 850 395Q860 419 860 455V768H1002V444Q1002 373 981.5 324.5Q961 276 920.5 252Q880 228 820 228Q776 228 736 246Q696 264 667.5 293.5Q661.34 299.87 656 306.55V68H0V203H204ZM4299 778Q4336 778 4369 766.5Q4402 755 4428.5 735.5Q4450.74 719.13 4467 698.89V768H4610V239H4469V308.33Q4453.83 287.6 4433.5 271Q4409 251 4376.5 239.5Q4344 228 4305 228Q4236 228 4182 263Q4128 298 4096.5 360Q4065 422 4065 502Q4065 582 4096 644Q4127 706 4180 742Q4233 778 4299 778ZM1322 778Q1359 778 1392 766.5Q1425 755 1451.5 735.5Q1473.74 719.13 1490 698.89V768H1633V239H1492V308.33Q1476.83 287.6 1456.5 271Q1432 251 1399.5 239.5Q1367 228 1328 228Q1259 228 1205 263Q1151 298 1119.5 360Q1088 422 1088 502Q1088 582 1119 644Q1150 706 1203 742Q1256 778 1322 778ZM2567 778Q2604 778 2637 766.5Q2670 755 2696.5 735.5Q2718.74 719.13 2735 698.89V768H2878V239H2737V308.33Q2721.83 287.6 2701.5 271Q2677 251 2644.5 239.5Q2612 228 2573 228Q2504 228 2450 263Q2396 298 2364.5 360Q2333 422 2333 502Q2333 582 2364 644Q2395 706 2448 742Q2501 778 2567 778ZM3121 768H3223L3337.48 487.42L3454 768H3557L3737 239H3589L3491.09 565.37L3381 315H3297L3190.37 566.8L3092 238L2944 239ZM1761 768H1903V450Q1903 429 1911.5 411Q1920 393 1934.5 379Q1949 365 1969.5 357.5Q1990 350 2014 350Q2044 349 2064.5 360Q2085 371 2095 395Q2105 419 2105 455V768H2247V444Q2247 373 2226.5 324.5Q2206 276 2165.5 252Q2125 228 2065 228Q2021 228 1981 246Q1941 264 1912.5 293.5Q1905.51 300.74 1899.57 308.37L1897 239H1761ZM3821 768H3963V239H3821ZM1361 655Q1322 655 1292.5 636Q1263 617 1246 582.5Q1229 548 1229 502Q1229 457 1246 423Q1263 389 1292.5 369.5Q1322 350 1361 350Q1401 350 1431 369.5Q1461 389 1477.5 423Q1494 457 1494 502Q1494 548 1477.5 582.5Q1461 617 1431 636Q1401 655 1361 655ZM2606 655Q2567 655 2537.5 636Q2508 617 2491 582.5Q2474 548 2474 502Q2474 457 2491 423Q2508 389 2537.5 369.5Q2567 350 2606 350Q2646 350 2676 369.5Q2706 389 2722.5 423Q2739 457 2739 502Q2739 548 2722.5 582.5Q2706 617 2676 636Q2646 655 2606 655ZM4338 655Q4299 655 4269.5 636Q4240 617 4223 582.5Q4206 548 4206 502Q4206 457 4223 423Q4240 389 4269.5 369.5Q4299 350 4338 350Q4378 350 4408 369.5Q4438 389 4454.5 423Q4471 457 4471 502Q4471 548 4454.5 582.5Q4438 617 4408 636Q4378 655 4338 655ZM3892 0 3800 92 3892 184 3984 92Z" fill="#FFFFFF"/></g>
+<rect x="48" y="158" width="236" height="76" rx="9" fill="#070F26" stroke="#646F8C" stroke-width="1" stroke-dasharray="4 3"/>
+<path d="M48 167a9 9 0 0 1 9-9h218a9 9 0 0 1 9 9V188H48Z" fill="#8590AB" opacity="0.35"/>
+<text x="58" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF"><tspan x="58" dy="0">auth.users</tspan></text>
+<text x="274" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#CDD3E3" text-anchor="end" opacity="0.85"><tspan x="274" dy="0">Supabase Auth</tspan></text>
+<text x="56" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="56" dy="0">PK</tspan></text>
+<text x="86" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="86" dy="0">id</tspan></text>
+<text x="276" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">uuid</tspan></text>
+<text x="86" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="86" dy="0">email</tspan></text>
+<text x="276" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<rect x="48" y="288" width="236" height="190" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M48 297a9 9 0 0 1 9-9h218a9 9 0 0 1 9 9V318H48Z" fill="#7B93FF" opacity="0.95"/>
+<text x="58" y="308" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="58" dy="0">student_profiles</tspan></text>
+<text x="274" y="308" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#0C1B44" text-anchor="end" opacity="0.85"><tspan x="274" dy="0">students only</tspan></text>
+<text x="56" y="332" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="56" dy="0">PK·FK</tspan></text>
+<text x="86" y="332" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="86" dy="0">id</tspan></text>
+<text x="276" y="332" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">uuid</tspan></text>
+<text x="86" y="351" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="86" dy="0">first_name · second · last</tspan></text>
+<text x="276" y="351" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="56" y="370" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="56" dy="0">FK</tspan></text>
+<text x="86" y="370" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="86" dy="0">area_id</tspan></text>
+<text x="276" y="370" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="56" y="389" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="56" dy="0">FK</tspan></text>
+<text x="86" y="389" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="86" dy="0">system_id</tspan></text>
+<text x="276" y="389" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="56" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="56" dy="0">FK</tspan></text>
+<text x="86" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="86" dy="0">grade_id</tspan></text>
+<text x="276" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="56" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="56" dy="0">FK</tspan></text>
+<text x="86" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="86" dy="0">track_id</tspan></text>
+<text x="276" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="86" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="86" dy="0">whatsapp_number</tspan></text>
+<text x="276" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="86" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="86" dy="0">status</tspan></text>
+<text x="276" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<rect x="48" y="532" width="236" height="171" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M48 541a9 9 0 0 1 9-9h218a9 9 0 0 1 9 9V562H48Z" fill="#7B93FF" opacity="0.95"/>
+<text x="58" y="552" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="58" dy="0">role_grants</tspan></text>
+<text x="274" y="552" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#0C1B44" text-anchor="end" opacity="0.85"><tspan x="274" dy="0">who may act</tspan></text>
+<text x="56" y="576" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="56" dy="0">PK</tspan></text>
+<text x="86" y="576" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="86" dy="0">id</tspan></text>
+<text x="276" y="576" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">uuid</tspan></text>
+<text x="56" y="595" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="56" dy="0">FK</tspan></text>
+<text x="86" y="595" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="86" dy="0">account_id</tspan></text>
+<text x="276" y="595" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">uuid</tspan></text>
+<text x="86" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="86" dy="0">role</tspan></text>
+<text x="276" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="56" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="56" dy="0">FK</tspan></text>
+<text x="86" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="86" dy="0">center_id</tspan></text>
+<text x="276" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="56" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="56" dy="0">FK</tspan></text>
+<text x="86" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="86" dy="0">teacher_id</tspan></text>
+<text x="276" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="86" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="86" dy="0">status</tspan></text>
+<text x="276" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<text x="86" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="86" dy="0">admin_level</tspan></text>
+<text x="276" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="276" dy="0">text</tspan></text>
+<rect x="340" y="158" width="250" height="190" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M340 167a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V188H340Z" fill="#4FD1C5" opacity="0.95"/>
+<text x="350" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="350" dy="0">registrations</tspan></text>
+<text x="580" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#0C1B44" text-anchor="end" opacity="0.85"><tspan x="580" dy="0">annual</tspan></text>
+<text x="348" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="348" dy="0">PK</tspan></text>
+<text x="378" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="378" dy="0">id</tspan></text>
+<text x="582" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">uuid</tspan></text>
+<text x="348" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="348" dy="0">FK</tspan></text>
+<text x="378" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="378" dy="0">student_id</tspan></text>
+<text x="582" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">uuid</tspan></text>
+<text x="348" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="348" dy="0">FK</tspan></text>
+<text x="378" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="378" dy="0">center_id</tspan></text>
+<text x="582" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="348" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="348" dy="0">FK</tspan></text>
+<text x="378" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="378" dy="0">academic_year_id</tspan></text>
+<text x="582" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="378" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">status</tspan></text>
+<text x="582" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="378" y="297" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">fee_status</tspan></text>
+<text x="582" y="297" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="378" y="316" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">version</tspan></text>
+<text x="582" y="316" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">int</tspan></text>
+<text x="348" y="335" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="348" dy="0">FK</tspan></text>
+<text x="378" y="335" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="378" dy="0">previous_id</tspan></text>
+<text x="582" y="335" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">uuid</tspan></text>
+<rect x="340" y="402" width="250" height="114" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M340 411a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V432H340Z" fill="#8FA8F6" opacity="0.95"/>
+<text x="350" y="422" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="350" dy="0">academic_years</tspan></text>
+<text x="348" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="348" dy="0">PK</tspan></text>
+<text x="378" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="378" dy="0">id</tspan></text>
+<text x="582" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="378" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">label</tspan></text>
+<text x="582" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="378" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">starts_on</tspan></text>
+<text x="582" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">date</tspan></text>
+<text x="378" y="503" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">ends_on</tspan></text>
+<text x="582" y="503" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">date</tspan></text>
+<rect x="340" y="570" width="250" height="171" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M340 579a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V600H340Z" fill="#4FD1C5" opacity="0.95"/>
+<text x="350" y="590" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="350" dy="0">registration_policies</tspan></text>
+<text x="348" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="348" dy="0">PK·FK</tspan></text>
+<text x="378" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="378" dy="0">center_id</tspan></text>
+<text x="582" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="348" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="348" dy="0">PK·FK</tspan></text>
+<text x="378" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="378" dy="0">academic_year_id</tspan></text>
+<text x="582" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">text</tspan></text>
+<text x="378" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">enabled</tspan></text>
+<text x="582" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">bool</tspan></text>
+<text x="378" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">opens_on · closes_on</tspan></text>
+<text x="582" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">date</tspan></text>
+<text x="378" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">fee_piasters</tspan></text>
+<text x="582" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">int</tspan></text>
+<text x="378" y="709" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">hold_hours</tspan></text>
+<text x="582" y="709" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">int</tspan></text>
+<text x="378" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="378" dy="0">cancel_notice_hours</tspan></text>
+<text x="582" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="582" dy="0">int</tspan></text>
+<rect x="632" y="158" width="250" height="133" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M632 167a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V188H632Z" fill="#4FD1C5" opacity="0.95"/>
+<text x="642" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="642" dy="0">centers</tspan></text>
+<text x="640" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="640" dy="0">PK</tspan></text>
+<text x="670" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="670" dy="0">id</tspan></text>
+<text x="874" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">name</tspan></text>
+<text x="874" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">verification_status</tspan></text>
+<text x="874" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">status</tspan></text>
+<text x="874" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">is_demo</tspan></text>
+<text x="874" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">bool</tspan></text>
+<rect x="632" y="345" width="250" height="152" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M632 354a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V375H632Z" fill="#4FD1C5" opacity="0.95"/>
+<text x="642" y="365" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="642" dy="0">branches</tspan></text>
+<text x="640" y="389" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="640" dy="0">PK</tspan></text>
+<text x="670" y="389" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="670" dy="0">id</tspan></text>
+<text x="874" y="389" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="640" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="640" dy="0">FK</tspan></text>
+<text x="670" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="670" dy="0">center_id</tspan></text>
+<text x="874" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="640" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="640" dy="0">FK</tspan></text>
+<text x="670" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="670" dy="0">area_id</tspan></text>
+<text x="874" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">name</tspan></text>
+<text x="874" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">address</tspan></text>
+<text x="874" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">status</tspan></text>
+<text x="874" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<rect x="632" y="551" width="250" height="114" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M632 560a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V581H632Z" fill="#8FA8F6" opacity="0.95"/>
+<text x="642" y="571" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="642" dy="0">areas</tspan></text>
+<text x="640" y="595" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="640" dy="0">PK</tspan></text>
+<text x="670" y="595" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="670" dy="0">id</tspan></text>
+<text x="874" y="595" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="640" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="640" dy="0">FK</tspan></text>
+<text x="670" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="670" dy="0">governorate_id</tspan></text>
+<text x="874" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">name</tspan></text>
+<text x="874" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<text x="670" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="670" dy="0">name_ar</tspan></text>
+<text x="874" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="874" dy="0">text</tspan></text>
+<rect x="924" y="158" width="250" height="152" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M924 167a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V188H924Z" fill="#4FD1C5" opacity="0.95"/>
+<text x="934" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="934" dy="0">teachers</tspan></text>
+<text x="932" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="932" dy="0">PK</tspan></text>
+<text x="962" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="962" dy="0">id</tspan></text>
+<text x="1166" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="932" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="932" dy="0">FK</tspan></text>
+<text x="962" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="962" dy="0">account_id</tspan></text>
+<text x="1166" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">uuid</tspan></text>
+<text x="932" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="932" dy="0">FK</tspan></text>
+<text x="962" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="962" dy="0">main_subject_id</tspan></text>
+<text x="1166" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">name</tspan></text>
+<text x="1166" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">verification_status</tspan></text>
+<text x="1166" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="297" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">archived_at</tspan></text>
+<text x="1166" y="297" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">tstz</tspan></text>
+<rect x="924" y="364" width="250" height="209" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M924 373a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V394H924Z" fill="#9FB0FF" opacity="0.95"/>
+<text x="934" y="384" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="934" dy="0">offerings</tspan></text>
+<text x="1164" y="384" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#0C1B44" text-anchor="end" opacity="0.85"><tspan x="1164" dy="0">a class</tspan></text>
+<text x="932" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="932" dy="0">PK</tspan></text>
+<text x="962" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="962" dy="0">id</tspan></text>
+<text x="1166" y="408" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="932" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="932" dy="0">FK</tspan></text>
+<text x="962" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="962" dy="0">teacher_id</tspan></text>
+<text x="1166" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="932" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="932" dy="0">FK</tspan></text>
+<text x="962" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="962" dy="0">branch_id</tspan></text>
+<text x="1166" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="932" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="932" dy="0">FK</tspan></text>
+<text x="962" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="962" dy="0">subject_id</tspan></text>
+<text x="1166" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="932" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="932" dy="0">FK</tspan></text>
+<text x="962" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="962" dy="0">system_id</tspan></text>
+<text x="1166" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="932" y="503" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="932" dy="0">FK</tspan></text>
+<text x="962" y="503" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="962" dy="0">academic_year_id</tspan></text>
+<text x="1166" y="503" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="522" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">group_label</tspan></text>
+<text x="1166" y="522" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="541" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">price_piasters</tspan></text>
+<text x="1166" y="541" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">int</tspan></text>
+<text x="962" y="560" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">status</tspan></text>
+<text x="1166" y="560" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<rect x="924" y="627" width="250" height="114" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M924 636a9 9 0 0 1 9-9h232a9 9 0 0 1 9 9V657H924Z" fill="#8FA8F6" opacity="0.95"/>
+<text x="934" y="647" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="934" dy="0">subjects</tspan></text>
+<text x="932" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="932" dy="0">PK</tspan></text>
+<text x="962" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="962" dy="0">id</tspan></text>
+<text x="1166" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">name</tspan></text>
+<text x="1166" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="709" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">name_ar</tspan></text>
+<text x="1166" y="709" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<text x="962" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="962" dy="0">icon_key</tspan></text>
+<text x="1166" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1166" dy="0">text</tspan></text>
+<rect x="1276" y="158" width="270" height="190" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M1276 167a9 9 0 0 1 9-9h252a9 9 0 0 1 9 9V188H1276Z" fill="#7B93FF" opacity="0.95"/>
+<text x="1286" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="1286" dy="0">booking_periods</tspan></text>
+<text x="1536" y="178" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#0C1B44" text-anchor="end" opacity="0.85"><tspan x="1536" dy="0">month or course</tspan></text>
+<text x="1284" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="1284" dy="0">PK</tspan></text>
+<text x="1314" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="1314" dy="0">id</tspan></text>
+<text x="1538" y="202" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1284" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="1284" dy="0">FK</tspan></text>
+<text x="1314" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="1314" dy="0">offering_id</tspan></text>
+<text x="1538" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1314" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">kind</tspan></text>
+<text x="1538" y="240" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1314" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">starts_on · ends_on</tspan></text>
+<text x="1538" y="259" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">date</tspan></text>
+<text x="1314" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">quota</tspan></text>
+<text x="1538" y="278" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">int</tspan></text>
+<text x="1314" y="297" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">price_piasters</tspan></text>
+<text x="1538" y="297" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">int</tspan></text>
+<text x="1314" y="316" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">join_deadline</tspan></text>
+<text x="1538" y="316" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">tstz</tspan></text>
+<text x="1314" y="335" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">bookings_open</tspan></text>
+<text x="1538" y="335" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">bool</tspan></text>
+<rect x="1276" y="402" width="270" height="114" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M1276 411a9 9 0 0 1 9-9h252a9 9 0 0 1 9 9V432H1276Z" fill="#7B93FF" opacity="0.95"/>
+<text x="1286" y="422" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="1286" dy="0">period_sessions</tspan></text>
+<text x="1536" y="422" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="500" fill="#0C1B44" text-anchor="end" opacity="0.85"><tspan x="1536" dy="0">lecture dates</tspan></text>
+<text x="1284" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="1284" dy="0">PK·FK</tspan></text>
+<text x="1314" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="1314" dy="0">period_id</tspan></text>
+<text x="1538" y="446" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1284" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="1284" dy="0">PK</tspan></text>
+<text x="1314" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="1314" dy="0">session_date</tspan></text>
+<text x="1538" y="465" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">date</tspan></text>
+<text x="1284" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="1284" dy="0">PK</tspan></text>
+<text x="1314" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="1314" dy="0">start_time</tspan></text>
+<text x="1538" y="484" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">time</tspan></text>
+<text x="1314" y="503" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">end_time</tspan></text>
+<text x="1538" y="503" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">time</tspan></text>
+<rect x="1276" y="570" width="270" height="190" rx="9" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<path d="M1276 579a9 9 0 0 1 9-9h252a9 9 0 0 1 9 9V600H1276Z" fill="#7B93FF" opacity="0.95"/>
+<text x="1286" y="590" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#070F26"><tspan x="1286" dy="0">bookings</tspan></text>
+<text x="1284" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#E8A33D"><tspan x="1284" dy="0">PK</tspan></text>
+<text x="1314" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF"><tspan x="1314" dy="0">id</tspan></text>
+<text x="1538" y="614" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">uuid</tspan></text>
+<text x="1284" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="1284" dy="0">FK</tspan></text>
+<text x="1314" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="1314" dy="0">period_id</tspan></text>
+<text x="1538" y="633" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1284" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="1284" dy="0">FK</tspan></text>
+<text x="1314" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="1314" dy="0">student_id</tspan></text>
+<text x="1538" y="652" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">uuid</tspan></text>
+<text x="1314" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">status</tspan></text>
+<text x="1538" y="671" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1314" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">payment_status</tspan></text>
+<text x="1538" y="690" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1314" y="709" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">hold_ends_at</tspan></text>
+<text x="1538" y="709" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">tstz</tspan></text>
+<text x="1314" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#CDD3E3"><tspan x="1314" dy="0">idempotency_key</tspan></text>
+<text x="1538" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">text</tspan></text>
+<text x="1284" y="747" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="9" font-weight="600" fill="#4FD1C5"><tspan x="1284" dy="0">FK</tspan></text>
+<text x="1314" y="747" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#FFFFFF"><tspan x="1314" dy="0">decided_by</tspan></text>
+<text x="1538" y="747" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="400" fill="#8590AB" text-anchor="end"><tspan x="1538" dy="0">uuid</tspan></text>
+<path d="M166 234L166 238Q166 242 166 246L166 253Q166 261 166 269L166 276Q166 280 166 284L166 288" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="161" y1="241" x2="171" y2="241" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="161" y1="246" x2="171" y2="246" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="171" y1="281" x2="161" y2="281" stroke="#7B93FF" stroke-width="1.5"/>
+<circle cx="166" cy="273" r="3.6" fill="#070F26" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M48 199.5L36 199.5Q34 199.5 32 199.5L32 199.5Q30 199.5 30 201.5L30 590.5Q30 592.5 32 592.5L32 592.5Q34 592.5 36 592.5L48 592.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="41" y1="194.5" x2="41" y2="204.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="36" y1="194.5" x2="36" y2="204.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="36" y1="592.5" x2="48" y2="586.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="36" y1="592.5" x2="48" y2="592.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="36" y1="592.5" x2="48" y2="598.5" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M284 199.5L297 199.5Q302 199.5 307 199.5L307 199.5Q312 199.5 312 204.5L312 213.5Q312 218.5 317 218.5L317 218.5Q322 218.5 327 218.5L340 218.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="291" y1="204.5" x2="291" y2="194.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="296" y1="204.5" x2="296" y2="194.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="328" y1="218.5" x2="340" y2="212.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="328" y1="218.5" x2="340" y2="218.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="328" y1="218.5" x2="340" y2="224.5" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M166 158L166 148Q166 140 174 140L1576 140Q1584 140 1584 148L1584 641.5Q1584 649.5 1576 649.5L1546 649.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="171" y1="151" x2="161" y2="151" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="171" y1="146" x2="161" y2="146" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1558" y1="649.5" x2="1546" y2="655.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1558" y1="649.5" x2="1546" y2="649.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1558" y1="649.5" x2="1546" y2="643.5" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M590 237.5L605.5 237.5Q608 237.5 605.5 237.5L605.5 237.5Q603 237.5 603 235L603 205Q603 199.5 608.5 199.5L608.5 199.5Q614 199.5 619.5 199.5L632 199.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="602" y1="237.5" x2="590" y2="243.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="602" y1="237.5" x2="590" y2="237.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="602" y1="237.5" x2="590" y2="231.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="625" y1="194.5" x2="625" y2="204.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="620" y1="194.5" x2="620" y2="204.5" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M465 348L465 354Q465 360 465 366L465 367.5Q465 375 465 382.5L465 384Q465 390 465 396L465 402" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="465" y1="360" x2="459" y2="348" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="465" y1="360" x2="465" y2="348" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="465" y1="360" x2="471" y2="348" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="470" y1="395" x2="460" y2="395" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="470" y1="390" x2="460" y2="390" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M465 570L465 564Q465 558 465 552L465 550.5Q465 543 465 535.5L465 534Q465 528 465 522L465 516" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="465" y1="558" x2="471" y2="570" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="465" y1="558" x2="465" y2="570" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="465" y1="558" x2="459" y2="570" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="460" y1="523" x2="470" y2="523" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="460" y1="528" x2="470" y2="528" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M590 611.5L602 611.5Q608 611.5 614 611.5L614 611.5Q620 611.5 620 605.5L620 202.5Q620 199.5 617 199.5L617 199.5Q614 199.5 617 199.5L632 199.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="602" y1="611.5" x2="590" y2="617.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="602" y1="611.5" x2="590" y2="611.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="602" y1="611.5" x2="590" y2="605.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="625" y1="194.5" x2="625" y2="204.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="620" y1="194.5" x2="620" y2="204.5" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M284 630.5L302 630.5Q310 630.5 310 622.5L310 551Q310 543 318 543L603 543Q611 543 611 535L611 207.5Q611 199.5 619 199.5L632 199.5" fill="none" stroke="#8590AB" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.9"/>
+<line x1="296" y1="630.5" x2="284" y2="636.5" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="296" y1="630.5" x2="284" y2="630.5" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="296" y1="630.5" x2="284" y2="624.5" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="625" y1="194.5" x2="625" y2="204.5" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="620" y1="194.5" x2="620" y2="204.5" stroke="#8590AB" stroke-width="1.5"/>
+<path d="M166 703L166 776Q166 784 174 784L904 784Q912 784 912 776L912 205.5Q912 199.5 918 199.5L924 199.5" fill="none" stroke="#8590AB" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.9"/>
+<line x1="166" y1="715" x2="160" y2="703" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="166" y1="715" x2="166" y2="703" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="166" y1="715" x2="172" y2="703" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="917" y1="194.5" x2="917" y2="204.5" stroke="#8590AB" stroke-width="1.5"/>
+<line x1="912" y1="194.5" x2="912" y2="204.5" stroke="#8590AB" stroke-width="1.5"/>
+<path d="M757 291L757 297Q757 303 757 309L757 310.5Q757 318 757 325.5L757 327Q757 333 757 339L757 345" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="752" y1="298" x2="762" y2="298" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="752" y1="303" x2="762" y2="303" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="757" y1="333" x2="763" y2="345" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="757" y1="333" x2="757" y2="345" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="757" y1="333" x2="751" y2="345" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M757 551L757 545Q757 539 757 533L757 531.5Q757 524 757 516.5L757 515Q757 509 757 503L757 497" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="762" y1="544" x2="752" y2="544" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="762" y1="539" x2="752" y2="539" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="757" y1="509" x2="751" y2="497" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="757" y1="509" x2="757" y2="497" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="757" y1="509" x2="763" y2="497" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M882 386.5L898 386.5Q900 386.5 898 386.5L898 386.5Q896 386.5 896 388.5L896 438.5Q896 443.5 901 443.5L901 443.5Q906 443.5 911 443.5L924 443.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="889" y1="391.5" x2="889" y2="381.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="894" y1="391.5" x2="894" y2="381.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="912" y1="443.5" x2="924" y2="437.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="912" y1="443.5" x2="924" y2="443.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="912" y1="443.5" x2="924" y2="449.5" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M1049 310L1049 316Q1049 322 1049 328L1049 329.5Q1049 337 1049 344.5L1049 346Q1049 352 1049 358L1049 364" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="1044" y1="317" x2="1054" y2="317" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1044" y1="322" x2="1054" y2="322" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1049" y1="352" x2="1055" y2="364" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1049" y1="352" x2="1049" y2="364" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1049" y1="352" x2="1043" y2="364" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M1049 627L1049 621Q1049 615 1049 609L1049 607.5Q1049 600 1049 592.5L1049 591Q1049 585 1049 579L1049 573" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="1054" y1="620" x2="1044" y2="620" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1054" y1="615" x2="1044" y2="615" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1049" y1="585" x2="1043" y2="573" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1049" y1="585" x2="1049" y2="573" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1049" y1="585" x2="1055" y2="573" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M1174 405.5L1184 405.5Q1192 405.5 1200 405.5L1217 405.5Q1225 405.5 1225 397.5L1225 226.5Q1225 218.5 1233 218.5L1250 218.5Q1258 218.5 1266 218.5L1276 218.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="1181" y1="410.5" x2="1181" y2="400.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1186" y1="410.5" x2="1186" y2="400.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1264" y1="218.5" x2="1276" y2="212.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1264" y1="218.5" x2="1276" y2="218.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1264" y1="218.5" x2="1276" y2="224.5" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M1411 348L1411 354Q1411 360 1411 366L1411 367.5Q1411 375 1411 382.5L1411 384Q1411 390 1411 396L1411 402" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="1406" y1="355" x2="1416" y2="355" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1406" y1="360" x2="1416" y2="360" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1411" y1="390" x2="1417" y2="402" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1411" y1="390" x2="1411" y2="402" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1411" y1="390" x2="1405" y2="402" stroke="#7B93FF" stroke-width="1.5"/>
+<path d="M1546 199.5L1558 199.5Q1566 199.5 1566 207.5L1566 622.5Q1566 630.5 1558 630.5L1546 630.5" fill="none" stroke="#7B93FF" stroke-width="1.4" opacity="0.9"/>
+<line x1="1553" y1="204.5" x2="1553" y2="194.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1558" y1="204.5" x2="1558" y2="194.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1558" y1="630.5" x2="1546" y2="636.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1558" y1="630.5" x2="1546" y2="630.5" stroke="#7B93FF" stroke-width="1.5"/>
+<line x1="1558" y1="630.5" x2="1546" y2="624.5" stroke="#7B93FF" stroke-width="1.5"/>
+<text x="48" y="828" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11" font-weight="600" fill="#8590AB" letter-spacing="1.4"><tspan x="48" dy="0">READING GUIDE</tspan></text>
+<rect x="48" y="842" width="14" height="14" rx="3" fill="#7B93FF"/>
+<text x="70" y="854" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="70" dy="0">Users and access</tspan></text>
+<rect x="199.6" y="842" width="14" height="14" rx="3" fill="#8FA8F6"/>
+<text x="221.6" y="854" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="221.6" dy="0">Academic reference</tspan></text>
+<rect x="366.4" y="842" width="14" height="14" rx="3" fill="#4FD1C5"/>
+<text x="388.4" y="854" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="388.4" dy="0">Teachers and centers</tspan></text>
+<rect x="548.4" y="842" width="14" height="14" rx="3" fill="#9FB0FF"/>
+<text x="570.4" y="854" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="570.4" dy="0">Classes</tspan></text>
+<rect x="631.6" y="842" width="14" height="14" rx="3" fill="#4FD1C5"/>
+<text x="653.6" y="854" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="653.6" dy="0">Registration</tspan></text>
+<rect x="752.8" y="842" width="14" height="14" rx="3" fill="#7B93FF"/>
+<text x="774.8" y="854" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="774.8" dy="0">Booking</tspan></text>
+<text x="48" y="880" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#AEB6CC"><tspan x="48" dy="0">PK primary key · FK foreign key · crow's foot = many, double bar = exactly one, circle = optional · dashed grey = authorization link (role_grants).</tspan></text>
+<text x="48" y="900" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#AEB6CC"><tspan x="48" dy="0">Teachers and centers are also linked many-to-many through teacher_center_affiliations (shown in the detailed ERD). auth.users belongs to Supabase Auth (schema auth).</tspan></text>
+</svg></body></html>

@@ -1,0 +1,160 @@
+<!doctype html><html><head><meta charset="utf-8"><title>authentication_flow</title><style>
+@font-face{font-family:Lexend;font-weight:400;src:url('../fonts/Lexend-Regular.ttf')}
+@font-face{font-family:Lexend;font-weight:500;src:url('../fonts/Lexend-Medium.ttf')}
+@font-face{font-family:Lexend;font-weight:600;src:url('../fonts/Lexend-SemiBold.ttf')}
+@font-face{font-family:'Readex Pro';font-weight:400;src:url('../fonts/ReadexPro-Regular.ttf')}
+@font-face{font-family:'Readex Pro';font-weight:600;src:url('../fonts/ReadexPro-SemiBold.ttf')}
+html,body{margin:0;padding:0;background:#000;overflow:hidden}
+svg{display:block}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Lexend, 'Segoe UI', Arial, sans-serif"><defs><linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070F26"/><stop offset="1" stop-color="#0C1B44"/></linearGradient><radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2453E8" stop-opacity="0.28"/><stop offset="1" stop-color="#2453E8" stop-opacity="0"/></radialGradient><radialGradient id="glowN" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#00B3A4" stop-opacity="0.16"/><stop offset="1" stop-color="#00B3A4" stop-opacity="0"/></radialGradient><marker id="ah7B93FF" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#7B93FF"/></marker><marker id="ah4FD1C5" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#4FD1C5"/></marker><marker id="ahE8A33D" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#E8A33D"/></marker></defs>
+<rect x="0" y="0" width="1600" height="900" fill="url(#bgG)"/>
+<circle cx="1312" cy="108" r="558" fill="url(#glowR)"/>
+<circle cx="128" cy="882" r="450" fill="url(#glowN)"/>
+<g transform="translate(56 38) scale(0.6) translate(-9.5 -22.69)"><path d="M9.5 58.81V59.81C9.5 70.58 18.23 79.31 29 79.31H71C81.77 79.31 90.5 70.58 90.5 59.81V34.81L77.5 47.81V59.81C77.5 63.4 74.59 66.31 71 66.31H29C25.41 66.31 22.5 63.4 22.5 59.81V58.81H9.5Z" fill="#FFFFFF"/><path d="M35.75 36.31 45.25 45.81 35.75 55.31 26.25 45.81 35.75 36.31Z" fill="#7B93FF"/><path d="M59.25 36.31 68.75 45.81 59.25 55.31 49.75 45.81 59.25 36.31Z" fill="#7B93FF"/><path d="M47.5 22.69 57 32.19 47.5 41.69 38 32.19 47.5 22.69Z" fill="#00B3A4"/></g>
+<text x="118" y="48" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#4FD1C5" letter-spacing="1.6"><tspan x="118" dy="0">ENGINEERING · AUTHENTICATION</tspan></text>
+<text x="118" y="82" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="28" font-weight="600" fill="#FFFFFF"><tspan x="118" dy="0">Accounts, sessions and recovery</tspan></text>
+<text x="118" y="107" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="400" fill="#AEB6CC"><tspan x="118" dy="0">Supabase Auth handles identity. The database decides what an account may do.</tspan></text>
+<line x1="56" y1="856" x2="1544" y2="856" stroke="#2A3C70" stroke-width="1"/>
+<text x="56" y="878" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#8590AB"><tspan x="56" dy="0">Evidence: lib/data/auth/ (supabase_auth_repository, auth_links, account_rules), lib/routing/app_router.dart, migrations 24 and 28. Email-confirmation status of the hosted project is a setting that was not re-read here.</tspan></text>
+<g transform="translate(1449.19 864) scale(0.02) translate(0 0)"><path d="M204 768H354V203H516V768H658V450Q658 429 666.5 411Q675 393 689.5 379Q704 365 724.5 357.5Q745 350 769 350Q799 349 819.5 360Q840 371 850 395Q860 419 860 455V768H1002V444Q1002 373 981.5 324.5Q961 276 920.5 252Q880 228 820 228Q776 228 736 246Q696 264 667.5 293.5Q661.34 299.87 656 306.55V68H0V203H204ZM4299 778Q4336 778 4369 766.5Q4402 755 4428.5 735.5Q4450.74 719.13 4467 698.89V768H4610V239H4469V308.33Q4453.83 287.6 4433.5 271Q4409 251 4376.5 239.5Q4344 228 4305 228Q4236 228 4182 263Q4128 298 4096.5 360Q4065 422 4065 502Q4065 582 4096 644Q4127 706 4180 742Q4233 778 4299 778ZM1322 778Q1359 778 1392 766.5Q1425 755 1451.5 735.5Q1473.74 719.13 1490 698.89V768H1633V239H1492V308.33Q1476.83 287.6 1456.5 271Q1432 251 1399.5 239.5Q1367 228 1328 228Q1259 228 1205 263Q1151 298 1119.5 360Q1088 422 1088 502Q1088 582 1119 644Q1150 706 1203 742Q1256 778 1322 778ZM2567 778Q2604 778 2637 766.5Q2670 755 2696.5 735.5Q2718.74 719.13 2735 698.89V768H2878V239H2737V308.33Q2721.83 287.6 2701.5 271Q2677 251 2644.5 239.5Q2612 228 2573 228Q2504 228 2450 263Q2396 298 2364.5 360Q2333 422 2333 502Q2333 582 2364 644Q2395 706 2448 742Q2501 778 2567 778ZM3121 768H3223L3337.48 487.42L3454 768H3557L3737 239H3589L3491.09 565.37L3381 315H3297L3190.37 566.8L3092 238L2944 239ZM1761 768H1903V450Q1903 429 1911.5 411Q1920 393 1934.5 379Q1949 365 1969.5 357.5Q1990 350 2014 350Q2044 349 2064.5 360Q2085 371 2095 395Q2105 419 2105 455V768H2247V444Q2247 373 2226.5 324.5Q2206 276 2165.5 252Q2125 228 2065 228Q2021 228 1981 246Q1941 264 1912.5 293.5Q1905.51 300.74 1899.57 308.37L1897 239H1761ZM3821 768H3963V239H3821ZM1361 655Q1322 655 1292.5 636Q1263 617 1246 582.5Q1229 548 1229 502Q1229 457 1246 423Q1263 389 1292.5 369.5Q1322 350 1361 350Q1401 350 1431 369.5Q1461 389 1477.5 423Q1494 457 1494 502Q1494 548 1477.5 582.5Q1461 617 1431 636Q1401 655 1361 655ZM2606 655Q2567 655 2537.5 636Q2508 617 2491 582.5Q2474 548 2474 502Q2474 457 2491 423Q2508 389 2537.5 369.5Q2567 350 2606 350Q2646 350 2676 369.5Q2706 389 2722.5 423Q2739 457 2739 502Q2739 548 2722.5 582.5Q2706 617 2676 636Q2646 655 2606 655ZM4338 655Q4299 655 4269.5 636Q4240 617 4223 582.5Q4206 548 4206 502Q4206 457 4223 423Q4240 389 4269.5 369.5Q4299 350 4338 350Q4378 350 4408 369.5Q4438 389 4454.5 423Q4471 457 4471 502Q4471 548 4454.5 582.5Q4438 617 4408 636Q4378 655 4338 655ZM3892 0 3800 92 3892 184 3984 92Z" fill="#FFFFFF"/></g>
+<rect x="56" y="146" width="150" height="124" rx="12" fill="#7B93FF" opacity="0.12"/>
+<rect x="56" y="146" width="150" height="124" rx="12" fill="none" stroke="#7B93FF" stroke-width="1.2"/>
+<text x="131" y="213" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#7B93FF" text-anchor="middle" letter-spacing="1.4"><tspan x="131" dy="0">SIGN UP</tspan></text>
+<rect x="226" y="146" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="226" y="158" width="3" height="100" rx="1.5" fill="#7B93FF"/>
+<g transform="translate(245 163) scale(0.04)"><path d="M427 192V128H384V192H320V235H384V299H427V235H491V192H427ZM192 256C239 256 277 218 277 171C277 124 239 85 192 85C145 85 107 124 107 171C107 218 145 256 192 256ZM192 128C215 128 235 147 235 171C235 194 215 213 192 213C169 213 149 194 149 171C149 147 169 128 192 128ZM328 311C292 292 246 277 192 277C138 277 92 292 56 311C34 321 21 343 21 367V427H363V367C363 343 350 321 328 311ZM320 384H64V367C64 359 68 352 75 349C100 336 141 320 192 320C243 320 284 336 309 349C316 352 320 359 320 367V384Z" fill="#7B93FF"/></g>
+<text x="278" y="179" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="278" dy="0">Create account</tspan></text>
+<text x="244" y="204" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">Names, birth date (10 to 30),</tspan></text>
+<text x="244" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">WhatsApp, email, password,</tspan></text>
+<text x="244" y="238" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">area, system, grade, track.</tspan></text>
+<path d="M438 208L478 208" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="478" y="146" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="478" y="158" width="3" height="100" rx="1.5" fill="#7B93FF"/>
+<g transform="translate(497 163) scale(0.04)"><path d="M469 405H341V320H284C260 372 207 405 149 405C67 405 0 338 0 256C0 174 67 107 149 107C207 107 260 140 284 192H512V320H469V405ZM384 363H427V277H469V235H255L250 220C235 178 194 149 149 149C90 149 43 197 43 256C43 315 90 363 149 363C194 363 235 334 250 292L255 277H384V363ZM149 320C114 320 85 291 85 256C85 221 114 192 149 192C185 192 213 221 213 256C213 291 185 320 149 320ZM149 235C138 235 128 244 128 256C128 268 138 277 149 277C161 277 171 268 171 256C171 244 161 235 149 235Z" fill="#7B93FF"/></g>
+<text x="530" y="179" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="530" dy="0">Supabase Auth sign-up</tspan></text>
+<text x="496" y="204" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">Email and password. The link</tspan></text>
+<text x="496" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">returns to thanawia://auth-callback.</tspan></text>
+<text x="496" y="238" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">CAPTCHA only if a key is set.</tspan></text>
+<path d="M690 208L730 208" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="730" y="146" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="730" y="158" width="3" height="100" rx="1.5" fill="#7B93FF"/>
+<g transform="translate(749 163) scale(0.04)"><path d="M427 64H107C83 64 64 83 64 107V405C64 429 83 448 107 448H427C450 448 469 429 469 405V107C469 83 450 64 427 64ZM427 107V171H107V107H427ZM320 405H213V213H320V405ZM107 213H171V405H107V213ZM363 405V213H427V405H363Z" fill="#7B93FF"/></g>
+<text x="782" y="179" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="782" dy="0">Profiles written</tspan></text>
+<text x="748" y="204" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">A database function copies the</tspan></text>
+<text x="748" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">details into account_profiles and</tspan></text>
+<text x="748" y="238" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">student_profiles, then clears them.</tspan></text>
+<path d="M942 208L982 208" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="982" y="146" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="982" y="158" width="3" height="100" rx="1.5" fill="#7B93FF"/>
+<g transform="translate(1001 163) scale(0.04)"><path d="M469 128C469 105 450 85 427 85H85C62 85 43 105 43 128V384C43 407 62 427 85 427H427C450 427 469 407 469 384V128ZM427 128 256 235 85 128H427ZM427 384H85V171L256 277L427 171V384Z" fill="#7B93FF"/></g>
+<text x="1034" y="179" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="1034" dy="0">Confirm or continue</tspan></text>
+<text x="1000" y="204" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">Confirmation on: neutral message,</tspan></text>
+<text x="1000" y="221" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">the emailed link signs in (PKCE).</tspan></text>
+<text x="1000" y="238" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">Off (development): signed in.</tspan></text>
+<rect x="56" y="296" width="150" height="124" rx="12" fill="#4FD1C5" opacity="0.12"/>
+<rect x="56" y="296" width="150" height="124" rx="12" fill="none" stroke="#4FD1C5" stroke-width="1.2"/>
+<text x="131" y="363" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#4FD1C5" text-anchor="middle" letter-spacing="1.4"><tspan x="131" dy="0">SIGN IN</tspan></text>
+<rect x="226" y="296" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="226" y="308" width="3" height="100" rx="1.5" fill="#4FD1C5"/>
+<g transform="translate(245 313) scale(0.04)"><path d="M235 149 205 179 260 235H43V277H260L205 333L235 363L341 256L235 149ZM427 405H256V448H427C450 448 469 429 469 405V107C469 83 450 64 427 64H256V107H427V405Z" fill="#4FD1C5"/></g>
+<text x="278" y="329" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="278" dy="0">Email and password</tspan></text>
+<text x="244" y="354" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">Same message for a wrong email</tspan></text>
+<text x="244" y="371" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">or password; too many attempts</tspan></text>
+<text x="244" y="388" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">are told to wait.</tspan></text>
+<path d="M438 358L478 358" marker-end="url(#ah4FD1C5)" fill="none" stroke="#4FD1C5" stroke-width="1.6"/>
+<rect x="478" y="296" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="478" y="308" width="3" height="100" rx="1.5" fill="#4FD1C5"/>
+<g transform="translate(497 313) scale(0.04)"><path d="M469 405H341V320H284C260 372 207 405 149 405C67 405 0 338 0 256C0 174 67 107 149 107C207 107 260 140 284 192H512V320H469V405ZM384 363H427V277H469V235H255L250 220C235 178 194 149 149 149C90 149 43 197 43 256C43 315 90 363 149 363C194 363 235 334 250 292L255 277H384V363ZM149 320C114 320 85 291 85 256C85 221 114 192 149 192C185 192 213 221 213 256C213 291 185 320 149 320ZM149 235C138 235 128 244 128 256C128 268 138 277 149 277C161 277 171 268 171 256C171 244 161 235 149 235Z" fill="#4FD1C5"/></g>
+<text x="530" y="329" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="530" dy="0">signInWithPassword</tspan></text>
+<text x="496" y="354" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">Supabase Auth checks the</tspan></text>
+<text x="496" y="371" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">credentials and issues a JWT</tspan></text>
+<text x="496" y="388" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">and a refresh token.</tspan></text>
+<path d="M690 358L730 358" marker-end="url(#ah4FD1C5)" fill="none" stroke="#4FD1C5" stroke-width="1.6"/>
+<rect x="730" y="296" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="730" y="308" width="3" height="100" rx="1.5" fill="#4FD1C5"/>
+<g transform="translate(749 313) scale(0.04)"><path d="M256 43 85 107V237C85 344 158 445 256 469C354 445 427 344 427 237V107L256 43ZM384 237C384 322 330 401 256 425C182 401 128 322 128 237V136L256 88L384 136V237Z" fill="#4FD1C5"/></g>
+<text x="782" y="329" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="782" dy="0">Session kept safely</tspan></text>
+<text x="748" y="354" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">Stored with flutter_secure_storage.</tspan></text>
+<text x="748" y="371" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">Every request carries the JWT;</tspan></text>
+<text x="748" y="388" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">auth.uid() is the caller.</tspan></text>
+<path d="M942 358L982 358" marker-end="url(#ah4FD1C5)" fill="none" stroke="#4FD1C5" stroke-width="1.6"/>
+<rect x="982" y="296" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="982" y="308" width="3" height="100" rx="1.5" fill="#4FD1C5"/>
+<g transform="translate(1001 313) scale(0.04)"><path d="M353 235 277 159 307 129 353 174 443 84 473 114 353 235ZM235 149H43V192H235V149ZM448 286 418 256 363 311 307 256 277 286 333 341 277 397 307 427 363 371 418 427 448 397 393 341 448 286ZM235 320H43V363H235V320Z" fill="#4FD1C5"/></g>
+<text x="1034" y="329" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="1034" dy="0">Router guard</tspan></text>
+<text x="1000" y="354" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">Active student profile? Go on.</tspan></text>
+<text x="1000" y="371" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">No profile: Complete your student</tspan></text>
+<text x="1000" y="388" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">profile. Suspended: refused.</tspan></text>
+<rect x="56" y="446" width="150" height="124" rx="12" fill="#E8A33D" opacity="0.12"/>
+<rect x="56" y="446" width="150" height="124" rx="12" fill="none" stroke="#E8A33D" stroke-width="1.2"/>
+<text x="131" y="513" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#E8A33D" text-anchor="middle" letter-spacing="1.4"><tspan x="131" dy="0">RECOVER · LEAVE</tspan></text>
+<rect x="226" y="446" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="226" y="458" width="3" height="100" rx="1.5" fill="#E8A33D"/>
+<g transform="translate(245 463) scale(0.04)"><path d="M384 171H363V128C363 69 315 21 256 21C197 21 149 69 149 128V171H128C105 171 85 190 85 213V427C85 450 105 469 128 469H384C407 469 427 450 427 427V213C427 190 407 171 384 171ZM192 128C192 93 221 64 256 64C291 64 320 93 320 128V171H192V128ZM384 427H128V213H384V427ZM256 363C279 363 299 343 299 320C299 297 279 277 256 277C233 277 213 297 213 320C213 343 233 363 256 363Z" fill="#E8A33D"/></g>
+<text x="278" y="479" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="278" dy="0">Forgot password</tspan></text>
+<text x="244" y="504" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">Asks for the email only. The</tspan></text>
+<text x="244" y="521" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">answer never says whether an</tspan></text>
+<text x="244" y="538" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="244" dy="0">account exists.</tspan></text>
+<path d="M438 508L478 508" marker-end="url(#ahE8A33D)" fill="none" stroke="#E8A33D" stroke-width="1.6"/>
+<rect x="478" y="446" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="478" y="458" width="3" height="100" rx="1.5" fill="#E8A33D"/>
+<g transform="translate(497 463) scale(0.04)"><path d="M363 149H277V192H363C398 192 427 221 427 256C427 291 398 320 363 320H277V363H363C422 363 469 315 469 256C469 197 422 149 363 149ZM235 320H149C114 320 85 291 85 256C85 221 114 192 149 192H235V149H149C90 149 43 197 43 256C43 315 90 363 149 363H235V320ZM171 235H341V277H171V235Z" fill="#E8A33D"/></g>
+<text x="530" y="479" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="530" dy="0">Reset link</tspan></text>
+<text x="496" y="504" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">Opens the app, exchanges the</tspan></text>
+<text x="496" y="521" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">one-time code with the secret</tspan></text>
+<text x="496" y="538" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="496" dy="0">verifier held on the phone.</tspan></text>
+<path d="M690 508L730 508" marker-end="url(#ahE8A33D)" fill="none" stroke="#E8A33D" stroke-width="1.6"/>
+<rect x="730" y="446" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="730" y="458" width="3" height="100" rx="1.5" fill="#E8A33D"/>
+<g transform="translate(749 463) scale(0.04)"><path d="M363 171 333 201 366 235H192V277H366L333 311L363 341L448 256L363 171ZM107 107H256V64H107C83 64 64 83 64 107V405C64 429 83 448 107 448H256V405H107V107Z" fill="#E8A33D"/></g>
+<text x="782" y="479" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="782" dy="0">Sign out</tspan></text>
+<text x="748" y="504" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">Ends the session on the phone</tspan></text>
+<text x="748" y="521" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="748" dy="0">and clears stored tokens.</tspan></text>
+<path d="M942 508L982 508" marker-end="url(#ahE8A33D)" fill="none" stroke="#E8A33D" stroke-width="1.6"/>
+<rect x="982" y="446" width="212" height="124" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="982" y="458" width="3" height="100" rx="1.5" fill="#E8A33D"/>
+<g transform="translate(1001 463) scale(0.04)"><path d="M256 43C138 43 43 138 43 256C43 374 138 469 256 469C374 469 469 374 469 256C469 138 374 43 256 43ZM85 256C85 162 162 85 256 85C295 85 332 99 361 121L121 361C99 332 85 295 85 256ZM256 427C217 427 180 413 151 391L391 151C413 180 427 217 427 256C427 350 350 427 256 427Z" fill="#E8A33D"/></g>
+<text x="1034" y="479" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="1034" dy="0">Delete account</tspan></text>
+<text x="1000" y="504" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">Password asked again, then</tspan></text>
+<text x="1000" y="521" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">delete_my_account removes the</tspan></text>
+<text x="1000" y="538" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1000" dy="0">account and its own records.</tspan></text>
+<path d="M1088 270L1088 296" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="1226" y="146" width="318" height="424" rx="14" fill="#070F26" stroke="#2453E8" stroke-width="1.4"/>
+<g transform="translate(1244 166) scale(0.05)"><path d="M339 331C339 317 349 307 363 307C376 307 387 317 387 331C387 344 376 355 363 355C349 355 339 344 339 331ZM363 373C347 373 316 381 315 396C326 412 343 421 363 421C382 421 400 412 410 396C409 381 378 373 363 373ZM384 237V134L224 64L64 134V239C64 335 132 426 224 448C236 445 247 441 258 436C281 469 319 491 363 491C433 491 491 433 491 363C491 299 445 247 384 237ZM235 363C235 375 236 386 240 397C234 400 229 402 224 404C156 382 107 313 107 239V162L224 111L341 162V237C281 247 235 299 235 363ZM363 448C316 448 277 410 277 363C277 316 316 277 363 277C410 277 448 316 448 363C448 410 410 448 363 448Z" fill="#7B93FF"/></g>
+<text x="1278" y="184" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF"><tspan x="1278" dy="0">Authorization boundaries</tspan></text>
+<circle cx="1246" cy="220" r="3.5" fill="#4FD1C5"/>
+<text x="1260" y="224" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF"><tspan x="1260" dy="0">Identity is not permission</tspan></text>
+<text x="1260" y="241" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">Sign-up details are copied, then</tspan></text>
+<text x="1260" y="256" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">cleared; they never decide access.</tspan></text>
+<circle cx="1246" cy="284" r="3.5" fill="#4FD1C5"/>
+<text x="1260" y="288" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF"><tspan x="1260" dy="0">Roles come from role_grants</tspan></text>
+<text x="1260" y="305" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">Only through invitations, never from</tspan></text>
+<text x="1260" y="320" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">sign-up or client code.</tspan></text>
+<circle cx="1246" cy="348" r="3.5" fill="#4FD1C5"/>
+<text x="1260" y="352" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF"><tspan x="1260" dy="0">Students see their own rows</tspan></text>
+<text x="1260" y="369" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">RLS compares auth.uid() and an active</tspan></text>
+<text x="1260" y="384" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">account.</tspan></text>
+<circle cx="1246" cy="412" r="3.5" fill="#4FD1C5"/>
+<text x="1260" y="416" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF"><tspan x="1260" dy="0">Suspension is one meaning</tspan></text>
+<text x="1260" y="433" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">Roles are ignored and new requests</tspan></text>
+<text x="1260" y="448" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">refused.</tspan></text>
+<circle cx="1246" cy="476" r="3.5" fill="#4FD1C5"/>
+<text x="1260" y="480" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="600" fill="#FFFFFF"><tspan x="1260" dy="0">Administrators need two steps</tspan></text>
+<text x="1260" y="497" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">A second factor (aal2) for every admin</tspan></text>
+<text x="1260" y="512" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="11.5" font-weight="400" fill="#AEB6CC"><tspan x="1260" dy="0">function.</tspan></text>
+<rect x="56" y="604" width="1488" height="212" rx="14" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<text x="78" y="634" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="600" fill="#4FD1C5" letter-spacing="1.4"><tspan x="78" dy="0">WHAT IS DEFENDED, AND WHERE</tspan></text>
+<text x="78" y="668" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF"><tspan x="78" dy="0">No account probing</tspan></text>
+<text x="78" y="692" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="78" dy="0">Sign-up with an existing address, password reset and</tspan></text>
+<text x="78" y="710" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="78" dy="0">sign-in give the same neutral answers. Invitations for</tspan></text>
+<text x="78" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="78" dy="0">staff, teachers and administrators use one-time codes that</tspan></text>
+<text x="78" y="746" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="78" dy="0">expire in 7 days and are rate limited.</tspan></text>
+<text x="568" y="668" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF"><tspan x="568" dy="0">Links cannot be stolen</tspan></text>
+<text x="568" y="692" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="568" dy="0">Email links use PKCE: the code in the link is useless</tspan></text>
+<text x="568" y="710" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="568" dy="0">without a secret that never leaves the student's phone.</tspan></text>
+<text x="568" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="568" dy="0">The implicit token flow is refused. Verified App Links are</tspan></text>
+<text x="568" y="746" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="568" dy="0">planned before release.</tspan></text>
+<text x="1058" y="668" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600" fill="#FFFFFF"><tspan x="1058" dy="0">Known limits</tspan></text>
+<text x="1058" y="692" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1058" dy="0">Development uses a custom link scheme. CAPTCHA is off in</tspan></text>
+<text x="1058" y="710" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1058" dy="0">development. Email confirmation must be on before real</tspan></text>
+<text x="1058" y="728" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1058" dy="0">students. These are release items, not finished work.</tspan></text>
+</svg></body></html>

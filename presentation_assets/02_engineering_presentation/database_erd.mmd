@@ -1,0 +1,140 @@
+%% Thanawia presentation ERD (15 of 59 public tables). Source: hosted development schema, 9 Dec 2026.
+erDiagram
+  auth_users {
+    uuid id PK
+    text email
+  }
+  student_profiles {
+    uuid id PK, FK
+    text first_name · second · last
+    text area_id FK
+    text system_id FK
+    text grade_id FK
+    text track_id FK
+    text whatsapp_number
+    text status
+  }
+  role_grants {
+    uuid id PK
+    uuid account_id FK
+    text role
+    text center_id FK
+    text teacher_id FK
+    text status
+    text admin_level
+  }
+  registrations {
+    uuid id PK
+    uuid student_id FK
+    text center_id FK
+    text academic_year_id FK
+    text status
+    text fee_status
+    int version
+    uuid previous_id FK
+  }
+  academic_years {
+    text id PK
+    text label
+    date starts_on
+    date ends_on
+  }
+  registration_policies {
+    text center_id PK, FK
+    text academic_year_id PK, FK
+    bool enabled
+    date opens_on · closes_on
+    int fee_piasters
+    int hold_hours
+    int cancel_notice_hours
+  }
+  centers {
+    text id PK
+    text name
+    text verification_status
+    text status
+    bool is_demo
+  }
+  branches {
+    text id PK
+    text center_id FK
+    text area_id FK
+    text name
+    text address
+    text status
+  }
+  areas {
+    text id PK
+    text governorate_id FK
+    text name
+    text name_ar
+  }
+  teachers {
+    text id PK
+    uuid account_id FK
+    text main_subject_id FK
+    text name
+    text verification_status
+    tstz archived_at
+  }
+  offerings {
+    text id PK
+    text teacher_id FK
+    text branch_id FK
+    text subject_id FK
+    text system_id FK
+    text academic_year_id FK
+    text group_label
+    int price_piasters
+    text status
+  }
+  subjects {
+    text id PK
+    text name
+    text name_ar
+    text icon_key
+  }
+  booking_periods {
+    text id PK
+    text offering_id FK
+    text kind
+    date starts_on · ends_on
+    int quota
+    int price_piasters
+    tstz join_deadline
+    bool bookings_open
+  }
+  period_sessions {
+    text period_id PK, FK
+    date session_date PK
+    time start_time PK
+    time end_time
+  }
+  bookings {
+    uuid id PK
+    text period_id FK
+    uuid student_id FK
+    text status
+    text payment_status
+    tstz hold_ends_at
+    text idempotency_key
+    uuid decided_by FK
+  }
+  auth_users ||--o| student_profiles : "is"
+  auth_users ||--o{ role_grants : "granted"
+  auth_users ||--o{ registrations : "registers"
+  auth_users ||--o{ bookings : "books"
+  academic_years ||--o{ registrations : "year"
+  academic_years ||--o{ registration_policies : "year"
+  centers ||--o{ registrations : "at"
+  centers ||--o{ registration_policies : "sets"
+  centers ||--o{ role_grants : "staffed by"
+  centers ||--o{ branches : "has"
+  areas ||--o{ branches : "located in"
+  teachers ||--o{ role_grants : "account of"
+  teachers ||--o{ offerings : "teaches"
+  branches ||--o{ offerings : "hosts"
+  subjects ||--o{ offerings : "subject"
+  offerings ||--o{ booking_periods : "offers"
+  booking_periods ||--o{ period_sessions : "lists"
+  booking_periods ||--o{ bookings : "holds seats"

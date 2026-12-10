@@ -1,0 +1,389 @@
+%% Thanawia detailed ERD: all 59 public tables (keys only). Source: hosted development schema, 9 Dec 2026.
+erDiagram
+  auth_users {
+    uuid id PK
+  }
+  account_profiles {
+    text id PK, FK
+  }
+  student_profiles {
+    text id PK, FK
+    text area_id FK
+    text grade_id FK
+    text system_id FK
+    text track_id FK
+  }
+  role_grants {
+    text id PK
+    text account_id FK
+    text center_id FK
+    text granted_by FK
+    text teacher_id FK
+  }
+  role_invitations {
+    text id PK
+    text accepted_by FK
+    text center_id FK
+    text invited_by FK
+    text teacher_id FK
+  }
+  staff_invitations {
+    text id PK
+    text accepted_by FK
+    text center_id FK
+    text invited_by FK
+  }
+  invitation_attempts {
+    text id PK
+    text account_id FK
+  }
+  account_suspensions {
+    text id PK
+    text account_id FK
+  }
+  review_authorship {
+    text id PK
+  }
+  education_systems {
+    text id PK
+  }
+  academic_tracks {
+    text id PK
+    text system_id FK
+  }
+  grades {
+    text id PK
+  }
+  subjects {
+    text id PK
+  }
+  academic_years {
+    text id PK
+  }
+  track_options {
+    text system_id PK, FK
+    text grade_id PK, FK
+    text track_id PK, FK
+  }
+  track_subjects {
+    text track_id PK, FK
+    text subject_id PK, FK
+  }
+  countries {
+    text id PK
+  }
+  governorates {
+    text id PK
+    text country_id FK
+  }
+  areas {
+    text id PK
+    text governorate_id FK
+  }
+  teachers {
+    text id PK
+    text account_id FK
+    text archived_by FK
+    text main_subject_id FK
+  }
+  teacher_subjects {
+    text teacher_id PK, FK
+    text subject_id PK, FK
+  }
+  teacher_profile_details {
+    text teacher_id PK, FK
+  }
+  teacher_links {
+    text id PK
+    text reviewed_by FK
+    text teacher_id FK
+  }
+  teacher_agreements {
+    text id PK
+    text teacher_id FK
+  }
+  teacher_center_affiliations {
+    text teacher_id PK, FK
+    text center_id PK, FK
+    text decided_by FK
+    text requested_by FK
+  }
+  teacher_events {
+    text id PK
+    text center_id FK
+    text offering_id FK
+    text period_id FK
+    text teacher_id FK
+  }
+  centers {
+    text id PK
+  }
+  branches {
+    text id PK
+    text area_id FK
+    text center_id FK
+  }
+  contact_channels {
+    text id PK
+    text branch_id FK
+    text center_id FK
+    text teacher_id FK
+  }
+  center_agreements {
+    text id PK
+    text center_id FK
+  }
+  center_registration_authorizations {
+    text center_id PK, FK
+    text updated_by FK
+  }
+  offerings {
+    text id PK
+    text academic_year_id FK
+    text branch_id FK
+    text subject_id FK
+    text system_id FK
+    text teacher_id FK
+  }
+  class_details {
+    text offering_id PK, FK
+    text area_id FK
+    text reviewed_by FK
+  }
+  class_private {
+    text offering_id PK, FK
+  }
+  offering_grades {
+    text offering_id PK, FK
+    text grade_id PK, FK
+  }
+  schedule_slots {
+    text id PK
+    text offering_id FK
+  }
+  class_proposals {
+    text id PK
+    text branch_id FK
+    text center_id FK
+    text decided_by FK
+    text offering_id FK
+    text proposed_by FK
+    text teacher_id FK
+  }
+  group_booking_settings {
+    text offering_id PK, FK
+  }
+  class_booking_authorizations {
+    text offering_id PK, FK
+  }
+  class_booking_events {
+    text id PK
+  }
+  registration_policies {
+    text center_id PK, FK
+    text academic_year_id PK, FK
+  }
+  registrations {
+    text id PK
+    text academic_year_id FK
+    text center_id FK
+    text decided_by FK
+    text previous_id FK
+    text student_id FK
+  }
+  registration_versions {
+    text registration_id PK, FK
+    text version PK
+  }
+  correction_requests {
+    text id PK
+    text registration_id FK
+  }
+  retry_requests {
+    text id PK
+    text academic_year_id FK
+    text center_id FK
+    text decided_by FK
+    text student_id FK
+  }
+  booking_periods {
+    text id PK
+    text offering_id FK
+  }
+  period_sessions {
+    text period_id PK, FK
+    text session_date PK
+    text start_time PK
+  }
+  session_changes {
+    text id PK
+    text period_id FK
+  }
+  bookings {
+    text id PK
+    text decided_by FK
+    text period_id FK
+    text student_id FK
+  }
+  payment_records {
+    text id PK
+    text booking_id FK
+    text recorded_by FK
+    text voided_by FK
+  }
+  attendance_records {
+    text id PK
+    text booking_id FK
+    text period_id FK
+    text recorded_by FK
+  }
+  attendance_events {
+    text id PK
+    text actor_id FK
+    text booking_id FK
+    text record_id FK
+  }
+  ticket_scans {
+    text id PK
+    text actor_id FK
+    text booking_id FK
+    text center_id FK
+  }
+  ticket_keys {
+    text id PK
+  }
+  platform_flags {
+    text id PK
+  }
+  platform_booking_events {
+    text id PK
+  }
+  audit_log {
+    text id PK
+    text actor FK
+    text center_id FK
+  }
+  lifecycle_events {
+    text id PK
+    text booking_id FK
+    text center_id FK
+    text registration_id FK
+    text student_id FK
+  }
+  student_events {
+    text id PK
+    text student_id FK
+  }
+  maintenance_runs {
+    text id PK
+  }
+  education_systems ||--o{ academic_tracks : "system_id"
+  auth_users ||--o| account_profiles : "id"
+  auth_users ||--o{ account_suspensions : "account_id"
+  governorates ||--o{ areas : "governorate_id"
+  auth_users ||--o{ attendance_events : "actor_id"
+  bookings ||--o{ attendance_events : "booking_id"
+  attendance_records ||--o{ attendance_events : "record_id"
+  bookings ||--o{ attendance_records : "booking_id"
+  booking_periods ||--o{ attendance_records : "period_id"
+  auth_users ||--o{ attendance_records : "recorded_by"
+  auth_users ||--o{ audit_log : "actor"
+  centers ||--o{ audit_log : "center_id"
+  offerings ||--o{ booking_periods : "offering_id"
+  auth_users ||--o{ bookings : "decided_by"
+  booking_periods ||--o{ bookings : "period_id"
+  auth_users ||--o{ bookings : "student_id"
+  areas ||--o{ branches : "area_id"
+  centers ||--o{ branches : "center_id"
+  centers ||--o{ center_agreements : "center_id"
+  centers ||--o| center_registration_authorizations : "center_id"
+  auth_users ||--o{ center_registration_authorizations : "updated_by"
+  offerings ||--o| class_booking_authorizations : "offering_id"
+  areas ||--o{ class_details : "area_id"
+  offerings ||--o| class_details : "offering_id"
+  auth_users ||--o{ class_details : "reviewed_by"
+  offerings ||--o| class_private : "offering_id"
+  branches ||--o{ class_proposals : "branch_id"
+  centers ||--o{ class_proposals : "center_id"
+  auth_users ||--o{ class_proposals : "decided_by"
+  offerings ||--o{ class_proposals : "offering_id"
+  auth_users ||--o{ class_proposals : "proposed_by"
+  teachers ||--o{ class_proposals : "teacher_id"
+  branches ||--o{ contact_channels : "branch_id"
+  centers ||--o{ contact_channels : "center_id"
+  teachers ||--o{ contact_channels : "teacher_id"
+  registrations ||--o{ correction_requests : "registration_id"
+  countries ||--o{ governorates : "country_id"
+  offerings ||--o| group_booking_settings : "offering_id"
+  auth_users ||--o{ invitation_attempts : "account_id"
+  bookings ||--o{ lifecycle_events : "booking_id"
+  centers ||--o{ lifecycle_events : "center_id"
+  registrations ||--o{ lifecycle_events : "registration_id"
+  auth_users ||--o{ lifecycle_events : "student_id"
+  grades ||--o{ offering_grades : "grade_id"
+  offerings ||--o{ offering_grades : "offering_id"
+  academic_years ||--o{ offerings : "academic_year_id"
+  branches ||--o{ offerings : "branch_id"
+  subjects ||--o{ offerings : "subject_id"
+  education_systems ||--o{ offerings : "system_id"
+  teachers ||--o{ offerings : "teacher_id"
+  bookings ||--o{ payment_records : "booking_id"
+  auth_users ||--o{ payment_records : "recorded_by"
+  auth_users ||--o{ payment_records : "voided_by"
+  booking_periods ||--o{ period_sessions : "period_id"
+  academic_years ||--o{ registration_policies : "academic_year_id"
+  centers ||--o{ registration_policies : "center_id"
+  registrations ||--o{ registration_versions : "registration_id"
+  academic_years ||--o{ registrations : "academic_year_id"
+  centers ||--o{ registrations : "center_id"
+  auth_users ||--o{ registrations : "decided_by"
+  registrations ||--o{ registrations : "previous_id"
+  auth_users ||--o{ registrations : "student_id"
+  academic_years ||--o{ retry_requests : "academic_year_id"
+  centers ||--o{ retry_requests : "center_id"
+  auth_users ||--o{ retry_requests : "decided_by"
+  auth_users ||--o{ retry_requests : "student_id"
+  auth_users ||--o{ role_grants : "account_id"
+  centers ||--o{ role_grants : "center_id"
+  auth_users ||--o{ role_grants : "granted_by"
+  teachers ||--o{ role_grants : "teacher_id"
+  auth_users ||--o{ role_invitations : "accepted_by"
+  centers ||--o{ role_invitations : "center_id"
+  auth_users ||--o{ role_invitations : "invited_by"
+  teachers ||--o{ role_invitations : "teacher_id"
+  offerings ||--o{ schedule_slots : "offering_id"
+  booking_periods ||--o{ session_changes : "period_id"
+  auth_users ||--o{ staff_invitations : "accepted_by"
+  centers ||--o{ staff_invitations : "center_id"
+  auth_users ||--o{ staff_invitations : "invited_by"
+  auth_users ||--o{ student_events : "student_id"
+  areas ||--o{ student_profiles : "area_id"
+  grades ||--o{ student_profiles : "grade_id"
+  auth_users ||--o| student_profiles : "id"
+  education_systems ||--o{ student_profiles : "system_id"
+  academic_tracks ||--o{ student_profiles : "track_id"
+  teachers ||--o{ teacher_agreements : "teacher_id"
+  centers ||--o{ teacher_center_affiliations : "center_id"
+  auth_users ||--o{ teacher_center_affiliations : "decided_by"
+  auth_users ||--o{ teacher_center_affiliations : "requested_by"
+  teachers ||--o{ teacher_center_affiliations : "teacher_id"
+  centers ||--o{ teacher_events : "center_id"
+  offerings ||--o{ teacher_events : "offering_id"
+  booking_periods ||--o{ teacher_events : "period_id"
+  teachers ||--o{ teacher_events : "teacher_id"
+  auth_users ||--o{ teacher_links : "reviewed_by"
+  teachers ||--o{ teacher_links : "teacher_id"
+  teachers ||--o| teacher_profile_details : "teacher_id"
+  subjects ||--o{ teacher_subjects : "subject_id"
+  teachers ||--o{ teacher_subjects : "teacher_id"
+  auth_users ||--o{ teachers : "account_id"
+  auth_users ||--o{ teachers : "archived_by"
+  subjects ||--o{ teachers : "main_subject_id"
+  auth_users ||--o{ ticket_scans : "actor_id"
+  bookings ||--o{ ticket_scans : "booking_id"
+  centers ||--o{ ticket_scans : "center_id"
+  grades ||--o{ track_options : "grade_id"
+  education_systems ||--o{ track_options : "system_id"
+  academic_tracks ||--o{ track_options : "track_id"
+  subjects ||--o{ track_subjects : "subject_id"
+  academic_tracks ||--o{ track_subjects : "track_id"

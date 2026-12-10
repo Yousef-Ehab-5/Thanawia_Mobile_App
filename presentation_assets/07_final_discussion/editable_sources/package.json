@@ -1,0 +1,1 @@
+{"name":"thanawia-depi-deck","private":true,"version":"1.0.0","description":"Build scripts for the DEPI final presentation (local only)","dependencies":{"pptxgenjs":"^3.12.0","sharp":"^0.34.5"}}

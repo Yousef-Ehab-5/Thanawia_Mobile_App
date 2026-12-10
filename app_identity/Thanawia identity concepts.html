@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thanawia identity concepts</title>
+<meta name="claude:search" content="A brand identity review board presenting six logo concepts for Thanawia, an educational marketplace app. Pick a concept to see its symbol, wordmark, lockups, monochrome and app icon versions, favicons, colour palette with HEX codes, typography, and phone and dashboard mockups. Ends with a scored comparison and a recommendation, like an agency's brand guidelines presentation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Sora:wght@400;600;700&family=Alexandria:wght@500;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@500;700&family=Lexend:wght@400;600&family=Readex+Pro:wght@400;600&family=Manrope:wght@500;700;800&family=Cairo:wght@600;800&family=DM+Sans:wght@400;600;700&family=Almarai:wght@400;700&family=Space+Grotesk:wght@500;700&family=Noto+Kufi+Arabic:wght@500;700&display=swap">
+<style>
+/* VOICE agency identity review: calm and exact, the marks do the talking
+   IDEA a brand guidelines book: contact sheet, boards, swatch strip, specimen, device proofs, scorecard
+   PICTURE the six symbols as a contact-sheet wall, then the chosen mark alone on its night board
+   COLOUR white paper and ink; each concept's navy, blue and accent take over the boards it owns
+   TYPE Geist for the page; every concept brings its own display and Arabic faces
+   LAYOUT title over a 6-up wall; full-bleed hero; 3x3 system; palette | type; device rail; dashboards; scorecard */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e12);--ink:light-dark(#0e1016,#eceef3);--mute:light-dark(#596072,#9ca2b2);--line:light-dark(#e2e4ea,#282b34);--pan:light-dark(#f3f4f7,#15171d);--p:#1F5BFF;--nv:#0B1A3A;--acc:#12D6A0;--tint:#EEF3FF}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Geist',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.w{max-width:1240px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:650}
+.lede{color:var(--mute);max-width:64ch;margin:12px 0 0}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--p);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 40px;margin-bottom:28px}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:700}
+.status{font-size:14px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 14px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.tile{display:flex;flex-direction:column;gap:10px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left;border-radius:20px}
+.tile .bd{aspect-ratio:1;border-radius:20px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;transition:transform .25s,box-shadow .25s}
+.tile .bd svg{width:58%;height:58%}
+.tile:hover .bd{transform:translateY(-3px)}
+.tile[aria-pressed=true] .bd{box-shadow:0 0 0 3px var(--ink)}
+.tile b{display:block;font-weight:650;line-height:1.2}
+.tile small{color:var(--mute);font-size:14px}
+@media(max-width:900px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<header class="band">
+  <div class="w">
+    <div class="top">
+      <div>
+        <h1>Thanawia identity concepts</h1>
+        <p class="lede">Six directions for the marketplace that connects Egyptian high school students, teachers and educational centers. Choose one to see it across the logo system, colour, type and every product surface.</p>
+      </div>
+      <span class="status">Round one, for your review</span>
+    </div>
+    <div class="tiles" id="tiles" role="group" aria-label="Logo concepts"></div>
+  </div>
+</header>
+
+<style>
+.hero{background:var(--nv);color:#fff;transition:background .4s}
+.hg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.stage{aspect-ratio:4/3;border-radius:24px;background:color-mix(in srgb,#fff 6%,var(--nv));display:grid;place-items:center;position:relative}
+.stage>svg.sy{width:min(44%,260px);height:auto;animation:pop .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:scale(.88) rotate(-4deg)}}
+.stl{position:absolute;left:24px;bottom:20px}
+.kind{color:var(--acc);font-weight:600}
+.hero h2{font-size:clamp(38px,4.6vw,52px);margin:6px 0 16px}
+.hero p{color:#ffffffd0;margin:0;max-width:56ch}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:22px 0}
+.pr div{border-top:1px solid #ffffff38;padding-top:10px;font-size:15px;color:#ffffffc4}
+.pr b{display:block;color:#fff;margin-bottom:2px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn.solid{background:#fff;color:var(--nv);border-color:#fff}
+@media(max-width:760px){.hg{grid-template-columns:1fr}.pr{grid-template-columns:1fr}}
+</style>
+<section class="band hero" id="hero"></section>
+
+<style>
+.sys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 16px;margin-top:28px}
+.cell{display:flex;flex-direction:column;gap:10px}
+.bd2{border-radius:18px;min-height:230px;display:grid;place-items:center;padding:24px;border:1px solid var(--line);position:relative;overflow:hidden;color:#0e1016}
+.cap{font-size:14px;color:var(--mute);line-height:1.45}
+.cap b{color:var(--ink);font-weight:600;display:block}
+.lk{display:inline-flex;align-items:center}
+.ai{display:inline-grid;place-items:center;flex:none}
+.mono{grid-template-columns:1fr 1fr;padding:0}
+.mono>div{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:16px}
+.icons{display:flex;align-items:flex-end;justify-content:center;flex-wrap:wrap;gap:22px}
+.icons span.l{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:#4b5263}
+.fvs{padding:0;grid-template-rows:1fr 1fr}
+.fvs>div{width:100%;height:100%;display:flex;align-items:flex-end;padding-bottom:22px;justify-content:center;gap:26px;font-size:13px}
+.fvs>div span{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cs{padding:22px;outline:1.5px dashed #8d96ad;position:relative}
+.cs .in{outline:1px solid #dfe3ec;display:block}
+.cs i{position:absolute;font:italic 600 13px 'Geist',sans-serif;color:#6b7387}
+@media(max-width:900px){.sys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sys{grid-template-columns:1fr}}
+</style>
+<section class="band">
+  <div class="w">
+    <h2>Logo system</h2>
+    <p class="lede">Every version below is built from the same vector geometry, so nothing is redrawn by hand between sizes or surfaces.</p>
+    <div class="sys" id="sys"></div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:28px}
+.sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.sw button{border:0;min-height:260px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;padding:14px 12px;cursor:pointer;text-align:left;font:13px/1.35 'Geist',sans-serif}
+.sw b{font-size:15px}
+.sw .hx{font-weight:600;white-space:nowrap}
+.sw .u{opacity:.8}
+.spec{border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.sp1{font-size:clamp(44px,6vw,64px);line-height:1}
+.sp2{font-size:clamp(36px,5vw,52px);line-height:1.2;font-weight:700}
+.trw{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.trw span:first-child{color:var(--mute)}
+.smp{margin:0;font-size:17px}
+.tn{margin:0;font-size:14px;color:var(--mute)}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+@media(max-width:560px){.sw{grid-template-columns:1fr}.sw button{min-height:64px;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 12px}.trw{grid-template-columns:1fr;gap:2px}}
+</style>
+<section class="band" id="pal"></section>
+
+<style>
+.mk{background:var(--pan)}
+.rh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.rb{display:flex;gap:8px}
+.rb button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.rail{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 18px;margin-top:24px}
+.rail>figure{flex:none;scroll-snap-align:start;margin:0;display:flex;flex-direction:column;gap:12px;align-items:center}
+figcaption{font-size:14px;color:var(--mute)}
+.ph{width:262px;height:546px;border-radius:46px;background:#0a0a0c;padding:9px;box-shadow:0 24px 40px -28px #000a}
+.scr{width:100%;height:100%;border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:12px;line-height:1.35}
+.isl{position:absolute;top:10px;left:50%;width:78px;height:22px;margin-left:-39px;border-radius:20px;background:#000;z-index:3}
+.and .scr{border-radius:30px}.and{border-radius:38px}
+.and .isl{width:12px;height:12px;margin-left:-6px;top:12px}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:13px 24px 0;font:600 12px 'Geist',sans-serif;height:38px;flex:none}
+.hs{display:grid;grid-template-columns:repeat(4,1fr);gap:15px 0;padding:16px 10px 0;justify-items:center}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;color:#fff;text-shadow:0 1px 2px #0005}
+.dock{position:absolute;left:10px;right:10px;bottom:22px;padding:11px;border-radius:30px;background:#ffffff38;display:flex;justify-content:space-around}
+.hb{position:absolute;bottom:7px;left:50%;width:100px;margin-left:-50px;height:4px;border-radius:4px;background:#fff}
+.ld{display:flex;gap:7px;justify-content:center;padding-bottom:58px}
+.ld i{width:7px;height:7px;border-radius:50%;background:#ffffff55}
+.si{padding:8px 20px;display:flex;flex-direction:column;gap:7px;flex:1}
+.si .r{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.lang{font-size:11px;border:1px solid #dde1ea;border-radius:99px;padding:4px 9px;color:#4b5263}
+.si h3{font-size:24px;margin-bottom:2px}
+.si .m{color:#69707f;margin:0 0 10px}
+.si .lb{font-size:11px;font-weight:600;color:#3b4252;margin-top:4px}
+.inp{display:flex;align-items:center;gap:10px;height:42px;border:1px solid #d9dde6;border-radius:12px;padding:0 12px;color:#141824}
+.inp span:first-child{color:#69707f}
+.cta{height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;margin-top:8px}
+.sh{padding-bottom:16px;position:relative}
+.rw{display:flex;justify-content:space-between;align-items:center}
+.bell{position:relative;display:grid}.bell i{position:absolute;top:0;right:0;width:7px;height:7px;border-radius:50%}
+.greet{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.srch{margin:12px 16px 0;height:38px;border-radius:12px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;color:#6b7280;font-size:11.5px}
+.chips{display:flex;gap:6px;padding:12px 16px 0;overflow:hidden}
+.chips span{border:1px solid #dfe3ea;border-radius:99px;padding:5px 11px;font-size:11px;white-space:nowrap;font-weight:600}
+.nc{margin:12px 16px 0;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.nc b{font-size:13px}.nc span{color:#4b5263;font-size:11px}
+.lh{padding:14px 16px 6px;font-weight:700;font-size:13px}
+.tr{display:flex;align-items:center;gap:10px;padding:7px 16px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.tr div{flex:1;display:flex;flex-direction:column}.tr small{color:#69707f;font-size:10.5px}
+.tb{margin-top:auto;display:flex;justify-content:space-around;padding:10px 0 22px;border-top:1px solid #eceef2}
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:22px 18px;margin-top:40px}
+.wf{margin:0;display:flex;flex-direction:column;gap:10px}
+.win{display:grid;grid-template-columns:174px minmax(0,1fr);height:450px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#f5f6f9;color:#141824;font-size:12.5px;line-height:1.35}
+.win aside{padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.wl{padding:2px 8px 10px}
+.badge{align-self:flex-start;margin:0 8px 12px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:99px}
+.nvi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;font-weight:500;white-space:nowrap}
+.who{margin-top:auto;display:flex;align-items:center;gap:8px;padding:8px;font-weight:600}
+.who .av{width:28px;height:28px;font-size:10px}
+.wc{padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.wt{font-size:16px;font-weight:700;letter-spacing:-.01em}
+.sts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{background:#fff;border-radius:10px;padding:9px 10px;border:1px solid #e6e8ee;display:flex;flex-direction:column}
+.st small{color:#69707f;font-size:10.5px}.st b{font-size:17px}.st i{font-style:normal;font-size:10.5px;color:#14804a}
+.li{background:#fff;border:1px solid #e6e8ee;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.li div{display:flex;flex-direction:column}.li small{color:#69707f;font-size:10.5px}
+.li em{font-style:normal;font-weight:700;font-size:11px;white-space:nowrap}
+.br{margin-top:40px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.strip{display:flex;align-items:flex-end;gap:2px;padding:8px 10px 0;overflow:hidden}
+.tab{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border-radius:10px 10px 0 0;width:230px;flex:none;font:13px 'Geist',sans-serif;white-space:nowrap}
+.tab .tt{flex:1;overflow:hidden;text-overflow:ellipsis}
+.url{padding:7px 10px}
+.pill{display:flex;align-items:center;gap:8px;height:32px;border-radius:99px;padding:0 14px;font:13px 'Geist',sans-serif}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+</style>
+<section class="band mk" id="mock"></section>
+
+<style>
+.scroll{overflow-x:auto;margin-top:28px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left}
+thead th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.on{background:color-mix(in srgb,var(--p) 9%,transparent)}
+.er{display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:4px 0;min-height:44px;text-align:left}
+.er svg{background:#fff;border-radius:8px;padding:3px;border:1px solid var(--line);flex:none}
+.er small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.tot{min-width:150px}
+.tot div{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.bar{flex:1;height:8px;border-radius:8px;background:var(--line);max-width:110px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:8px}
+.rec{margin-top:28px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:24px}
+.rec .ai{border-radius:26%}
+.rec h3{font-size:28px;margin-bottom:8px}
+.rec p{margin:0 0 8px;max-width:72ch}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 5px}.rec{grid-template-columns:1fr}}
+</style>
+<section class="band">
+  <div class="w">
+    <h2>How the six compare</h2>
+    <p class="lede">Scored out of 10 on each criterion, judged as a mark that has to work on a 16px favicon, a crowded Android home screen and a center's printed timetable. Select a row to open that concept.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Concept</th><th class="n">Originality</th><th class="n">Memorability</th><th class="n">Scalability</th><th class="n">Visual quality</th><th class="n">Business fit</th><th class="n">Commercial</th><th class="n">Total / 60</th></tr></thead>
+        <tbody id="evb"></tbody>
+      </table>
+    </div>
+    <div class="rec" id="rec"></div>
+  </div>
+</section>
+
+<style>
+.fl{background:var(--pan)}
+.fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,3vw,40px);margin-top:28px;align-items:start}
+.fg ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:12px}
+pre{overflow-x:auto;margin:0;background:#0e1016;color:#e7e9ef;border-radius:16px;padding:18px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}
+.ch span{font-size:14px;color:var(--mute)}
+footer{padding:28px max(5vw,16px) 48px;color:var(--mute);font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:800px){.fg{grid-template-columns:1fr}}
+</style>
+<section class="band fl" id="fl"></section>
+<footer><div class="w">Concepts for review only. Nothing is final until you pick a direction; the chosen one then gets refined geometry, optical corrections at small sizes and a full export set.</div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const IC={home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',users:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 1 0 0-6M22 21c0-3-2-5-5-5.5',user:'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c0-4.5 3.5-7 8-7s8 2.5 8 7',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',book:'M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM5 16a4 4 0 0 1 4-4h10',card:'M3 6h18v12H3zM3 10h18M7 15h4',chart:'M5 20V11M11 20V5M17 20v-7M3 20h18',gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',build:'M4 21V5l8-3 8 3v16M2 21h20M9 21v-5h6v5M8 8h2M14 8h2M8 12h2M14 12h2',check:'M4 12l5 5L20 6',wallet:'M3 7h16v13H3zM3 7l12-4v4M15 13h4',msg:'M4 5h16v11H9l-5 4z',mail:'M3 5h18v14H3zM3 6l9 7 9-7',pin:'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',cam:'M3 8h4l2-3h6l2 3h4v11H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',note:'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',phone:'M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z',globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',lock:'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3',calc:'M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2',file:'M6 3h8l4 4v14H6zM14 3v4h4',hall:'M3 20h18M5 20V9M19 20V9M3 9l9-5 9 5M9 20v-6h6v6',mic:'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11a6 6 0 0 0 12 0M12 17v4',x:'M6 6l12 12M18 6L6 18',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'};
+const ic=(n,s=18,c='currentColor',w=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+
+/* custom monoline lettering: thanawia */
+const G={t:o=>`M${o+8} 18V68Q${o+8} 80 ${o+22} 80M${o} 40H${o+24}`,h:o=>`M${o+5} 14V80M${o+5} 59A19 19 0 0 1 ${o+43} 59V80`,a:o=>`M${o+40} 60A20 20 0 1 0 ${o} 60A20 20 0 1 0 ${o+40} 60M${o+40} 40V80`,n:o=>`M${o+5} 40V80M${o+5} 59A19 19 0 0 1 ${o+43} 59V80`,w:o=>`M${o+2} 40L${o+14} 80L${o+26} 40L${o+38} 80L${o+50} 40`,i:o=>`M${o+5} 40V80`};
+const LET=[['t',0],['h',39],['a',102],['n',157],['a',220],['w',278],['i',343],['a',368]].map(([g,o])=>G[g](o)).join('');
+const DIA='M348 13L355 20L348 27L341 20Z';
+
+const C=[
+{id:'junction',n:'Junction',k:'Monogram',sc:[6,7,9,8,7,7],
+ idea:'The letter T drawn as a crossroads. The crossbar is the spread of choices, the stem is the path a student commits to, cut on a rising angle, and the mint node marks the point where student and teacher meet.',
+ plus:'Reads as a T instantly, and the node gives it a signature that survives at 16px.',
+ risk:'T monograms are common in tech; the node and the angled cut must stay to keep it ownable.',
+ nv:'#0B1A3A',p:'#1F5BFF',acc:'#12D6A0',tint:'#EEF3FF',
+ pal:[['Night','#0B1A3A','Text, dark surfaces'],['Cobalt','#1F5BFF','Primary, buttons'],['Sky','#8DB4FF','Secondary, charts'],['Mint','#12D6A0','Node, success'],['Cloud','#F2F6FF','Light surfaces']],
+ disp:"'Sora',sans-serif",dw:700,ls:'-0.02em',tt:'none',wm:'Thanawia',ui:"'Sora',sans-serif",ar:"'Alexandria',sans-serif",
+ ty:[['Sora','700'],['Sora','400 · 600'],['Alexandria','500 · 700']],
+ tn:'Sora’s squarish rounds echo the capsule crossbar. Alexandria is a geometric Arabic with the same open, even rhythm.',
+ T:{light:{bg:'#FFFFFF',a:'#0B1A3A',b:'#1F5BFF',c:'#12D6A0'},dark:{bg:'#0B1A3A',a:'#FFFFFF',b:'#5B8CFF',c:'#12D6A0'},icon:{bg:'#1F5BFF',a:'#FFFFFF',b:'#0B1A3A',c:'#12D6A0'}},hole:'c',
+ d:t=>`<path d="M38 27H62V71L38 87Z" fill="${t.b}"/><rect x="12" y="13" width="76" height="24" rx="12" fill="${t.a}"/><circle cx="50" cy="25" r="6.5" fill="${t.c}"/>`},
+{id:'seek',n:'Seek',k:'Discovery',sc:[7,8,9,8,8,8],
+ idea:'A lens that is also a pointer. The rounded body searches, the single sharp corner points at the match, and the gold glint is the moment a student finds the right teacher or center.',
+ plus:'Discovery is the core job of the app, and one sharp corner on a round form is easy to own.',
+ risk:'It sits near the map-pin family; the diagonal point and the glint must stay so it never reads as a plain location icon.',
+ nv:'#091634',p:'#2F6BFF',acc:'#FFC233',tint:'#EEF5FF',
+ pal:[['Midnight','#091634','Text, dark surfaces'],['Azure','#2F6BFF','Primary, buttons'],['Aqua','#38C6F4','Links, highlights'],['Sun','#FFC233','Glint, ratings'],['Frost','#EEF5FF','Light surfaces']],
+ disp:"'Plus Jakarta Sans',sans-serif",dw:800,ls:'-0.035em',tt:'lowercase',wm:'thanawia',ui:"'Plus Jakarta Sans',sans-serif",ar:"'IBM Plex Sans Arabic',sans-serif",
+ ty:[['Plus Jakarta Sans','800'],['Plus Jakarta Sans','500 · 700'],['IBM Plex Sans Arabic','500 · 700']],
+ tn:'Heavy lowercase makes the name feel friendly and quick. Plex Arabic keeps dense dashboard tables crisp.',
+ T:{light:{bg:'#FFFFFF',a:'#2F6BFF',b:'#091634',c:'#FFC233'},dark:{bg:'#091634',a:'#2F6BFF',b:'#091634',c:'#FFC233'},icon:{bg:'#2F6BFF',a:'#FFFFFF',b:'#091634',c:'#FFC233'}},hole:'b',
+ d:t=>`<path d="M82 82H50A32 32 0 1 1 82 50Z" fill="${t.a}"/><circle cx="50" cy="50" r="15" fill="${t.b}"/><circle cx="55" cy="55" r="6" fill="${t.c}"/>`},
+{id:'tha',n:'Tha',k:'Connection',sc:[9,9,8,8,9,9],
+ idea:'Built from ث, the first letter of ثانوية. Its three dots stand for students, teachers and centers, and the tray beneath, drawn with Kufic squareness, is the platform that holds them together.',
+ plus:'Rooted in Arabic and in the name itself, it tells the marketplace story in four shapes and stays clear at 16px.',
+ risk:'Spacing is everything: if the dots drift down into the tray or the corners get too soft, it starts to read as a face.',
+ nv:'#0C1B44',p:'#2453E8',acc:'#00B3A4',tint:'#EEF2FF',
+ pal:[['Deep','#0C1B44','Text, dark surfaces'],['Royal','#2453E8','Primary, buttons'],['Periwinkle','#7B93FF','Secondary, charts'],['Nile','#00B3A4','Top dot, success'],['Paper','#F5F7FD','Light surfaces']],
+ disp:"'Lexend',sans-serif",dw:600,ls:'-0.01em',tt:'none',wm:'Thanawia',ui:"'Lexend',sans-serif",ar:"'Readex Pro',sans-serif",
+ ty:[['Lexend','600'],['Lexend','400 · 600'],['Readex Pro','400 · 600']],
+ tn:'Lexend was drawn to make reading easier, a good fit for teenagers on small screens. Readex Pro is its Arabic companion, so both languages share one voice.',
+ T:{light:{bg:'#FFFFFF',a:'#0C1B44',b:'#2453E8',c:'#00B3A4'},dark:{bg:'#0C1B44',a:'#FFFFFF',b:'#7B93FF',c:'#2FD8C8'},icon:{bg:'#2453E8',a:'#FFFFFF',b:'#FFFFFF',c:'#5CF2E0'}},hole:'',
+ d:t=>`<path d="M16.5 49V65Q16.5 76.5 28 76.5H72Q83.5 76.5 83.5 65V49" fill="none" stroke="${t.a}" stroke-width="13"/><circle cx="38.5" cy="40" r="7.5" fill="${t.b}"/><circle cx="61.5" cy="40" r="7.5" fill="${t.b}"/><circle cx="50" cy="23" r="7.5" fill="${t.c}"/>`},
+{id:'ascent',n:'Ascent',k:'Progress',sc:[5,6,9,7,7,6],
+ idea:'Three chevrons for the three years of thanawia, each larger than the one below. Navy is where a student starts, blue is the work, and the coral peak is result day.',
+ plus:'A story parents and students get at once, and the cleanest scaling of the six.',
+ risk:'Chevrons are a familiar device (ranks, level-up badges), so this is the least ownable direction.',
+ nv:'#0A1530',p:'#1D4ED8',acc:'#FF6B4A',tint:'#EAF1FF',
+ pal:[['Ink','#0A1530','Text, dark surfaces'],['Blue','#1D4ED8','Primary, buttons'],['Bright','#3B82F6','Links, charts'],['Coral','#FF6B4A','Peak, highlights'],['Mist','#EAF1FF','Light surfaces']],
+ disp:"'Manrope',sans-serif",dw:800,ls:'0.09em',tt:'uppercase',wm:'Thanawia',ui:"'Manrope',sans-serif",ar:"'Cairo',sans-serif",
+ ty:[['Manrope','800, spaced capitals'],['Manrope','500 · 700'],['Cairo','600 · 800']],
+ tn:'Wide-set capitals give the name the steady confidence of a results board. Cairo is familiar and very legible in Arabic UI.',
+ T:{light:{bg:'#FFFFFF',a:'#FF6B4A',b:'#1D4ED8',c:'#0A1530'},dark:{bg:'#0A1530',a:'#FF6B4A',b:'#3B82F6',c:'#9DB8FF'},icon:{bg:'#1D4ED8',a:'#FF6B4A',b:'#FFFFFF',c:'#0A1530'}},hole:'',
+ d:t=>`<g fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M37 81.75L50 72L63 81.75" stroke="${t.c}"/><path d="M28 62.5L50 46L72 62.5" stroke="${t.b}"/><path d="M19 41.25L50 18L81 41.25" stroke="${t.a}"/></g>`},
+{id:'lettering',n:'Lettering',k:'Wordmark',custom:true,sc:[7,6,5,8,6,7],
+ idea:'A monoline alphabet drawn for this one word. Round single-storey a’s set the rhythm, the w peaks at full height, and the dot of the i becomes an orange spark that also crowns the th symbol.',
+ plus:'The name itself becomes the asset, which helps a young brand get its name remembered.',
+ risk:'Wordmark-led identities are weak as app icons; the th symbol carries that job and is the least distinctive part.',
+ nv:'#101E45',p:'#3046FF',acc:'#FF8A1F',tint:'#EEF0FF',
+ pal:[['Ink navy','#101E45','Text, dark surfaces'],['Ultramarine','#3046FF','Primary, buttons'],['Lavender','#A9B4FF','Secondary, charts'],['Spark','#FF8A1F','The i-dot, highlights'],['Pale','#F3F4FF','Light surfaces']],
+ disp:"'DM Sans',sans-serif",dw:700,ls:'-0.02em',tt:'none',wm:'thanawia',ui:"'DM Sans',sans-serif",ar:"'Almarai',sans-serif",
+ ty:[['Custom monoline lettering','drawn as paths'],['DM Sans','400 · 600'],['Almarai','400 · 700']],
+ tn:'The wordmark is drawn, not typed. DM Sans shares its round geometry for headings and interface; Almarai does the same job in Arabic.',
+ T:{light:{bg:'#FFFFFF',a:'#101E45',b:'#101E45',c:'#FF8A1F'},dark:{bg:'#101E45',a:'#FFFFFF',b:'#FFFFFF',c:'#FF8A1F'},icon:{bg:'#3046FF',a:'#FFFFFF',b:'#FFFFFF',c:'#FF8A1F'}},hole:'',
+ d:t=>`<path d="M28 14V66Q28 82 42 82M16 38H60M60 14V86M60 58A14 14 0 0 1 88 58V86" fill="none" stroke="${t.a}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M83 15L90 22L83 29L76 22Z" fill="${t.c}"/>`},
+{id:'shift',n:'Shift',k:'Experimental',sc:[8,8,9,8,5,7],
+ idea:'A solid block split on the diagonal, with one half lifted up and to the right. No school imagery at all: just the feeling of something opening, a step up, a door left ajar.',
+ plus:'Feels like a confident tech company rather than a school, and is extremely bold as an icon.',
+ risk:'It says nothing about education by itself, so the name and the product have to carry that meaning.',
+ nv:'#071330',p:'#2B6CFF',acc:'#C6F432',tint:'#EEF3FF',
+ pal:[['Abyss','#071330','Text, dark surfaces'],['Signal','#2B6CFF','Primary, buttons'],['Glacier','#A9C8FF','Secondary, charts'],['Lime','#C6F432','Lifted half, highlights'],['White','#FFFFFF','Surfaces']],
+ disp:"'Space Grotesk',sans-serif",dw:700,ls:'-0.035em',tt:'lowercase',wm:'thanawia',ui:"'Space Grotesk',sans-serif",ar:"'Noto Kufi Arabic',sans-serif",
+ ty:[['Space Grotesk','700'],['Space Grotesk','500 · 700'],['Noto Kufi Arabic','500 · 700']],
+ tn:'Space Grotesk’s quirky details suit an unconventional mark. Noto Kufi brings a matching angular structure to Arabic.',
+ T:{light:{bg:'#FFFFFF',a:'#071330',b:'#2B6CFF',c:''},dark:{bg:'#071330',a:'#2B6CFF',b:'#C6F432',c:''},icon:{bg:'#071330',a:'#2B6CFF',b:'#C6F432',c:''}},hole:'',
+ d:t=>`<path d="M21.27 27.27A18 18 0 0 0 16 40V66A18 18 0 0 0 34 84H60A18 18 0 0 0 72.73 78.73Z" fill="${t.a}"/><path transform="translate(6 -6)" d="M21.27 27.27A18 18 0 0 1 34 22H60A18 18 0 0 1 78 40V66A18 18 0 0 1 72.73 78.73Z" fill="${t.b}"/>`}
+];
+
+const $=s=>document.querySelector(s);
+const tn=(B,k,ink,bg)=>k==='mono'?{bg,a:ink,b:B.hole==='b'?bg:ink,c:B.hole==='c'?bg:ink}:B.T[k];
+const sym=(B,t,s)=>`<svg class="sy" width="${s}" height="${s}" viewBox="0 0 100 100" role="img" aria-label="${B.n} symbol">${B.d(t)}</svg>`;
+const wm=(B,col,px,acc=B.acc)=>{if(B.custom){const h=px*1.12;return `<svg class="wmk" width="${(h*426/82).toFixed(1)}" height="${h.toFixed(1)}" viewBox="-6 6 426 82" role="img" aria-label="thanawia"><path d="${LET}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="${DIA}" fill="${acc}"/></svg>`}
+ return `<span class="wmk" style="font-family:${B.disp};font-weight:${B.dw};font-size:${px}px;letter-spacing:${B.ls};text-transform:${B.tt};color:${col};line-height:1;white-space:nowrap">${B.wm}</span>`};
+const lk=(B,k,h,col)=>`<span class="lk" style="gap:${Math.round(h*.3)}px">${sym(B,B.T[k],h)}${wm(B,col,h*.58)}</span>`;
+const lkm=(B,ink,bg,h)=>`<span class="lk" style="gap:${Math.round(h*.3)}px">${sym(B,tn(B,'mono',ink,bg),h)}${wm(B,ink,h*.58,ink)}</span>`;
+const ai=(B,s,round)=>`<span class="ai" style="width:${s}px;height:${s}px;border-radius:${round?'50%':'23%'};background:${B.T.icon.bg}">${sym(B,B.T.icon,Math.round(s*(round?.6:.66)))}</span>`;
+const fav=(B,s)=>`<span class="ai" style="width:${s}px;height:${s}px;border-radius:${Math.max(3,s*.22)}px;background:${B.T.icon.bg}">${sym(B,B.T.icon,Math.round(s*.8))}</span>`;
+const ga=(bg,n,s,round)=>`<span class="ai" style="width:${s}px;height:${s}px;border-radius:${round?'50%':'23%'};background:${bg}">${ic(n,Math.round(s*.46),'#fff',2)}</span>`;
+const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+const on=h=>lum(h)>.36?'#0e1016':'#ffffff';
+const camel=s=>s.toLowerCase().replace(/ (\w)/g,(_,c)=>c.toUpperCase());
+const BARS=`<svg width="58" height="12" viewBox="0 0 58 12" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="1" width="3" height="11" rx="1"/><path d="M24 5a8 8 0 0 1 11 0M26.6 7.6a4.4 4.4 0 0 1 5.8 0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="29.5" cy="10.2" r="1.3"/><rect x="39" y="1.5" width="17" height="9" rx="2.6" fill="none" stroke="currentColor" opacity=".45"/><rect x="40.8" y="3.3" width="12" height="5.4" rx="1.3"/></svg>`;
+const SB=c=>`<div class="sb" style="color:${c}"><span>9:41</span>${BARS}</div>`;
+let cur=2;
+
+/* tiles */
+$('#tiles').innerHTML=C.map((B,i)=>`<button class="tile" data-i="${i}" aria-pressed="false"><span class="bd">${sym(B,B.T.light,100)}</span><span><b>${B.n}</b><small>${B.k}</small></span></button>`).join('');
+
+function hero(B){
+ $('#hero').innerHTML=`<div class="w hg"><div class="stage">${sym(B,B.T.dark,200)}<span class="stl">${lk(B,'dark',30,'#fff')}</span></div><div><span class="kind">${B.k}</span><h2>${B.n}</h2><p>${B.idea}</p><div class="pr"><div><b>Why it works</b>${B.plus}</div><div><b>Watch out for</b>${B.risk}</div></div><div class="acts"><button class="btn solid" data-copy="sym">Copy symbol SVG</button><button class="btn" data-copy="icon">Copy app icon SVG</button></div></div></div>`;
+}
+function sys(B){
+ const cell=(board,t,d)=>`<div class="cell">${board}<div class="cap"><b>${t}</b>${d}</div></div>`;
+ $('#sys').innerHTML=[
+  cell(`<div class="bd2" style="background:#fff">${sym(B,B.T.light,150)}</div>`,'Symbol','The primary mark. Recognisable on its own from 16px up.'),
+  cell(`<div class="bd2" style="background:#fff">${wm(B,B.nv,46)}</div>`,'Wordmark',B.custom?'Custom monoline lettering, drawn as vector paths.':`Set in ${B.ty[0][0]} ${B.ty[0][1]}, to be outlined and kerned by hand for the final.`),
+  cell(`<div class="bd2" style="background:${B.tint}">${lk(B,'light',58,B.nv)}</div>`,'Horizontal lockup, light','Default for app headers, dashboards and print.'),
+  cell(`<div class="bd2" style="background:${B.nv}">${lk(B,'dark',58,'#fff')}</div>`,'Horizontal lockup, dark','For splash screens, dark sidebars and dark mode.'),
+  cell(`<div class="bd2 mono"><div style="background:#fff">${sym(B,tn(B,'mono','#000','#fff'),78)}${lkm(B,'#000','#fff',30)}</div><div style="background:#000">${sym(B,tn(B,'mono','#fff','#000'),78)}${lkm(B,'#fff','#000',30)}</div></div>`,'Monochrome','One ink for stamps, receipts, embroidery and photocopied timetables.'),
+  cell(`<div class="bd2" style="background:#e9ebf0"><div class="icons"><span class="l">${ai(B,96,false)}iOS</span><span class="l">${ai(B,96,true)}Android</span><span class="l">${ai(B,48,false)}Small</span></div></div>`,'App icon','Symbol at 66% of the tile, inside Android’s adaptive safe zone.'),
+  cell(`<div class="bd2 fvs"><div style="background:#fff;color:#4b5263">${[48,32,16].map(s=>`<span>${fav(B,s)}${s}px</span>`).join('')}</div><div style="background:#202124;color:#bdc1c6">${[48,32,16].map(s=>`<span>${fav(B,s)}${s}px</span>`).join('')}</div></div>`,'Favicon','Shown at true pixel size on light and dark browser chrome.'),
+  cell(`<div class="bd2" style="background:#fff"><div class="cs"><i style="left:6px;top:50%;margin-top:-9px">x</i><i style="left:50%;top:2px">x</i><span class="in">${lk(B,'light',44,B.nv)}</span></div></div>`,'Clear space and minimum size','Keep x, half the symbol height, clear on every side. Minimum 16px symbol, 88px lockup.'),
+  cell(`<div class="bd2" style="background:#fff"><span class="lk" dir="rtl" style="gap:16px">${sym(B,B.T.light,58)}<span style="font-family:${B.ar};font-weight:700;font-size:40px;color:${B.nv};line-height:1.3">ثانوية</span></span></div>`,'Arabic lockup','Right-to-left version with the symbol leading, for Arabic screens and signage.')
+ ].join('');
+}
+function palType(B){
+ const fam=[B.disp,B.ui,B.ar],roles=['Wordmark and headings','Interface text','Arabic'];
+ $('#pal').innerHTML=`<div class="w"><h2>Colour and type</h2><p class="lede">Built on the app’s existing blue, white and navy, pushed to more particular shades, plus one accent that belongs to this concept alone. Select a swatch to copy its HEX code.</p><div class="two"><div class="sw">${B.pal.map(([n,h,u])=>`<button data-hex="${h}" style="background:${h};color:${on(h)}" aria-label="Copy ${n} ${h}"><b>${n}</b><span class="hx">${h}</span><span class="u">${u}</span></button>`).join('')}</div>
+ <div class="spec"><div class="sp1">${B.custom?wm(B,'currentColor',56):`<span style="font-family:${B.disp};font-weight:${B.dw};letter-spacing:${B.ls};text-transform:${B.tt}">${B.wm}</span>`}</div><div class="sp2" dir="rtl" style="font-family:${B.ar}">ثانوية</div>${B.ty.map(([f,w],j)=>`<div class="trw"><span>${roles[j]}</span><span style="font-family:${j?fam[j]:(B.custom?B.ui:fam[0])};font-weight:600">${f} <span style="color:var(--mute);font-weight:400">${w}</span></span></div>`).join('')}<p class="smp" style="font-family:${B.ui}">Find the right teacher near you.</p><p class="smp" dir="rtl" style="font-family:${B.ar}">اعثر على المدرّس المناسب بالقرب منك.</p><p class="tn">${B.tn}</p></div></div></div>`;
+}
+
+const APPS=[['Calendar','#F2554A','cal'],['Photos','#EFA03A','sun'],['Camera','#4A505C','cam'],['Mail','#2E7CF6','mail'],['Clock','#1C1C1E','clock'],['Maps','#2DB866','pin'],null,['Notes','#E3AC2A','file'],['Reminders','#7F6CF0','check'],['Books','#F07A2E','book'],['Wallet','#202024','wallet'],['Settings','#7D7D85','gear'],['Calculator','#38383C','calc'],['Weather','#3E9BF5','sun'],['Files','#2672E8','file'],['Contacts','#8D939C','user']];
+const ios=B=>`<div class="ph"><div class="scr" style="background:linear-gradient(165deg,${B.nv} 15%,${B.p} 75%,${B.tint} 125%)"><div class="isl"></div>${SB('#fff')}<div class="hs">${APPS.map(a=>a?`<span class="app">${ga(a[1],a[2],48)}${a[0]}</span>`:`<span class="app">${ai(B,48,false)}Thanawia</span>`).join('')}</div><div class="dock">${[['#2BC255','phone'],['#2BC255','msg'],['#2672E8','globe'],['#F0365B','note']].map(d=>ga(d[0],d[1],48)).join('')}</div><span class="hb"></span></div></div>`;
+const android=B=>`<div class="ph and"><div class="scr" style="background:${B.nv};color:#fff"><span style="position:absolute;width:300px;height:300px;border-radius:50%;background:${B.p};right:-140px;top:150px"></span><span style="position:absolute;width:180px;height:180px;border-radius:50%;background:${B.p};opacity:.45;left:-70px;top:60px"></span><div class="isl"></div><div class="sb" style="position:relative"><span>9:41</span>${BARS}</div><div style="position:relative;padding:26px 20px 0"><div style="font-size:52px;font-weight:300;letter-spacing:-.03em;line-height:1">9:41</div><div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px">Tue, Dec 8 ${ic('sun',14,'#fff')} 21°</div></div><div style="margin-top:auto;position:relative;padding:0 14px 16px"><div style="display:flex;justify-content:space-around;margin-bottom:18px">${[['Calendar','#F2554A','cal'],null,['Photos','#EFA03A','sun'],['Mail','#2E7CF6','mail']].map(a=>a?`<span class="app">${ga(a[1],a[2],48,true)}${a[0]}</span>`:`<span class="app">${ai(B,48,true)}Thanawia</span>`).join('')}</div><div style="display:flex;justify-content:space-around;margin-bottom:14px">${[['#2BC255','phone'],['#2E7CF6','msg'],['#F2554A','globe'],['#4A505C','cam']].map(d=>ga(d[0],d[1],48,true)).join('')}</div><div style="height:42px;border-radius:99px;background:#ffffffe6;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#4b5263">${ic('search',17,'#4b5263')}${ic('mic',17,'#4b5263')}</div></div></div></div>`;
+const splash=B=>`<div class="ph"><div class="scr" style="background:${B.nv};color:#fff"><div class="isl"></div>${SB('#fff')}<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px">${sym(B,B.T.dark,96)}<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${wm(B,'#fff',30)}<span dir="rtl" style="font-family:${B.ar};font-size:16px;opacity:.7">ثانوية</span></div></div><div class="ld"><i style="background:${B.acc}"></i><i></i><i></i></div><span class="hb"></span></div></div>`;
+const signin=B=>`<div class="ph"><div class="scr" style="background:#fff;color:${B.nv};font-family:${B.ui}"><div class="isl"></div>${SB(B.nv)}<div class="si"><div class="r">${sym(B,B.T.light,42)}<span class="lang">English · العربية</span></div><h3 style="font-family:${B.disp}">Welcome back</h3><p class="m">Sign in to book classes and keep track of your schedule.</p><span class="lb">Phone number</span><span class="inp"><span>+20</span>10 1234 5678</span><span class="lb">Password</span><span class="inp" style="justify-content:space-between">••••••••••${ic('lock',14,'#8a90a0')}</span><span style="align-self:flex-end;color:${B.p};font-weight:600;font-size:11px">Forgot password?</span><span class="cta" style="background:${B.p}">Sign in</span><p class="m" style="text-align:center;margin-top:auto;margin-bottom:28px">New to Thanawia? <b style="color:${B.p}">Create an account</b></p></div><span class="hb" style="background:#0e1016"></span></div></div>`;
+const student=B=>`<div class="ph"><div class="scr" style="background:#fff;color:#141824;font-family:${B.ui}"><div class="sh" style="background:${B.nv};color:#fff"><div class="isl"></div>${SB('#fff')}<div class="rw" style="padding:6px 16px 0">${lk(B,'dark',24,'#fff')}<span class="bell">${ic('bell',19,'#fff')}<i style="background:${B.acc}"></i></span></div><div style="padding:16px 16px 0"><div class="greet">Good evening, Mariam</div><div style="opacity:.75;font-size:11.5px">Grade 12 · Science</div></div><div class="srch">${ic('search',15,'#6b7280')}Search teachers, subjects, centers</div></div><div class="chips">${['Physics','Chemistry','Math','Biology'].map((x,j)=>`<span style="${j?'':`background:${B.p};color:#fff;border-color:${B.p}`}">${x}</span>`).join('')}</div><div class="nc" style="background:${B.tint}"><small style="color:${B.p};font-weight:700;font-size:10.5px">Next class · Today</small><b>Physics with Mr. Hany Fathy</b><span>6:30 PM · Al-Nour Center, Nasr City</span></div><div class="lh">Teachers near you</div>${[['HF','Hany Fathy','Physics · 1.2 km','4.9'],['SM','Salma Mostafa','Chemistry · 2.0 km','4.8']].map(t=>`<div class="tr"><span class="av" style="background:${B.tint};color:${B.p}">${t[0]}</span><div><b>${t[1]}</b><small>${t[2]}</small></div><span style="display:flex;align-items:center;gap:3px;font-weight:700;font-size:11px">${ic('star',12,B.p,2)}${t[3]}</span></div>`).join('')}<div class="tb">${['home','search','cal','user'].map((n,j)=>ic(n,21,j?'#9aa0ad':B.p,2)).join('')}</div></div></div>`;
+
+const ROLES=B=>({
+ admin:{cap:'Admin Dashboard sidebar',badge:'Admin',bs:`background:${B.acc};color:${B.nv}`,bg:B.nv,fg:'#ffffffb8',hd:'#fff',k:'dark',act:`background:${B.p};color:#fff`,a:0,who:['OP','Operations team'],items:[['grid','Overview'],['build','Centers'],['user','Teachers'],['users','Students'],['cal','Bookings'],['card','Payments'],['chart','Reports'],['gear','Settings']],
+  body:`<div class="wt">Overview</div><div class="sts"><div class="st"><small>Active centers</small><b>214</b><i>+6 this month</i></div><div class="st"><small>Bookings this week</small><b>12,480</b><i>+8.4%</i></div></div><small style="color:#69707f;font-weight:600">Awaiting approval</small>${[['Al-Nour Center','Nasr City'],['Elite Academy','Maadi'],['Smart Hub','Tanta']].map(r=>`<div class="li"><div><b>${r[0]}</b><small>${r[1]}</small></div><em style="color:${B.p}">Review</em></div>`).join('')}`},
+ center:{cap:'Center Dashboard sidebar',badge:'Center',bs:`background:${B.p};color:#fff`,bg:'#fff',fg:'#4b5263',hd:B.nv,k:'light',act:`background:${B.tint};color:${B.p}`,a:1,who:['AN','Al-Nour Center'],items:[['home','Dashboard'],['cal','Schedule'],['book','Classes'],['user','Teachers'],['users','Students'],['hall','Halls'],['wallet','Payments'],['gear','Settings']],
+  body:`<div class="wt">Saturday schedule</div>${[['4:00 PM','Physics','Mr. Hany Fathy · Hall 2','38/40'],['5:30 PM','Chemistry','Ms. Salma Mostafa · Hall 1','31/45'],['7:00 PM','Math','Mr. Karim Adel · Hall 3','44/45'],['8:30 PM','Biology','Dr. Nada Samir · Hall 2','22/40']].map(r=>`<div class="li"><div><b>${r[0]} · ${r[1]}</b><small>${r[2]}</small></div><em style="color:${B.p}">${r[3]}</em></div>`).join('')}`},
+ teacher:{cap:'Teacher Dashboard sidebar',badge:'Teacher',bs:`background:${B.p};color:#fff`,bg:B.tint,fg:'#4b5263',hd:B.nv,k:'light',act:`background:#fff;color:${B.p}`,a:0,who:['HF','Hany Fathy'],items:[['clock','Today'],['book','My classes'],['users','Groups'],['check','Attendance'],['wallet','Earnings'],['msg','Messages'],['user','Profile']],
+  body:`<div class="wt">Today</div><div class="sts"><div class="st"><small>Classes</small><b>4</b></div><div class="st"><small>Students</small><b>312</b></div></div>${[['4:00 PM','Grade 12 · Group A','Al-Nour, Nasr City'],['6:30 PM','Grade 12 · Group C','Al-Nour, Nasr City'],['8:30 PM','Grade 11 · Online','Live session']].map(r=>`<div class="li"><div><b>${r[0]}</b><small>${r[1]} · ${r[2]}</small></div></div>`).join('')}`}
+});
+const win=(B,R)=>`<figure class="wf"><div class="win"><aside style="background:${R.bg};color:${R.fg};${R.bg==='#fff'?'border-right:1px solid #e6e8ee':''}"><div class="wl">${lk(B,R.k,24,R.hd)}</div><span class="badge" style="${R.bs}">${R.badge}</span>${R.items.map(([n,l],j)=>`<span class="nvi" style="${j===R.a?R.act+';font-weight:600':''}">${ic(n,16)}${l}</span>`).join('')}<div class="who" style="color:${R.hd}"><span class="av" style="background:${R.k==='dark'?'#ffffff22':'#fff'};color:${R.k==='dark'?'#fff':B.p}">${R.who[0]}</span>${R.who[1]}</div></aside><div class="wc">${R.body}</div></div><figcaption>${R.cap}</figcaption></figure>`;
+const strip=(B,dk)=>{const c=dk?['#202124','#35363a','#e8eaed','#9aa0a6']:['#dee1e6','#ffffff','#202124','#5f6368'];return `<div class="strip" style="background:${c[0]}"><span class="tab" style="background:${c[1]};color:${c[2]}">${fav(B,16)}<span class="tt">Schedule · Center Dashboard</span>${ic('x',13)}</span><span class="tab" style="color:${c[3]}">${fav(B,16)}<span class="tt">Bookings · Admin</span>${ic('x',13)}</span><span class="tab" style="color:${c[3]}"><span class="ai" style="width:16px;height:16px;border-radius:50%;background:${c[3]};flex:none"></span><span class="tt">Inbox</span>${ic('x',13)}</span></div><div class="url" style="background:${c[1]}"><span class="pill" style="background:${c[0]};color:${c[2]}">${ic('lock',13)}thanawia.app/center/schedule</span></div>`};
+
+function mock(B){
+ const R=ROLES(B);
+ $('#mock').innerHTML=`<div class="w"><div class="rh"><div><h2>In the product</h2><p class="lede">One symbol across the student app and all three dashboards. Names, places and numbers are sample content.</p></div><div class="rb"><button data-rail="-1" aria-label="Previous screen">${ic('left',20)}</button><button data-rail="1" aria-label="Next screen">${ic('right',20)}</button></div></div><div class="rail" id="rail" tabindex="0" aria-label="Phone screens">${[[ios(B),'iOS home screen'],[android(B),'Android home screen'],[splash(B),'Splash screen'],[signin(B),'Sign-in screen'],[student(B),'Student app header']].map(([h,c])=>`<figure>${h}<figcaption>${c}</figcaption></figure>`).join('')}</div><div class="wins">${win(B,R.admin)}${win(B,R.center)}${win(B,R.teacher)}</div><div class="br">${strip(B,false)}${strip(B,true)}</div><p class="note">Browser tab favicon at 16px, in light and dark browser themes.</p></div>`;
+}
+function flutter(B){
+ const code=`# pubspec.yaml
+flutter_launcher_icons:
+  image_path: "assets/brand/app_icon_1024.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "${B.T.icon.bg}"
+  adaptive_icon_foreground: "assets/brand/icon_foreground_432.png"
+
+flutter_native_splash:
+  color: "${B.nv}"
+  image: "assets/brand/splash_symbol.png"
+
+// lib/theme/brand_colors.dart
+abstract final class BrandColors {
+${B.pal.map(([n,h])=>`  static const ${camel(n)} = Color(0xFF${h.slice(1)});`).join('\n')}
+}`;
+ $('#fl').innerHTML=`<div class="w"><h2>Ready for Flutter</h2><p class="lede">Every mark is plain paths and circles: no fonts, filters, gradients or shadows, so it renders the same in flutter_svg as in a browser.</p><div class="fg"><ol><li>Use <b>Copy symbol SVG</b> above and save it as <code>assets/brand/symbol.svg</code> for in-app use with flutter_svg.</li><li>Use <b>Copy app icon SVG</b> and export it at 1024 × 1024 px as the launcher icon. iOS icons must have no transparency.</li><li>For the Android adaptive icon, export the symbol alone on a transparent 432 × 432 px canvas. At this size it sits inside the 66dp safe zone, so no launcher mask will clip it.</li><li>${B.custom?'The lettering is already vector paths and can be exported as is.':'Convert the wordmark to outlines before exporting, so the logo never depends on a font loading.'}</li><li>Paste the colour constants into your theme. Values update with the selected concept.</li></ol><div><div class="ch"><span>${B.n} configuration</span><button class="btn" data-cc>Copy code</button></div><pre><code id="code"></code></pre></div></div></div>`;
+ $('#code').textContent=code;
+}
+function evalTable(){
+ $('#evb').innerHTML=C.map((B,i)=>{const t=B.sc.reduce((a,b)=>a+b,0);return `<tr data-row="${i}"><th scope="row"><button class="er" data-i="${i}">${sym(B,B.T.light,34)}<span>${B.n}<small>${B.k}</small></span></button></th>${B.sc.map(v=>`<td class="n">${v}</td>`).join('')}<td class="n tot"><div><span class="bar"><i style="width:${(t/60*100).toFixed(1)}%"></i></span><b>${t}</b></div></td></tr>`}).join('');
+ const B=C[2];
+ $('#rec').innerHTML=`${ai(B,120,false)}<div><h3>Recommended: Tha</h3><p>It is the only concept that could not belong to any other company. It comes from ث, the first letter of ثانوية, so the mark is rooted in the name and in the language every student using the app reads. Its three dots tell the marketplace story, students, teachers and centers held by one platform, without a single literal school symbol.</p><p>With four simple shapes it stays clear as a 16px favicon and bold as an app icon, and the open tray gives it a warmth that suits 15 to 18 year olds without looking childish. Seek is the runner-up if you want an idea that non-Arabic readers decode just as quickly.</p></div>`;
+}
+
+function render(i){
+ cur=i;const B=C[i],r=document.documentElement.style;
+ r.setProperty('--p',B.p);r.setProperty('--nv',B.nv);r.setProperty('--acc',B.acc);r.setProperty('--tint',B.tint);
+ document.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed',String(+t.dataset.i===i)));
+ document.querySelectorAll('#evb tr').forEach(t=>t.classList.toggle('on',+t.dataset.row===i));
+ hero(B);sys(B);palType(B);mock(B);flutter(B);
+}
+const say=m=>{const s=$('#toast');s.textContent=m;s.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>s.classList.remove('show'),1800)};
+const cp=async(txt,m)=>{try{await navigator.clipboard.writeText(txt);say(m)}catch(_){say('Your browser blocked copying here')}};
+const pick=i=>{if(location.hash.slice(1)!==C[i].id)location.hash=C[i].id;else render(i)};
+
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-i],[data-copy],[data-hex],[data-cc],[data-rail]');if(!el)return;
+ const B=C[cur];
+ if(el.dataset.i!==undefined){pick(+el.dataset.i);if(el.classList.contains('er'))$('#hero').scrollIntoView({behavior:'smooth'})}
+ else if(el.dataset.copy==='sym')cp(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${B.d(B.T.light)}</svg>`,'Symbol SVG copied');
+ else if(el.dataset.copy==='icon')cp(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="${B.T.icon.bg}"/><g transform="translate(174 174) scale(6.76)">${B.d(B.T.icon)}</g></svg>`,'App icon SVG copied');
+ else if(el.dataset.hex)cp(el.dataset.hex,el.dataset.hex+' copied');
+ else if(el.dataset.cc!==undefined)cp($('#code').textContent,'Code copied');
+ else if(el.dataset.rail){const rl=$('#rail');rl.scrollBy({left:+el.dataset.rail*290,behavior:'smooth'})}
+});
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#rail')&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){$('#rail').scrollBy({left:(e.key==='ArrowRight'?1:-1)*290,behavior:'smooth'});e.preventDefault()}});
+const fromHash=()=>{const i=C.findIndex(c=>c.id===location.hash.slice(1));render(i<0?2:i)};
+window.addEventListener('hashchange',fromHash);
+evalTable();fromHash();
+}
+</script>
+</body>
+</html>

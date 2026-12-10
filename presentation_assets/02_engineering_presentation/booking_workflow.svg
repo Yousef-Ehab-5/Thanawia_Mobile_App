@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Lexend, 'Segoe UI', Arial, sans-serif"><defs><linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070F26"/><stop offset="1" stop-color="#0C1B44"/></linearGradient><radialGradient id="glowR" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2453E8" stop-opacity="0.28"/><stop offset="1" stop-color="#2453E8" stop-opacity="0"/></radialGradient><radialGradient id="glowN" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#00B3A4" stop-opacity="0.16"/><stop offset="1" stop-color="#00B3A4" stop-opacity="0"/></radialGradient><marker id="ah7B93FF" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#7B93FF"/></marker></defs>
+<rect x="0" y="0" width="1600" height="900" fill="url(#bgG)"/>
+<circle cx="1312" cy="108" r="558" fill="url(#glowR)"/>
+<circle cx="128" cy="882" r="450" fill="url(#glowN)"/>
+<g transform="translate(56 38) scale(0.6) translate(-9.5 -22.69)"><path d="M9.5 58.81V59.81C9.5 70.58 18.23 79.31 29 79.31H71C81.77 79.31 90.5 70.58 90.5 59.81V34.81L77.5 47.81V59.81C77.5 63.4 74.59 66.31 71 66.31H29C25.41 66.31 22.5 63.4 22.5 59.81V58.81H9.5Z" fill="#FFFFFF"/><path d="M35.75 36.31 45.25 45.81 35.75 55.31 26.25 45.81 35.75 36.31Z" fill="#7B93FF"/><path d="M59.25 36.31 68.75 45.81 59.25 55.31 49.75 45.81 59.25 36.31Z" fill="#7B93FF"/><path d="M47.5 22.69 57 32.19 47.5 41.69 38 32.19 47.5 22.69Z" fill="#00B3A4"/></g>
+<text x="118" y="48" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#4FD1C5" letter-spacing="1.6"><tspan x="118" dy="0">ENGINEERING · BOOKING ENGINE</tspan></text>
+<text x="118" y="82" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="28" font-weight="600" fill="#FFFFFF"><tspan x="118" dy="0">From request to a confirmed seat</tspan></text>
+<text x="118" y="107" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14" font-weight="400" fill="#AEB6CC"><tspan x="118" dy="0">A seat is held for one booking period. Staff confirmation is manual and re-checks the seat.</tspan></text>
+<line x1="56" y1="856" x2="1544" y2="856" stroke="#2A3C70" stroke-width="1"/>
+<text x="56" y="878" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#8590AB"><tspan x="56" dy="0">Evidence: request_booking, period_availability, decide_booking_checked, cancel_booking, class_booking_block_reasons, booking_holds_seat (hosted, read-only, 9 Dec 2026); lib/data/booking/booking_rules.dart.</tspan></text>
+<g transform="translate(1449.19 864) scale(0.02) translate(0 0)"><path d="M204 768H354V203H516V768H658V450Q658 429 666.5 411Q675 393 689.5 379Q704 365 724.5 357.5Q745 350 769 350Q799 349 819.5 360Q840 371 850 395Q860 419 860 455V768H1002V444Q1002 373 981.5 324.5Q961 276 920.5 252Q880 228 820 228Q776 228 736 246Q696 264 667.5 293.5Q661.34 299.87 656 306.55V68H0V203H204ZM4299 778Q4336 778 4369 766.5Q4402 755 4428.5 735.5Q4450.74 719.13 4467 698.89V768H4610V239H4469V308.33Q4453.83 287.6 4433.5 271Q4409 251 4376.5 239.5Q4344 228 4305 228Q4236 228 4182 263Q4128 298 4096.5 360Q4065 422 4065 502Q4065 582 4096 644Q4127 706 4180 742Q4233 778 4299 778ZM1322 778Q1359 778 1392 766.5Q1425 755 1451.5 735.5Q1473.74 719.13 1490 698.89V768H1633V239H1492V308.33Q1476.83 287.6 1456.5 271Q1432 251 1399.5 239.5Q1367 228 1328 228Q1259 228 1205 263Q1151 298 1119.5 360Q1088 422 1088 502Q1088 582 1119 644Q1150 706 1203 742Q1256 778 1322 778ZM2567 778Q2604 778 2637 766.5Q2670 755 2696.5 735.5Q2718.74 719.13 2735 698.89V768H2878V239H2737V308.33Q2721.83 287.6 2701.5 271Q2677 251 2644.5 239.5Q2612 228 2573 228Q2504 228 2450 263Q2396 298 2364.5 360Q2333 422 2333 502Q2333 582 2364 644Q2395 706 2448 742Q2501 778 2567 778ZM3121 768H3223L3337.48 487.42L3454 768H3557L3737 239H3589L3491.09 565.37L3381 315H3297L3190.37 566.8L3092 238L2944 239ZM1761 768H1903V450Q1903 429 1911.5 411Q1920 393 1934.5 379Q1949 365 1969.5 357.5Q1990 350 2014 350Q2044 349 2064.5 360Q2085 371 2095 395Q2105 419 2105 455V768H2247V444Q2247 373 2226.5 324.5Q2206 276 2165.5 252Q2125 228 2065 228Q2021 228 1981 246Q1941 264 1912.5 293.5Q1905.51 300.74 1899.57 308.37L1897 239H1761ZM3821 768H3963V239H3821ZM1361 655Q1322 655 1292.5 636Q1263 617 1246 582.5Q1229 548 1229 502Q1229 457 1246 423Q1263 389 1292.5 369.5Q1322 350 1361 350Q1401 350 1431 369.5Q1461 389 1477.5 423Q1494 457 1494 502Q1494 548 1477.5 582.5Q1461 617 1431 636Q1401 655 1361 655ZM2606 655Q2567 655 2537.5 636Q2508 617 2491 582.5Q2474 548 2474 502Q2474 457 2491 423Q2508 389 2537.5 369.5Q2567 350 2606 350Q2646 350 2676 369.5Q2706 389 2722.5 423Q2739 457 2739 502Q2739 548 2722.5 582.5Q2706 617 2676 636Q2646 655 2606 655ZM4338 655Q4299 655 4269.5 636Q4240 617 4223 582.5Q4206 548 4206 502Q4206 457 4223 423Q4240 389 4269.5 369.5Q4299 350 4338 350Q4378 350 4408 369.5Q4438 389 4454.5 423Q4471 457 4471 502Q4471 548 4454.5 582.5Q4438 617 4408 636Q4378 655 4338 655ZM3892 0 3800 92 3892 184 3984 92Z" fill="#FFFFFF"/></g>
+<rect x="56" y="136" width="1488" height="232" rx="14" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<text x="78" y="164" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="600" fill="#4FD1C5" letter-spacing="1.4"><tspan x="78" dy="0">ELIGIBILITY: ALL OF THESE MUST HOLD</tspan></text>
+<circle cx="84" cy="196" r="6" fill="#7B93FF"/>
+<text x="98" y="201" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="98" dy="0">The student</tspan></text>
+<text x="98" y="228" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="98" dy="0">Active student profile</tspan></text>
+<text x="98" y="250" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="98" dy="0">Account not suspended</tspan></text>
+<text x="98" y="272" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="98" dy="0">Registration pending or confirmed at the</tspan></text>
+<text x="98" y="294" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="98" dy="0">class's center (when the class requires it)</tspan></text>
+<text x="98" y="316" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="98" dy="0">Not already booked in this period</tspan></text>
+<circle cx="574" cy="196" r="6" fill="#4FD1C5"/>
+<text x="588" y="201" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="588" dy="0">The class</tspan></text>
+<text x="588" y="228" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="588" dy="0">Published; teacher published and</tspan></text>
+<text x="588" y="250" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="588" dy="0">verified, not suspended or archived</tspan></text>
+<text x="588" y="272" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="588" dy="0">Bookings opened for this class</tspan></text>
+<text x="588" y="294" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="588" dy="0">(real classes need the platform switch,</tspan></text>
+<text x="588" y="316" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="588" dy="0">an agreement and a class authorization)</tspan></text>
+<circle cx="1064" cy="196" r="6" fill="#E8A33D"/>
+<text x="1078" y="201" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="600" fill="#FFFFFF"><tspan x="1078" dy="0">The booking period</tspan></text>
+<text x="1078" y="228" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1078" dy="0">Bookings open; opening date reached</tspan></text>
+<text x="1078" y="250" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1078" dy="0">Before the join deadline / first lecture</tspan></text>
+<text x="1078" y="272" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1078" dy="0">Seat quota confirmed in the last 14 days</tspan></text>
+<text x="1078" y="294" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1078" dy="0">A seat free: quota minus confirmed and</tspan></text>
+<text x="1078" y="316" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1078" dy="0">live holds · no overlapping period</tspan></text>
+<rect x="56" y="396" width="276" height="236" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="56" y="408" width="3" height="212" rx="1.5" fill="#7B93FF"/>
+<circle cx="82" cy="422" r="12" fill="#7B93FF"/>
+<text x="82" y="426.5" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="600" fill="#070F26" text-anchor="middle"><tspan x="82" dy="0">1</tspan></text>
+<text x="102" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF"><tspan x="102" dy="0">Request</tspan></text>
+<text x="74" y="454" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="74" dy="0">Student sends request_booking</tspan></text>
+<text x="74" y="477" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="74" dy="0">with an idempotency key.</tspan></text>
+<text x="74" y="500" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="74" dy="0">The period row is locked,</tspan></text>
+<text x="74" y="523" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="74" dy="0">so two requests cannot take</tspan></text>
+<text x="74" y="546" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="74" dy="0">the last seat.</tspan></text>
+<path d="M332 526L359 526" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="359" y="396" width="276" height="236" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="359" y="408" width="3" height="212" rx="1.5" fill="#7B93FF"/>
+<circle cx="385" cy="422" r="12" fill="#7B93FF"/>
+<text x="385" y="426.5" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="600" fill="#070F26" text-anchor="middle"><tspan x="385" dy="0">2</tspan></text>
+<text x="405" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF"><tspan x="405" dy="0">Pending with a hold</tspan></text>
+<text x="377" y="454" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="377" dy="0">A pending request holds a seat</tspan></text>
+<text x="377" y="477" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="377" dy="0">until hold_ends_at: the center's</tspan></text>
+<text x="377" y="500" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="377" dy="0">hold hours (default 48), never</tspan></text>
+<text x="377" y="523" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="377" dy="0">later than the join deadline.</tspan></text>
+<text x="377" y="546" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="377" dy="0">Past it, the hold is ignored.</tspan></text>
+<path d="M635 526L662 526" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="662" y="396" width="276" height="236" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="662" y="408" width="3" height="212" rx="1.5" fill="#E8A33D"/>
+<circle cx="688" cy="422" r="12" fill="#E8A33D"/>
+<text x="688" y="426.5" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="600" fill="#070F26" text-anchor="middle"><tspan x="688" dy="0">3</tspan></text>
+<text x="708" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF"><tspan x="708" dy="0">Staff decision</tspan></text>
+<text x="680" y="454" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="680" dy="0">Center staff (or the class's own</tspan></text>
+<text x="680" y="477" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="680" dy="0">organizer) confirm or reject.</tspan></text>
+<text x="680" y="500" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="680" dy="0">Confirm re-checks: registration</tspan></text>
+<text x="680" y="523" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="680" dy="0">confirmed and confirmed seats</tspan></text>
+<text x="680" y="546" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="680" dy="0">are still below the quota.</tspan></text>
+<path d="M938 526L965 526" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="965" y="396" width="276" height="236" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="965" y="408" width="3" height="212" rx="1.5" fill="#4FD1C5"/>
+<circle cx="991" cy="422" r="12" fill="#4FD1C5"/>
+<text x="991" y="426.5" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="600" fill="#070F26" text-anchor="middle"><tspan x="991" dy="0">4</tspan></text>
+<text x="1011" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF"><tspan x="1011" dy="0">Outcome</tspan></text>
+<text x="983" y="454" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="983" dy="0">Confirmed: in My schedule, with</tspan></text>
+<text x="983" y="477" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="983" dy="0">a QR ticket for each lecture.</tspan></text>
+<text x="983" y="500" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="983" dy="0">Rejected: reason required,</tspan></text>
+<text x="983" y="523" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="983" dy="0">seat released.</tspan></text>
+<text x="983" y="546" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="983" dy="0">Expired: released automatically.</tspan></text>
+<path d="M1241 526L1268 526" marker-end="url(#ah7B93FF)" fill="none" stroke="#7B93FF" stroke-width="1.6"/>
+<rect x="1268" y="396" width="276" height="236" rx="12" fill="#10224F" stroke="#2A3C70" stroke-width="1"/>
+<rect x="1268" y="408" width="3" height="212" rx="1.5" fill="#E26D7A"/>
+<circle cx="1294" cy="422" r="12" fill="#E26D7A"/>
+<text x="1294" y="426.5" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="600" fill="#070F26" text-anchor="middle"><tspan x="1294" dy="0">5</tspan></text>
+<text x="1314" y="427" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="15" font-weight="600" fill="#FFFFFF"><tspan x="1314" dy="0">Cancellation</tspan></text>
+<text x="1286" y="454" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="1286" dy="0">Student: pending any time; confirmed</tspan></text>
+<text x="1286" y="477" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="1286" dy="0">until the cancel notice (default 24 h)</tspan></text>
+<text x="1286" y="500" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="1286" dy="0">before the first lecture, then</tspan></text>
+<text x="1286" y="523" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="1286" dy="0">contact the center. Center and</tspan></text>
+<text x="1286" y="546" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" fill="#CDD3E3"><tspan x="1286" dy="0">administrator cancel with a reason.</tspan></text>
+<rect x="56" y="660" width="1488" height="150" rx="14" fill="#070F26" stroke="#2A3C70" stroke-width="1"/>
+<text x="78" y="700" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#4FD1C5"><tspan x="78" dy="0">Confirmation and payment are separate</tspan></text>
+<text x="78" y="726" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="78" dy="0">bookings.status and payment_status are different fields. Cash</tspan></text>
+<text x="78" y="744" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="78" dy="0">receipts are recorded by centers; there is no online payment.</tspan></text>
+<text x="568" y="700" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#4FD1C5"><tspan x="568" dy="0">The server decides, the app only asks</tspan></text>
+<text x="568" y="726" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="568" dy="0">Authenticated clients have SELECT-only table access to</tspan></text>
+<text x="568" y="744" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="568" dy="0">bookings. Every status change goes through a server function.</tspan></text>
+<text x="1058" y="700" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="600" fill="#4FD1C5"><tspan x="1058" dy="0">Idempotent and race-safe</tspan></text>
+<text x="1058" y="726" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1058" dy="0">Same key = same answer. A unique (student, key) constraint and</tspan></text>
+<text x="1058" y="744" font-family="Lexend, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="400" fill="#CDD3E3"><tspan x="1058" dy="0">the period lock stop duplicates and overbooking.</tspan></text>
+</svg>

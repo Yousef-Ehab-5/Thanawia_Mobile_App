@@ -1,0 +1,26 @@
+%% Thanawia booking sequence. Source: request_booking / decide_booking_checked (hosted development project, 9 Dec 2026).
+sequenceDiagram
+  autonumber
+  participant S as Student app (Flutter Notifier)
+  participant R as SupabaseBookingRepository
+  participant A as Supabase API (PostgREST, JWT)
+  participant F as SQL function (SECURITY DEFINER)
+  participant D as PostgreSQL tables
+  participant C as Center Dashboard (staff)
+  Note over S,D: A. The student requests a seat
+  S->>R: requestBooking(period)
+  R->>A: POST /rpc/request_booking {period, idempotency key} + JWT
+  A->>F: auth.uid() is the signed-in student
+  F->>D: SELECT booking_periods ... FOR UPDATE (serializes the period)
+  F->>D: same (student, key) already stored? return the first answer
+  F->>D: period_availability: open, deadline, quota confirmed <= 14 days, seats left
+  F->>D: registration ok? already booked? overlapping period?
+  F->>D: INSERT bookings (pending, hold_ends_at) + triggers
+  F-->>S: { outcome: requested, booking_id } shown as Pending
+  Note over C,D: B. Center staff decide (later)
+  C->>A: POST /rpc/decide_booking {booking, confirm, reason} + JWT
+  A->>F: decide_booking -> decide_booking_checked
+  F->>D: lock period row, is_center_member, pending and hold not expired
+  F->>D: confirm: registration confirmed? confirmed seats of others < quota?
+  F->>D: UPDATE bookings -> confirmed (or rejected with reason) + student_events signal
+  D-->>S: Realtime signal, app reloads: Confirmed, ticket available

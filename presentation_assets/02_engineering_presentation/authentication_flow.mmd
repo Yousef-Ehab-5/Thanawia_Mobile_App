@@ -1,0 +1,22 @@
+%% Thanawia authentication flow. Source: lib/data/auth, lib/routing/app_router.dart, migrations 24 and 28.
+flowchart LR
+  subgraph SignUp
+    A[Create account form] --> B[Supabase Auth signUp<br/>redirect thanawia://auth-callback]
+    B --> C[DB function writes account_profiles + student_profiles, clears metadata]
+    C --> D{Email confirmation on?}
+    D -- yes --> E[Neutral message; emailed PKCE link signs in]
+    D -- no, development --> F[Signed in]
+  end
+  subgraph SignIn
+    G[Email + password] --> H[signInWithPassword]
+    H --> I[JWT + refresh token in secure storage]
+    I --> J{Active student profile?}
+    J -- yes --> K[App]
+    J -- no --> L[Complete your student profile]
+  end
+  subgraph Recover
+    M[Forgot password] --> N[Reset link, PKCE exchange] --> O[Set new password]
+    P[Delete account] --> Q[Password again, delete_my_account]
+  end
+  E --> I
+  F --> I
